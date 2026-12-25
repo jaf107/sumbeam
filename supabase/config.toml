@@ -1,0 +1,5 @@
+project_id = "hldhyjcbtkscaoucfsmf"
+
+[functions.gmail]
+# The function checks the person itself, because Google's callback arrives without a sign-in.
+verify_jwt = false

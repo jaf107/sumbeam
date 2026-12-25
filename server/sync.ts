@@ -1,0 +1,79 @@
+import { emailSender, emailText, maskLongNumbers } from '../src/email.ts';
+import { read } from '../src/read.ts';
+import type { Db } from './db.ts';
+import { ReconnectNeeded, type Google } from './google.ts';
+import { rebuild } from './ledger.ts';
+
+const FIRST_IMPORT_DAYS = 90;
+const OVERLAP_SECONDS = 600;
+const BATCH = 100;
+const PARALLEL = 10;
+const LEASE = '3 minutes';
+
+export interface SyncResult {
+  saved: number;
+  /** True when older mail is still waiting for the next run. */
+  more: boolean;
+}
+
+/** Fetches new money emails for one person, saves the real transactions and rebuilds the entries. */
+export async function syncUser(db: Db, google: Google, userId: string, now = new Date()): Promise<SyncResult | 'busy' | 'not_connected'> {
+  const [connection] = await db.query<{ synced_to: Date | string | null; token_secret_id: string; entries_stale: boolean }>(
+    `update public.gmail_connections set busy_until = now() + interval '${LEASE}'
+     where user_id = $1 and (busy_until is null or busy_until < now()) returning synced_to, token_secret_id, entries_stale`, [userId]);
+  if (!connection) {
+    const [row] = await db.query('select 1 from public.gmail_connections where user_id = $1', [userId]);
+    return row ? 'busy' : 'not_connected';
+  }
+  try {
+    const [secret] = await db.query<{ decrypted_secret: string }>('select decrypted_secret from vault.decrypted_secrets where id = $1', [connection.token_secret_id]);
+    if (!secret) throw new ReconnectNeeded('The saved Google access is missing.');
+    const access = await google.refresh(secret.decrypted_secret);
+
+    const from = connection.synced_to
+      ? Math.floor(new Date(connection.synced_to).getTime() / 1000) - OVERLAP_SECONDS
+      : Math.floor(now.getTime() / 1000) - FIRST_IMPORT_DAYS * 86_400;
+    const listed = (await google.list(access, from)).reverse(); // oldest first, so a stopped import resumes where it ended
+    const known = new Set((await db.query<{ external_id: string }>(
+      "select external_id from public.messages where user_id = $1 and channel = 'email' and external_id = any($2::text[])", [userId, listed])).map((r) => r.external_id));
+    const waiting = listed.filter((id) => !known.has(id));
+    const batch = waiting.slice(0, BATCH);
+
+    let saved = 0;
+    let newest = 0;
+    for (let i = 0; i < batch.length; i += PARALLEL) {
+      const mails = await Promise.all(batch.slice(i, i + PARALLEL).map((id) => google.message(access, id)));
+      for (const mail of mails) {
+        if (!mail) continue;
+        newest = Math.max(newest, Number(mail.internalDate));
+        const receivedAt = new Date(Number(mail.internalDate)).toISOString();
+        const body = maskLongNumbers(emailText(mail));
+        if (!isTransaction(body, receivedAt)) continue;
+        if (!saved) await db.query('update public.gmail_connections set entries_stale = true where user_id = $1', [userId]);
+        await db.query(
+          `insert into public.messages (user_id, channel, sender, external_id, received_at, body) values ($1, 'email', $2, $3, $4, $5) on conflict do nothing`,
+          [userId, emailSender(mail), mail.id, receivedAt, body]);
+        saved++;
+      }
+    }
+    const more = waiting.length > batch.length;
+    if (saved || connection.entries_stale) await rebuild(db, userId);
+    const syncedTo = more ? new Date(newest || from * 1000) : now;
+    await db.query('update public.gmail_connections set busy_until = null, entries_stale = false, synced_to = $2, last_error = null where user_id = $1', [userId, syncedTo.toISOString()]);
+    return { saved, more };
+  } catch (error) {
+    // Only a short reason is kept. Never the message or a token.
+    const reason = error instanceof ReconnectNeeded ? 'reconnect' : 'failed';
+    await db.query('update public.gmail_connections set busy_until = null, last_error = $2 where user_id = $1', [userId, reason]);
+    throw error;
+  }
+}
+
+/** Receipts and newsletters mention money too, so a saved email must show an account number or a balance. */
+function isTransaction(text: string, receivedAt: string): boolean {
+  const result = read({ text, receivedAt });
+  if (result.status === 'ignored') return false;
+  if (result.status === 'unclear') return /[*X]{2,}-?\d{3,4}\b/i.test(text);
+  const r = result.reading;
+  return Boolean(r.fromTail || r.toTail || r.balance);
+}
