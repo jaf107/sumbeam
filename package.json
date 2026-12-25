@@ -4,6 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Reads bank, card and wallet messages and turns them into one clean list of entries.",
-  "engines": { "node": ">=22.18" },
-  "scripts": { "test": "node --test" }
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
 }

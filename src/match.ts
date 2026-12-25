@@ -50,7 +50,8 @@ export type Question =
 export interface Result {
   entries: Entry[];
   questions: Question[];
-  ignored: { message: string; why: string }[];
+  /** `unclear` marks money the reader could not understand, which a person should see. */
+  ignored: { message: string; why: string; unclear: boolean }[];
   /** Gaps the app worked out by itself, kept so they can be shown. */
   explained: { account: string; minor: number; why: string }[];
 }
@@ -88,7 +89,7 @@ export function match(messages: Message[], accounts: Account[], opts: { rates?: 
   for (const m of sorted) {
     const result = read(m);
     if (result.status !== 'read') {
-      ignored.push({ message: m.id, why: result.why });
+      ignored.push({ message: m.id, why: result.why, unclear: result.status === 'unclear' });
       continue;
     }
     add(m, result.reading);
