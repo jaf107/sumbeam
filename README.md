@@ -19,7 +19,7 @@ Run `npm install`, then `npm test` and `npm run typecheck` (Node 22.18 or later)
 3. The app, still signed in, sends the code to `POST /finish`. This stops anyone from attaching your Gmail to their account.
 4. `POST /sync` fetches mail, 100 messages a run, from the last 90 days at first. Call it until `more` is false.
 
-`GET /status`, `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and shop receipts are read in memory and not saved.
+`GET /status`, `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
 
 The function needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Supabase's function secrets. `APP_GMAIL_URL` changes the return address while testing.
 
