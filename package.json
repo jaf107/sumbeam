@@ -1,0 +1,9 @@
+{
+  "name": "sumbeam-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reads bank, card and wallet messages and turns them into one clean list of entries.",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test" }
+}
