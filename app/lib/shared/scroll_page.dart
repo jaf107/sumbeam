@@ -7,6 +7,8 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/my_money.dart';
 import 'bottom_bar.dart';
+import 'not_built_yet.dart';
+import 'open_page.dart';
 import 'small_parts.dart';
 
 /// A page that scrolls under the bottom bar. A slim line with [title] and [buttons] appears once its top is gone.
@@ -52,10 +54,9 @@ class _ScrollPageState extends State<ScrollPage> {
 
 /// Inbox and settings, at the top of every tab.
 class PageButtons extends StatelessWidget {
-  const PageButtons({super.key, required this.data, required this.onOpen});
+  const PageButtons({super.key, required this.data});
 
   final MyMoney data;
-  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +70,13 @@ class PageButtons extends StatelessWidget {
             icon: AppIcon.inbox,
             label: 'Inbox, $waiting waiting',
             count: waiting,
-            onTap: () => onOpen('Inbox'),
+            onTap: () => openPage(context, const NotBuiltYet('Inbox')),
           ),
-        SquareButton(icon: AppIcon.person, label: 'Settings and your account', onTap: () => onOpen('Settings')),
+        SquareButton(
+          icon: AppIcon.person,
+          label: 'Settings and your account',
+          onTap: () => openPage(context, const NotBuiltYet('Settings')),
+        ),
       ],
     );
   }

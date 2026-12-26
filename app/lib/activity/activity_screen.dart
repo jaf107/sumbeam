@@ -4,9 +4,12 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/entry.dart';
+import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/big_button.dart';
+import '../shared/not_built_yet.dart';
+import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import '../shared/search_field.dart';
 import '../shared/segments.dart';
@@ -16,15 +19,10 @@ import 'day_card.dart';
 
 /// Every entry, one card per day, with a search and a filter.
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, required this.data, this.start = const ActivityChoice(), required this.onOpen});
-
-  final MyMoney data;
+  const ActivityScreen({super.key, this.start = const ActivityChoice()});
 
   /// What to show at first, such as one shop when the person came from its tile on Home.
   final ActivityChoice start;
-
-  /// Opens another screen by its name.
-  final ValueChanged<String> onOpen;
 
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
@@ -43,7 +41,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final choice = ActivityChoice(kind: _kind, search: _search.text);
-    final days = daysFor(widget.data.entries, choice);
+    final money = MoneyScope.of(context).now;
+    final days = daysFor(money.entries, choice);
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
@@ -51,32 +50,32 @@ class _ActivityScreenState extends State<ActivityScreen> {
         SquareButton(
           icon: AppIcon.chart,
           label: 'Look back at other months',
-          onTap: () => widget.onOpen('Other months'),
+          onTap: () => openPage(context, const NotBuiltYet('Other months')),
         ),
-        PageButtons(data: widget.data, onOpen: widget.onOpen),
+        PageButtons(data: money),
       ],
     );
     return ScrollPage(
       title: 'Activity',
       buttons: buttons,
       slivers: [
-        SliverToBoxAdapter(child: _top(buttons, choice, days)),
-        if (days.isEmpty) SliverToBoxAdapter(child: _nothing(choice)),
+        SliverToBoxAdapter(child: _top(money, buttons, choice, days)),
+        if (days.isEmpty) SliverToBoxAdapter(child: _nothing(money, choice)),
         // Builds a card only when it scrolls into sight, so years of entries stay quick.
         SliverList.builder(
           itemCount: days.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: DayCard(day: days[i], today: widget.data.today, choice: choice, onOpen: widget.onOpen),
+            child: DayCard(day: days[i], today: money.today, choice: choice),
           ),
         ),
       ],
     );
   }
 
-  Widget _top(Widget buttons, ActivityChoice choice, List<ActivityDay> days) {
+  Widget _top(MyMoney money, Widget buttons, ActivityChoice choice, List<ActivityDay> days) {
     final quiet = Look.of(context).quietInk;
-    final waiting = widget.data.waitingAmount;
+    final waiting = money.waitingAmount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,16 +136,16 @@ class _ActivityScreenState extends State<ActivityScreen> {
     return '$count ${count == 1 ? 'entry' : 'entries'}${spent > 0 ? ', ${showTaka(spent)} spent' : ''}';
   }
 
-  Widget _nothing(ActivityChoice choice) {
+  Widget _nothing(MyMoney money, ActivityChoice choice) {
     final (title, text) = switch (choice) {
-      _ when widget.data.entries.isEmpty => (
+      _ when money.entries.isEmpty => (
         'No entries yet',
         'New bank emails and bKash messages show up here by themselves. You can also add one yourself.',
       ),
       ActivityChoice(isSearching: true) => ('Nothing found', 'Try a shop, a category, an account, a day or an amount.'),
       _ => ('Nothing here', 'There are no entries of this kind yet.'),
     };
-    final canClear = choice.isSearching && widget.data.entries.isNotEmpty;
+    final canClear = choice.isSearching && money.entries.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -159,7 +158,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           if (canClear)
             BigButton('Clear search', isMain: false, onTap: _clear)
           else
-            BigButton('Add an entry', onTap: () => widget.onOpen('Add an entry')),
+            BigButton('Add an entry', onTap: () => openFullPage(context, const NotBuiltYet('Add an entry'))),
         ],
       ),
     );

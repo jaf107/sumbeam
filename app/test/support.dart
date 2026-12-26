@@ -10,6 +10,7 @@ import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/coming_up.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
+import 'package:sumbeam/money/investment.dart';
 import 'package:sumbeam/money/taka.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
@@ -63,7 +64,7 @@ final empty = MyMoney(today: december.today, accounts: const [], entries: const 
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
   today: day(2027, 1, 31),
-  invested: taka(98765432),
+  investments: [Investment(name: 'A fund with a very long name', kind: InvestmentKind.other, putIn: taka(98765432))],
   waitingInInbox: 120,
   problem: 'Gmail stopped working, so new bank emails don’t arrive',
   accounts: [

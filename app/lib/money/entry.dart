@@ -42,6 +42,16 @@ class Entry {
   final String? toAccount;
 }
 
+/// Newest day first. Within a day, the entry added last comes first.
+List<Entry> latestFirst(Iterable<Entry> entries) {
+  final byDay = <DateTime, List<Entry>>{};
+  for (final entry in entries.toList().reversed) {
+    byDay.putIfAbsent(entry.day, () => []).add(entry);
+  }
+  final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final day in days) ...byDay[day]!];
+}
+
 AppIcon iconForEntry(Entry entry) => switch (entry.kind) {
   EntryKind.spent => iconForCategory(entry.category),
   EntryKind.income => AppIcon.plus,

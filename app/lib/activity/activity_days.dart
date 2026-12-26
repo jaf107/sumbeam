@@ -69,13 +69,11 @@ List<ActivityDay> daysFor(List<Entry> entries, ActivityChoice choice) {
   });
 
   final byDay = <DateTime, List<Entry>>{};
-  // The entry added last comes first within its day.
-  for (final entry in entries.reversed.where(choice.matches)) {
+  for (final entry in latestFirst(entries.where(choice.matches))) {
     byDay.putIfAbsent(entry.day, () => []).add(entry);
   }
-  final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
   return [
-    for (final day in days)
+    for (final day in byDay.keys)
       ActivityDay(day, byDay[day]!, shareOfTopDay: (spentOn[day] ?? 0) / (topOfMonth[day.firstOfMonth] ?? 1)),
   ];
 }

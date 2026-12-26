@@ -1,0 +1,86 @@
+import 'account.dart';
+import 'entry.dart';
+import 'investment.dart';
+import 'my_money.dart';
+
+/// Everything a person can change. Each one gives back a new [MyMoney] and leaves the old one as it was,
+/// which is what makes Undo so simple: just show the old one again.
+extension Changes on MyMoney {
+  /// Adds an entry and moves its money between the accounts it names.
+  MyMoney withEntry(Entry entry) => withEntryOnly(entry)._moving(entry, 1);
+
+  /// Adds an entry whose money is already in the amounts, such as spending found by counting cash.
+  MyMoney withEntryOnly(Entry entry) => copyWith(entries: [...entries, entry]);
+
+  /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
+  MyMoney _moving(Entry entry, int direction) {
+    final amount = entry.amount * direction;
+    int changeFor(Account account) {
+      final sign = account.isCard ? -1 : 1; // A card's amount is debt, so money going in makes it smaller.
+      return switch (entry.kind) {
+            EntryKind.spent => account.name == entry.account ? -amount : 0,
+            EntryKind.income => account.name == entry.account ? amount : 0,
+            EntryKind.moved =>
+              (account.name == entry.account ? -amount : 0) + (account.name == entry.toAccount ? amount : 0),
+          } *
+          sign;
+    }
+
+    return copyWith(
+      accounts: [
+        for (final account in accounts)
+          if (account.amount case final had? when changeFor(account) != 0)
+            account.copyWith(amount: had + changeFor(account))
+          else
+            account,
+      ],
+    );
+  }
+
+  /// The amount the person read in their bank's app, or counted.
+  MyMoney withAmount(String name, int amount) => _changing(
+    name,
+    (account) => account.kind == AccountKind.cash
+        ? account.copyWith(amount: amount, countedOn: today)
+        : account.copyWith(amount: amount, wasCorrected: account.amount != null),
+  );
+
+  /// Pays what is due on a card. It is a move between the person's own accounts, so it is never spending.
+  MyMoney withCardPaid(Account card, {required String from}) {
+    final amount = card.toPay == 0 ? card.amount! : card.toPay;
+    final paid = withEntry(
+      Entry(
+        id: newId,
+        kind: EntryKind.moved,
+        day: today,
+        name: '${card.name} bill',
+        category: 'Transfer',
+        amount: amount,
+        account: from,
+        toAccount: card.name,
+      ),
+    );
+    return paid._changing(card.name, (card) => card.copyWith(bill: card.bill?.withPayment(amount)));
+  }
+
+  MyMoney withAccount(Account account) => copyWith(accounts: [...accounts, account]);
+
+  /// Moves stay even when the entries go, because the other account still needs them.
+  MyMoney withoutAccount(String name, {bool alsoItsEntries = false}) => copyWith(
+    accounts: [...accounts.where((a) => a.name != name)],
+    entries: alsoItsEntries ? [...entries.where((e) => e.account != name || e.kind == EntryKind.moved)] : entries,
+  );
+
+  MyMoney withInvestment(Investment investment) => copyWith(
+    investments: [
+      for (final old in investments)
+        if (old.name != investment.name) old,
+      investment,
+    ],
+  );
+
+  MyMoney withoutInvestment(String name) => copyWith(investments: [...investments.where((i) => i.name != name)]);
+
+  MyMoney _changing(String name, Account Function(Account) change) =>
+      copyWith(accounts: [for (final account in accounts) account.name == name ? change(account) : account]);
+}

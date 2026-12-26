@@ -1,16 +1,19 @@
 import 'package:flutter/widgets.dart';
 
+import '../activity/activity_days.dart';
 import '../look/icons.dart';
+import '../money/money_store.dart';
 import '../money/taka.dart';
+import '../shared/bottom_bar.dart';
 import '../shared/choice_sheet.dart';
+import '../shared/not_built_yet.dart';
+import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import 'category_tiles.dart';
 import 'day_bars.dart';
 import 'home_cards.dart';
 import 'home_choice.dart';
-import '../money/my_money.dart';
 import 'home_numbers.dart';
-import 'places.dart';
 import 'spending_header.dart';
 import 'you_have.dart';
 
@@ -18,15 +21,7 @@ import 'you_have.dart';
 ///
 /// It only remembers what the person chose to look at. `HomeNumbers` turns that into numbers, and the widgets draw them.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.data, required this.onOpen, required this.onSeeActivity});
-
-  final MyMoney data;
-
-  /// Opens another screen by its name.
-  final ValueChanged<String> onOpen;
-
-  /// Hands over what the person was looking at, so Activity can show the same entries.
-  final ValueChanged<HomeChoice> onSeeActivity;
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -39,9 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final numbers = HomeNumbers(widget.data, _choice);
-    final problem = widget.data.problem;
-    final buttons = PageButtons(data: widget.data, onOpen: widget.onOpen);
+    final money = MoneyScope.of(context).now;
+    final numbers = HomeNumbers(money, _choice);
+    final problem = money.problem;
+    final buttons = PageButtons(data: money);
     return PopScope(
       // Android's back button first undoes the taps on days and tiles.
       canPop: _choice.filters.isEmpty,
@@ -49,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!didPop) _choose(_choice.oneStepBack());
       },
       child: ScrollPage(
-        title: showTaka(totalHave(widget.data.accounts)),
+        title: showTaka(money.have),
         buttons: buttons,
         slivers: [
           SliverToBoxAdapter(
@@ -57,12 +53,12 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 26,
               children: [
-                YouHave(data: widget.data, buttons: buttons, onOpen: widget.onOpen),
-                if (problem != null) ProblemStrip(problem: problem, onTap: () => widget.onOpen(problem)),
+                YouHave(data: money, buttons: buttons),
+                if (problem != null)
+                  ProblemStrip(problem: problem, onTap: () => openPage(context, NotBuiltYet(problem))),
                 _spending(numbers),
-                if (widget.data.comingUp.isNotEmpty) ComingUpCard(data: widget.data, onOpen: widget.onOpen),
-                if (numbers.entries.isNotEmpty)
-                  LatestCard(numbers: numbers, onOpen: widget.onOpen, onSeeAll: () => widget.onSeeActivity(_choice)),
+                if (money.comingUp.isNotEmpty) ComingUpCard(data: money),
+                if (numbers.entries.isNotEmpty) LatestCard(numbers: numbers, onSeeAll: _seeAll),
               ],
             ),
           ),
@@ -79,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
         numbers: numbers,
         onChoosePeriod: _askPeriod,
         onBack: () => _choose(_choice.oneStepBack()),
-        onMonths: () => widget.onOpen('Other months'),
+        onMonths: () => openPage(context, const NotBuiltYet('Other months')),
       ),
       const SizedBox(height: 6),
       DayBars(numbers: numbers, onPick: (day) => _choose(_choice.onDay(day))),
@@ -92,6 +88,9 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
+  /// Activity then shows the same entries.
+  void _seeAll() => TabScope.of(context).goTo(AppTab.activity, activity: ActivityChoice.fromHome(_choice));
+
   void _askPeriod() => showChoices(
     context,
     title: 'Which days?',
@@ -103,7 +102,11 @@ class _HomeScreenState extends State<HomeScreen> {
           isChosen: _choice.period == period,
           onTap: () => _choose(_choice.withPeriod(period)),
         ),
-      SheetChoice(name: 'Other months', icon: AppIcon.chart, onTap: () => widget.onOpen('Other months')),
+      SheetChoice(
+        name: 'Other months',
+        icon: AppIcon.chart,
+        onTap: () => openPage(context, const NotBuiltYet('Other months')),
+      ),
     ],
   );
 }

@@ -1,0 +1,146 @@
+import 'package:flutter/widgets.dart';
+
+import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
+import '../money/account.dart';
+import '../money/money_store.dart';
+import '../money/taka.dart';
+import '../shared/open_page.dart';
+import '../shared/scroll_page.dart';
+import '../shared/share_bar.dart';
+import '../shared/slide_to_remove.dart';
+import '../shared/small_parts.dart';
+import 'account_page.dart';
+import 'add_account.dart';
+import 'add_investment.dart';
+import 'investments_card.dart';
+import 'remove_account.dart';
+
+/// Where the money is, what is owed on cards, and what is invested.
+class AccountsScreen extends StatelessWidget {
+  const AccountsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final money = MoneyScope.of(context).now;
+    final own = _largestFirst(money.accounts.where((a) => !a.isCard));
+    final cards = _largestFirst(money.accounts.where((a) => a.isCard));
+    final buttons = PageButtons(data: money);
+    return ScrollPage(
+      title: showTaka(money.have),
+      buttons: buttons,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(header: true, child: Words('You have', color: look.quietInk)),
+                  ),
+                  buttons,
+                ],
+              ),
+              ShrinkToFit(child: Words(showTaka(money.have), size: WordSize.huge, heavy: true)),
+              const SizedBox(height: 4),
+              Paragraph(_subtitle(own), color: look.quietInk),
+              if (own.isNotEmpty) ...[const SizedBox(height: 12), _AccountsCard(accounts: own, shades: look.income)],
+              if (cards.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _AccountsCard(
+                  accounts: cards,
+                  shades: look.spending,
+                  heading: CardHeading(
+                    'You owe',
+                    badges: [Badge(showTaka(cards.fold(0, (sum, c) => sum + (c.amount ?? 0))), look.spending[1])],
+                  ),
+                ),
+              ],
+              if (money.investments.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                InvestmentsCard(investments: money.investments),
+              ],
+              const SizedBox(height: 12),
+              ListCard(
+                children: [
+                  ListRow(
+                    icon: AppIcon.plus,
+                    name: 'Add an account',
+                    detail: 'Bank, card, MFS or cash',
+                    hasLine: false,
+                    hasArrow: true,
+                    onTap: () => openFullPage(context, const AddAccount()),
+                  ),
+                  ListRow(
+                    icon: AppIcon.plus,
+                    name: 'Add an investment',
+                    detail: 'Fund, DPS, farm project or shares',
+                    hasArrow: true,
+                    onTap: () => openFullPage(context, const AddInvestment()),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Account> _largestFirst(Iterable<Account> accounts) =>
+      accounts.toList()..sort((a, b) => (b.amount ?? 0).compareTo(a.amount ?? 0));
+
+  String _subtitle(List<Account> own) {
+    final missing = [
+      for (final account in own)
+        if (account.amount == null) account.name,
+    ];
+    if (missing.isNotEmpty) return 'Without ${missing.join(' and ')}';
+    if (own.isEmpty) return 'In no accounts yet';
+    return 'In ${own.length} ${own.length == 1 ? 'account' : 'accounts'}';
+  }
+}
+
+/// Accounts of one sort, with a bar that shows how large each one is.
+class _AccountsCard extends StatelessWidget {
+  const _AccountsCard({required this.accounts, required this.shades, this.heading});
+
+  final List<Account> accounts;
+  final List<Fill> shades;
+  final Widget? heading;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = MoneyScope.of(context).now.today;
+    final amounts = [
+      for (final account in accounts)
+        if ((account.amount ?? 0) > 0) account.amount!,
+    ];
+    return ListCard(
+      children: [
+        ?heading,
+        if (amounts.length > 1) ShareBar(amounts: amounts, shades: shades),
+        for (final (i, account) in accounts.indexed)
+          SlideToRemove(
+            key: ValueKey(account.name),
+            label: 'Remove ${account.name}',
+            onRemove: () => askToRemove(context, account),
+            child: ListRow(
+              icon: account.kind.icon,
+              iconFill: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null,
+              name: account.name,
+              detail: account.detail(today),
+              needsAnswer: account.needsAnswer,
+              amount: account.amount == null ? 'Add' : showTaka(account.amount!),
+              hasLine: i > 0,
+              hasArrow: true,
+              onTap: () => openPage(context, AccountPage(account.name)),
+            ),
+          ),
+      ],
+    );
+  }
+}

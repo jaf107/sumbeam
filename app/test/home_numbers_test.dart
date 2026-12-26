@@ -36,7 +36,7 @@ void main() {
   });
 
   test('the total leaves cards out and never hides a missing amount', () {
-    expect(totalHave(december.accounts), taka(125500));
+    expect(december.have, taka(125500));
     final places = placesFor(const [
       Account(name: 'City Bank', kind: AccountKind.bank, amount: 1000),
       Account(name: 'Nagad', kind: AccountKind.mobileWallet, amount: null),

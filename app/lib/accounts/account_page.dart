@@ -1,0 +1,157 @@
+import 'package:flutter/widgets.dart';
+
+import '../activity/activity_days.dart';
+import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
+import '../money/account.dart';
+import '../money/days.dart';
+import '../money/entry.dart';
+import '../money/money_store.dart';
+import '../money/my_money.dart';
+import '../money/taka.dart';
+import '../shared/big_button.dart';
+import '../shared/bottom_bar.dart';
+import '../shared/detail_page.dart';
+import '../shared/entry_row.dart';
+import '../shared/open_page.dart';
+import '../shared/small_parts.dart';
+import 'correct_amount.dart';
+import 'pay_card.dart';
+import 'remove_account.dart';
+
+/// One account: its amount, a card's bill, and its latest entries.
+class AccountPage extends StatelessWidget {
+  const AccountPage(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final money = MoneyScope.of(context).now;
+    final account = money.accountCalled(name);
+    if (account == null) return const DetailPage(title: 'This account was removed');
+    final amount = account.amount;
+    return DetailPage(
+      title: account.isCard && amount != null ? 'You owe on $name' : name,
+      amount: amount == null ? null : showTaka(amount),
+      subtitle: _subtitle(account, money.today),
+      children: [
+        _buttons(context, account),
+        if (account.bill case final bill?) _BillCard(account: account, bill: bill),
+        _LatestCard(name: name, money: money),
+        ListCard(
+          children: [
+            const CardHeading('This account'),
+            ListRow(
+              icon: AppIcon.trash,
+              name: 'Remove this account',
+              detail: 'You choose what happens to its entries',
+              hasArrow: true,
+              onTap: () => askToRemove(context, account),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  String _subtitle(Account account, DateTime today) {
+    if (account.amount == null) return 'No amount yet, so it’s left out of your total.';
+    if (!account.isCard) return account.detail(today);
+    if (account.amount! <= 0) return 'Nothing to pay right now';
+    final bill = account.bill;
+    final now = account.toPay == 0
+        ? 'This month’s bill is done.'
+        : bill == null
+        ? 'This month’s bill isn’t here yet.'
+        : '${showTaka(account.toPay)} is due on ${bill.dueOn.longName}.';
+    return '$now The unused limit is never counted as your money.';
+  }
+
+  Widget _buttons(BuildContext context, Account account) {
+    void correct() => askForAmount(context, account);
+    if (account.amount == null) return BigButton('Add the amount', onTap: correct);
+    if (account.isCard && account.amount! > 0) {
+      return ButtonPair(
+        BigButton('I paid this', onTap: () => askWhatPaid(context, account)),
+        BigButton('Correct it', isMain: false, onTap: correct),
+      );
+    }
+    return BigButton(account.kind == AccountKind.cash ? 'Count it again' : 'Correct the balance', onTap: correct);
+  }
+}
+
+class _BillCard extends StatelessWidget {
+  const _BillCard({required this.account, required this.bill});
+
+  final Account account;
+  final CardBill bill;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final toPay = account.toPay;
+    final notYet = account.amount! - toPay;
+    return ListCard(
+      children: [
+        CardHeading('This month’s bill', badges: [if (toPay > 0) Badge(showTaka(toPay), look.spending[1])]),
+        if (toPay > 0)
+          ListRow(
+            icon: AppIcon.bill,
+            name: 'Pay by ${bill.dueOn.longName}',
+            detail: '${bill.progress}The least you can pay is ${showTaka(bill.minimum)}',
+          )
+        else
+          ListRow(icon: AppIcon.check, name: 'Paid in full', detail: 'The bill was ${showTaka(bill.amount)}'),
+        if (notYet > 0)
+          ListRow(
+            icon: AppIcon.shopping,
+            name: 'Not on this bill yet',
+            detail: 'It comes on the next one',
+            amount: showTaka(notYet),
+          ),
+        ListRow(icon: AppIcon.mail, name: 'Read from the bank’s email', detail: bill.arrivedOn.longName),
+        if (toPay > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Paragraph(
+              'The bill isn’t counted as spending, because your purchases already are.',
+              color: look.quietInk,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LatestCard extends StatelessWidget {
+  const _LatestCard({required this.name, required this.money});
+
+  final String name;
+  final MyMoney money;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = latestFirst(money.entries.where((e) => e.account == name || e.toAccount == name));
+    return ListCard(
+      children: [
+        const CardHeading('Latest'),
+        for (final entry in entries.take(6)) EntryRow(entry, today: money.today),
+        if (entries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Paragraph('No entries yet.', color: Look.of(context).quietInk),
+          ),
+        if (entries.length > 6)
+          ListRow(
+            icon: AppIcon.list,
+            name: 'See all ${entries.length}',
+            detail: 'In Activity',
+            hasArrow: true,
+            onTap: () => TabScope.of(context).goTo(AppTab.activity, activity: ActivityChoice(search: name)),
+          ),
+      ],
+    );
+  }
+}

@@ -4,6 +4,7 @@ import '../money/account.dart';
 import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/investment.dart';
 import '../money/taka.dart';
 
 /// An invented person's December, the same one the prototype shows. Nothing here is real.
@@ -11,14 +12,53 @@ final december = MyMoney(
   today: _dec(25),
   waitingInInbox: 5,
   waitingAmount: taka(21700),
-  invested: taka(232400),
+  investments: [
+    Investment(
+      name: 'IDLC mutual fund',
+      kind: InvestmentKind.monthly,
+      putIn: taka(180000),
+      worth: taka(192400),
+      checkedOn: _dec(1),
+      monthly: taka(5000),
+      monthlyDay: 1,
+      fromAccount: 'BRAC Bank',
+      payments: [(_dec(1), taka(5000)), (_nov(1), taka(5000)), (day(2026, 10, 1), taka(5000))],
+    ),
+    Investment(
+      name: 'iHarvst',
+      kind: InvestmentKind.hasEnd,
+      putIn: taka(40000),
+      startedOn: day(2026, 8, 15),
+      endsOn: day(2027, 2, 15),
+      expected: taka(46000),
+      payments: [(day(2026, 8, 15), taka(40000))],
+    ),
+  ],
   accounts: [
-    Account(name: 'BRAC Bank', kind: AccountKind.bank, amount: taka(86400)),
-    Account(name: 'Trust Bank', kind: AccountKind.bank, amount: taka(31750)),
-    Account(name: 'Cash', kind: AccountKind.cash, amount: taka(4200)),
-    Account(name: 'bKash', kind: AccountKind.mobileWallet, amount: taka(3150)),
-    Account(name: 'BRAC card', kind: AccountKind.card, amount: taka(18640)),
-    Account(name: 'EBL card', kind: AccountKind.card, amount: taka(9360)),
+    Account(name: 'BRAC Bank', kind: AccountKind.bank, amount: taka(86400), updatedBy: UpdatedBy.email),
+    Account(name: 'Trust Bank', kind: AccountKind.bank, amount: taka(31750), updatedBy: UpdatedBy.email),
+    Account(name: 'Cash', kind: AccountKind.cash, amount: taka(4200), countedOn: _dec(20)),
+    Account(
+      name: 'bKash',
+      kind: AccountKind.mobileWallet,
+      amount: taka(3150),
+      updatedBy: UpdatedBy.sms,
+      question: '৳640 not explained yet',
+    ),
+    Account(
+      name: 'BRAC card',
+      kind: AccountKind.card,
+      amount: taka(18640),
+      updatedBy: UpdatedBy.email,
+      bill: CardBill(amount: taka(15400), minimum: taka(770), dueOn: day(2027, 1, 5), arrivedOn: _dec(24)),
+    ),
+    Account(
+      name: 'EBL card',
+      kind: AccountKind.card,
+      amount: taka(9360),
+      updatedBy: UpdatedBy.email,
+      bill: CardBill(amount: taka(8200), minimum: taka(500), dueOn: day(2027, 1, 12), arrivedOn: _dec(24)),
+    ),
   ],
   comingUp: [
     _coming('House rent', ComingKind.bill, day(2027, 1, 1), 18000, AppIcon.home),

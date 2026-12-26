@@ -2,10 +2,15 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../accounts/account_page.dart';
+import '../accounts/correct_amount.dart';
+import '../accounts/investment_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/taka.dart';
+import '../shared/bottom_bar.dart';
+import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../money/my_money.dart';
@@ -13,13 +18,12 @@ import 'places.dart';
 
 /// The total, and a bar that shows how it is split. Tapping the bar opens the amounts behind it.
 class YouHave extends StatefulWidget {
-  const YouHave({super.key, required this.data, required this.buttons, required this.onOpen});
+  const YouHave({super.key, required this.data, required this.buttons});
 
   final MyMoney data;
 
   /// Inbox and settings.
   final Widget buttons;
-  final ValueChanged<String> onOpen;
 
   @override
   State<YouHave> createState() => _YouHaveState();
@@ -31,7 +35,7 @@ class _YouHaveState extends State<YouHave> {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final have = totalHave(widget.data.accounts);
+    final have = widget.data.have;
     final places = placesFor(widget.data.accounts);
     final sentence = _isOpen ? 'Where it is' : whereSentence(places);
     return Column(
@@ -85,7 +89,7 @@ class _YouHaveState extends State<YouHave> {
   Widget _place(Look look, List<Place> places, int i, Place place) {
     final amount = place.amount;
     return TapArea(
-      onTap: () => widget.onOpen(place.name),
+      onTap: () => _open(place),
       label: amount == null ? 'Add the ${place.name} amount' : '${place.name}, ${digits(amount)} taka',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -109,9 +113,20 @@ class _YouHaveState extends State<YouHave> {
     );
   }
 
-  /// Investments can go down, so they are never part of the total.
+  /// One account opens itself, or asks for its missing amount. Several open the Accounts tab.
+  void _open(Place place) {
+    final only = place.accounts.length == 1 ? widget.data.accountCalled(place.accounts.single) : null;
+    if (only == null) {
+      TabScope.of(context).goTo(AppTab.accounts);
+    } else if (only.amount == null) {
+      askForAmount(context, only);
+    } else {
+      openPage(context, AccountPage(only.name));
+    }
+  }
+
   Widget _investedRow(Look look) => TapArea(
-    onTap: () => widget.onOpen('Invested'),
+    onTap: () => openPage(context, const InvestedPage()),
     label: 'Invested, not in this total, ${digits(widget.data.invested)} taka',
     child: Container(
       constraints: const BoxConstraints(minHeight: 46),

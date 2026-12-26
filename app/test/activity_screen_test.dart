@@ -31,7 +31,7 @@ void main() {
     await _search(tester, 'salary');
     expect(find.text('1 entry'), findsOneWidget);
     expect(words('+৳95,000'), findsOneWidget);
-    expect(words('Income, BRAC Bank'), findsOneWidget);
+    expect(find.text('Income, BRAC Bank'), findsOneWidget);
 
     await tap(tester, 'Moved');
     expect(words('Nothing found'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
     await openApp(tester, data: empty);
     await openActivity(tester);
     expect(words('No entries yet'), findsOneWidget);
-    expect(words('Add an entry'), findsOneWidget);
+    expect(button('Add an entry'), findsNWidgets(2));
   });
 
   group('nothing runs out of space', () {
