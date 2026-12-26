@@ -25,6 +25,11 @@ class PrivacyPage extends StatelessWidget {
             name: 'All of it on our server',
             detail: 'Encrypted, and locked to your account',
           ),
+          ListRow(
+            icon: AppIcon.phone,
+            name: 'A copy on this phone',
+            detail: 'Encrypted, for when there’s no internet. Signing out removes it.',
+          ),
         ],
       ),
       ListCard(

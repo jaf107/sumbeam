@@ -12,7 +12,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 
 ## Where to start reading
 
-1. `lib/main.dart` starts the app with a made-up server. The code is always 123456.
+1. `lib/main.dart` starts the app. Without a server address it uses a made-up server. The code is always 123456.
 2. `lib/app.dart` holds the money, picks light or dark, and shows the lock, the setup or the tabs.
 3. `lib/home/home_screen.dart` is the Home screen, from top to bottom.
 
@@ -29,7 +29,10 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a list and as cards to swipe |
 | `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it |
 | `lib/lock/` | The passcode: choosing it, checking it, and the page that covers everything |
-| `lib/server/` | `server.dart` lists everything the app asks of our server |
+| `lib/server/` | `server.dart` lists everything the app asks of our server. `real_server.dart` does it |
+| `lib/loading/` | Turns the rows the server sends into what the screens show |
+| `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |
+| `lib/kept/` | The encrypted copy on this phone |
 | `lib/settings/` | Settings and the pages behind it. `settings.dart` holds what the person chose |
 | `lib/look/` | Colours, fonts, text sizes and icons. Screens never name a colour themselves |
 | `lib/money/` | What an entry, an account and a bill are, and how amounts and days are written |

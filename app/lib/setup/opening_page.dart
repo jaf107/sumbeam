@@ -10,7 +10,10 @@ import 'setup_page.dart';
 
 /// Loads the money of someone who is signed in already.
 class OpeningPage extends StatefulWidget {
-  const OpeningPage({super.key, required this.onOpen, required this.onSignInEnded});
+  const OpeningPage({super.key, required this.isSetUp, required this.onOpen, required this.onSignInEnded});
+
+  /// Whether the person has finished the setup. If not, everything has to come from the server.
+  final bool isSetUp;
 
   /// Gets Google's answer, if the person is just back from its page.
   final ValueChanged<GmailAnswer?> onOpen;
@@ -31,7 +34,7 @@ class _OpeningPageState extends State<OpeningPage> with Busy {
     final (server, store) = (ServerScope.of(context), MoneyScope.read(context));
     try {
       final gmail = await server.finishGmail();
-      final money = await server.loadMoney();
+      final money = await (widget.isSetUp ? server.open() : server.loadMoney());
       if (!mounted) return;
       store.show(money);
       widget.onOpen(gmail);

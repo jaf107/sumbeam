@@ -107,7 +107,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
       if (!_isSignedIn) _start = _setup.resume(gmail);
     });
     if (!_isSignedIn) return;
-    unawaited(widget.server.catchUp(reload: false));
+    unawaited(widget.server.catchUp());
     if (gmail == GmailAnswer.allowed) _store.say('Gmail is connected');
     if (gmail == GmailAnswer.refused) _store.say('Gmail isn’t connected. Google didn’t get your permission.');
   }
@@ -178,6 +178,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
     },
     home: _isOpening
         ? OpeningPage(
+            isSetUp: _lock.hasPasscode,
             onOpen: _opened,
             onSignInEnded: (because) => _signedOut(because: because),
           )

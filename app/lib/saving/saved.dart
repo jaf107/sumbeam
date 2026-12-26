@@ -34,6 +34,15 @@ class Saved {
     return saved;
   }
 
+  /// To go back to, when what comes next can't be saved.
+  Saved copy() => Saved()
+    .._accounts.addAll(_accounts)
+    .._investments.addAll(_investments)
+    .._bills.addAll(_bills)
+    .._expected.addAll(_expected)
+    .._entryIds.addAll(_entryIds)
+    ..entries.addAll(entries);
+
   final _accounts = <String, String>{};
   final _investments = <String, String>{};
   final _bills = <String, String>{};

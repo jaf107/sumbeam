@@ -1,26 +1,27 @@
 import 'dart:async';
 
-import '../loading/load_tables.dart';
-import '../loading/read_money.dart';
+import '../kept/phone_copy_kind.dart';
 import '../loading/rows.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
-import '../saving/changes_between.dart';
-import '../saving/save_queue.dart';
-import '../saving/saved.dart';
+import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
 import 'email_sign_in.dart';
 import 'google_page.dart';
 import 'server.dart';
 import 'server_calls.dart';
 
-/// Our real server. It loads the person's money into the store, and saves every change the person makes there.
+/// Our real server. `money_keeper.dart` does the loading and saving.
 class RealServer implements Server {
-  RealServer(this._calls, {this._pause = const Duration(seconds: 4), Map<String, String>? fromGoogle})
-    : _fromGoogle = fromGoogle ?? takeGoogleAnswer();
+  RealServer(
+    this._calls, {
+    required this._copy,
+    this._pause = const Duration(seconds: 4),
+    Map<String, String>? fromGoogle,
+  }) : _fromGoogle = fromGoogle ?? takeGoogleAnswer();
 
   static const _firstImport = Duration(days: 90);
 
@@ -33,26 +34,15 @@ class RealServer implements Server {
   /// What Google answered, when the person is just back from its page.
   Map<String, String> _fromGoogle;
 
-  MoneyStore? _store;
-  void Function(String because) _onSignInEnded = (_) {};
-
-  /// What the server has. It is always about the money in the store.
-  Saved _saved = Saved();
-
-  late final _queue = SaveQueue(
-    onWaiting: () => _store?.say('Not saved yet. Keep Sumbeam open until you have internet.'),
-    onSaved: () => _store?.say('Everything is saved now'),
-    onRefused: _refused,
-  );
+  final PhoneCopy _copy;
+  late final _keeper = MoneyKeeper(_calls, _copy, readNewEmails: _readNewEmails, pause: _pause * 3);
 
   @override
   bool get isSignedIn => _calls.isSignedIn;
 
   @override
-  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) {
-    _store = store..onChange = _save;
-    _onSignInEnded = onSignInEnded;
-  }
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) =>
+      _keeper.follow(store, onSignInEnded: onSignInEnded);
 
   // Signing in
 
@@ -72,29 +62,27 @@ class RealServer implements Server {
 
   @override
   Future<void> signOut({bool evenIfUnsaved = false}) async {
-    if (!evenIfUnsaved) await _queue.flush();
-    _forget();
+    if (!evenIfUnsaved) await _keeper.saveAll();
+    // First this phone, so nothing stays on it even without internet.
+    await _keeper.forget();
     await _email.signOut();
   }
 
   @override
   Future<void> deleteAccount() async {
     await _calls.post('/functions/v1/account/delete');
-    _forget();
+    await _keeper.forget();
     _calls.forgetSignIn();
-  }
-
-  void _forget() {
-    _queue.forget();
-    _saved = Saved();
   }
 
   // Loading
 
   @override
+  Future<MyMoney> open() async => await _keeper.readCopy() ?? await loadMoney();
+
+  @override
   Future<MyMoney> loadMoney({bool addFound = false}) async {
-    await _queue.flush();
-    final (tables, money) = await _load();
+    final (_, money) = await _keeper.load();
     var next = money;
     if (money.accounts.isEmpty) {
       next = next.withAccount(const Account(name: 'Cash', kind: AccountKind.cash, amount: null));
@@ -104,92 +92,19 @@ class RealServer implements Server {
         if (question.answers.first.account != null) next = next.withAnswer(question.id, question.answers.first);
       }
     }
-    _saved = Saved.from(tables, money);
     if (identical(next, money)) return money;
-    await _send(money, next);
-    return _loadAgain();
+    await _keeper.saveNow(money, next);
+    return (await _keeper.load()).$2;
   }
 
   @override
-  Future<void> catchUp({bool reload = true}) async {
-    try {
-      if (reload) await _showNewest();
-      if (_store!.now.sourceOf(SourceKind.gmail).isWorking && await _readNewEmails()) await _showNewest();
-    } on SignInEnded catch (ended) {
-      _onSignInEnded(ended.message);
-    } on ServerProblem {
-      // What is on the screen stays, and the next time may work.
-    }
-  }
-
-  Future<(Tables, MyMoney)> _load() async {
-    final tables = await loadTables(_calls);
-    return (tables, readMoney(tables, today: dhakaDay(DateTime.now())));
-  }
-
-  Future<MyMoney> _loadAgain() async {
-    final (tables, money) = await _load();
-    _saved = Saved.from(tables, money);
-    return money;
-  }
-
-  /// Shows what the server has now, unless the person changed something while it was on its way.
-  Future<void> _showNewest() async {
-    await _queue.flush();
-    final shown = _store!.now;
-    final (tables, money) = await _load();
-    if (!identical(_store!.now, shown) || !isSignedIn) return;
-    _saved = Saved.from(tables, money);
-    _store!.show(money);
-  }
-
-  // Saving
-
-  /// The store calls this after every tap that changed something.
-  void _save(MyMoney before, MyMoney after) {
-    final send = _sending(before, after);
-    if (send != null) _queue.add(send);
-    // Its messages were waiting for this account, so now there are entries to show.
-    if (_hasFound(before, after)) unawaited(catchUp());
-  }
-
-  Future<void> _send(MyMoney before, MyMoney after) async => await _sending(before, after)?.call();
-
-  /// Works out right away what changed, because the next tap builds on it. Null when nothing has to be sent.
-  Future<void> Function()? _sending(MyMoney before, MyMoney after) {
-    final changes = changesBetween(before, after, _saved, now: DateTime.now());
-    final hasFound = _hasFound(before, after);
-    bool isTurnedOff(SourceKind kind) =>
-        before.sourceOf(kind).state != SourceState.turnedOff && after.sourceOf(kind).state == SourceState.turnedOff;
-    final (endsGmail, endsSms) = (isTurnedOff(SourceKind.gmail), isTurnedOff(SourceKind.sms));
-    if (changes.isEmpty && !endsGmail && !endsSms) return null;
-    return () async {
-      if (changes.isNotEmpty) await _calls.post('/rest/v1/rpc/save_changes', {'changes': changes});
-      if (endsGmail) await _calls.post('/functions/v1/gmail/disconnect');
-      if (endsSms) await _calls.post('/functions/v1/sms/stop');
-      if (hasFound) await _calls.post('/functions/v1/gmail/rebuild');
-    };
-  }
-
-  /// Whether there is a new account that messages are about.
-  static bool _hasFound(MyMoney before, MyMoney after) =>
-      after.accounts.any((a) => a.messagesSay != null && before.accountCalled(a.name) == null);
-
-  Future<void> _refused(ServerProblem problem) async {
-    if (problem is SignInEnded) return _onSignInEnded(problem.message);
-    try {
-      _store!.show(await _loadAgain());
-      _store!.say('That couldn’t be saved, so it’s back to how it was.');
-    } on ServerProblem {
-      _store!.say('That couldn’t be saved. Close Sumbeam and open it again.');
-    }
-  }
+  Future<void> catchUp() => _keeper.catchUp();
 
   // Gmail
 
   @override
   Future<GmailAnswer> connectGmail() async {
-    await _queue.flush();
+    await _keeper.saveAll();
     final address = switch (await _calls.post('/functions/v1/gmail/start')) {
       {'url': final String url} => Uri.tryParse(url),
       _ => null,
@@ -241,9 +156,17 @@ class RealServer implements Server {
 
   /// Whether there was anything new.
   Future<bool> _readNewEmails() async {
+    if (!_keeper.shown.sourceOf(SourceKind.gmail).isWorking) return false;
     var hasNew = false;
     while (true) {
-      final result = await _sync();
+      final ({int saved, bool more})? result;
+      try {
+        result = await _sync();
+      } on ServerSaidNo catch (no) {
+        // Google wants the person's permission again. Loading once more shows that.
+        if (no.why != 'reconnect') rethrow;
+        return true;
+      }
       if (result == null) return hasNew;
       hasNew = hasNew || result.saved > 0;
       if (!result.more) return hasNew;
@@ -307,23 +230,15 @@ class RealServer implements Server {
 
   /// The account an SMS is about. One that Sumbeam didn't know yet is added, because the person just asked for it.
   Future<Account?> _accountOf(String message) async {
-    await _queue.flush();
-    var (tables, money) = await _load();
-    _saved = Saved.from(tables, money);
-    String? name;
-    for (final row in tables['questions']) {
-      if ((row['detail']! as Row)['newest'] != message) continue;
-      final question = money.questions.firstWhere((q) => q.id == row['id']);
-      final next = money.withAnswer(question.id, question.answers.first);
-      await _send(money, next);
-      money = await _loadAgain();
-      name = question.answers.first.account!.name;
+    var (tables, money) = await _keeper.load();
+    final asked = tables['questions'].where((row) => (row['detail']! as Row)['newest'] == message).firstOrNull;
+    if (money.questions.where((q) => q.id == asked?['id']).firstOrNull case final question?) {
+      await _keeper.saveNow(money, money.withAnswer(question.id, question.answers.first));
+      (_, money) = await _keeper.load();
     }
-    if (name == null) {
-      final found = await _calls.get('/rest/v1/entry_messages?select=entry_id&message_id=eq.$message&limit=1');
-      if (found case [{'entry_id': final String id}]) name = _saved.entries[id]?.account;
-    }
-    _store?.show(money);
-    return name == null ? null : money.accountCalled(name);
+    _keeper.show(money);
+    final found = await _calls.get('/rest/v1/entry_messages?select=entry_id&message_id=eq.$message&limit=1');
+    if (found case [{'entry_id': final String id}]) return money.accountCalled(_keeper.accountOfEntry(id) ?? '');
+    return null;
   }
 }

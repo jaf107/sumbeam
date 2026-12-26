@@ -42,11 +42,14 @@ abstract interface class Server {
   /// Reads one SMS the person pasted and gives its account, or null when it isn't about money.
   Future<Account?> readPasted(String sms);
 
+  /// What to show when Sumbeam opens. It may be what this phone kept, so call [catchUp] next.
+  Future<MyMoney> open();
+
   /// Everything the server keeps for this person. With [addFound] it first adds every account their messages are about.
   Future<MyMoney> loadMoney({bool addFound = false});
 
-  /// Shows what arrived while Sumbeam was closed. Without [reload] it only looks for new emails.
-  Future<void> catchUp({bool reload = true});
+  /// Shows what arrived while Sumbeam was closed. Call it whenever the tabs are opened or come back.
+  Future<void> catchUp();
 
   /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that.
   Future<void> signOut({bool evenIfUnsaved = false});
@@ -62,6 +65,9 @@ class ServerProblem implements Exception {
   static const noInternet = ServerProblem('That didn’t work. Check your internet and try again.');
 
   final String message;
+
+  /// Whether the same request may work in a while, because nothing is wrong with it.
+  bool get canTryLater => identical(this, noInternet);
 }
 
 class SignedIn {

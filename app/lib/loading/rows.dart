@@ -7,6 +7,15 @@ typedef Row = Map<String, Object?>;
 class Tables {
   const Tables(this._rows, {this.gmail, this.signIns = const []});
 
+  /// Reads what [toKept] wrote.
+  factory Tables.fromKept(Row kept) => Tables(
+    {for (final MapEntry(:key, :value) in (kept['rows']! as Row).entries) key: (value! as List).cast<Row>()},
+    gmail: kept['gmail'] as Row?,
+    signIns: (kept['signIns']! as List).cast<Row>(),
+  );
+
+  Row toKept() => {'rows': _rows, 'gmail': gmail, 'signIns': signIns};
+
   final Map<String, List<Row>> _rows;
 
   /// Null when Gmail was never connected.
