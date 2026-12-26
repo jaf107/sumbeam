@@ -34,7 +34,9 @@ class SetupFlow extends StatefulWidget {
     super.key,
     required this.device,
     this.start = SetupStep.welcome,
+    this.isBack = false,
     this.reason,
+    required this.onStep,
     required this.onPasscode,
     required this.onDone,
   });
@@ -42,8 +44,14 @@ class SetupFlow extends StatefulWidget {
   final DeviceKind device;
   final SetupStep start;
 
+  /// Someone who used Sumbeam before gets everything back, and skips most steps.
+  final bool isBack;
+
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
+
+  /// Called with each new step, so that the setup can go on after Sumbeam was closed.
+  final void Function(SetupStep step, {required bool isBack}) onStep;
 
   /// Saves the passcode the person chose.
   final Future<void> Function(String passcode) onPasscode;
@@ -59,9 +67,8 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
 
   String _email = '';
 
-  /// Someone who used Sumbeam before gets everything back, and skips most steps.
-  bool _isBack = false;
-  bool _gmailWorks = false;
+  late bool _isBack = widget.isBack;
+  late bool _gmailWorks = widget.isBack && MoneyScope.read(context).now.sourceOf(SourceKind.gmail).isWorking;
   SignIn? _justConnected;
   String _smsAccount = '';
 
@@ -75,6 +82,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       _step = step;
       problem = null;
     });
+    widget.onStep(step, isBack: _isBack);
   }
 
   void _back() => setState(() {
@@ -83,10 +91,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   });
 
   Future<void> _signedIn(SignedIn who) async {
-    if (who.isNew) return _go(_before.contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
     final money = await _server.loadMoney();
     if (!mounted) return;
-    MoneyScope.read(context).change(money);
+    if (who.isNew) return _go(_before.contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
+    MoneyScope.read(context).show(money);
     _isBack = true;
     _gmailWorks = who.hasGmail;
     _justConnected = who.justConnected;
@@ -118,9 +126,9 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   }
 
   Future<void> _emailsRead() => ask(() async {
-    final money = await _server.loadMoney();
+    final money = await _server.loadMoney(addFound: true);
     if (!mounted) return;
-    MoneyScope.read(context).change(money);
+    MoneyScope.read(context).show(money);
     _go(money.accounts.any((a) => a.isFromMessages) ? SetupStep.whichAccounts : SetupStep.noBankEmails);
   });
 

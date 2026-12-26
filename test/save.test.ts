@@ -88,6 +88,18 @@ test('what only the server may write stays closed', async () => {
   await assert.rejects(save([add('accounts', { 'id) select 1; --': 1 })]), /nothing to change/);
 });
 
+test('a typed amount can be taken back, but not what a message said or another person’s', async () => {
+  await save([add('accounts', { id: id(12), name: 'Bank', type: 'bank' })], BEN);
+  for (const [who, source] of [[ANN, 'typed'], [ANN, 'message'], [BEN, 'typed']]) {
+    await db.query(`insert into public.balances (user_id, account_id, amount_minor, confirmed_at, source)
+      select user_id, id, 100, now(), $2 from public.accounts where user_id = $1 limit 1`, [who, source]);
+  }
+  const left = async () => (await db.query<any>('select user_id, source from public.balances order by user_id, source'));
+  assert.equal((await left()).length, 3);
+  for (const source of ['typed', 'message']) await save([{ do: 'delete', table: 'balances', row: { source } }]);
+  assert.deepEqual(await left(), [{ user_id: ANN, source: 'message' }, { user_id: BEN, source: 'typed' }]);
+});
+
 test('someone who isn’t signed in can’t use it at all', async () => {
   await assert.rejects(db.transaction(async (tx) => {
     await tx.query('set local role anon');

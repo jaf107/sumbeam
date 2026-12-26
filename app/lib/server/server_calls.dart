@@ -91,9 +91,8 @@ class ServerCalls {
   }
 
   Future<Object?> _call(String method, String path, [Object? body, String? shortKey]) async {
-    final request = http.Request(method, Uri.parse('$address$path'))
-      ..headers['apikey'] = publicKey
-      ..headers['authorization'] = 'Bearer ${shortKey ?? publicKey}';
+    final request = http.Request(method, Uri.parse('$address$path'))..headers['apikey'] = publicKey;
+    if (shortKey != null) request.headers['authorization'] = 'Bearer $shortKey';
     if (body != null) {
       request
         ..headers['content-type'] = 'application/json'

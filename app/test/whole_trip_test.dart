@@ -1,12 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:sumbeam/loading/load_tables.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
-import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/card_fee.dart';
@@ -26,21 +21,17 @@ import 'package:sumbeam/saving/saved.dart';
 import 'package:sumbeam/server/server_calls.dart';
 import 'package:sumbeam/settings/settings.dart';
 
+import 'small_supabase.dart';
+
 /// Saves changes to the real tables and loads them again. Whatever comes back must be what the screens showed.
 ///
 /// `dev/small_supabase.ts` in the main folder runs those tables on this machine.
 void main() {
-  const address = 'http://127.0.0.1:8765';
-  late Process server;
+  late SmallSupabase supabase;
   late ServerCalls calls;
   late Saved saved;
   late MyMoney money;
   final today = day(2026, 12, 25);
-
-  Future<void> sql(String text) async {
-    final answer = await http.post(Uri.parse('$address/test/sql'), body: jsonEncode({'sql': text}));
-    expect(answer.statusCode, 200, reason: answer.body);
-  }
 
   Future<void> load() async {
     final tables = await loadTables(calls);
@@ -56,13 +47,8 @@ void main() {
   }
 
   setUp(() async {
-    server = await Process.start('node', [
-      '--experimental-strip-types',
-      '../dev/small_supabase.ts',
-      '8765',
-    ], workingDirectory: Directory.current.path);
-    await server.stdout.transform(utf8.decoder).firstWhere((line) => line.contains('ready'));
-    calls = ServerCalls(address: address, publicKey: 'public', kept: KeptWhileOpen()..write('sign-in', 'long'));
+    supabase = await SmallSupabase.start(8765);
+    calls = supabase.calls();
     await load();
     await change(
       money
@@ -71,10 +57,7 @@ void main() {
           .withAccount(const Account(name: 'Card', kind: AccountKind.card, amount: 300000)),
     );
   });
-  tearDown(() async {
-    server.kill();
-    await server.exitCode;
-  });
+  tearDown(() => supabase.stop());
 
   Entry entry(String name, {EntryKind kind = EntryKind.spent, int amount = 50000, String from = 'Bank', String? to}) =>
       Entry(
@@ -266,7 +249,7 @@ void main() {
   test('interest, and giving it away, come back', () async {
     await change(money.copyWith(settings: money.settings.copyWith(interestIs: InterestIs.givenAway)));
     const id = '00000000-0000-4000-8000-0000000000aa';
-    await sql(
+    await supabase.sql(
       "insert into public.entries (id, user_id, kind, to_account, amount_minor, happened_at, party, label) "
       "select '$id', user_id, 'money_in', id, 14000, '2026-12-20T06:00:00Z', 'Interest', 'interest' "
       "from public.accounts where name = 'Bank'",
@@ -284,7 +267,7 @@ void main() {
   group('an answer', () {
     /// Two entries from messages, and a question about them.
     Future<void> ask(String type, {required bool arrives}) async {
-      await sql("""
+      await supabase.sql("""
         insert into public.entries (id, user_id, key, kind, from_account, to_account, amount_minor, happened_at, party)
           select ('00000000-0000-4000-8000-00000000000' || n)::uuid, a.user_id, ('00000000-0000-4000-8000-0000000000f' || n)::uuid,
             case when n = 2 and $arrives then 'transfer_in' else 'spend' end,
@@ -295,12 +278,12 @@ void main() {
       final detail = type == 'possible_payback'
           ? '{"entry": "00000000-0000-4000-8000-0000000000f2", "purchases": ["00000000-0000-4000-8000-0000000000f1"]}'
           : '{"entries": ["00000000-0000-4000-8000-0000000000f1", "00000000-0000-4000-8000-0000000000f2"]}';
-      await sql(
+      await supabase.sql(
         "insert into public.questions (user_id, type, key, detail) "
         "select user_id, '$type', 'k', '$detail' from public.accounts where name = 'Bank'",
       );
       // Sorted already, so that only this one question is asked.
-      await sql(
+      await supabase.sql(
         "insert into public.shops (user_id, name) select user_id, 'SHOP ' || n "
         "from public.accounts, generate_series(1, 2) n where name = 'Bank'",
       );

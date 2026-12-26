@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_screen.dart';
@@ -17,7 +19,9 @@ import 'server/server.dart';
 import 'server/server_scope.dart';
 import 'settings/settings.dart';
 import 'setup/device_kind.dart';
+import 'setup/opening_page.dart';
 import 'setup/setup_flow.dart';
+import 'setup/setup_memory.dart';
 import 'setup/setup_step.dart';
 import 'shared/bottom_bar.dart';
 import 'shared/notice_bar.dart';
@@ -26,13 +30,23 @@ import 'shared/page_frame.dart';
 
 /// The whole app: holds the money, picks light or dark, then shows the setup or the tabs.
 class SumbeamApp extends StatefulWidget {
-  const SumbeamApp({super.key, required this.server, this.data, this.lock, this.device = DeviceKind.iphoneIcon});
+  const SumbeamApp({
+    super.key,
+    required this.server,
+    this.data,
+    this.lock,
+    this.kept,
+    this.device = DeviceKind.iphoneIcon,
+  });
 
   final Server server;
 
   /// The money of someone who is signed in already. Without it, the setup comes first.
   final MyMoney? data;
   final Lock? lock;
+
+  /// What this phone remembers. Without it, everything is forgotten when Sumbeam closes.
+  final KeptOnPhone? kept;
 
   /// Decides which steps the setup has.
   final DeviceKind device;
@@ -43,11 +57,18 @@ class SumbeamApp extends StatefulWidget {
 
 class _SumbeamAppState extends State<SumbeamApp> {
   late final _store = MoneyStore(widget.data ?? _newMoney);
-  late final _lock = widget.lock ?? Lock(KeptWhileOpen());
+  late final _kept = widget.kept ?? KeptWhileOpen();
+  late final _lock = widget.lock ?? Lock(_kept);
+  late final _setup = SetupMemory(_kept);
   late final AppLifecycleListener _comesAndGoes;
   final _pages = GlobalKey<NavigatorState>();
 
+  /// Whether the setup is behind the person, so the tabs are shown.
   late bool _isSignedIn = widget.data != null;
+
+  /// Signed in on this phone before, so the money only has to be loaded.
+  late bool _isOpening = widget.data == null && widget.server.isSignedIn;
+  var _start = (step: SetupStep.welcome, isBack: false);
   String? _signedOutBecause;
   DateTime? _leftAt;
 
@@ -59,6 +80,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   @override
   void initState() {
     super.initState();
+    widget.server.follow(_store, onSignInEnded: (because) => _signedOut(because: because));
     _comesAndGoes = AppLifecycleListener(onHide: () => _leftAt = DateTime.now(), onShow: _lockIfAway);
   }
 
@@ -72,25 +94,49 @@ class _SumbeamAppState extends State<SumbeamApp> {
   /// A minute is enough to copy an SMS or a code without typing the passcode again.
   void _lockIfAway() {
     final left = _leftAt;
-    if (_isSignedIn && left != null && DateTime.now().difference(left) > const Duration(minutes: 1)) _lock.close();
+    if (!_isSignedIn || left == null || DateTime.now().difference(left) <= const Duration(minutes: 1)) return;
+    _lock.close();
+    unawaited(widget.server.catchUp());
+  }
+
+  /// The money of someone who was signed in already is there. Without a passcode, the setup was never finished.
+  void _opened(GmailAnswer? gmail) {
+    setState(() {
+      _isOpening = false;
+      _isSignedIn = _lock.hasPasscode;
+      if (!_isSignedIn) _start = _setup.resume(gmail);
+    });
+    if (!_isSignedIn) return;
+    unawaited(widget.server.catchUp(reload: false));
+    if (gmail == GmailAnswer.allowed) _store.say('Gmail is connected');
+    if (gmail == GmailAnswer.refused) _store.say('Gmail isn’t connected. Google didn’t get your permission.');
+  }
+
+  void _setupDone() {
+    _setup.forget();
+    setState(() => _isSignedIn = true);
+    unawaited(widget.server.catchUp());
   }
 
   /// Takes everything off this phone and goes back to the start.
   void _signedOut({String? because}) {
     _pages.currentState?.popUntil((page) => page.isFirst);
-    _store.change(_newMoney);
+    _store.show(_newMoney);
     setState(() {
+      _isOpening = false;
       _isSignedIn = false;
+      _start = (step: because == null ? SetupStep.welcome : SetupStep.signIn, isBack: false);
       _signedOutBecause = because;
     });
     _lock.forget();
+    _setup.forget();
   }
 
   /// The entries leave the screen first, so they are gone even without internet.
   Future<void> _tooManyTries() async {
     _signedOut(because: 'That was five wrong passcodes. Your entries are safe.');
     try {
-      await widget.server.signOut();
+      await widget.server.signOut(evenIfUnsaved: true);
     } on ServerProblem {
       // This phone has already forgotten the person.
     }
@@ -130,16 +176,23 @@ class _SumbeamAppState extends State<SumbeamApp> {
         ),
       );
     },
-    home: _isSignedIn
+    home: _isOpening
+        ? OpeningPage(
+            onOpen: _opened,
+            onSignInEnded: (because) => _signedOut(because: because),
+          )
+        : _isSignedIn
         ? const _Tabs()
         : SetupFlow(
             // A new key starts the setup from the beginning after signing out.
             key: ValueKey(_signedOutBecause),
             device: widget.device,
-            start: _signedOutBecause == null ? SetupStep.welcome : SetupStep.signIn,
+            start: _start.step,
+            isBack: _start.isBack,
+            onStep: _setup.remember,
             reason: _signedOutBecause,
             onPasscode: _lock.choose,
-            onDone: () => setState(() => _isSignedIn = true),
+            onDone: _setupDone,
           ),
   );
 

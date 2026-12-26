@@ -16,7 +16,7 @@ const PER_DAY = 300;
 
 /**
  * Two ways in. The iPhone Shortcut sends each SMS to `/add` with a key that can do nothing else. The signed-in app makes
- * that key at `/key`, and sends an SMS the person pasted to `/paste`.
+ * that key at `/key`, ends it at `/stop`, and sends an SMS the person pasted to `/paste`.
  */
 export async function handleSms(req: Request, env: SmsEnv): Promise<Response> {
   try {
@@ -35,6 +35,11 @@ async function route(req: Request, env: SmsEnv): Promise<Response> {
   const userId = await env.user(req);
   if (!userId) return json({ error: 'sign_in' }, 401);
   if (path === 'POST /key') return json({ key: await newKey(env.db, userId) });
+  if (path === 'POST /stop') {
+    // Switching SMS off has to work even if the Shortcut stays on the phone.
+    await env.db.query('delete from public.sms_keys where user_id = $1', [userId]);
+    return json({ ok: true });
+  }
   if (path === 'POST /paste') return await paste(req, env, userId);
   return json({ error: 'not_found' }, 404);
 }

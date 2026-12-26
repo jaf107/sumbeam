@@ -1,0 +1,52 @@
+import 'package:flutter/widgets.dart';
+
+import '../look/icons.dart';
+import '../money/money_store.dart';
+import '../server/server.dart';
+import '../server/server_scope.dart';
+import '../shared/big_button.dart';
+import 'busy.dart';
+import 'setup_page.dart';
+
+/// Loads the money of someone who is signed in already.
+class OpeningPage extends StatefulWidget {
+  const OpeningPage({super.key, required this.onOpen, required this.onSignInEnded});
+
+  /// Gets Google's answer, if the person is just back from its page.
+  final ValueChanged<GmailAnswer?> onOpen;
+  final ValueChanged<String> onSignInEnded;
+
+  @override
+  State<OpeningPage> createState() => _OpeningPageState();
+}
+
+class _OpeningPageState extends State<OpeningPage> with Busy {
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  void _open() => ask(() async {
+    final (server, store) = (ServerScope.of(context), MoneyScope.read(context));
+    try {
+      final gmail = await server.finishGmail();
+      final money = await server.loadMoney();
+      if (!mounted) return;
+      store.show(money);
+      widget.onOpen(gmail);
+    } on ServerProblem catch (ended) {
+      if (server.isSignedIn || !mounted) rethrow;
+      widget.onSignInEnded(ended.message);
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) => SetupPage(
+    icon: AppIcon.clock,
+    title: problem == null ? 'Opening Sumbeam' : 'Sumbeam can’t open yet',
+    text: problem == null ? 'Getting your entries.' : 'Your entries are safe on our server.',
+    problem: problem,
+    buttons: [if (problem != null) BigButton('Try again', onTap: isBusy ? null : _open)],
+  );
+}

@@ -1,10 +1,18 @@
 import '../money/account.dart';
+import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../settings/settings.dart';
 
 /// Everything the app asks of our server. The screens only know this list, never how it is done,
 /// so tests and the made-up app can answer in the server's place.
 abstract interface class Server {
+  /// Whether this phone is signed in already.
+  bool get isSignedIn;
+
+  /// From now on, saves every change in [store] and shows there what is new. [onSignInEnded] is called when this phone
+  /// was signed out from elsewhere.
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded});
+
   /// The ways to sign in that work today.
   Set<SignIn> get waysIn;
 
@@ -15,10 +23,14 @@ abstract interface class Server {
   /// Opens Apple's or Google's own page.
   Future<SignedIn> signInWith(SignIn way);
 
-  /// Opens Google's own page, which asks whether Sumbeam may read the person's email.
+  /// Opens Google's own page, which asks whether Sumbeam may read the person's email. In the web app, Google's answer
+  /// loads Sumbeam again from the start, and [finishGmail] takes it from there.
   Future<GmailAnswer> connectGmail();
 
-  /// Reads the last 90 days, and tells how far it is.
+  /// Null when the person isn't just back from Google's page.
+  Future<GmailAnswer?> finishGmail();
+
+  /// Reads the last 90 days, the oldest first, and tells how far it is.
   Stream<EmailProgress> readEmails();
 
   /// The key that lets the person's Shortcut add messages. It can't open the account.
@@ -30,10 +42,14 @@ abstract interface class Server {
   /// Reads one SMS the person pasted and gives its account, or null when it isn't about money.
   Future<Account?> readPasted(String sms);
 
-  /// Everything the server keeps for this person.
-  Future<MyMoney> loadMoney();
+  /// Everything the server keeps for this person. With [addFound] it first adds every account their messages are about.
+  Future<MyMoney> loadMoney({bool addFound = false});
 
-  Future<void> signOut();
+  /// Shows what arrived while Sumbeam was closed. Without [reload] it only looks for new emails.
+  Future<void> catchUp({bool reload = true});
+
+  /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that.
+  Future<void> signOut({bool evenIfUnsaved = false});
 
   /// Removes everything the server keeps for this person, and ends the Gmail access.
   Future<void> deleteAccount();
@@ -65,13 +81,13 @@ enum GmailAnswer { allowed, refused }
 
 /// How far reading the emails is.
 class EmailProgress {
-  const EmailProgress({required this.found, required this.backTo, this.share = 0});
+  const EmailProgress({required this.found, required this.upTo, this.share = 0});
 
-  /// Transactions so far.
+  /// Emails about payments so far.
   final int found;
 
-  /// The earliest day it has reached.
-  final DateTime backTo;
+  /// The latest day it has reached.
+  final DateTime upTo;
 
   /// From 0 to 1. At 1 it is done.
   final double share;

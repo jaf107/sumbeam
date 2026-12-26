@@ -1,13 +1,71 @@
 /**
- * A stand-in for Supabase on this machine, for the app's own tests: the real tables and rules, with nothing online.
- * It understands only the few requests the app makes.
+ * A stand-in for Supabase on this machine, for the app's own tests: the real tables, rules and functions, with nothing
+ * online. There is one person, Ann. Her sign-in code is always 123456, and her Gmail is invented.
  *
- *   node --experimental-strip-types dev/small_supabase.ts 8765
+ *   node dev/small_supabase.ts 8765
  */
 import { createServer } from 'node:http';
+import { handleAccount } from '../server/account.ts';
+import { google } from '../server/google.ts';
+import { handle } from '../server/routes.ts';
+import { seal } from '../server/seal.ts';
+import { handleSms } from '../server/sms.ts';
+import { fromOurApp } from '../server/web.ts';
 import { ANN, database } from '../test/database.ts';
+import { FakeGoogle } from '../test/fake_google.ts';
+import { cardPurchase, type Sample } from '../test/samples.ts';
 
+const port = Number(process.argv[2]);
+const app = process.argv[3] ?? 'http://127.0.0.1:8766';
+const here = `http://127.0.0.1:${port}`;
 const { db } = await database();
+
+/** Two purchases a day on the same card, up to today. Each one takes its amount off the limit the bank prints. */
+let limit = 90_000;
+const fake = new FakeGoogle();
+fake.mails = Array.from({ length: 150 }, (_, i): Sample => {
+  const at = new Date(Date.now() - (75 - i / 2) * 86_400_000).toISOString();
+  limit -= 100 + i;
+  return cardPurchase(at, `SHOP ${i % 7}`, `${100 + i}.00`, at.slice(0, 10), `${limit}.00`);
+});
+
+const signIn = { access_token: 'short', refresh_token: 'long', expires_in: 3600 };
+const person = { id: ANN, identities: [{ provider: 'email', identity_data: { email: 'ann@example.com' } }] };
+const user = async (req: Request) => (req.headers.get('authorization') === `Bearer ${signIn.access_token}` ? ANN : undefined);
+const env = {
+  db, user, seal: await seal(Buffer.alloc(32, 7).toString('base64')), appUrl: app,
+  google: google({ clientId: 'id', clientSecret: 'secret', redirectUri: `${here}/functions/v1/gmail/callback`, fetch: fake.fetch }),
+};
+
+async function answer(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const [, part, , table] = url.pathname.split('/');
+  if (part === 'functions') {
+    const work = table === 'gmail' ? handle : table === 'sms' ? handleSms : handleAccount;
+    return await fromOurApp(req, [app], () => work(req, env));
+  }
+  if (part === 'auth') return await auth(url.pathname, req);
+  if (part === 'test') { // only here, for the rows a test needs
+    const { sql } = await req.json() as { sql: string };
+    return Response.json(await db.query(sql));
+  }
+  if (!await user(req)) return Response.json({ code: 'not_signed_in' }, { status: 401 });
+  if (url.pathname.endsWith('/rpc/save_changes')) {
+    const { changes } = await req.json() as { changes: unknown };
+    await asAnn('select public.save_changes($1::text::jsonb)', [JSON.stringify(changes)]);
+    return new Response(null, { status: 204 });
+  }
+  return Response.json(await rows(table!, url.searchParams));
+}
+
+async function auth(path: string, req: Request): Promise<Response> {
+  if (path.endsWith('/token')) return Response.json(signIn);
+  if (path.endsWith('/user')) return Response.json(person);
+  if (!path.endsWith('/verify')) return Response.json({});
+  const { token } = await req.json() as { token: string };
+  return token === '123456' ? Response.json(signIn) : Response.json({ error_code: 'otp_expired' }, { status: 403 });
+}
+
 const name = (text: string) => {
   if (!/^[a-z_]+$/.test(text)) throw new Error('Not a name.');
   return text;
@@ -20,42 +78,44 @@ const asAnn = <T>(sql: string, params: unknown[] = []) => db.transaction(async (
   return await tx.query<T>(sql, params);
 });
 
+/** Understands only the few ways in which the app asks for rows. */
 async function rows(table: string, query: URLSearchParams) {
-  const where: string[] = [], params: unknown[] = [];
+  const where = ['true'], params: unknown[] = [];
   let order = '1';
   for (const [key, value] of query) {
+    const equals = /^(n?)eq\.(.*)$/.exec(value);
     if (key === 'order') order = value.split(',').map((part) => {
       const [column, ...how] = part.split('.');
-      return `${name(column!)}${how.includes('desc') ? ' desc' : ''}${how.includes('nullslast') ? ' nulls last' : ''}`;
+      return `t.${name(column!)}${how.includes('desc') ? ' desc' : ''}${how.includes('nullslast') ? ' nulls last' : ''}`;
     }).join(', ');
     else if (value === 'is.null') where.push(`t.${name(key)} is null`);
+    else if (equals) where.push(`t.${name(key)}::text ${equals[1] ? '<>' : '='} $${params.push(equals[2])}`);
   }
-  const columns = table === 'entry_messages'
+  const select = query.get('select')!;
+  const columns = select.includes('(')
     ? "t.entry_id, (select jsonb_build_object('channel', m.channel, 'received_at', m.received_at) from public.messages m where m.id = t.message_id) as messages"
-    : query.get('select')!.split(',').map((c) => (c === '*' ? 't.*' : `t.${name(c)}`)).join(', ');
+    : select.split(',').map((c) => (c === '*' ? 't.*' : `t.${name(c)}`)).join(', ');
   // The database writes the JSON itself, so days and times look the way Supabase sends them.
   const found = await asAnn<{ row: unknown }>(
-    `select to_jsonb(r) as row from (select ${columns} from public.${name(table)} t ${where.length ? `where ${where.join(' and ')}` : ''}
+    `select to_jsonb(r) as row from (select ${columns} from public.${name(table)} t where ${where.join(' and ')}
      order by ${order} limit ${Number(query.get('limit') ?? 1000)} offset ${Number(query.get('offset') ?? 0)}) r`, params);
   return found.map((r) => r.row);
 }
 
+/** Supabase itself lets any site ask, because it answers nothing without a sign-in. Our functions decide for themselves. */
+const anySite = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type', 'access-control-allow-methods': '*' };
+
 createServer(async (req, res) => {
-  const url = new URL(req.url!, 'http://localhost');
-  let body = '';
-  for await (const part of req) body += part;
-  let answer: unknown = {}, status = 200;
-  try {
-    const [, , , table] = url.pathname.split('/');
-    if (url.pathname === '/rest/v1/rpc/save_changes') await asAnn('select public.save_changes($1::text::jsonb)', [JSON.stringify(JSON.parse(body).changes)]);
-    else if (url.pathname.startsWith('/rest/v1/')) answer = await rows(table!, url.searchParams);
-    else if (url.pathname === '/functions/v1/gmail/status') answer = { connection: null };
-    else if (url.pathname === '/auth/v1/token') answer = { access_token: 'short', refresh_token: 'long', expires_in: 3600 };
-    // Only here: puts rows in that a real server would have made from messages.
-    else if (url.pathname === '/test/sql') answer = await db.query(JSON.parse(body).sql);
-  } catch (error) {
-    status = 400;
-    answer = { code: String(error) };
-  }
-  res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
-}).listen(Number(process.argv[2]), '127.0.0.1', () => console.log('ready'));
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const isFunction = req.url!.startsWith('/functions/');
+  const isBare = req.method === 'GET' || req.method === 'OPTIONS';
+  const request = new Request(here + req.url, {
+    method: req.method!, headers: req.headers as Record<string, string>, ...(!isBare && { body: Buffer.concat(chunks) }),
+  });
+  const response = !isFunction && req.method === 'OPTIONS'
+    ? new Response(null, { status: 204 })
+    : await answer(request).catch((error: unknown) => Response.json({ code: String(error) }, { status: 400 }));
+  res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...(!isFunction && anySite) });
+  res.end(Buffer.from(await response.arrayBuffer()));
+}).listen(port, '127.0.0.1', () => console.log('ready'));

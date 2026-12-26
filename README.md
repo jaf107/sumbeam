@@ -56,7 +56,7 @@ Not handled yet: linking refunds to purchases, and the AI fallback for messages 
 
 ## SMS
 
-1. The signed-in app asks `POST /sms/key` for a key. It is shown once, and only its fingerprint is saved. Asking again ends the old key.
+1. The signed-in app asks `POST /sms/key` for a key. It is shown once, and only its fingerprint is saved. Asking again ends the old key, and `POST /sms/stop` ends it for good.
 2. The person puts the key in an iPhone Shortcut, which sends each SMS to `POST /sms/add` with the header `Authorization: Bearer <key>` and the body `{"text": "…", "sender": "…"}`. The key can only add messages, up to 300 a day, and always hears the same answer.
 3. The app sends an SMS the person pasted to `POST /sms/paste`.
 

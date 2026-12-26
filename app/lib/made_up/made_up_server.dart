@@ -2,6 +2,7 @@ import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
@@ -17,6 +18,12 @@ class MadeUpServer implements Server {
   final Duration speed;
 
   static final _smsAccount = december.accountCalled('bKash')!;
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) {}
 
   @override
   Set<SignIn> get waysIn => SignIn.values.toSet();
@@ -37,13 +44,16 @@ class MadeUpServer implements Server {
   Future<GmailAnswer> connectGmail() async => GmailAnswer.allowed;
 
   @override
+  Future<GmailAnswer?> finishGmail() async => null;
+
+  @override
   Stream<EmailProgress> readEmails() async* {
     const steps = 20;
     for (var step = 1; step <= steps; step++) {
       await Future<void>.delayed(speed);
       yield EmailProgress(
         found: december.entries.length * step ~/ steps,
-        backTo: december.today.plusDays(-90 * step ~/ steps),
+        upTo: december.today.plusDays(-90 + 90 * step ~/ steps),
         share: step / steps,
       );
     }
@@ -62,14 +72,17 @@ class MadeUpServer implements Server {
   Future<Account?> readPasted(String sms) async => RegExp(r'\d').hasMatch(sms) ? _smsAccount : null;
 
   @override
-  Future<void> signOut() async {}
+  Future<void> catchUp({bool reload = true}) async {}
+
+  @override
+  Future<void> signOut({bool evenIfUnsaved = false}) async {}
 
   @override
   Future<void> deleteAccount() async {}
 
   /// What the emails told: everything but bKash, and no amount for the card whose emails never say it.
   @override
-  Future<MyMoney> loadMoney() async {
+  Future<MyMoney> loadMoney({bool addFound = false}) async {
     final fromEmails = december.withoutAccount(_smsAccount.name);
     return fromEmails.copyWith(
       entries: [...fromEmails.entries.where((e) => e.account != _smsAccount.name || e.kind == EntryKind.moved)],
