@@ -47,7 +47,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 1. The app calls `POST /start` and opens the Google page it gets back.
 2. Google returns to `/callback`, which passes the code to the app at `sumbeam://gmail`.
 3. The app, still signed in, sends the code to `POST /finish`. This stops anyone from attaching your Gmail to their account.
-4. `POST /sync` fetches mail, 100 messages a run, from the last 90 days at first. Call it until `more` is false.
+4. `POST /sync` fetches mail, 100 messages a run, from the last 90 days at first. Call it until `more` is false. Google allows about 100 full emails a minute for each person; when that is used up, the run keeps what it read and answers `limited`, and the caller waits a little before the next one.
 
 `GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
 

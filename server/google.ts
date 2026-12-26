@@ -16,6 +16,9 @@ export class ReconnectNeeded extends Error {}
 /** Google gave an answer we can't use. The text is ours and safe to log. */
 export class GoogleProblem extends Error {}
 
+/** Too many requests for now. Google allows each person 6,000 units a minute, and reading one full email costs 60. */
+export class GoogleLimit extends GoogleProblem {}
+
 /**
  * Any message that mentions an amount of money and a transaction word. No bank is named, so a new bank works
  * without a change. Everything this finds is read in memory, and only real transactions are saved.
@@ -42,10 +45,14 @@ export function google(config: GoogleConfig) {
     for (let attempt = 0; ; attempt++) {
       const res = await call(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { headers: { authorization: `Bearer ${accessToken}` } });
       if (res.ok) return await res.json() as T;
-      await res.body?.cancel();
+      const why = await reasonOf(res);
       if (res.status === 404) return undefined; // deleted since it was listed
       if (res.status === 401) throw new ReconnectNeeded('Google refused the access token.');
-      if ((res.status !== 429 && res.status < 500) || attempt === 3) throw new GoogleProblem(`Gmail answered ${res.status}.`);
+      const problem = `Gmail answered ${res.status} ${why}.`;
+      // A minute's worth is used up, so asking again right away can't work.
+      if (why === 'rateLimitExceeded' || why === 'userRateLimitExceeded') throw new GoogleLimit(problem);
+      if (res.status !== 429 && res.status < 500) throw new GoogleProblem(problem);
+      if (attempt === 3) throw res.status === 429 ? new GoogleLimit(problem) : new GoogleProblem(problem);
       await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
     }
   }
@@ -82,6 +89,13 @@ export function google(config: GoogleConfig) {
     },
     message: (accessToken: string, id: string) => get<GmailMessage>(accessToken, `messages/${encodeURIComponent(id)}?format=full`),
   };
+}
+
+/** Google's own short word for what went wrong, such as "rateLimitExceeded". Nothing else of its answer is kept. */
+async function reasonOf(res: Response): Promise<string> {
+  const body = await res.json().catch(() => undefined) as { error?: { errors?: { reason?: unknown }[] } } | undefined;
+  const reason = body?.error?.errors?.[0]?.reason;
+  return typeof reason === 'string' && /^\w{1,60}$/.test(reason) ? reason : 'without a reason';
 }
 
 export type Google = ReturnType<typeof google>;

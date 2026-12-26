@@ -129,6 +129,11 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     }
   }
 
+  void _readingStopped(Object why) {
+    _go(SetupStep.emailsStopped);
+    if (why is ServerProblem) setState(() => problem = why.message);
+  }
+
   Future<void> _emailsRead() => ask(() async {
     final money = await _server.loadMoney(addFound: true);
     if (!mounted) return;
@@ -303,12 +308,12 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           ),
         ],
       ),
-      SetupStep.readingEmails => ReadingPage(onDone: _afterReading, onStopped: () => _go(SetupStep.emailsStopped)),
+      SetupStep.readingEmails => ReadingPage(onDone: _afterReading, onStopped: _readingStopped),
       SetupStep.emailsStopped => SetupPage(
         part: 1,
         problem: problem,
         icon: AppIcon.mail,
-        title: 'The connection dropped',
+        title: 'Reading stopped halfway',
         text: 'Sumbeam kept what it had already read. It carries on from there.',
         buttons: [
           BigButton('Try again', onTap: () => _go(SetupStep.readingEmails)),
