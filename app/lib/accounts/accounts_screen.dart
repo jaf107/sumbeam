@@ -114,7 +114,7 @@ class _AccountsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = MoneyScope.of(context).now.today;
+    final money = MoneyScope.of(context).now;
     final amounts = [
       for (final account in accounts)
         if ((account.amount ?? 0) > 0) account.amount!,
@@ -132,8 +132,8 @@ class _AccountsCard extends StatelessWidget {
               icon: account.kind.icon,
               iconFill: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null,
               name: account.name,
-              detail: account.detail(today),
-              needsAnswer: account.needsAnswer,
+              detail: money.noteFor(account) ?? account.detail(money.today),
+              needsAnswer: account.amount == null || money.noteFor(account) != null,
               amount: account.amount == null ? 'Add' : showTaka(account.amount!),
               hasLine: i > 0,
               hasArrow: true,

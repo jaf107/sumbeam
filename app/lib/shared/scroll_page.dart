@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
+import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -70,7 +71,7 @@ class PageButtons extends StatelessWidget {
             icon: AppIcon.inbox,
             label: 'Inbox, $waiting waiting',
             count: waiting,
-            onTap: () => openPage(context, const NotBuiltYet('Inbox')),
+            onTap: () => openPage(context, const InboxScreen()),
           ),
         SquareButton(
           icon: AppIcon.person,

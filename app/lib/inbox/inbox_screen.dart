@@ -1,0 +1,166 @@
+import 'package:flutter/widgets.dart';
+
+import '../accounts/account_page.dart';
+import '../accounts/correct_amount.dart';
+import '../accounts/investment_page.dart';
+import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
+import '../money/account.dart';
+import '../money/changes.dart';
+import '../money/days.dart';
+import '../money/investment.dart';
+import '../money/money_store.dart';
+import '../money/my_money.dart';
+import '../money/question.dart';
+import '../money/taka.dart';
+import '../shared/detail_page.dart';
+import '../shared/open_page.dart';
+import '../shared/small_button.dart';
+import '../shared/small_parts.dart';
+import 'give_answer.dart';
+import 'question_card.dart';
+import 'swipe_page.dart';
+
+/// Everything that waits for an answer.
+class InboxScreen extends StatefulWidget {
+  const InboxScreen({super.key});
+
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends State<InboxScreen> {
+  /// Answered on an earlier visit. What is answered now stays in sight, with Undo.
+  late final Set<String> _old;
+
+  @override
+  void initState() {
+    super.initState();
+    final questions = MoneyScope.read(context).now.questions;
+    _old = {...questions.where((q) => q.isAnswered).map((q) => q.id)};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final money = MoneyScope.of(context).now;
+    final open = money.openQuestions;
+    final openById = {for (final question in open) question.id: question};
+    final shown = [
+      for (final question in money.questions)
+        if (question.isAnswered && !_old.contains(question.id)) question else ?openById[question.id],
+    ];
+    final cards = [
+      for (final account in money.withoutAmount) _amountCard(context, account),
+      for (final question in shown) _questionCard(context, question),
+      for (final one in money.worthToCheck) _worthCard(context, one),
+      if (money.cashToCount case final cash?) _cashCard(context, cash),
+    ];
+    return DetailPage(
+      title: 'Inbox',
+      subtitle: _subtitle(money, hasAnswered: shown.isNotEmpty),
+      // With one or two, tapping is just as quick.
+      corner: open.length > 2
+          ? SmallButton('Swipe', icon: AppIcon.swipe, onTap: () => openPage(context, const SwipePage()))
+          : null,
+      children: cards.isEmpty ? [const _AllClear()] : cards,
+    );
+  }
+
+  String _subtitle(MyMoney money, {required bool hasAnswered}) {
+    final count = money.waitingInInbox;
+    if (count == 0) return hasAnswered ? 'All answered' : 'Nothing needs your answer';
+    final waiting = money.waitingText;
+    if (waiting.isNotEmpty) return '$count to answer. $waiting isn’t in your totals yet.';
+    final areAllCounted = money.openQuestions.length == count;
+    return areAllCounted ? '$count to answer. Already in your totals.' : '$count to answer.';
+  }
+
+  Widget _questionCard(BuildContext context, Question question) => QuestionCard(
+    key: ValueKey(question.id),
+    title: question.title,
+    detail: question.detail,
+    done: question.given?.answer.done,
+    openLabel: 'See the messages',
+    onOpen: () => showSeen(context, question),
+    buttons: question.isAnswered
+        ? [SmallButton('Undo', onTap: () => takeBack(context, question))]
+        : [
+            for (final (i, answer) in question.answers.indexed)
+              SmallButton(
+                answer.name,
+                isMain: question.isLikely && i == 0,
+                onTap: () => giveAnswer(context, question, answer),
+              ),
+          ],
+  );
+
+  Widget _amountCard(BuildContext context, Account account) {
+    void open() => openPage(context, AccountPage(account.name));
+    return QuestionCard(
+      title: 'How much is in ${account.name}?',
+      detail: 'Left out of your total until you add it',
+      openLabel: 'Open account',
+      onOpen: open,
+      buttons: [
+        SmallButton('Type the amount', onTap: () => askForAmount(context, account)),
+        SmallButton('Open account', onTap: open),
+      ],
+    );
+  }
+
+  Widget _worthCard(BuildContext context, Investment one) {
+    final store = MoneyScope.read(context);
+    final worth = showTaka(one.value);
+    return QuestionCard(
+      title: 'What is ${one.name} worth now?',
+      detail: '$worth on ${one.checkedOn!.longName}. Asked once a month.',
+      openLabel: 'Open investment',
+      onOpen: () => openPage(context, InvestmentPage(one.name)),
+      buttons: [
+        SmallButton('Type the value', onTap: () => askWorth(context, one)),
+        SmallButton(
+          'Still the same',
+          onTap: () =>
+              store.change(store.now.withInvestment(one.withWorth(one.value, store.now.today)), notice: 'Still $worth'),
+        ),
+      ],
+    );
+  }
+
+  Widget _cashCard(BuildContext context, Account cash) {
+    final store = MoneyScope.read(context);
+    final amount = showTaka(cash.amount!);
+    return QuestionCard(
+      title: 'How much cash do you have?',
+      detail: 'It should be about $amount. Asked once a week.',
+      openLabel: 'Open account',
+      onOpen: () => openPage(context, AccountPage(cash.name)),
+      buttons: [
+        SmallButton(
+          'Yes, $amount',
+          onTap: () => store.change(store.now.withAmount(cash.name, cash.amount!), notice: 'Counted today'),
+        ),
+        SmallButton('Different', onTap: () => askForAmount(context, cash)),
+      ],
+    );
+  }
+}
+
+class _AllClear extends StatelessWidget {
+  const _AllClear();
+
+  @override
+  Widget build(BuildContext context) => ListCard(
+    children: [
+      const CardHeading('You’re up to date'),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Paragraph(
+          'Sumbeam asks here only when it isn’t sure. Everything else sorts itself out.',
+          color: Look.of(context).quietInk,
+        ),
+      ),
+    ],
+  );
+}

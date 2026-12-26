@@ -2,6 +2,7 @@ import 'account.dart';
 import 'entry.dart';
 import 'investment.dart';
 import 'my_money.dart';
+import 'question.dart';
 
 /// Everything a person can change. Each one gives back a new [MyMoney] and leaves the old one as it was,
 /// which is what makes Undo so simple: just show the old one again.
@@ -23,6 +24,39 @@ extension Changes on MyMoney {
     final left = copyWith(entries: [...entries.where((e) => e.id != entry.id)]);
     return entry.wasTyped ? left._moving(entry, -1) : left;
   }
+
+  /// The bank's own messages already said what is left, so an answer never changes an account's amount.
+  MyMoney withAnswer(String questionId, Answer answer) {
+    final change = answer.change;
+    final before = change == null ? null : entries.where((e) => e.id == change.entryId).firstOrNull;
+    var next = copyWith(entries: [...entries, ...answer.adds]);
+    if (change != null && before != null) {
+      final paidBack = (before.paidBack + change.paidBack).clamp(0, before.wholeAmount);
+      final after = before.copyWith(category: change.category, paidBack: paidBack);
+      next = next.copyWith(entries: [for (final e in next.entries) e.id == before.id ? after : e]);
+      if (change.category case final category?) next = next.remembering(before.name, category);
+    }
+    return next._answering(questionId, GivenAnswer(answer, before: before));
+  }
+
+  MyMoney withoutAnswer(String questionId) {
+    final given = questions.firstWhere((q) => q.id == questionId).given!;
+    final before = given.before;
+    final added = {for (final entry in given.answer.adds) entry.id};
+    return copyWith(
+      entries: [
+        for (final e in entries)
+          if (!added.contains(e.id)) e.id == before?.id ? before! : e,
+      ],
+      learned: {
+        for (final MapEntry(key: shop, value: category) in learned.entries)
+          if (given.answer.change?.category == null || shop != before?.name) shop: category,
+      },
+    )._answering(questionId, null);
+  }
+
+  MyMoney _answering(String questionId, GivenAnswer? given) =>
+      copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
 
   MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
 

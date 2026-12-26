@@ -6,12 +6,12 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/investment.dart';
 import '../money/taka.dart';
+import 'questions.dart';
 
 /// An invented person's December, the same one the prototype shows. Nothing here is real.
 final december = MyMoney(
   today: _dec(25),
-  waitingInInbox: 5,
-  waitingAmount: taka(21700),
+  questions: commonQuestions(shop: _idOf('M S Enterprise'), dinner: _idOf('Sultan’s Dine')),
   investments: [
     Investment(
       name: 'IDLC mutual fund',
@@ -38,13 +38,7 @@ final december = MyMoney(
     Account(name: 'BRAC Bank', kind: AccountKind.bank, amount: taka(86400), updatedBy: UpdatedBy.email),
     Account(name: 'Trust Bank', kind: AccountKind.bank, amount: taka(31750), updatedBy: UpdatedBy.email),
     Account(name: 'Cash', kind: AccountKind.cash, amount: taka(4200), countedOn: _dec(20)),
-    Account(
-      name: 'bKash',
-      kind: AccountKind.mobileWallet,
-      amount: taka(3150),
-      updatedBy: UpdatedBy.sms,
-      question: '৳640 not explained yet',
-    ),
+    Account(name: 'bKash', kind: AccountKind.mobileWallet, amount: taka(3150), updatedBy: UpdatedBy.sms),
     Account(
       name: 'BRAC card',
       kind: AccountKind.card,
@@ -89,6 +83,8 @@ final december = MyMoney(
     _other('cardbill', EntryKind.moved, 23, 'BRAC card bill', 12000, 'BRAC Bank', 'BRAC card'),
   ],
 );
+
+String _idOf(String name) => 'spent${_spent.indexWhere((e) => e.$2 == name)}';
 
 DateTime _nov(int date) => day(2026, 11, date);
 DateTime _dec(int date) => day(2026, 12, date);

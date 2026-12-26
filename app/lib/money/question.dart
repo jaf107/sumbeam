@@ -1,0 +1,118 @@
+import '../look/icons.dart';
+import 'entry.dart';
+import 'taka.dart';
+
+/// Something Sumbeam couldn't be sure about. It asks here instead of guessing.
+class Question {
+  const Question({
+    required this.id,
+    required this.title,
+    required this.detail,
+    required this.seen,
+    required this.answers,
+    this.isLikely = false,
+    this.waiting = 0,
+    this.account,
+    this.accountNote,
+    this.given,
+  });
+
+  final String id;
+  final String title;
+  final String detail;
+
+  /// The messages and amounts behind the question.
+  final List<Seen> seen;
+
+  /// Two or three. With two, a swipe to the right gives the first and a swipe to the left the second.
+  final List<Answer> answers;
+
+  /// The evidence for the first answer is strong, so its button stands out.
+  final bool isLikely;
+
+  /// The money in it that is in no total yet. Null when the amount itself is the question.
+  final int? waiting;
+
+  /// The account it is about, and what that account's row says until this is answered.
+  final String? account;
+  final String? accountNote;
+
+  /// Null until the person answers.
+  final GivenAnswer? given;
+
+  bool get isAnswered => given != null;
+
+  Question answered(GivenAnswer? given) => _copy(answers, given);
+  Question withAnswers(List<Answer> answers) => _copy(answers, given);
+
+  Question _copy(List<Answer> answers, GivenAnswer? given) => Question(
+    id: id,
+    title: title,
+    detail: detail,
+    seen: seen,
+    answers: answers,
+    isLikely: isLikely,
+    waiting: waiting,
+    account: account,
+    accountNote: accountNote,
+    given: given,
+  );
+}
+
+/// One thing Sumbeam saw, such as an email.
+class Seen {
+  const Seen(this.icon, this.name, this.detail, [this.amount = '']);
+
+  final AppIcon icon;
+  final String name;
+  final String detail;
+  final String amount;
+}
+
+/// What an answer still needs before it can be saved.
+enum Needs { nothing, category, amount }
+
+/// An answer, and what it does to the entries. It is plain data, so the server can send it.
+class Answer {
+  const Answer(this.name, {this.done = '', this.adds = const [], this.change, this.needs = Needs.nothing});
+
+  final String name;
+
+  /// What the question says once this is chosen.
+  final String done;
+  final List<Entry> adds;
+  final EntryChange? change;
+  final Needs needs;
+
+  Answer withCategory(String category) => Answer(
+    name,
+    done: change == null ? 'Counted as $category' : '$category, from now on',
+    adds: [for (final entry in adds) entry.copyWith(category: category)],
+    change: change == null ? null : EntryChange(change!.entryId, category: category),
+  );
+
+  Answer withAmount(int amount) => Answer(
+    name,
+    done: '${showTaka(amount)} added',
+    adds: [for (final entry in adds) entry.copyWith(amount: amount)],
+  );
+}
+
+/// A change to an entry that is already there: its category, or what a friend paid back.
+class EntryChange {
+  const EntryChange(this.entryId, {this.category, this.paidBack = 0});
+
+  final String entryId;
+  final String? category;
+  final int paidBack;
+}
+
+/// The answer the person gave, with what is needed to take it back.
+class GivenAnswer {
+  const GivenAnswer(this.answer, {this.before});
+
+  final Answer answer;
+
+  /// The changed entry as it was.
+  final Entry? before;
+}

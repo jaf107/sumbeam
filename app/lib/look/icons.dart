@@ -47,6 +47,7 @@ enum AppIcon {
   note('M5 19l1-4L16 5l3 3L9 18z'),
   arrived('M12 5v14M5 12h14'),
   back('M9 7l-4 4 4 4 M5 11h9a5 5 0 0 1 0 10h-3'),
+  swipe('M7 7h12l-3-3M17 17H5l3 3'),
   minus('M5 12h14'),
   erase('M9 6h11v12H9l-5-6zM12 9.5l5 5M17 9.5l-5 5'),
   trash('M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13'),

@@ -65,8 +65,7 @@ class InvestmentPage extends StatelessWidget {
       amount: showTaka(one.value),
       subtitle: _subtitle(one),
       children: [
-        if (one.kind != InvestmentKind.hasEnd)
-          BigButton('Update what it’s worth', onTap: () => _askWorth(context, one)),
+        if (one.kind != InvestmentKind.hasEnd) BigButton('Update what it’s worth', onTap: () => askWorth(context, one)),
         ListCard(children: [const CardHeading('Details'), ..._details(one)]),
         if (one.payments.isNotEmpty)
           ListCard(
@@ -148,18 +147,19 @@ class InvestmentPage extends StatelessWidget {
         ),
     ];
   }
+}
 
-  void _askWorth(BuildContext context, Investment one) {
-    final store = MoneyScope.read(context);
-    openFullPage(
-      context,
-      AskAmount(
-        title: '${one.name} is worth',
-        help: (_) => 'Copy it from the fund’s app or statement.',
-        start: one.worth,
-        onSave: (worth) =>
-            store.change(store.now.withInvestment(one.withWorth(worth, store.now.today)), notice: 'Value saved'),
-      ),
-    );
-  }
+/// Funds and gold send no messages, so the person types what they are worth.
+void askWorth(BuildContext context, Investment one) {
+  final store = MoneyScope.read(context);
+  openFullPage(
+    context,
+    AskAmount(
+      title: '${one.name} is worth',
+      help: (_) => 'Copy it from the fund’s app or statement.',
+      start: one.worth,
+      onSave: (worth) =>
+          store.change(store.now.withInvestment(one.withWorth(worth, store.now.today)), notice: 'Value saved'),
+    ),
+  );
 }

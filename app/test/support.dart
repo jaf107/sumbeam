@@ -11,6 +11,8 @@ import 'package:sumbeam/money/coming_up.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/look/icons.dart';
+import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/taka.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
@@ -49,7 +51,8 @@ Future<void> openApp(
 /// Finds something to tap the way a screen reader does.
 Finder button(Pattern label) => find.bySemanticsLabel(label);
 
-Finder words(String text) => find.byWidgetPredicate((w) => w is Words && w.text == text);
+Finder words(String text) =>
+    find.byWidgetPredicate((w) => (w is Words && w.text == text) || (w is Paragraph && w.text == text));
 
 Future<void> tap(WidgetTester tester, Pattern label) async {
   // To the middle, since the top line and the bottom bar cover the edges.
@@ -59,13 +62,32 @@ Future<void> tap(WidgetTester tester, Pattern label) async {
   await tester.pumpAndSettle();
 }
 
+/// Scrolls down until it is there, since a long page only builds what is in sight.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
+  await tester.pumpAndSettle();
+}
+
 final empty = MyMoney(today: december.today, accounts: const [], entries: const [], comingUp: const []);
 
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
   today: day(2027, 1, 31),
   investments: [Investment(name: 'A fund with a very long name', kind: InvestmentKind.other, putIn: taka(98765432))],
-  waitingInInbox: 120,
+  questions: [
+    for (var i = 0; i < 120; i++)
+      Question(
+        id: '$i',
+        title: 'What is a shop with a very long name number $i?',
+        detail: '৳9,876,543 on your Shahjalal Islami Bank card, already counted',
+        waiting: taka(9876543),
+        seen: const [Seen(AppIcon.mail, 'Email from Shahjalal Islami Bank', 'A long line of words', '৳9,876,543')],
+        answers: const [
+          Answer('Yes, it was a transfer', done: 'Moved'),
+          Answer('No, I paid for something', needs: Needs.category),
+        ],
+      ),
+  ],
   problem: 'Gmail stopped working, so new bank emails don’t arrive',
   accounts: [
     Account(name: 'Shahjalal Islami Bank', kind: AccountKind.bank, amount: taka(123456789)),

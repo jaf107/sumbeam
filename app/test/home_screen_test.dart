@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/made_up/questions.dart';
 import 'package:sumbeam/money/entry.dart';
 
 import 'support.dart';
@@ -119,7 +120,7 @@ void main() {
     // One entry gives one large tile. Tiles for small amounts are allowed to be lower.
     final oneEntry = MyMoney(
       today: december.today,
-      waitingInInbox: 2,
+      questions: rareQuestions,
       problem: 'Gmail stopped working',
       accounts: december.accounts,
       comingUp: december.comingUp,

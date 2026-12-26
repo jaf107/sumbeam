@@ -9,13 +9,16 @@ import 'tap_area.dart';
 
 /// A page about one thing: Back, its name, perhaps a large amount, and then its cards.
 class DetailPage extends StatelessWidget {
-  const DetailPage({super.key, required this.title, this.amount, this.subtitle, this.children = const []});
+  const DetailPage({super.key, required this.title, this.amount, this.subtitle, this.corner, this.children = const []});
 
   final String title;
 
   /// Shown large. The title is then a small line above it.
   final String? amount;
   final String? subtitle;
+
+  /// A button beside the title.
+  final Widget? corner;
   final List<Widget> children;
 
   @override
@@ -38,9 +41,17 @@ class DetailPage extends StatelessWidget {
                   Semantics(header: true, child: Paragraph(title, color: look.quietInk)),
                   ShrinkToFit(child: Words(amount, size: WordSize.huge, heavy: true)),
                 ] else
-                  Semantics(
-                    header: true,
-                    child: ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
+                  Row(
+                    spacing: 12,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
+                        ),
+                      ),
+                      ?corner,
+                    ],
                   ),
                 if (subtitle case final subtitle?)
                   Padding(

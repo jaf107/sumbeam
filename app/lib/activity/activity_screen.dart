@@ -76,7 +76,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   Widget _top(MyMoney money, Widget buttons, ActivityChoice choice, List<ActivityDay> days) {
     final quiet = Look.of(context).quietInk;
-    final waiting = money.waitingAmount;
+    final waiting = money.waitingText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -95,7 +95,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       header: true,
                       child: const ShrinkToFit(child: Words('Activity', size: WordSize.title, heavy: true)),
                     ),
-                    if (waiting > 0) Paragraph('${showTaka(waiting)} waiting in Inbox, not counted yet', color: quiet),
+                    if (waiting.isNotEmpty) Paragraph('$waiting waiting in Inbox, not counted yet', color: quiet),
                   ],
                 ),
               ),

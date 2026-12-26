@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity_days.dart';
+import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -38,6 +39,20 @@ class AccountPage extends StatelessWidget {
       subtitle: _subtitle(account, money.today),
       children: [
         _buttons(context, account),
+        if (money.noteFor(account) case final note?)
+          ListCard(
+            children: [
+              ListRow(
+                icon: AppIcon.help,
+                name: note,
+                detail: 'Answer it in Inbox',
+                needsAnswer: true,
+                hasLine: false,
+                hasArrow: true,
+                onTap: () => openPage(context, const InboxScreen()),
+              ),
+            ],
+          ),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
         _LatestCard(name: name, money: money),
         ListCard(

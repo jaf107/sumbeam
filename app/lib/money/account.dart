@@ -25,7 +25,6 @@ class Account {
     this.updatedBy = UpdatedBy.you,
     this.countedOn,
     this.wasCorrected = false,
-    this.question,
     this.bill,
   });
 
@@ -41,9 +40,6 @@ class Account {
 
   /// The person typed a different amount than the messages gave.
   final bool wasCorrected;
-
-  /// Something about this account that waits in the Inbox, such as "৳640 not explained yet".
-  final String? question;
 
   /// A card's latest bill.
   final CardBill? bill;
@@ -65,7 +61,6 @@ class Account {
     updatedBy: updatedBy,
     countedOn: countedOn ?? this.countedOn,
     wasCorrected: wasCorrected ?? this.wasCorrected,
-    question: question,
     bill: bill ?? this.bill,
   );
 
@@ -73,7 +68,6 @@ class Account {
   String detail(DateTime today) {
     final (countedOn, bill) = (this.countedOn, this.bill);
     if (amount == null) return 'No amount yet';
-    if (question case final question?) return question;
     if (isCard && toPay == 0) return 'Nothing to pay yet';
     if (isCard) return bill == null ? 'No bill yet' : 'Due ${bill.dueOn.longName}';
     if (kind == AccountKind.cash && countedOn != null) {
@@ -86,8 +80,6 @@ class Account {
       UpdatedBy.you => 'You keep this up to date',
     };
   }
-
-  bool get needsAnswer => amount == null || question != null;
 }
 
 class CardBill {
