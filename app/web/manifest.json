@@ -1,4 +1,5 @@
 {
+    "id": "/",
     "name": "Sumbeam",
     "short_name": "Sumbeam",
     "start_url": ".",
@@ -31,5 +32,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "scope": "."
 }
