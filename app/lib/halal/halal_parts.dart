@@ -23,6 +23,7 @@ class GiveAwayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(look.corner),
         border: Border.all(color: look.alert, width: 3, strokeAlign: BorderSide.strokeAlignOutside),
