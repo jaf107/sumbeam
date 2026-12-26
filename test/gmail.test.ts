@@ -83,9 +83,9 @@ test('a sync saves transactions only, once, and turns a bill payment into one tr
     message('bank@bank-a.example', recent(1), 'Your OTP is 123456 for a transaction of BDT 900.00 on card ***3333. Do not share it.'),
     message('shop@shop.example', recent(1), 'Thanks for your order! Total paid: Tk 450. Your payment was received.'),
   ];
-  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 2, more: false } });
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 2, more: false, read: 4, limited: false } });
   assert.deepEqual((await db.query<any>('select kind, amount_minor::int as amount from public.entries order by happened_at')).map((e) => [e.kind, e.amount]), [['spend', 120000], ['transfer', 500000]]);
-  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 0, more: false } });
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 0, more: false, read: 0, limited: false } });
   assert.equal(await count('public.messages'), 2);
   assert.equal(await count('public.entries'), 2);
 });
@@ -101,6 +101,20 @@ test('a long first import runs in parts, oldest first, and misses nothing', asyn
   }
   assert.deepEqual(runs, [100, 100, 30]);
   assert.equal(await count('public.messages'), 230);
+  assert.equal(new Set(fake.fetched).size, fake.fetched.length);
+});
+
+test('when Google wants a pause, what was read is kept and the next run goes on from there', async () => {
+  await connect();
+  fake.mails = Array.from({ length: 60 }, (_, i) => cardPurchase(recent(80 - i), `SHOP ${i}`, `${100 + i}.00`, recent(80 - i).slice(0, 10), `${90_000 - i}.00`));
+  fake.allowance = 40;
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 40, more: true, read: 40, limited: true } });
+  assert.equal(await count('public.entries'), 40);
+  assert.equal((await call(ANN, 'GET', '/status')).body.connection.last_error, null);
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 0, more: true, read: 0, limited: true } });
+  fake.allowance = Infinity;
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 20, more: false, read: 20, limited: false } });
+  assert.equal(await count('public.messages'), 60);
   assert.equal(new Set(fake.fetched).size, fake.fetched.length);
 });
 
@@ -276,7 +290,7 @@ test('an email the reader can’t handle doesn’t stop the ones after it', asyn
   await connect();
   const good = cardPurchase(recent(1), 'SAMPLE SHOP', '1,200.00', recent(1).slice(0, 10), '48,800.00');
   fake.mails = [message('bank@bank-a.example', recent(2), `BDT ${'9'.repeat(400)} debited from card ***3333. \u0000`), good];
-  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 1, more: false } });
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 1, more: false, read: 2, limited: false } });
 });
 
 test('many unsaved emails in a few minutes don’t hold up the ones after them', async () => {
@@ -286,7 +300,7 @@ test('many unsaved emails in a few minutes don’t hold up the ones after them',
   fake.mails = Array.from({ length: 150 }, (_, i) => message('shop@shop.example', at(i), `Total paid: Tk ${i + 1}.`));
   fake.mails.push(cardPurchase(at(200), 'SAMPLE SHOP', '1,200.00', at(0).slice(0, 10), '48,800.00'));
   assert.equal((await call(ANN, 'POST', '/sync')).body.result.more, true);
-  assert.deepEqual((await call(ANN, 'POST', '/sync')).body.result, { saved: 1, more: false });
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body.result, { saved: 1, more: false, read: 53, limited: false });
 });
 
 test('the log never quotes what was being saved', async () => {

@@ -2,13 +2,14 @@ import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import 'above_buttons.dart';
 import 'big_button.dart';
 import 'bottom_bar.dart';
 import 'page_frame.dart';
 import 'small_window.dart';
 import 'tap_area.dart';
 
-/// A page for typing one thing in: a cross at the top, the main button at the bottom, no tabs.
+/// A page for typing one thing in: a cross at the top, the main button under what is typed, no tabs.
 class TypingPage extends StatelessWidget {
   const TypingPage({
     super.key,
@@ -66,14 +67,20 @@ class TypingPage extends StatelessWidget {
             ),
             Flexible(
               fit: isWindow ? FlexFit.loose : FlexFit.tight,
-              child: SingleChildScrollView(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
+              child: AboveButtons(
+                content: SingleChildScrollView(
+                  // Keeps the last field off the keys, which follow it at once in a wide window.
+                  padding: EdgeInsets.only(bottom: AboveButtons.isWide(context) && bottom != null ? 16 : 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
+                ),
+                buttons: [
+                  ?bottom,
+                  const SizedBox(height: 12),
+                  BigButton(saveName, onTap: onSave),
+                  ?below,
+                ],
               ),
             ),
-            ?bottom,
-            const SizedBox(height: 12),
-            BigButton(saveName, onTap: onSave),
-            ?below,
           ],
         ),
       ),
