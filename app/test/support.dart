@@ -1,9 +1,20 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/app.dart';
-import 'package:sumbeam/home/home_data.dart';
+import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
+import 'package:sumbeam/look/words.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/coming_up.dart';
+import 'package:sumbeam/money/days.dart';
+import 'package:sumbeam/money/entry.dart';
+import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/look/icons.dart';
+import 'package:sumbeam/money/question.dart';
+import 'package:sumbeam/money/source.dart';
+import 'package:sumbeam/money/taka.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
 Future<void> loadFonts() async {
@@ -19,7 +30,7 @@ Future<void> loadFonts() async {
 /// Opens the app on a phone the size of an iPhone 14.
 Future<void> openApp(
   WidgetTester tester, {
-  HomeData? data,
+  MyMoney? data,
   LookName look = LookName.sumbeam,
   bool dark = false,
   Size size = const Size(390, 844),
@@ -34,6 +45,97 @@ Future<void> openApp(
     ..textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  await tester.pumpWidget(SumbeamApp(data: data ?? december, look: look));
+  final start = data ?? december;
+  await tester.pumpWidget(
+    SumbeamApp(
+      data: start.copyWith(settings: start.settings.copyWith(look: look)),
+    ),
+  );
   await tester.pumpAndSettle();
 }
+
+/// Finds something to tap the way a screen reader does.
+Finder button(Pattern label) => find.bySemanticsLabel(label);
+
+Finder words(String text) =>
+    find.byWidgetPredicate((w) => (w is Words && w.text == text) || (w is Paragraph && w.text == text));
+
+Future<void> tap(WidgetTester tester, Pattern label) async {
+  // To the middle, since the top line and the bottom bar cover the edges.
+  await Scrollable.ensureVisible(tester.element(button(label)), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(button(label));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls down until it is there, since a long page only builds what is in sight.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
+  await tester.pumpAndSettle();
+}
+
+final empty = MyMoney(today: december.today, accounts: const [], entries: const [], comingUp: const []);
+
+/// Long names, huge amounts, a problem and a missing amount, all at once.
+final crowded = MyMoney(
+  today: day(2027, 1, 31),
+  investments: [Investment(name: 'A fund with a very long name', kind: InvestmentKind.other, putIn: taka(98765432))],
+  questions: [
+    for (var i = 0; i < 120; i++)
+      Question(
+        id: '$i',
+        title: 'What is a shop with a very long name number $i?',
+        detail: '৳9,876,543 on your Shahjalal Islami Bank card, already counted',
+        waiting: taka(9876543),
+        seen: const [Seen(AppIcon.mail, 'Email from Shahjalal Islami Bank', 'A long line of words', '৳9,876,543')],
+        answers: const [
+          Answer('Yes, it was a transfer', done: 'Moved'),
+          Answer('No, I paid for something', needs: Needs.category),
+        ],
+      ),
+  ],
+  sources: const [Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: '', since: '23 December')],
+  accounts: [
+    Account(name: 'Shahjalal Islami Bank', kind: AccountKind.bank, amount: taka(123456789)),
+    const Account(name: 'Rocket', kind: AccountKind.mobileWallet, amount: null),
+    Account(name: 'bKash', kind: AccountKind.mobileWallet, amount: taka(50)),
+    Account(name: 'Cash', kind: AccountKind.cash, amount: taka(1)),
+  ],
+  comingUp: [
+    ComingUp(
+      name: 'Apartment service charge and parking',
+      kind: ComingKind.bill,
+      day: day(2027, 2, 1),
+      amount: taka(987654321),
+      icon: iconForCategory('Bills'),
+    ),
+    ComingUp(
+      name: 'Salary',
+      kind: ComingKind.income,
+      day: day(2027, 2, 5),
+      amount: taka(95000),
+      icon: iconForCategory('Bills'),
+    ),
+  ],
+  entries: [
+    for (var i = 1; i <= 31; i++)
+      Entry(
+        id: '$i',
+        kind: i % 9 == 0 ? EntryKind.income : EntryKind.spent,
+        day: day(2027, 1, i),
+        name: 'A shop with a very long name number $i',
+        category: ['খাবার ও বাজার', 'Household', 'Gas and service charge', 'Learning', 'Fun'][i % 5],
+        account: 'bKash',
+        amount: taka(i == 20 ? 45000000 : i * 1234),
+      ),
+  ],
+);
+
+/// Wide, narrow and with the phone's largest text. A test fails by itself when anything is drawn outside its box.
+const windows = [
+  (Size(320, 568), 1.0),
+  (Size(320, 568), 2.0),
+  (Size(390, 844), 1.35),
+  (Size(430, 932), 3.1),
+  (Size(1024, 768), 1.0),
+];

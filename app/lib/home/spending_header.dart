@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
-import '../shared/small_parts.dart';
+import '../shared/segments.dart';
 import '../shared/tap_area.dart';
 import 'home_choice.dart';
 import 'home_numbers.dart';
@@ -18,45 +18,14 @@ class ViewControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: look.box(look.tint),
-      child: Row(
-        children: [
-          _option(look, MoneyView.spent, 'Spent', look.spending[1].color),
-          _option(look, MoneyView.income, 'Income', look.income[1].color),
-          _option(look, MoneyView.both, 'Both', null),
-        ],
-      ),
-    );
-  }
-
-  Widget _option(Look look, MoneyView view, String name, Color? swatch) {
-    final isCurrent = view == current;
-    return Expanded(
-      child: TapArea(
-        onTap: () => onChoose(view),
-        label: name,
-        isChosen: isCurrent,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 38),
-          margin: const EdgeInsets.symmetric(vertical: 3),
-          decoration: BoxDecoration(
-            color: isCurrent ? look.chosen.color : null,
-            borderRadius: BorderRadius.circular(look.innerCorner),
-          ),
-          child: ShrinkToFit(
-            alignment: Alignment.center,
-            child: Row(
-              spacing: 6,
-              children: [
-                if (swatch != null) Swatch(swatch),
-                Words(name, heavy: isCurrent, color: isCurrent ? look.chosen.text : look.ink),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return Segments(
+      current: current,
+      onChoose: onChoose,
+      options: [
+        Segment(MoneyView.spent, 'Spent', swatch: look.spending[1].color),
+        Segment(MoneyView.income, 'Income', swatch: look.income[1].color),
+        const Segment(MoneyView.both, 'Both'),
+      ],
     );
   }
 }

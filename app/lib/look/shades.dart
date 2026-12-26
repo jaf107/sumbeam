@@ -37,3 +37,20 @@ int _forScreen(double part) {
   final value = light <= 0.0031308 ? 12.92 * light : 1.055 * pow(light, 1 / 2.4) - 0.055;
   return (value * 255).round();
 }
+
+/// The way back: how much light a part of a colour gives.
+double lightOf(double part) => part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4).toDouble();
+
+/// Red, green and blue light as lightness and two colour directions, so that equal steps look equal.
+List<double> perceived(List<double> light) {
+  final [red, green, blue] = light;
+  double root(num value) => pow(value, 1 / 3).toDouble();
+  final l = root(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  final m = root(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  final s = root(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}

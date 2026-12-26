@@ -4,7 +4,7 @@ import '../look/look.dart';
 
 /// Makes anything tappable: it dims while pressed, shows a ring for keyboards, and tells screen readers what it is.
 class TapArea extends StatefulWidget {
-  const TapArea({super.key, required this.onTap, required this.label, this.isChosen, required this.child});
+  const TapArea({super.key, required this.onTap, required this.label, this.isChosen, this.isOn, required this.child});
 
   final VoidCallback onTap;
 
@@ -13,6 +13,9 @@ class TapArea extends StatefulWidget {
 
   /// For a choice among several: whether this one is on.
   final bool? isChosen;
+
+  /// For a switch.
+  final bool? isOn;
   final Widget child;
 
   @override
@@ -31,6 +34,7 @@ class _TapAreaState extends State<TapArea> {
       button: true,
       label: widget.label,
       selected: widget.isChosen,
+      toggled: widget.isOn,
       onTap: widget.onTap,
       excludeSemantics: true,
       child: FocusableActionDetector(

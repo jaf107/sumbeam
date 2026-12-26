@@ -28,7 +28,7 @@ class CategoryTiles extends StatelessWidget {
     if (groups.isEmpty) {
       return SizedBox(
         height: height,
-        child: Text(numbers.emptyText, style: wordsStyle(context, WordSize.body, color: look.quietInk)),
+        child: Paragraph(numbers.emptyText, color: look.quietInk),
       );
     }
     return LayoutBuilder(

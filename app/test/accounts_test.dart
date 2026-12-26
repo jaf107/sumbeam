@@ -1,0 +1,166 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/look/looks.dart';
+
+import 'support.dart';
+
+Future<void> _type(WidgetTester tester, String digits) async {
+  for (final digit in digits.split('')) {
+    await tester.tap(button(digit));
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _erase(WidgetTester tester, int times) async {
+  for (var i = 0; i < times; i++) {
+    await tester.tap(button('Erase'));
+  }
+}
+
+void main() {
+  setUpAll(loadFonts);
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
+  Future<void> openAccounts(WidgetTester tester) => tap(tester, 'Accounts');
+
+  testWidgets('shows what you have, owe and invested', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    for (final text in ['৳125,500', 'You owe', '৳28,000', 'Invested', '৳232,400', '৳86,400']) {
+      expect(words(text), findsOneWidget, reason: text);
+    }
+    expect(find.text('৳640 not explained yet'), findsOneWidget);
+  });
+
+  testWidgets('counting less cash adds the difference as spending, and Undo takes it back', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Cash,'));
+    await tap(tester, 'Count it again');
+    await _erase(tester, 4);
+    await _type(tester, '4000');
+    await tap(tester, 'Save');
+    expect(find.text('৳200 less than expected'), findsOneWidget);
+    await tester.tap(button('Yes, add it as cash spending'));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Transport'));
+    await tester.pumpAndSettle();
+    expect(find.text('৳200 added as Transport'), findsOneWidget);
+    expect(words('Cash spending'), findsOneWidget);
+    expect(words('৳4,000'), findsOneWidget);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    expect(words('Cash spending'), findsNothing);
+  });
+
+  testWidgets('a computer keyboard can type an amount', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^BRAC Bank,'));
+    await tap(tester, 'Correct the balance');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
+    await tester.pumpAndSettle();
+    expect(words('৳86,407'), findsOneWidget);
+  });
+
+  testWidgets('a card is paid from an account', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^BRAC card,'));
+    expect(find.textContaining('due on 5 January'), findsOneWidget);
+    await tap(tester, 'I paid this');
+    await tester.tap(button('BRAC Bank'));
+    await tester.pumpAndSettle();
+    expect(words('Paid in full'), findsOneWidget);
+    expect(words('৳3,240'), findsWidgets);
+    expect(words('BRAC card bill'), findsWidgets);
+  });
+
+  testWidgets('sliding a row shows Remove, which asks about the entries', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tester.drag(button(RegExp('^Cash,')), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Remove Cash'));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Close it, keep its entries'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cash removed'), findsOneWidget);
+    expect(button(RegExp('^Cash,')), findsNothing);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    expect(button(RegExp('^Cash,')), findsOneWidget);
+  });
+
+  testWidgets('an account and an investment can be added', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Add an account'));
+    await tester.enterText(find.byType(EditableText), 'cash');
+    await tester.pumpAndSettle();
+    expect(find.text('You already have an account with this name.'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'City Bank');
+    await tester.pumpAndSettle();
+    await tester.tap(button('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Without City Bank'), findsOneWidget);
+
+    await tap(tester, RegExp('^Add an investment'));
+    await tester.enterText(find.byType(EditableText), 'Gold');
+    await tester.pumpAndSettle();
+    await tester.tap(button('Next, the amount'));
+    await tester.pumpAndSettle();
+    await _type(tester, '9000');
+    await tester.tap(button('Save'));
+    await tester.pumpAndSettle();
+    expect(words('Gold'), findsOneWidget);
+    expect(words('৳241,400'), findsOneWidget);
+  });
+
+  testWidgets('back closes the page before it leaves the app', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Trust Bank,'));
+    expect(words('This account'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(words('You owe'), findsOneWidget);
+  });
+
+  group('nothing runs out of space', () {
+    for (final look in [LookName.sumbeam, LookName.bold]) {
+      for (final (size, scale) in windows) {
+        testWidgets('${look.name}, ${size.width.round()} wide, text $scale times as large', (tester) async {
+          await openApp(tester, look: look, size: size, textScale: scale);
+          await openAccounts(tester);
+          await tap(tester, RegExp('^BRAC card,'));
+          await tap(tester, 'Correct it');
+          await tester.tap(button('Close'));
+          await tester.pumpAndSettle();
+          await tap(tester, 'I paid this');
+          await tester.tapAt(const Offset(5, 5));
+          await tester.pumpAndSettle();
+          await tester.tap(button('Back'));
+          await tester.pumpAndSettle();
+          await tap(tester, RegExp('^IDLC mutual fund,'));
+          await tester.tap(button('Back'));
+          await tester.pumpAndSettle();
+          await tap(tester, RegExp('^Add an account'));
+        });
+      }
+    }
+  });
+
+  testWidgets('everything tappable is large enough and has a name', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await tap(tester, RegExp('^BRAC card,'));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await tap(tester, 'Correct it');
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+  });
+}

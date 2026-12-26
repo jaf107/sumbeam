@@ -5,30 +5,30 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/coming_up.dart';
 import '../money/days.dart';
-import '../money/entry.dart';
+import '../money/my_money.dart';
 import '../money/taka.dart';
+import '../shared/entry_row.dart';
+import '../shared/not_built_yet.dart';
+import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import 'home_choice.dart';
-import 'home_data.dart';
 import 'home_numbers.dart';
-import 'places.dart';
 
 /// The next bills and the next income.
 class ComingUpCard extends StatelessWidget {
-  const ComingUpCard({super.key, required this.data, required this.onOpen});
+  const ComingUpCard({super.key, required this.data});
 
-  final HomeData data;
-  final ValueChanged<String> onOpen;
+  final MyMoney data;
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final short = shortBeforeIncome(data.comingUp, totalHave(data.accounts));
+    final short = shortBeforeIncome(data.comingUp, data.have);
     return ListCard(
       children: [
         TapArea(
-          onTap: () => onOpen('Coming up'),
+          onTap: () => openPage(context, const NotBuiltYet('Coming up')),
           label: 'Coming up. See all',
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
@@ -47,12 +47,7 @@ class ComingUpCard extends StatelessWidget {
               spacing: 8,
               children: [
                 const AlertDot(),
-                Expanded(
-                  child: Text(
-                    'Bills before your salary come to ৳${digits(short)} more than you have.',
-                    style: wordsStyle(context, WordSize.body),
-                  ),
-                ),
+                Expanded(child: Paragraph('Bills before your salary come to ৳${digits(short)} more than you have.')),
               ],
             ),
           ),
@@ -69,7 +64,7 @@ class ComingUpCard extends StatelessWidget {
               ComingKind.investing => look.ink,
             },
             hasLine: i > 0,
-            onTap: () => onOpen(coming.name),
+            onTap: () => openPage(context, NotBuiltYet(coming.name)),
           ),
       ],
     );
@@ -78,10 +73,9 @@ class ComingUpCard extends StatelessWidget {
 
 /// The newest entries behind the number above.
 class LatestCard extends StatelessWidget {
-  const LatestCard({super.key, required this.numbers, required this.onOpen, required this.onSeeAll});
+  const LatestCard({super.key, required this.numbers, required this.onSeeAll});
 
   final HomeNumbers numbers;
-  final ValueChanged<String> onOpen;
   final VoidCallback onSeeAll;
 
   @override
@@ -97,16 +91,7 @@ class LatestCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Words(title, size: WordSize.heading, heavy: true)),
           const SizedBox(height: 2),
-          for (final (i, entry) in entries.take(3).indexed)
-            ListRow(
-              icon: entry.kind == EntryKind.income ? AppIcon.plus : iconForCategory(entry.category),
-              name: entry.name,
-              detail: '${entry.category}, ${entry.day == numbers.today ? 'today' : entry.day.shortName}',
-              amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',
-              amountColor: entry.kind == EntryKind.income ? look.incomeText : null,
-              hasLine: i > 0,
-              onTap: () => onOpen(entry.name),
-            ),
+          for (final (i, entry) in entries.take(3).indexed) EntryRow(entry, today: numbers.today, hasLine: i > 0),
           if (count > 3)
             TapArea(
               onTap: onSeeAll,

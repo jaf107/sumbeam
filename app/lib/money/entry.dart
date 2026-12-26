@@ -9,6 +9,9 @@ enum EntryKind {
   moved,
 }
 
+/// How an entry got into Sumbeam.
+enum EntrySource { typed, email, sms, emailAndSms, noMessage }
+
 /// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
@@ -17,22 +20,95 @@ class Entry {
     required this.day,
     required this.name,
     required this.category,
-    required this.amount,
-  });
+    required int amount,
+    required this.account,
+    this.toAccount,
+    this.paidBack = 0,
+    this.note = '',
+    this.source = EntrySource.typed,
+  }) : wholeAmount = amount;
 
   final String id;
   final EntryKind kind;
   final DateTime day;
 
-  /// The shop, the person or the bank.
+  /// The shop or person, such as "Shwapno".
   final String name;
-
-  /// "Food", "Transport". Income is grouped by its name instead.
   final String category;
 
-  /// In poisha, always above zero.
-  final int amount;
+  /// In poisha, and never below zero. [kind] says which way the money went.
+  final int wholeAmount;
+
+  /// What friends gave back, so only the person's own share counts.
+  final int paidBack;
+
+  /// What counts in every total.
+  int get amount => wholeAmount - paidBack;
+
+  /// Where the money came from or, for income, where it arrived.
+  final String account;
+
+  /// Only for money moved between the person's own accounts.
+  final String? toAccount;
+  final String note;
+  final EntrySource source;
+
+  bool get wasTyped => source == EntrySource.typed;
+
+  /// Spending has no second account, so that one is dropped.
+  Entry asSpending({required String category}) => Entry(
+    id: id,
+    kind: EntryKind.spent,
+    day: day,
+    name: name,
+    category: category,
+    amount: wholeAmount,
+    account: account,
+    note: note,
+    source: source,
+  );
+
+  Entry copyWith({
+    String? id,
+    EntryKind? kind,
+    DateTime? day,
+    String? category,
+    int? amount,
+    int? paidBack,
+    String? account,
+    String? toAccount,
+    String? note,
+    EntrySource? source,
+  }) => Entry(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    day: day ?? this.day,
+    name: name,
+    category: category ?? this.category,
+    amount: amount ?? wholeAmount,
+    paidBack: paidBack ?? this.paidBack,
+    account: account ?? this.account,
+    toAccount: toAccount ?? this.toAccount,
+    note: note ?? this.note,
+    source: source ?? this.source,
+  );
 }
+
+/// Newest day first. Within a day, the entry added last comes first.
+List<Entry> latestFirst(Iterable<Entry> entries) {
+  final byDay = <DateTime, List<Entry>>{};
+  for (final entry in entries.toList().reversed) {
+    byDay.putIfAbsent(entry.day, () => []).add(entry);
+  }
+  final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final day in days) ...byDay[day]!];
+}
+
+AppIcon iconForEntry(Entry entry) => switch (entry.kind) {
+  EntryKind.spent => iconForCategory(entry.category),
+  EntryKind.income => AppIcon.plus,
+  EntryKind.moved => AppIcon.swap,
+};
 
 AppIcon iconForCategory(String category) => switch (category) {
   'Food' => AppIcon.food,

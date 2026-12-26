@@ -1,0 +1,138 @@
+import 'account.dart';
+import 'entry.dart';
+import 'investment.dart';
+import 'my_money.dart';
+import 'question.dart';
+import 'source.dart';
+
+/// Everything a person can change. Each one gives back a new [MyMoney] and leaves the old one as it was,
+/// which is what makes Undo so simple: just show the old one again.
+extension Changes on MyMoney {
+  /// Adds an entry and moves its money between the accounts it names.
+  MyMoney withEntry(Entry entry) => withEntryOnly(entry)._moving(entry, 1);
+
+  /// Adds an entry whose money is already in the amounts, such as spending found by counting cash.
+  MyMoney withEntryOnly(Entry entry) => copyWith(entries: [...entries, entry]);
+
+  /// Swaps an entry for a changed one. The amounts follow only for a typed entry:
+  /// for the others, the bank's messages already said what is left.
+  MyMoney withChanged(Entry old, Entry entry) {
+    final swapped = copyWith(entries: [for (final e in entries) e.id == old.id ? entry : e]);
+    return old.wasTyped ? swapped._moving(old, -1)._moving(entry, 1) : swapped;
+  }
+
+  MyMoney withoutEntry(Entry entry) {
+    final left = copyWith(entries: [...entries.where((e) => e.id != entry.id)]);
+    return entry.wasTyped ? left._moving(entry, -1) : left;
+  }
+
+  /// The bank's own messages already said what is left, so an answer never changes an account's amount.
+  MyMoney withAnswer(String questionId, Answer answer) {
+    final change = answer.change;
+    final before = change == null ? null : entries.where((e) => e.id == change.entryId).firstOrNull;
+    var next = copyWith(entries: [...entries, ...answer.adds]);
+    if (change != null && before != null) {
+      final paidBack = (before.paidBack + change.paidBack).clamp(0, before.wholeAmount);
+      final after = before.copyWith(category: change.category, paidBack: paidBack);
+      next = next.copyWith(entries: [for (final e in next.entries) e.id == before.id ? after : e]);
+      if (change.category case final category?) next = next.remembering(before.name, category);
+    }
+    return next._answering(questionId, GivenAnswer(answer, before: before));
+  }
+
+  MyMoney withoutAnswer(String questionId) {
+    final given = questions.firstWhere((q) => q.id == questionId).given!;
+    final before = given.before;
+    final added = {for (final entry in given.answer.adds) entry.id};
+    return copyWith(
+      entries: [
+        for (final e in entries)
+          if (!added.contains(e.id)) e.id == before?.id ? before! : e,
+      ],
+      learned: {
+        for (final MapEntry(key: shop, value: category) in learned.entries)
+          if (given.answer.change?.category == null || shop != before?.name) shop: category,
+      },
+    )._answering(questionId, null);
+  }
+
+  MyMoney _answering(String questionId, GivenAnswer? given) =>
+      copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
+
+  MyMoney withSource(SourceKind kind, SourceState state) =>
+      copyWith(sources: [for (final s in sources) s.kind == kind ? s.withState(state) : s]);
+
+  MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
+
+  /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
+  MyMoney _moving(Entry entry, int direction) {
+    final amount = entry.amount * direction;
+    int changeFor(Account account) {
+      final sign = account.isCard ? -1 : 1; // A card's amount is debt, so money going in makes it smaller.
+      return switch (entry.kind) {
+            EntryKind.spent => account.name == entry.account ? -amount : 0,
+            EntryKind.income => account.name == entry.account ? amount : 0,
+            EntryKind.moved =>
+              (account.name == entry.account ? -amount : 0) + (account.name == entry.toAccount ? amount : 0),
+          } *
+          sign;
+    }
+
+    return copyWith(
+      accounts: [
+        for (final account in accounts)
+          if (account.amount case final had? when changeFor(account) != 0)
+            account.copyWith(amount: had + changeFor(account))
+          else
+            account,
+      ],
+    );
+  }
+
+  /// The amount the person read in their bank's app, or counted.
+  MyMoney withAmount(String name, int amount) => _changing(
+    name,
+    (account) => account.kind == AccountKind.cash
+        ? account.copyWith(amount: amount, countedOn: today)
+        : account.copyWith(amount: amount, wasCorrected: account.amount != null),
+  );
+
+  /// Pays what is due on a card. It is a move between the person's own accounts, so it is never spending.
+  MyMoney withCardPaid(Account card, {required String from}) {
+    final amount = card.toPay == 0 ? card.amount! : card.toPay;
+    final paid = withEntry(
+      Entry(
+        id: newId,
+        kind: EntryKind.moved,
+        day: today,
+        name: '${card.name} bill',
+        category: 'Transfer',
+        amount: amount,
+        account: from,
+        toAccount: card.name,
+      ),
+    );
+    return paid._changing(card.name, (card) => card.copyWith(bill: card.bill?.withPayment(amount)));
+  }
+
+  MyMoney withAccount(Account account) => copyWith(accounts: [...accounts, account]);
+
+  /// Moves stay even when the entries go, because the other account still needs them.
+  MyMoney withoutAccount(String name, {bool alsoItsEntries = false}) => copyWith(
+    accounts: [...accounts.where((a) => a.name != name)],
+    entries: alsoItsEntries ? [...entries.where((e) => e.account != name || e.kind == EntryKind.moved)] : entries,
+  );
+
+  MyMoney withInvestment(Investment investment) => copyWith(
+    investments: [
+      for (final old in investments)
+        if (old.name != investment.name) old,
+      investment,
+    ],
+  );
+
+  MyMoney withoutInvestment(String name) => copyWith(investments: [...investments.where((i) => i.name != name)]);
+
+  MyMoney _changing(String name, Account Function(Account) change) =>
+      copyWith(accounts: [for (final account in accounts) account.name == name ? change(account) : account]);
+}

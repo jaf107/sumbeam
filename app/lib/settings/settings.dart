@@ -1,0 +1,84 @@
+import '../look/looks.dart';
+
+enum LightOrDark {
+  phone('Same as phone', 'same as phone'),
+  light('Light', 'light'),
+  dark('Dark', 'dark');
+
+  const LightOrDark(this.name, this.inSentence);
+
+  final String name;
+  final String inSentence;
+}
+
+/// What Sumbeam may send a notification about.
+enum NoticeAbout { questions, expectedMoney, cardBill, otherBill, cardFee, biggestDay, week }
+
+/// A way to sign in. Each one opens the same account.
+enum SignIn {
+  apple('Apple'),
+  google('Google'),
+  email('Email');
+
+  const SignIn(this.name);
+
+  final String name;
+}
+
+/// Everything the person chose under Settings.
+class Settings {
+  const Settings({
+    this.look = LookName.sumbeam,
+    this.lightOrDark = LightOrDark.phone,
+    this.ownColours = const {},
+    this.asksAboutCash = true,
+    this.asksWorth = true,
+    this.ownCategories = const [],
+    this.notices = const {
+      NoticeAbout.questions,
+      NoticeAbout.expectedMoney,
+      NoticeAbout.cardBill,
+      NoticeAbout.otherBill,
+      NoticeAbout.cardFee,
+      NoticeAbout.biggestDay,
+    },
+    this.asksAt = '8:00 pm',
+    this.signIns = const {},
+  });
+
+  final LookName look;
+  final LightOrDark lightOrDark;
+
+  /// Each theme keeps its own changed colours.
+  final Map<LookName, Hues> ownColours;
+  final bool asksAboutCash;
+  final bool asksWorth;
+  final List<String> ownCategories;
+  final Set<NoticeAbout> notices;
+  final String asksAt;
+
+  /// The ways that are connected, each with its address when we know it.
+  final Map<SignIn, String> signIns;
+
+  Settings copyWith({
+    LookName? look,
+    LightOrDark? lightOrDark,
+    Map<LookName, Hues>? ownColours,
+    bool? asksAboutCash,
+    bool? asksWorth,
+    List<String>? ownCategories,
+    Set<NoticeAbout>? notices,
+    String? asksAt,
+    Map<SignIn, String>? signIns,
+  }) => Settings(
+    look: look ?? this.look,
+    lightOrDark: lightOrDark ?? this.lightOrDark,
+    ownColours: ownColours ?? this.ownColours,
+    asksAboutCash: asksAboutCash ?? this.asksAboutCash,
+    asksWorth: asksWorth ?? this.asksWorth,
+    ownCategories: ownCategories ?? this.ownCategories,
+    notices: notices ?? this.notices,
+    asksAt: asksAt ?? this.asksAt,
+    signIns: signIns ?? this.signIns,
+  );
+}

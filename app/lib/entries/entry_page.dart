@@ -1,0 +1,273 @@
+import 'package:flutter/widgets.dart';
+
+import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
+import '../money/changes.dart';
+import '../money/days.dart';
+import '../money/entry.dart';
+import '../money/money_store.dart';
+import '../money/taka.dart';
+import '../shared/ask_amount.dart';
+import '../shared/ask_words.dart';
+import '../shared/big_button.dart';
+import '../shared/day_sheet.dart';
+import '../shared/detail_page.dart';
+import '../shared/open_page.dart';
+import '../shared/small_parts.dart';
+import 'ask.dart';
+
+/// One entry: every part can be changed, and it says where it came from.
+class EntryPage extends StatelessWidget {
+  const EntryPage(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final money = MoneyScope.of(context).now;
+    final entry = money.entries.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return const DetailPage(title: 'This entry was removed');
+
+    final day = entry.day == money.today ? 'Today' : entry.day.longName;
+    final where = entry.toAccount == null ? entry.account : '${entry.account} to ${entry.toAccount}';
+    final back = entry.paidBack == 0
+        ? ''
+        : '. ${showTaka(entry.paidBack)} of ${showTaka(entry.wholeAmount)} was paid back.';
+    return DetailPage(
+      title: entry.name,
+      amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',
+      subtitle: '$day, $where$back',
+      children: [
+        ListCard(children: _parts(context, entry, money.today)),
+        _SourceCard(entry),
+        ListCard(
+          children: [
+            const CardHeading('Not right?'),
+            if (entry.kind != EntryKind.income) _otherKind(context, entry),
+            ListRow(
+              icon: AppIcon.trash,
+              name: 'Delete this entry',
+              detail: 'You can undo it',
+              hasArrow: true,
+              onTap: () {
+                final store = MoneyScope.read(context);
+                store.change(store.now.withoutEntry(entry), notice: '${entry.name} deleted');
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _parts(BuildContext context, Entry entry, DateTime today) {
+    void save(Entry changed, String notice) => _save(context, entry, changed, notice);
+    final isMoved = entry.kind == EntryKind.moved;
+    return [
+      if (entry.kind == EntryKind.spent)
+        ListRow(
+          icon: iconForCategory(entry.category),
+          name: 'Category',
+          detail: entry.category,
+          hasLine: false,
+          hasArrow: true,
+          onTap: () => askCategory(
+            context,
+            text: 'Sumbeam remembers this for ${entry.name}.',
+            chosen: entry.category,
+            onChoose: (category) {
+              final store = MoneyScope.read(context);
+              store.change(
+                store.now.withChanged(entry, entry.copyWith(category: category)).remembering(entry.name, category),
+                notice: 'New ${entry.name} entries will be $category',
+              );
+            },
+          ),
+        ),
+      ListRow(
+        icon: AppIcon.wallet,
+        name: 'Amount',
+        detail: showTaka(entry.wholeAmount),
+        hasLine: entry.kind == EntryKind.spent,
+        hasArrow: true,
+        onTap: () => openFullPage(
+          context,
+          AskAmount(
+            title: '${entry.name}, the right amount',
+            start: entry.wholeAmount,
+            help: (_) => '${entry.wasTyped ? 'You typed' : 'The message said'} ${showTaka(entry.wholeAmount)}.',
+            onSave: (amount) => save(
+              // Friends can't have paid back more than it cost.
+              entry.copyWith(amount: amount, paidBack: entry.paidBack > amount ? 0 : null),
+              'Amount changed',
+            ),
+          ),
+        ),
+      ),
+      ListRow(
+        icon: AppIcon.calendar,
+        name: 'Date',
+        detail: entry.day == today ? 'Today' : entry.day.longName,
+        hasArrow: true,
+        onTap: () => showDays(
+          context,
+          today: today,
+          chosen: entry.day,
+          onChoose: (day) => save(entry.copyWith(day: day), 'Date changed'),
+        ),
+      ),
+      ListRow(
+        icon: AppIcon.wallet,
+        name: isMoved ? 'From' : 'Account',
+        detail: entry.account,
+        hasArrow: true,
+        onTap: () => askAccount(
+          context,
+          chosen: entry.account,
+          except: entry.toAccount,
+          onChoose: (name) => save(entry.copyWith(account: name), 'Account changed'),
+        ),
+      ),
+      if (isMoved)
+        ListRow(
+          icon: AppIcon.wallet,
+          name: 'To',
+          detail: entry.toAccount ?? '',
+          hasArrow: true,
+          onTap: () => askAccount(
+            context,
+            title: 'To which account?',
+            chosen: entry.toAccount,
+            except: entry.account,
+            onChoose: (name) => save(entry.copyWith(toAccount: name), 'Account changed'),
+          ),
+        ),
+      if (entry.kind == EntryKind.spent)
+        ListRow(
+          icon: AppIcon.people,
+          name: 'Paid back by friends',
+          detail: entry.paidBack == 0 ? 'Nothing yet' : showTaka(entry.paidBack),
+          hasArrow: true,
+          onTap: () => openFullPage(
+            context,
+            AskAmount(
+              title: 'Paid back for ${entry.name}',
+              start: entry.paidBack == 0 ? null : entry.paidBack,
+              mayBeZero: true,
+              most: entry.wholeAmount,
+              help: (typed) => (typed ?? 0) > entry.wholeAmount
+                  ? 'That’s more than the ${showTaka(entry.wholeAmount)} you paid.'
+                  : 'Your spending goes down by this much.',
+              onSave: (back) =>
+                  save(entry.copyWith(paidBack: back), back == 0 ? 'Nothing paid back' : '${showTaka(back)} taken off'),
+            ),
+          ),
+        ),
+      ListRow(
+        icon: AppIcon.note,
+        name: 'Note',
+        detail: entry.note.isEmpty ? 'Add a note' : entry.note,
+        hasArrow: true,
+        onTap: () => openFullPage(
+          context,
+          AskWords(
+            title: 'Note',
+            help: 'Only you can see it.',
+            hint: 'What was this for?',
+            start: entry.note,
+            mayBeEmpty: true,
+            onSave: (note) => save(entry.copyWith(note: note), note.isEmpty ? 'Note removed' : 'Note saved'),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// Turns spending into a move between own accounts, or back.
+  Widget _otherKind(BuildContext context, Entry entry) {
+    if (entry.kind == EntryKind.moved) {
+      return ListRow(
+        icon: AppIcon.swap,
+        name: 'This was spending',
+        detail: 'Count it in your totals',
+        hasArrow: true,
+        onTap: () => _save(context, entry, entry.asSpending(category: 'Other'), 'Counted as spending'),
+      );
+    }
+    return ListRow(
+      icon: AppIcon.swap,
+      name: 'I moved this between my accounts',
+      detail: 'Don’t count it as spending',
+      hasArrow: true,
+      onTap: () => askAccount(
+        context,
+        title: 'To which account?',
+        except: entry.account,
+        onChoose: (name) => _save(
+          context,
+          entry,
+          entry.copyWith(kind: EntryKind.moved, category: 'Transfer', toAccount: name, paidBack: 0),
+          'No longer counted as spending',
+        ),
+      ),
+    );
+  }
+
+  void _save(BuildContext context, Entry old, Entry changed, String notice) {
+    final store = MoneyScope.read(context);
+    store.change(store.now.withChanged(old, changed), notice: notice);
+  }
+}
+
+/// The messages an entry was read from, so the person can check it.
+class _SourceCard extends StatelessWidget {
+  const _SourceCard(this.entry);
+
+  final Entry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = entry.source;
+    final (title, text) = switch (source) {
+      EntrySource.typed => ('You added this yourself', 'If its message arrives later, the two become one entry.'),
+      EntrySource.noMessage => (
+        'Where this came from',
+        'No message came for this. Sumbeam noticed your balance had changed.',
+      ),
+      EntrySource.emailAndSms => ('One entry from 2 messages', ''),
+      _ => ('Where this came from', ''),
+    };
+    final read = '${showTaka(entry.wholeAmount)}, ${entry.name}';
+    return ListCard(
+      children: [
+        CardHeading(title),
+        if (source == EntrySource.email || source == EntrySource.emailAndSms)
+          ListRow(icon: AppIcon.mail, name: 'Email about ${entry.account}', detail: read),
+        if (source == EntrySource.sms || source == EntrySource.emailAndSms)
+          ListRow(icon: AppIcon.message, name: 'SMS about ${entry.account}', detail: read),
+        if (text.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Paragraph(text, color: Look.of(context).quietInk),
+          ),
+        if (source == EntrySource.emailAndSms)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: BigButton('Not the same, split them', isMain: false, onTap: () => _split(context)),
+          ),
+      ],
+    );
+  }
+
+  void _split(BuildContext context) {
+    final store = MoneyScope.read(context);
+    final money = store.now;
+    final (fromEmail, fromSms) = (
+      entry.copyWith(source: EntrySource.email),
+      entry.copyWith(id: money.newId, source: EntrySource.sms),
+    );
+    store.change(money.withChanged(entry, fromEmail).withEntryOnly(fromSms), notice: 'Split into two entries');
+  }
+}

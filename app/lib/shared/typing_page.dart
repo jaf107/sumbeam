@@ -1,0 +1,66 @@
+import 'package:flutter/widgets.dart';
+
+import '../look/icons.dart';
+import '../look/look.dart';
+import 'big_button.dart';
+import 'bottom_bar.dart';
+import 'page_frame.dart';
+import 'tap_area.dart';
+
+/// A page for typing one thing in: a cross at the top, the main button at the bottom, no tabs.
+class TypingPage extends StatelessWidget {
+  const TypingPage({super.key, required this.children, this.bottom, required this.saveName, required this.onSave});
+
+  final List<Widget> children;
+
+  /// Stays just above the button, such as the number keys.
+  final Widget? bottom;
+  final String saveName;
+
+  /// Null while there is nothing to save yet.
+  final VoidCallback? onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    // The keyboard covers the bottom of the page, so the button moves up above it.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return PageFrame(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          pageTop(context) - 12,
+          20,
+          keyboard > 0 ? keyboard + 12 : MediaQuery.paddingOf(context).bottom + 20,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TapArea(
+                onTap: () => Navigator.pop(context),
+                label: 'Close',
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: LineIcon(AppIcon.close, size: 22, color: look.ink, thickness: 2),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
+              ),
+            ),
+            ?bottom,
+            const SizedBox(height: 12),
+            BigButton(saveName, onTap: onSave),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -33,6 +33,21 @@ class Swatch extends StatelessWidget {
       Container(width: 9, height: 9, decoration: Look.of(context).box(color, corner: 3, outlineWidth: 1.5));
 }
 
+/// A total in a rounded badge, beside the heading it belongs to.
+class Badge extends StatelessWidget {
+  const Badge(this.text, this.fill, {super.key});
+
+  final String text;
+  final Fill fill;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: Look.of(context).box(fill.color, corner: 14, outlineWidth: 1.5),
+    child: Words(text, size: WordSize.small, heavy: true, color: fill.text),
+  );
+}
+
 /// The square button in the top corner, such as Inbox.
 class SquareButton extends StatelessWidget {
   const SquareButton({super.key, required this.icon, required this.label, required this.onTap, this.count = 0});
@@ -106,66 +121,116 @@ class ListCard extends StatelessWidget {
   }
 }
 
+/// The first line of a card: what it holds and, if that adds up to something, how much.
+class CardHeading extends StatelessWidget {
+  const CardHeading(this.name, {super.key, this.badges = const []});
+
+  final String name;
+  final List<Widget> badges;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 6),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        Semantics(header: true, child: Words(name, size: WordSize.heading, heavy: true)),
+        if (badges.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: badges),
+      ],
+    ),
+  );
+}
+
 /// One line of a list: an icon, a name with a quieter line under it, and an amount.
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
     required this.icon,
+    this.iconFill,
     required this.name,
-    required this.detail,
-    required this.amount,
+    this.detail = '',
+    this.needsAnswer = false,
+    this.amount = '',
     this.amountColor,
-    required this.hasLine,
-    required this.onTap,
+    this.hasLine = true,
+    this.hasArrow = false,
+    this.onTap,
   });
 
   final AppIcon icon;
+
+  /// A shade that matches a [ShareBar] above the rows.
+  final Fill? iconFill;
   final String name;
   final String detail;
+
+  /// Puts the dot before the detail.
+  final bool needsAnswer;
   final String amount;
   final Color? amountColor;
 
   /// A thin line above. The first row has none.
   final bool hasLine;
-  final VoidCallback onTap;
+  final bool hasArrow;
+
+  /// Null for a row that only tells something.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final amountWords = ShrinkToFit(child: Words(amount, heavy: true, color: amountColor));
+    final fill = iconFill ?? Fill(look.tint, look.ink);
     final isBelow = hasLargeText(context);
-    return TapArea(
-      onTap: onTap,
-      label: '$name, $detail, $amount',
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: hasLine ? look.line : look.card)),
-        ),
-        child: Row(
-          spacing: 12,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: look.box(look.tint, outlineWidth: 1.5),
-              child: LineIcon(icon, size: 20, color: look.ink),
+    final amountWords = amount.isEmpty
+        ? const SizedBox()
+        : ShrinkToFit(child: Words(amount, heavy: true, color: amountColor));
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: hasLine ? look.line : look.card)),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: look.box(fill.color, outlineWidth: 1.5),
+            child: LineIcon(icon, size: 20, color: fill.text),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Words(name, heavy: true),
+                if (detail.isNotEmpty)
+                  Row(
+                    spacing: 6,
+                    children: [
+                      if (needsAnswer) const AlertDot(),
+                      Expanded(
+                        child: Text(detail, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
+                      ),
+                    ],
+                  ),
+                if (isBelow) amountWords,
+              ],
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Words(name, heavy: true),
-                  Words(detail, size: WordSize.small, color: look.quietInk),
-                  if (isBelow) amountWords,
-                ],
-              ),
-            ),
-            if (!isBelow) amountWords,
-          ],
-        ),
+          ),
+          if (!isBelow) amountWords,
+          if (hasArrow) LineIcon(AppIcon.right, size: 18, color: look.ink, thickness: 2),
+        ],
       ),
     );
+    final label = [name, detail, amount].where((part) => part.isNotEmpty).join(', ');
+    final onTap = this.onTap;
+    return onTap == null
+        ? Semantics(container: true, label: label, excludeSemantics: true, child: row)
+        : TapArea(onTap: onTap, label: label, child: row);
   }
 }

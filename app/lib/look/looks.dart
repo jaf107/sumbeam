@@ -6,21 +6,52 @@ import 'shades.dart';
 /// The themes a person can choose from.
 enum LookName { sumbeam, bold, tide, dusk }
 
-/// Builds a theme. Each one keeps its colours in light and in dark.
-Look lookFor(LookName name, {required bool dark}) => _built[(name, dark)] ??= _build(_recipes[name]!, dark);
+/// The parts of a theme that can get a colour of the person's own.
+enum Part { main, income, spending }
+
+/// A theme's three colours, each as a place on the colour circle, from 0 to 360.
+class Hues {
+  const Hues({required this.main, required this.income, required this.spending});
+
+  final double main;
+  final double income;
+  final double spending;
+
+  double hueOf(Part part) => switch (part) {
+    Part.main => main,
+    Part.income => income,
+    Part.spending => spending,
+  };
+
+  Hues withHue(Part part, double hue) => Hues(
+    main: part == Part.main ? hue : main,
+    income: part == Part.income ? hue : income,
+    spending: part == Part.spending ? hue : spending,
+  );
+}
+
+/// Builds a theme, with the person's own colours if they picked some.
+Look lookFor(LookName name, {required bool dark, Hues? own}) => own == null
+    ? _built[(name, dark)] ??= _build(_recipes[name]!, dark, huesOf(name))
+    : _build(_recipes[name]!, dark, own);
 
 final _built = <(LookName, bool), Look>{};
+
+Hues huesOf(LookName name) => _recipes[name]!.hues;
+String themeName(LookName name) => _recipes[name]!.name;
+
+/// Its two colours in words, such as "Green and red".
+String themeHint(LookName name) => _recipes[name]!.hint;
 
 /// What makes one theme different from another.
 class _Recipe {
   const _Recipe({
     required this.name,
+    required this.hint,
     this.isBold = false,
     this.font = 'Manrope',
     this.corner = 10,
-    required this.mainHue,
-    required this.incomeHue,
-    required this.spendingHue,
+    required this.hues,
     required this.light,
     required this.dark,
     this.lightShades,
@@ -28,12 +59,11 @@ class _Recipe {
   });
 
   final String name;
+  final String hint;
   final bool isBold;
   final String font;
   final double corner;
-  final double mainHue;
-  final double incomeHue;
-  final double spendingHue;
+  final Hues hues;
   final _Paper light;
   final _Paper dark;
 
@@ -77,9 +107,8 @@ const _cream = Color(0xfffff3e6);
 const _recipes = {
   LookName.sumbeam: _Recipe(
     name: 'Sumbeam',
-    mainHue: 172,
-    incomeHue: 166,
-    spendingHue: 22,
+    hint: 'Green and red',
+    hues: Hues(main: 172, income: 166, spending: 22),
     light: _Paper(
       page: Color(0xfffbfcfa),
       ink: Color(0xff10241f),
@@ -109,12 +138,11 @@ const _recipes = {
   ),
   LookName.bold: _Recipe(
     name: 'Bold',
+    hint: 'Blue and coral',
     isBold: true,
     font: 'Outfit',
     corner: 8,
-    mainHue: 97,
-    incomeHue: 262,
-    spendingHue: 27,
+    hues: Hues(main: 97, income: 262, spending: 27),
     light: _Paper(
       page: _cream,
       ink: _soot,
@@ -134,9 +162,8 @@ const _recipes = {
   ),
   LookName.tide: _Recipe(
     name: 'Tide',
-    mainHue: 262,
-    incomeHue: 250,
-    spendingHue: 52,
+    hint: 'Blue and orange',
+    hues: Hues(main: 262, income: 250, spending: 52),
     light: _Paper(
       page: Color(0xfffafbfd),
       ink: Color(0xff13203a),
@@ -156,10 +183,9 @@ const _recipes = {
   ),
   LookName.dusk: _Recipe(
     name: 'Dusk',
+    hint: 'Gold and purple',
     corner: 16,
-    mainHue: 318,
-    incomeHue: 88,
-    spendingHue: 308,
+    hues: Hues(main: 318, income: 88, spending: 308),
     light: _Paper(
       page: Color(0xfffcfaf6),
       ink: Color(0xff2a2028),
@@ -186,7 +212,7 @@ const _calmDark = [(0.86, 0.1), (0.7, 0.13), (0.46, 0.1), (0.37, 0.075), (0.29, 
 const _boldLight = [(0.66, 0.2), (0.74, 0.17), (0.81, 0.12), (0.88, 0.075), (0.94, 0.035)];
 const _boldDark = [(0.72, 0.18), (0.62, 0.18), (0.5, 0.13), (0.41, 0.1), (0.33, 0.07)];
 
-Look _build(_Recipe recipe, bool dark) {
+Look _build(_Recipe recipe, bool dark, Hues hues) {
   final paper = dark ? recipe.dark : recipe.light;
   final picked = dark ? recipe.darkShades : recipe.lightShades;
   final bold = recipe.isBold;
@@ -199,15 +225,16 @@ Look _build(_Recipe recipe, bool dark) {
   ];
   List<Color> shades(double hue) => [for (final (light, strength) in steps) shade(light, strength, hue)];
 
-  final income = fills(picked?.income ?? shades(recipe.incomeHue));
-  final spending = fills(picked?.spending ?? shades(recipe.spendingHue));
+  // Shades picked by hand only fit the theme's own hue.
+  final income = fills((hues.income == recipe.hues.income ? picked?.income : null) ?? shades(hues.income));
+  final spending = fills((hues.spending == recipe.hues.spending ? picked?.spending : null) ?? shades(hues.spending));
   final main =
-      picked?.main ??
+      (hues.main == recipe.hues.main ? picked?.main : null) ??
       (bold
-          ? Fill(shade(0.88, 0.17, recipe.mainHue), _soot)
+          ? Fill(shade(0.88, 0.17, hues.main), _soot)
           : dark
-          ? Fill(shade(0.86, 0.09, recipe.mainHue), paper.page)
-          : Fill(shade(0.33, 0.09, recipe.mainHue), _white));
+          ? Fill(shade(0.86, 0.09, hues.main), paper.page)
+          : Fill(shade(0.33, 0.09, hues.main), _white));
 
   final outline = bold ? (dark ? _cream : _soot) : null;
   final hardShadow = dark ? _black : _soot;
@@ -228,11 +255,11 @@ Look _build(_Recipe recipe, bool dark) {
     main: main,
     income: income,
     spending: spending,
-    incomeText: bold ? shade(dark ? 0.78 : 0.48, 0.19, recipe.incomeHue) : income[1].color,
+    incomeText: bold ? shade(dark ? 0.78 : 0.48, 0.19, hues.income) : income[1].color,
     spendingText: bold
-        ? shade(dark ? 0.76 : 0.51, 0.19, recipe.spendingHue)
+        ? shade(dark ? 0.76 : 0.51, 0.19, hues.spending)
         : dark
-        ? shade(0.74, 0.13, recipe.spendingHue)
+        ? shade(0.74, 0.13, hues.spending)
         : spending[1].color,
     axis: dark ? const Color(0xff5b6a66) : const Color(0xffa9b8b1),
     alert: bold ? const Color(0xffff7ac2) : const Color(0xffffb02e),

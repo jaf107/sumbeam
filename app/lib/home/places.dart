@@ -2,17 +2,17 @@ import '../money/account.dart';
 
 /// Where the money is: all banks together, all mobile wallets together, and cash.
 class Place {
-  const Place({required this.name, required this.inSentence, required this.amount});
+  const Place({required this.name, required this.inSentence, required this.amount, required this.accounts});
 
   final String name;
   final String inSentence;
 
   /// Null when an account's amount isn't known yet.
   final int? amount;
-}
 
-/// What the person has. Cards are left out: a card is money owed.
-int totalHave(List<Account> accounts) => accounts.where((a) => !a.isCard).fold(0, (sum, a) => sum + (a.amount ?? 0));
+  /// The accounts behind it.
+  final List<String> accounts;
+}
 
 List<Place> placesFor(List<Account> accounts) => [
   ..._places(accounts, AccountKind.bank, 'Banks', 'banks'),
@@ -30,10 +30,11 @@ List<Place> _places(List<Account> accounts, AccountKind kind, String name, Strin
         name: onlyBank ?? name,
         inSentence: onlyBank ?? inSentence,
         amount: known.fold(0, (sum, a) => sum! + a.amount!),
+        accounts: [for (final a in known) a.name],
       ),
     // Shown separately with an "Add" button, so the total never hides that something is missing.
     for (final account in here.where((a) => a.amount == null))
-      Place(name: account.name, inSentence: account.name, amount: null),
+      Place(name: account.name, inSentence: account.name, amount: null, accounts: [account.name]),
   ];
 }
 

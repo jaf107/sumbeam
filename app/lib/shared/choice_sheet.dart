@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import 'big_button.dart';
 import 'tap_area.dart';
 
 class SheetChoice {
@@ -15,10 +16,72 @@ class SheetChoice {
 }
 
 /// Slides up a few choices, two in a row. It closes itself after a tap.
-Future<void> showChoices(BuildContext context, {required String title, required List<SheetChoice> choices}) {
+Future<void> showChoices(
+  BuildContext context, {
+  required String title,
+  String? text,
+  required List<SheetChoice> choices,
+}) => showSheet(
+  context,
+  title: title,
+  text: text,
+  content: (sheet) => Column(
+    spacing: 8,
+    children: [
+      for (var i = 0; i < choices.length; i += 2)
+        Row(
+          spacing: 8,
+          children: [
+            for (final choice in choices.skip(i).take(2))
+              Expanded(
+                child: _ChoiceButton(
+                  choice,
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    choice.onTap();
+                  },
+                ),
+              ),
+          ],
+        ),
+    ],
+  ),
+);
+
+/// Asks one question. Every answer is a button of its own, and the first may be the main one.
+Future<void> showQuestion(
+  BuildContext context, {
+  required String title,
+  required String text,
+  bool firstIsMain = false,
+  required List<(String, VoidCallback)> answers,
+}) => showSheet(
+  context,
+  title: title,
+  text: text,
+  content: (sheet) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      for (final (i, (name, onTap)) in answers.indexed)
+        BigButton(
+          name,
+          isMain: firstIsMain && i == 0,
+          onTap: () {
+            Navigator.pop(sheet);
+            onTap();
+          },
+        ),
+    ],
+  ),
+);
+
+/// Slides up a sheet with a title. The others in this file are made with it.
+Future<void> showSheet(BuildContext context, {required String title, String? text, required WidgetBuilder content}) {
   final look = Look.of(context);
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: look.page,
     barrierColor: look.veil,
@@ -31,30 +94,15 @@ Future<void> showChoices(BuildContext context, {required String title, required 
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
           children: [
-            Semantics(header: true, child: Words(title, size: WordSize.sheet, heavy: true)),
-            Column(
-              spacing: 8,
-              children: [
-                for (var i = 0; i < choices.length; i += 2)
-                  Row(
-                    spacing: 8,
-                    children: [
-                      for (final choice in choices.skip(i).take(2))
-                        Expanded(
-                          child: _ChoiceButton(
-                            choice,
-                            onTap: () {
-                              Navigator.pop(sheet);
-                              choice.onTap();
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
+            Semantics(header: true, child: Text(title, style: wordsStyle(sheet, WordSize.sheet, heavy: true))),
+            if (text != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Paragraph(text, color: look.quietInk),
+              ),
+            const SizedBox(height: 14),
+            content(sheet),
           ],
         ),
       ),

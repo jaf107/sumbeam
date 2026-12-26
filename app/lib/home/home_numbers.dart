@@ -2,7 +2,7 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/taka.dart';
 import 'home_choice.dart';
-import 'home_data.dart';
+import '../money/my_money.dart';
 
 /// One day's bar in the chart.
 class DayTotal {
@@ -34,7 +34,7 @@ class Group {
 class HomeNumbers {
   HomeNumbers(this.data, this.choice);
 
-  final HomeData data;
+  final MyMoney data;
   final HomeChoice choice;
 
   DateTime get today => data.today;
