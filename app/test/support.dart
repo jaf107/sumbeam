@@ -6,12 +6,17 @@ import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/look/words.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/coming_up.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
+import 'package:sumbeam/server/server.dart';
+import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/money/taka.dart';
@@ -35,6 +40,7 @@ Future<void> openApp(
   bool dark = false,
   Size size = const Size(390, 844),
   double textScale = 1,
+  Lock? lock,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -48,7 +54,37 @@ Future<void> openApp(
   final start = data ?? december;
   await tester.pumpWidget(
     SumbeamApp(
+      server: MadeUpServer(speed: Duration.zero),
+      lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens the app for someone who is new.
+Future<void> openSetup(
+  WidgetTester tester, {
+  Server? server,
+  DeviceKind device = DeviceKind.iphoneIcon,
+  Size size = const Size(390, 844),
+  double textScale = 1,
+  bool dark = false,
+}) async {
+  tester.view
+    ..physicalSize = size * 2
+    ..devicePixelRatio = 2
+    ..padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+  tester.platformDispatcher
+    ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
+    ..textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  await tester.pumpWidget(
+    SumbeamApp(
+      server: server ?? MadeUpServer(speed: Duration.zero),
+      device: device,
+      lock: Lock(KeptWhileOpen(), rounds: 1),
     ),
   );
   await tester.pumpAndSettle();

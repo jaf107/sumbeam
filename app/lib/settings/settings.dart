@@ -25,6 +25,15 @@ enum SignIn {
   final String name;
 }
 
+/// What happens to interest a bank adds.
+enum InterestIs {
+  /// Halal: kept apart until the person gives it away.
+  givenAway,
+
+  /// Regular: income like any other.
+  income,
+}
+
 /// Everything the person chose under Settings.
 class Settings {
   const Settings({
@@ -44,6 +53,7 @@ class Settings {
     },
     this.asksAt = '8:00 pm',
     this.signIns = const {},
+    this.interestIs,
   });
 
   final LookName look;
@@ -60,6 +70,9 @@ class Settings {
   /// The ways that are connected, each with its address when we know it.
   final Map<SignIn, String> signIns;
 
+  /// Null until the person chooses. Interest counts as income for now.
+  final InterestIs? interestIs;
+
   Settings copyWith({
     LookName? look,
     LightOrDark? lightOrDark,
@@ -70,6 +83,7 @@ class Settings {
     Set<NoticeAbout>? notices,
     String? asksAt,
     Map<SignIn, String>? signIns,
+    InterestIs? interestIs,
   }) => Settings(
     look: look ?? this.look,
     lightOrDark: lightOrDark ?? this.lightOrDark,
@@ -80,5 +94,6 @@ class Settings {
     notices: notices ?? this.notices,
     asksAt: asksAt ?? this.asksAt,
     signIns: signIns ?? this.signIns,
+    interestIs: interestIs ?? this.interestIs,
   );
 }

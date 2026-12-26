@@ -7,14 +7,24 @@ enum SourceKind {
   final String name;
 }
 
-enum SourceState { working, stopped, turnedOff }
+enum SourceState {
+  working,
+  stopped,
+  turnedOff,
+
+  /// The person wants it, but hasn't finished setting it up.
+  notSetUp;
+
+  /// Home and the Inbox say so until it is solved.
+  bool get needsPerson => this == stopped || this == notSetUp;
+}
 
 /// Where entries come from by themselves.
 class Source {
   const Source({
     required this.kind,
     this.state = SourceState.working,
-    required this.latest,
+    this.latest = '',
     this.since = '',
     this.found = const [],
   });
@@ -34,7 +44,11 @@ class Source {
   bool get isWorking => state == SourceState.working;
 
   /// The line on Home and in the Inbox when it stopped.
-  String get problem => kind == SourceKind.gmail ? 'Gmail stopped working' : 'No SMS since $since';
+  String get problem => state == SourceState.notSetUp
+      ? 'Finish setting up bKash'
+      : kind == SourceKind.gmail
+      ? 'Gmail stopped working'
+      : 'No SMS since $since';
 
   Source withState(SourceState state) => Source(kind: kind, state: state, latest: latest, since: since, found: found);
 }

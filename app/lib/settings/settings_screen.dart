@@ -13,13 +13,14 @@ import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/switch_row.dart';
 import 'categories_page.dart';
-import 'entries_file.dart';
+import 'delete_page.dart';
 import 'notices_page.dart';
 import 'phones_page.dart';
 import 'privacy_page.dart';
-import 'save_file.dart';
+import 'download_entries.dart';
 import 'settings.dart';
 import 'sign_in_page.dart';
+import 'sign_out.dart';
 import 'source_page.dart';
 import 'theme_page.dart';
 
@@ -46,6 +47,7 @@ class SettingsScreen extends StatelessWidget {
               const SignInPage(),
               hasLine: false,
             ),
+            const ListRow(icon: AppIcon.cloud, name: 'Cloud sync', detail: 'On. The web app always uses it'),
             _row(
               context,
               AppIcon.inbox,
@@ -56,25 +58,12 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
         ),
-        if (money.sources.isNotEmpty)
-          ListCard(
-            children: [
-              const CardHeading('Where entries come from'),
-              for (final source in money.sources)
-                _row(
-                  context,
-                  source.kind == SourceKind.gmail ? AppIcon.mail : AppIcon.message,
-                  source.kind.name,
-                  switch (source.state) {
-                    SourceState.working => 'Working, last one ${source.latest}',
-                    SourceState.stopped => 'Nothing since ${source.since}',
-                    SourceState.turnedOff => 'Turned off',
-                  },
-                  SourcePage(source.kind),
-                  needsAnswer: source.state == SourceState.stopped,
-                ),
-            ],
-          ),
+        ListCard(
+          children: [
+            const CardHeading('Where entries come from'),
+            for (final kind in SourceKind.values) _source(context, money.sourceOf(kind)),
+          ],
+        ),
         ListCard(
           children: [
             const CardHeading('Your money'),
@@ -99,6 +88,11 @@ class SettingsScreen extends StatelessWidget {
         ListCard(
           children: [
             const CardHeading('This phone'),
+            const ListRow(
+              icon: AppIcon.lock,
+              name: 'Passcode',
+              detail: 'Asked when you open Sumbeam. Face ID comes with the iPhone app',
+            ),
             _row(context, AppIcon.paint, 'Theme', _theme(settings), const ThemePage()),
             _row(
               context,
@@ -118,17 +112,36 @@ class SettingsScreen extends StatelessWidget {
               name: 'Download my entries',
               detail: 'A spreadsheet file',
               hasArrow: true,
-              onTap: () {
-                final isSaved = saveFile('sumbeam-entries.csv', entriesFile(money.entries));
-                store.say(isSaved ? 'Your entries are downloaded' : 'This works in the web app for now');
-              },
+              onTap: () => downloadEntries(context),
             ),
             _row(context, AppIcon.phone, 'Phones signed in', 'This phone only', const PhonesPage()),
+            ListRow(
+              icon: AppIcon.back,
+              name: 'Sign out',
+              detail: 'Your entries stay in your account',
+              hasArrow: true,
+              onTap: () => askToSignOut(context),
+            ),
+            _row(context, AppIcon.trash, 'Delete my account', 'Removes everything for good', const DeletePage()),
           ],
         ),
       ],
     );
   }
+
+  Widget _source(BuildContext context, Source source) => _row(
+    context,
+    source.kind == SourceKind.gmail ? AppIcon.mail : AppIcon.message,
+    source.kind.name,
+    switch (source.state) {
+      SourceState.working => source.latest.isEmpty ? 'Working' : 'Working, last one ${source.latest}',
+      SourceState.stopped => 'Nothing since ${source.since}',
+      SourceState.turnedOff => 'Not connected',
+      SourceState.notSetUp => 'Not set up yet',
+    },
+    SourcePage(source.kind),
+    needsAnswer: source.state.needsPerson,
+  );
 
   Widget _row(
     BuildContext context,

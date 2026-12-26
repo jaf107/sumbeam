@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
-import 'made_up/december.dart';
+import 'made_up/made_up_server.dart';
+import 'setup/this_device.dart';
 
 void main() {
   LicenseRegistry.addLicense(() async* {
@@ -11,5 +12,5 @@ void main() {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('fonts/$font-licence.txt'));
     }
   });
-  runApp(SumbeamApp(data: december));
+  runApp(SumbeamApp(server: MadeUpServer(), device: thisDevice));
 }

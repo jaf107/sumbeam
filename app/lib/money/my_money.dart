@@ -22,6 +22,14 @@ class MyMoney {
     this.learned = const {},
   });
 
+  /// Someone new: nothing but cash, which everyone has.
+  factory MyMoney.forNewPerson(DateTime today) => MyMoney(
+    today: today,
+    accounts: const [Account(name: 'Cash', kind: AccountKind.cash, amount: null)],
+    entries: const [],
+    comingUp: const [],
+  );
+
   final DateTime today;
   final List<Account> accounts;
   final List<Entry> entries;
@@ -37,8 +45,12 @@ class MyMoney {
   /// The category the person last chose for a shop. New entries from there get the same one.
   final Map<String, String> learned;
 
-  /// Stopped, so entries from it no longer arrive. One that the person turned off is no problem.
-  Source? get problem => sources.where((s) => s.state == SourceState.stopped).firstOrNull;
+  /// Stopped or half set up, so entries from it no longer arrive. One that the person turned off is no problem.
+  Source? get problem => sources.where((s) => s.state.needsPerson).firstOrNull;
+
+  /// One that was never connected counts as turned off.
+  Source sourceOf(SourceKind kind) =>
+      sources.where((s) => s.kind == kind).firstOrNull ?? Source(kind: kind, state: SourceState.turnedOff);
 
   List<String> get categories => [...built_in.categories, ...settings.ownCategories];
 
@@ -80,7 +92,7 @@ class MyMoney {
   bool _isOlder(DateTime? day, {required int days}) => day != null && today.difference(day).inDays >= days;
 
   int get waitingInInbox =>
-      sources.where((s) => s.state == SourceState.stopped).length +
+      sources.where((s) => s.state.needsPerson).length +
       openQuestions.length +
       withoutAmount.length +
       worthToCheck.length +

@@ -46,6 +46,9 @@ class Account {
 
   bool get isCard => kind == AccountKind.card;
 
+  /// Found in the person's emails or SMS, not typed by them.
+  bool get isFromMessages => updatedBy != UpdatedBy.you;
+
   /// What is still to pay now. Without a bill that is everything owed.
   int get toPay {
     final owed = amount ?? 0;
@@ -54,15 +57,16 @@ class Account {
     return left.clamp(0, owed);
   }
 
-  Account copyWith({int? amount, DateTime? countedOn, bool? wasCorrected, CardBill? bill}) => Account(
-    name: name,
-    kind: kind,
-    amount: amount ?? this.amount,
-    updatedBy: updatedBy,
-    countedOn: countedOn ?? this.countedOn,
-    wasCorrected: wasCorrected ?? this.wasCorrected,
-    bill: bill ?? this.bill,
-  );
+  Account copyWith({int? amount, UpdatedBy? updatedBy, DateTime? countedOn, bool? wasCorrected, CardBill? bill}) =>
+      Account(
+        name: name,
+        kind: kind,
+        amount: amount ?? this.amount,
+        updatedBy: updatedBy ?? this.updatedBy,
+        countedOn: countedOn ?? this.countedOn,
+        wasCorrected: wasCorrected ?? this.wasCorrected,
+        bill: bill ?? this.bill,
+      );
 
   /// The line under the account's name.
   String detail(DateTime today) {
