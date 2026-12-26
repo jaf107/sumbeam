@@ -82,3 +82,11 @@ Set these secrets once on GitHub, under Settings, "Secrets and variables", Actio
 | `SUPABASE_ACCESS_TOKEN` | An access token from Supabase |
 
 The jobs that build and test never see a secret. The ones that do only send finished files, with programs locked to exact versions in `online/package-lock.json`.
+
+### The email with the sign-in code
+
+Resend sends it from `sumbeam.app`, because the sender built into Supabase is only for trying things out. In Supabase, under Authentication:
+
+- Emails: `supabase/emails/code.html` is the text for "Confirm sign up", "Magic link or OTP" and "Change email address". It holds a code and no link, since a link in an email is easy to fake.
+- Sign In / Providers, Email: codes have 6 digits and end after 600 seconds, and an email address has to be confirmed.
+- URL Configuration: the Site URL is `https://sumbeam.app`.
