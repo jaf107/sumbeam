@@ -15,6 +15,7 @@ class SwitchRow extends StatelessWidget {
     required this.isOn,
     this.hasLine = true,
     required this.onChange,
+    this.onOpen,
   });
 
   final AppIcon icon;
@@ -24,44 +25,87 @@ class SwitchRow extends StatelessWidget {
   final bool hasLine;
   final ValueChanged<bool> onChange;
 
+  /// Opens a page about it. Then only the switch itself turns it on and off.
+  final VoidCallback? onOpen;
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    return TapArea(
-      onTap: () => onChange(!isOn),
-      label: '$name. $detail',
-      isOn: isOn,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 57),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: hasLine ? look.line : look.card)),
+    final onOpen = this.onOpen;
+    final line = BoxDecoration(
+      border: Border(top: BorderSide(color: hasLine ? look.line : look.card)),
+    );
+    if (onOpen == null) {
+      return TapArea(
+        onTap: () => onChange(!isOn),
+        label: '$name. $detail',
+        isOn: isOn,
+        child: _padded(
+          line,
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(child: _words(context, look)),
+              _Switch(isOn: isOn),
+            ],
+          ),
         ),
-        child: Row(
-          spacing: 12,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: look.box(look.tint, outlineWidth: 1.5),
-              child: LineIcon(icon, size: 20, color: look.ink),
+      );
+    }
+    return DecoratedBox(
+      decoration: line,
+      child: Row(
+        children: [
+          Expanded(
+            child: TapArea(
+              onTap: onOpen,
+              label: 'Edit $name. $detail',
+              child: _padded(null, _words(context, look, canOpen: true)),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: wordsStyle(context, WordSize.body, heavy: true)),
-                  Text(detail, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
-                ],
-              ),
+          ),
+          TapArea(
+            onTap: () => onChange(!isOn),
+            label: '$name is mine',
+            isOn: isOn,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12, top: 8, bottom: 8),
+              child: _Switch(isOn: isOn),
             ),
-            _Switch(isOn: isOn),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _padded(Decoration? decoration, Widget child) => Container(
+    constraints: const BoxConstraints(minHeight: 57),
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    decoration: decoration,
+    child: child,
+  );
+
+  Widget _words(BuildContext context, Look look, {bool canOpen = false}) => Row(
+    spacing: 12,
+    children: [
+      Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: look.box(look.tint, outlineWidth: 1.5),
+        child: LineIcon(icon, size: 20, color: look.ink),
+      ),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, style: wordsStyle(context, WordSize.body, heavy: true)),
+            Text(detail, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
+          ],
+        ),
+      ),
+      if (canOpen) LineIcon(AppIcon.note, size: 18, color: look.quietInk),
+    ],
+  );
 }
 
 class _Switch extends StatelessWidget {

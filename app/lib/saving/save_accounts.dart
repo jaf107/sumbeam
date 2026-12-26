@@ -16,6 +16,69 @@ class SaveAccounts {
   final Saved _saved;
   final String _now;
 
+  /// New names and kinds, and accounts merged into others. Undo of either works the same way.
+  List<Change> get edits {
+    Map<String, String> mergedIn(MyMoney money) => {
+      for (final account in money.accounts)
+        for (final name in account.merged) name: account.name,
+    };
+    final (old, now) = (mergedIn(_before), mergedIn(_after));
+    final marks = {for (final account in _before.accounts) account.mark: account};
+    return [
+      for (final MapEntry(key: name, value: into) in now.entries)
+        if (!old.containsKey(name))
+          Change.put('accounts', {
+            'id': _saved.merged(name),
+            'status': 'merged',
+            'status_at': _now,
+            'merged_into': _saved.account(into),
+          }),
+      for (final name in old.keys)
+        if (!now.containsKey(name))
+          Change.put('accounts', {
+            'id': _saved.unmerged(name),
+            'status': 'open',
+            'status_at': null,
+            'merged_into': null,
+          }),
+      // A merged card's fee rule goes along.
+      if (old.length != now.length)
+        for (final account in _after.accounts)
+          if (_before.accountCalled(account.name) case final was? when !identical(was.fee, account.fee))
+            ..._fee(account),
+      for (final account in _after.accounts)
+        if (marks[account.mark] case final was? when was.name != account.name || was.kind != account.kind)
+          ..._edited(was, account),
+    ];
+  }
+
+  List<Change> _edited(Account was, Account account) {
+    final id = was.name == account.name ? _saved.account(was.name) : _saved.renamed(was.name, account.name);
+    final hasFlipped = was.isCard != account.isCard;
+    return [
+      Change.put('accounts', {'id': id, 'name': account.name, 'type': _typeOf(account.kind)}),
+      // What was owed isn't what the person has. What the messages say is worked out again by the server.
+      if (hasFlipped)
+        if (account.amount case final amount? when !account.isFromMessages || account.wasCorrected)
+          Change.add('balances', {
+            'id': makeId(),
+            'account_id': id,
+            'amount_minor': amount,
+            'confirmed_at': _now,
+            'source': 'typed',
+          })
+        else
+          for (final source in ['typed', 'worked_out']) Change.delete('balances', {'account_id': id, 'source': source}),
+    ];
+  }
+
+  static String _typeOf(AccountKind kind) => switch (kind) {
+    AccountKind.bank => 'bank',
+    AccountKind.card => 'card',
+    AccountKind.mobileWallet => 'wallet',
+    AccountKind.cash => 'cash',
+  };
+
   /// These come before the entries, which point at them.
   List<Change> get accounts => [
     for (final account in _after.accounts)
@@ -24,14 +87,9 @@ class SaveAccounts {
           Change.put('accounts', {'id': _saved.account(account.name), 'islamic': account.isIslamic}),
       ] else
         Change.put('accounts', {
-          'id': _saved.account(account.name),
+          'id': _saved.account(account.name, key: account.key),
           'name': account.name,
-          'type': switch (account.kind) {
-            AccountKind.bank => 'bank',
-            AccountKind.card => 'card',
-            AccountKind.mobileWallet => 'wallet',
-            AccountKind.cash => 'cash',
-          },
+          'type': _typeOf(account.kind),
           'islamic': account.isIslamic,
           'status': 'open',
           if (account.messagesSay case final say?) ...{

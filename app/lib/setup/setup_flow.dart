@@ -132,6 +132,18 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     _go(money.accounts.any((a) => a.isFromMessages) ? SetupStep.whichAccounts : SetupStep.noBankEmails);
   });
 
+  /// Merging accounts, or changing their kind, changes what the emails say is in them.
+  void _toAmounts() => ask(() async {
+    final store = MoneyScope.read(context);
+    final isWaiting = store.now.accounts.any((a) => a.isFromMessages && (a.merged.isNotEmpty || a.amount == null));
+    if (isWaiting) {
+      final money = await _server.loadAgain(store.now);
+      if (!mounted) return;
+      store.show(money);
+    }
+    _go(SetupStep.amounts);
+  });
+
   void _smsArrived(Account account) {
     final store = MoneyScope.read(context);
     store.change(store.now.withSmsFrom(account));
@@ -324,7 +336,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           BigButton('Use SMS and add the rest myself', isMain: false, onTap: () => _go(SetupStep.whichAccounts)),
         ],
       ),
-      SetupStep.whichAccounts => WhichAccountsPage(onContinue: () => _go(SetupStep.amounts)),
+      SetupStep.whichAccounts => WhichAccountsPage(problem: problem, onContinue: _toAmounts),
       SetupStep.amounts => AmountsPage(onContinue: () => _go(SetupStep.bkash)),
       SetupStep.bkash => SetupPage(
         part: 3,

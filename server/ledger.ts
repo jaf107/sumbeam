@@ -1,7 +1,7 @@
 import type { Db } from './db.ts';
 import { match, read, readerVersion, type Account, type Entry, type Message, type Question, type ReadResult } from './reader.ts';
 import type { Seal } from './seal.ts';
-import { joinTyped } from './typed.ts';
+import { finalAccount, joinTyped } from './typed.ts';
 
 /**
  * Rebuilds a person's entries and inbox questions from what was read in their messages. Safe to run any number of times,
@@ -11,9 +11,9 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
   return await db.transaction(async (tx) => {
     // One rebuild at a time for each person.
     await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
-    const accounts = await tx.query<Account & { gone_at: Date | string | null }>(
-      `select id, name, type, tails, senders, aliases, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
-       from public.accounts where user_id = $1 order by created_at, id`, [userId]);
+    const accounts = joinMerged(await tx.query<AccountRow>(
+      `select id, name, type, tails, senders, aliases, merged_into, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
+       from public.accounts where user_id = $1 order by created_at, id`, [userId]));
     await readAgain(tx, seal, userId);
     const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
       `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
@@ -69,9 +69,11 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     for (const { key } of deleted) kept.delete(key);
     const about = (q: Question) => 'entries' in q ? q.entries : 'entry' in q ? [q.entry] : [];
 
+    const answered = new Set((await tx.query<{ key: string }>(
+      "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key));
     const questions = [
       ...result.questions.filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
-      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages),
+      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
     for (const q of questions) {
@@ -82,6 +84,21 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     // An answered question stays, so the answer still counts and can be undone.
     await tx.query('delete from public.questions where user_id = $1 and answer is null and not (key = any($2::text[]))', [userId, questions.map((q) => q.key)]);
     return { entries: entries.length, questions: questions.length };
+  });
+}
+
+interface AccountRow extends Account {
+  gone_at: Date | string | null;
+  merged_into: string | null;
+}
+
+/** An account that was merged into another one is gone from the list, and its messages are about that other one. */
+function joinMerged(rows: AccountRow[]): AccountRow[] {
+  const finalId = finalAccount(rows);
+  return rows.filter((row) => !row.merged_into).map((row) => {
+    const parts = [row, ...rows.filter((r) => r.merged_into && finalId(r.id) === row.id)];
+    const all = (field: 'tails' | 'senders' | 'aliases') => [...new Set(parts.flatMap((p) => p[field] ?? []))];
+    return { ...row, tails: all('tails'), senders: all('senders'), aliases: all('aliases') };
   });
 }
 
@@ -140,8 +157,8 @@ function questionKey(q: Question): string {
 }
 
 /** Cards and accounts that messages mention but the person has not added. Asked once each. */
-function unknownAccounts(entries: Entry[], messages: Message[]) {
-  const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number; newest: string; name: string; isCard: boolean } }>();
+function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<string>) {
+  const seen = new Map<string, NewAccount>();
   const byId = new Map(messages.map((m) => [m.id, m]));
   for (const e of entries) {
     const side = e.kind === 'money_in' || e.kind === 'transfer_in' || e.kind === 'refund' || !e.from ? e.to : e.from;
@@ -156,7 +173,32 @@ function unknownAccounts(entries: Entry[], messages: Message[]) {
     if (isCard && !found.detail.isCard) Object.assign(found.detail, { isCard, name: nameFor(sender, isCard) }); // one message may not say so
     seen.set(key, found);
   }
-  return [...seen.values()];
+  return joinEndings([...seen.values()], answered, (id) => byId.get(id)!.receivedAt);
+}
+
+interface NewAccount {
+  key: string;
+  type: string;
+  detail: { tail: string; sender: string; messages: number; newest: string; name: string; isCard: boolean };
+}
+
+/** Some messages show three digits of an account and others four. From one sender, "234" and "1234" are one account. */
+function joinEndings(found: NewAccount[], answered: Set<string>, arrived: (message: string) => string): NewAccount[] {
+  const domain = (n: NewAccount) => n.detail.sender.split('@').at(-1)!.toLowerCase();
+  const gone = new Set<NewAccount>();
+  for (const short of found) {
+    const { tail } = short.detail;
+    const fits = found.filter((n) => tail && n !== short && n.detail.tail.length > tail.length && n.detail.tail.endsWith(tail) && domain(n) === domain(short));
+    if (fits.length !== 1) continue; // it could be either, so the person decides
+    const [long] = fits as [NewAccount];
+    long.detail.messages += short.detail.messages;
+    if (arrived(short.detail.newest) > arrived(long.detail.newest)) long.detail.newest = short.detail.newest;
+    if (short.detail.isCard && !long.detail.isCard) Object.assign(long.detail, { isCard: true, name: short.detail.name });
+    // Someone who answered about it already isn't asked again.
+    if (answered.has(short.key) && !answered.has(long.key)) long.key = short.key;
+    gone.add(short);
+  }
+  return found.filter((n) => !gone.has(n));
 }
 
 /** A first name for an account, from who writes about it: "alerts@samplebank.com.bd" becomes "Samplebank". */

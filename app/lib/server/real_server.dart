@@ -113,6 +113,9 @@ class RealServer implements Server {
   }
 
   @override
+  Future<MyMoney> loadAgain(MyMoney now) async => (await _keeper.load()).$2;
+
+  @override
   Future<void> catchUp() => _keeper.catchUp();
 
   // Gmail

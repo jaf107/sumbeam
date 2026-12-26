@@ -26,6 +26,17 @@ class ReadQuestions {
   final Map<String, String> _names;
   final List<Account> _accounts;
 
+  /// How many new accounts would get each name. Two cards from one bank do, for example.
+  late final _sameName = () {
+    final count = <String, int>{};
+    for (final row in _tables['questions']) {
+      if (row.text('type') != 'new_account') continue;
+      final name = (row['detail']! as Row).text('name').toLowerCase();
+      count[name] = (count[name] ?? 0) + 1;
+    }
+    return count;
+  }();
+
   late final _taken = {for (final name in _names.values) name.toLowerCase()};
 
   /// The server's questions name an entry by its first message, because that never changes.
@@ -285,6 +296,7 @@ class ReadQuestions {
                 : AccountKind.bank,
             amount: null,
             updatedBy: isSms ? UpdatedBy.sms : UpdatedBy.email,
+            endings: [if (tail.isNotEmpty) tail],
             messagesSay: MessagesSay(tail: tail, sender: detail.text('sender')),
           ),
         ),
@@ -293,9 +305,10 @@ class ReadQuestions {
     );
   }
 
-  /// Two accounts can't share a name, so the second one gets its last digits too.
+  /// Two accounts can't share a name. Each gets its last digits too, so the person can tell them apart.
   String _freeName(String name, String tail) {
-    var free = _taken.contains(name.toLowerCase()) && tail.isNotEmpty ? '$name $tail' : name;
+    final isShared = _taken.contains(name.toLowerCase()) || (_sameName[name.toLowerCase()] ?? 0) > 1;
+    var free = isShared && tail.isNotEmpty ? '$name $tail' : name;
     for (var i = 2; _taken.contains(free.toLowerCase()); i++) {
       free = '$name $i';
     }

@@ -5,14 +5,33 @@ import 'rows.dart';
 /// Turns the account tables into the accounts the screens show.
 class ReadAccounts {
   ReadAccounts(this._tables)
-    : names = {for (final row in _tables['accounts']) row.text('id'): row.text('name')},
+    : _rows = {for (final row in _tables['accounts']) row.text('id'): row},
       _amounts = {for (final row in _tables['account_amounts']) row.text('account_id'): row};
 
   final Tables _tables;
+  final Map<String, Row> _rows;
   final Map<String, Row> _amounts;
 
   /// Removed accounts too, because their old entries still say where the money was.
-  final Map<String, String> names;
+  /// One that was merged goes by the name of the account it went into.
+  late final names = {for (final id in _rows.keys) id: _rows[_whole(id)]!.text('name')};
+
+  /// The account that [id] was merged into, or itself.
+  String _whole(String id) {
+    var whole = id;
+    // As many steps as there are accounts, so that it always ends.
+    for (var i = 0; i < _rows.length; i++) {
+      whole = _rows[whole]?.textOrNull('merged_into') ?? whole;
+    }
+    return whole;
+  }
+
+  /// An account's own row, and those that were merged into it.
+  List<Row> _parts(String account) => [
+    _rows[account]!,
+    for (final MapEntry(key: id, value: row) in _rows.entries)
+      if (id != account && _whole(id) == account) row,
+  ];
 
   List<Account> get all => [
     for (final row in _tables['accounts'])
@@ -32,6 +51,8 @@ class ReadAccounts {
     final isWaiting = bill != null && bill.amount('amount_minor') == null;
     return Account(
       name: row.text('name'),
+      key: id,
+      endings: {for (final part in _parts(id)) ...part.list('tails')}.toList(),
       kind: kind,
       amount: amount?.amount('amount_minor'),
       updatedBy: _updatedBy(id),
@@ -45,11 +66,13 @@ class ReadAccounts {
     );
   }
 
+  bool _isOn(String account, Object? id) => id is String && _whole(id) == account;
+
   /// Whichever told us about this account last.
   UpdatedBy _updatedBy(String account) {
     final entries = {
       for (final e in _tables['shown_entries'])
-        if (e['from_account'] == account || e['to_account'] == account) e.text('id'),
+        if (_isOn(account, e['from_account']) || _isOn(account, e['to_account'])) e.text('id'),
     };
     final messages = [
       for (final row in _tables['entry_messages'])
@@ -64,7 +87,7 @@ class ReadAccounts {
 
   /// The newest comes first in the table.
   Row? _latestBill(String card) =>
-      _tables['card_bills'].where((b) => b['card_id'] == card && b['currency'] == 'BDT').firstOrNull;
+      _tables['card_bills'].where((b) => _isOn(card, b['card_id']) && b['currency'] == 'BDT').firstOrNull;
 
   CardBill _bill(String card, Row row) {
     final arrivedOn = row.date('billed_on')!;
@@ -75,7 +98,7 @@ class ReadAccounts {
       dueOn: row.date('due_on') ?? arrivedOn,
       paid: [
         for (final e in _tables['shown_entries'])
-          if (e['to_account'] == card && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
+          if (_isOn(card, e['to_account']) && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
       ].fold(0, (sum, paid) => sum + paid),
       from: switch (row.text('came_by')) {
         'locked_file' => BillFrom.lockedFile,

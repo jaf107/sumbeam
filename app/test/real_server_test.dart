@@ -119,6 +119,28 @@ void main() {
     expect((await server.loadMoney()).entries, hasLength(150));
   });
 
+  test('merging and editing accounts moves their entries on the server too', () async {
+    await signIn();
+    await connectGmail();
+    await server.readEmails().toList();
+    store.show(await server.loadMoney(addFound: true));
+    store.change(store.now.withAccount(const Account(name: 'My card', kind: AccountKind.card, amount: null)));
+    final (found, mine) = (store.now.accountCalled('Bank-a card')!, store.now.accountCalled('My card')!);
+    expect(found.endingText, 'Ending in 3333');
+    store.change(store.now.withMerged(found, into: mine));
+    store.show(await server.loadAgain(store.now));
+    expect(store.now.accounts.map((a) => a.name), ['Cash', 'My card']);
+    expect(store.now.accountCalled('My card')!.endingText, 'Ending in 3333');
+    expect(store.now.entries.map((e) => e.account).toSet(), {'My card'});
+    expect(store.now.entries, hasLength(150));
+    expect(store.now.accountCalled('My card')!.amount, isNull, reason: 'a card’s limit is never the person’s money');
+
+    store.change(store.now.withEdited(store.now.accountCalled('My card')!, name: 'Debit', kind: AccountKind.bank));
+    store.show(await server.loadAgain(store.now));
+    expect(store.now.accountCalled('Debit')!.amount, isNotNull, reason: 'now the emails say what is in it');
+    expect(store.now.entries, hasLength(150));
+  });
+
   test('coming back from Google without permission, or twice, connects nothing', () async {
     await signIn();
     open(fromGoogle: {'error': 'access_denied', 'state': 'any'});

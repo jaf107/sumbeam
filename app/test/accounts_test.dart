@@ -94,6 +94,36 @@ void main() {
     expect(button(RegExp('^Cash,')), findsOneWidget);
   });
 
+  testWidgets('an account gets another name on its own page, and Undo gives the old one back', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^BRAC Bank,'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    await tester.enterText(find.byType(EditableText), 'Salary account');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save');
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Salary account'), findsWidgets);
+    expect(find.text('BRAC Bank'), findsNothing);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('BRAC Bank'), findsWidgets);
+  });
+
+  testWidgets('the edit page fits every window', (tester) async {
+    for (final (size, textScale) in windows) {
+      await openApp(tester, size: size, textScale: textScale);
+      await openAccounts(tester);
+      await tap(tester, RegExp('^BRAC card,'));
+      await scrollTo(tester, button(RegExp('^Edit this account')));
+      await tap(tester, RegExp('^Edit this account'));
+      await tap(tester, RegExp('^Merge into another account'));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('an account and an investment can be added', (tester) async {
     await openApp(tester);
     await openAccounts(tester);

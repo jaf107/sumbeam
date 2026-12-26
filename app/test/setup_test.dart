@@ -84,7 +84,7 @@ void main() {
     await tap(tester, 'Connect Gmail');
 
     expect(find.text('Which of these are yours?'), findsOneWidget);
-    await tap(tester, RegExp('^Trust Bank'));
+    await tap(tester, 'Trust Bank is mine');
     await tap(tester, 'Continue');
 
     expect(find.text('Check your starting amounts'), findsOneWidget);
@@ -110,6 +110,31 @@ void main() {
     await tap(tester, 'Go to Home');
     expect(words('You have'), findsOneWidget);
     expect(words('৳90,050'), findsWidgets);
+  });
+
+  testWidgets('an account that is there twice is merged, and a wrong name or kind is put right', (tester) async {
+    await openSetup(tester);
+    await _signUp(tester);
+    await tap(tester, 'Connect Gmail');
+    await tap(tester, RegExp('^Edit Trust Bank'));
+    await tap(tester, RegExp('^Merge into another account'));
+    await tester.tap(button(RegExp('^BRAC Bank')).last);
+    await tester.pumpAndSettle();
+    expect(button(RegExp('^Edit Trust Bank')), findsNothing);
+    await tap(tester, 'Undo');
+    expect(button(RegExp('^Edit Trust Bank')), findsOneWidget);
+
+    // Switched off under its old name, it stays off under the new one.
+    await tap(tester, 'EBL card is mine');
+    await tap(tester, RegExp('^Edit EBL card'));
+    await _type(tester, 'BRAC Bank');
+    expect(find.text('You already have an account with this name.'), findsOneWidget);
+    await _type(tester, 'EBL debit');
+    await tap(tester, 'Bank');
+    await tap(tester, 'Save');
+    await tap(tester, 'Continue');
+    expect(button(RegExp('EBL')), findsNothing);
+    expect(button(RegExp('^Trust Bank')), findsOneWidget);
   });
 
   testWidgets('without email, the person adds accounts by hand and Home still works', (tester) async {

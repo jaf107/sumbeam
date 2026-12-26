@@ -78,6 +78,9 @@ class MadeUpServer implements Server {
   Future<Account?> readPasted(String sms) async => RegExp(r'\d').hasMatch(sms) ? _smsAccount : null;
 
   @override
+  Future<MyMoney> loadAgain(MyMoney now) async => now;
+
+  @override
   Future<void> catchUp() async {}
 
   @override

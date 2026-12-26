@@ -138,6 +138,57 @@ test('an account that is not set up is asked about once, then its entries appear
   assert.equal((await db.query("select 1 from public.questions where type = 'new_account'")).length, 0);
 });
 
+/** What the app sends for a tap on "Merge", and for its Undo. */
+const merge = (from: string, into: string) => db.query("update public.accounts a set status = 'merged', merged_into = b.id from public.accounts b where a.name = $1 and b.name = $2", [from, into]);
+const unmerge = (name: string) => db.query("update public.accounts set status = 'open', merged_into = null where name = $1", [name]);
+const about = async (name: string) => (await db.query("select 1 from public.entries e join public.accounts a on a.id in (e.from_account, e.to_account) where a.name = $1", [name])).length;
+
+/** Three card purchases: two from an account ending in 3333 and one that shows only `ending`. */
+const mixed = (ending: string) => [5, 4, 3].map((d, i) => {
+  const mail = cardPurchase(recent(d), `SHOP ${i}`, `${100 + i}.00`, recent(d).slice(0, 10), `${900 - i}.00`);
+  return i === 1 ? JSON.parse(JSON.stringify(mail).replaceAll('3333', ending)) as Sample : mail;
+});
+
+test('three and four digits of one account are asked about once', async () => {
+  await connect();
+  await db.query("delete from public.accounts where name = 'Card A'");
+  fake.mails = mixed('333');
+  await call(ANN, 'POST', '/sync');
+  const asked = await db.query<any>("select detail from public.questions where type = 'new_account'");
+  assert.deepEqual(asked.map((q) => [q.detail.tail, q.detail.messages]), [['3333', 3]]);
+});
+
+test('different endings from one bank stay two accounts', async () => {
+  await connect();
+  await db.query("delete from public.accounts where name = 'Card A'");
+  fake.mails = mixed('4444');
+  await call(ANN, 'POST', '/sync');
+  const asked = await db.query<any>("select detail from public.questions where type = 'new_account'");
+  assert.deepEqual(asked.map((q) => q.detail.tail).sort(), ['3333', '4444']);
+});
+
+test('merging moves every entry to one account, new mail follows, and Undo puts it back', async () => {
+  await connect();
+  await db.query(`insert into public.accounts (user_id, name, type, tails) values ('${ANN}', 'Card B', 'card', '{4444}'), ('${ANN}', 'Card C', 'card', '{5555}')`);
+  fake.mails = mixed('4444');
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual([await about('Card A'), await about('Card B')], [2, 1]);
+  await merge('Card B', 'Card A');
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual([await about('Card A'), await about('Card B')], [3, 0]);
+  await merge('Card A', 'Card C'); // in two steps
+  const later = cardPurchase(recent(0), 'LATER SHOP', '555.00', recent(0).slice(0, 10), '345.00');
+  fake.mails.push({ ...later, text: later.text.replace('3333', '4444') });
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual([await about('Card A'), await about('Card B')], [0, 0]);
+  assert.equal(await about('Card C'), 4);
+  assert.equal((await db.query("select 1 from public.questions where type = 'new_account'")).length, 0);
+  await unmerge('Card A');
+  await unmerge('Card B');
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual([await about('Card A'), await about('Card B'), await about('Card C')], [2, 2, 0]);
+});
+
 test('when Google access ends the person is asked to reconnect and nothing is lost', async () => {
   await connect();
   fake.withdrawn = true;

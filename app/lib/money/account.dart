@@ -32,9 +32,22 @@ class Account {
     this.lockedBillOn,
     this.hasSkippedBill = false,
     this.messagesSay,
+    this.key = '',
+    this.endings = const [],
+    this.merged = const {},
   });
 
   final String name;
+
+  /// Stays the same when the person changes the name. See [mark].
+  final String key;
+
+  /// The last digits its messages show, such as "1454". They tell two cards from one bank apart.
+  final List<String> endings;
+
+  /// Names of accounts the person just merged into this one, for as long as that can be undone.
+  final Set<String> merged;
+
   final AccountKind kind;
 
   /// In poisha. For a card this is what is owed, never the limit. Null until we know it.
@@ -65,6 +78,16 @@ class Account {
   /// Only on an account that was just found: how to tell which messages are about it.
   final MessagesSay? messagesSay;
 
+  /// Which account this is, whatever it is called now.
+  String get mark => key.isEmpty ? name : key;
+
+  /// "Ending in 1454". Empty when no message shows any digits.
+  String get endingText {
+    // "234" says nothing more beside "1234".
+    final whole = [...endings.where((e) => !endings.any((o) => o.length > e.length && o.endsWith(e)))];
+    return whole.isEmpty ? '' : 'Ending in ${whole.join(' or ')}';
+  }
+
   bool get isCard => kind == AccountKind.card;
 
   /// Found in the person's emails or SMS, not typed by them.
@@ -85,8 +108,15 @@ class Account {
     bool? wasCorrected,
     CardBill? bill,
     bool? isIslamic,
+    String? name,
+    String? key,
+    List<String>? endings,
+    Set<String>? merged,
   }) => Account(
-    name: name,
+    name: name ?? this.name,
+    key: key ?? this.key,
+    endings: endings ?? this.endings,
+    merged: merged ?? this.merged,
     kind: kind,
     amount: amount ?? this.amount,
     updatedBy: updatedBy ?? this.updatedBy,
@@ -108,10 +138,28 @@ class Account {
   Account withLockedBill(DateTime arrivedOn) => _withCardParts(fee: fee, lockedBillOn: arrivedOn);
   Account withBillSkipped() => _withCardParts(fee: fee, hasSkippedBill: true);
 
+  /// Owing money and having it are opposites, so an amount doesn't survive a change between a card and anything else.
+  Account ofKind(AccountKind kind) => kind == this.kind
+      ? this
+      : Account(
+          name: name,
+          key: key,
+          endings: endings,
+          merged: merged,
+          kind: kind,
+          amount: isCard == (kind == AccountKind.card) ? amount : null,
+          updatedBy: updatedBy,
+          isIslamic: isIslamic,
+          messagesSay: messagesSay,
+        );
+
   /// Only a card has these. What is left out becomes empty.
   Account _withCardParts({CardFee? fee, CardBill? bill, DateTime? lockedBillOn, bool hasSkippedBill = false}) =>
       Account(
         name: name,
+        key: key,
+        endings: endings,
+        merged: merged,
         kind: kind,
         amount: amount,
         updatedBy: updatedBy,

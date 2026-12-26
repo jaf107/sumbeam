@@ -49,6 +49,9 @@ abstract interface class Server {
   /// Everything the server keeps for this person. With [addFound] it first adds every account their messages are about.
   Future<MyMoney> loadMoney({bool addFound = false});
 
+  /// What the server has once every change in [now] is saved, such as accounts that were merged.
+  Future<MyMoney> loadAgain(MyMoney now);
+
   /// Shows what arrived while Sumbeam was closed. Call it whenever the tabs are opened or come back.
   Future<void> catchUp();
 

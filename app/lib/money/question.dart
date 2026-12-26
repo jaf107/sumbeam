@@ -54,6 +54,22 @@ class Question {
 
   bool get isAnswered => given != null;
 
+  /// The same question after an account got another name.
+  Question calling(String old, String name) => Question(
+    id: id,
+    title: title.replaceAll(old, name),
+    detail: detail.replaceAll(old, name),
+    seen: seen,
+    answers: [for (final answer in answers) answer.calling(old, name)],
+    isLikely: isLikely,
+    waiting: waiting,
+    account: account == old ? name : account,
+    accountNote: accountNote,
+    isOnlyForHalal: isOnlyForHalal,
+    holds: [for (final entry in holds) entry.calling(old, name)],
+    given: given,
+  );
+
   Question answered(GivenAnswer? given) => _copy(answers, given);
   Question withAnswers(List<Answer> answers) => _copy(answers, given);
 
@@ -115,6 +131,17 @@ class Answer {
 
   /// An account the answer says is the person's.
   final Account? account;
+
+  Answer calling(String old, String name) => Answer(
+    this.name,
+    done: done,
+    adds: [for (final entry in adds) entry.calling(old, name)],
+    change: change,
+    needs: needs,
+    settles: settles,
+    isIslamic: isIslamic,
+    account: account,
+  );
 
   Answer withCategory(String category) => Answer(
     name,

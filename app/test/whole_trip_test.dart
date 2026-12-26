@@ -95,6 +95,9 @@ void main() {
     return loaded;
   }
 
+  /// What the server has, without forgetting what the person can still undo.
+  Future<MyMoney> loadedNow() async => readMoney(await loadTables(calls), today: today);
+
   test('new entries of every kind come back the same, and so do the amounts', () async {
     await change(money.withEntry(entry('Shop')));
     await change(money.withEntry(entry('Pay', kind: EntryKind.income)));
@@ -244,6 +247,59 @@ void main() {
     await change(before);
     await expectSameAfterLoading();
     expect(money.entries, hasLength(1));
+  });
+
+  test('another name for an account comes back everywhere, and so does the old one', () async {
+    await change(money.withEntry(entry('Shop')));
+    await change(
+      money.withSalary(const Expected(name: Expected.salary, amount: 100, everyMonth: true, date: 20, into: 'Bank')),
+    );
+    await load();
+    final before = money;
+    await change(money.withEdited(money.accountCalled('Bank')!, name: 'Savings', kind: AccountKind.bank));
+    await expectSameAfterLoading();
+    expect((money.entries.single.account, money.expected.single.into), ('Savings', 'Savings'));
+    // Only the account itself changed. Nothing says the person corrected the entry.
+    expect(await supabase.sql("select 1 as one from public.corrections where changed <> '{}'"), isEmpty);
+    await change(money.withEntry(entry('Later', from: 'Savings')));
+    await expectSameAfterLoading();
+    await change(before);
+    await load();
+    expect(money.accountCalled('Bank')!.amount, isNotNull);
+  });
+
+  test('a card that turns out to be a debit card is no longer money owed, and Undo owes it again', () async {
+    await load();
+    final before = money;
+    await change(money.withEdited(money.accountCalled('Card')!, name: 'Card', kind: AccountKind.bank));
+    await expectSameAfterLoading();
+    expect((money.accountCalled('Card')!.isCard, amounts()['Card']), (false, null));
+    await change(before);
+    await expectSameAfterLoading();
+    expect(amounts()['Card'], 300000);
+  });
+
+  test('two accounts merge into one with every entry and amount, and Undo parts them', () async {
+    await change(money.withAccount(const Account(name: 'Bank again', kind: AccountKind.bank, amount: null)));
+    await change(money.withEntry(entry('Shop')));
+    await change(money.withEntry(entry('Other shop', from: 'Bank again')));
+    await load();
+    final before = money;
+    await change(money.withMerged(money.accountCalled('Bank again')!, into: money.accountCalled('Bank')!));
+    final merged = await loadedNow();
+    expect(merged.accounts.map((a) => a.name), isNot(contains('Bank again')));
+    expect(merged.entries.map((e) => e.account), ['Bank', 'Bank']);
+    expect(merged.accountCalled('Bank')!.amount, 900000, reason: 'both payments left the one account');
+    await change(before);
+    await expectSameAfterLoading();
+
+    // The name is free again, and a new account under it has nothing to do with the merged one.
+    await load();
+    await change(money.withMerged(money.accountCalled('Bank again')!, into: money.accountCalled('Bank')!));
+    await change(money.withAccount(const Account(name: 'Bank again', kind: AccountKind.bank, amount: null)));
+    await load();
+    expect(money.entries.map((e) => e.account), ['Bank', 'Bank']);
+    expect(money.accounts, hasLength(4));
   });
 
   test('interest, and giving it away, come back', () async {
