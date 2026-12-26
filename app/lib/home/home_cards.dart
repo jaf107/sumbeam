@@ -22,9 +22,12 @@ import 'home_numbers.dart';
 
 /// The next bills and the next income.
 class ComingUpCard extends StatelessWidget {
-  const ComingUpCard({super.key, required this.data});
+  const ComingUpCard({super.key, required this.data, this.rows = 3});
 
   final MyMoney data;
+
+  /// How many it has room for.
+  final int rows;
 
   /// Until the person says when their salary comes, or that it isn't fixed.
   static bool asksSalary(MyMoney data) => data.salary == null && !data.settings.hasSaidSalary;
@@ -38,9 +41,8 @@ class ComingUpCard extends StatelessWidget {
     final look = Look.of(context);
     final comingUp = data.comingUp;
     final toGive = data.leftToGive;
-    var next = nextThree(comingUp);
-    // The card stays three rows long. The last one is the next income, so that one stays.
-    if (toGive > 0 && next.length > 2) next = [next.first, next.last];
+    // Interest to give away takes one row, so the card stays as long as it is.
+    final next = nextFew(comingUp, toGive > 0 ? rows - 1 : rows);
     final short = shortBeforeIncome(comingUp, data.have);
     return ListCard(
       children: [
@@ -95,9 +97,12 @@ class ComingUpCard extends StatelessWidget {
 
 /// The newest entries behind the number above.
 class LatestCard extends StatelessWidget {
-  const LatestCard({super.key, required this.numbers, required this.onSeeAll});
+  const LatestCard({super.key, required this.numbers, this.rows = 3, required this.onSeeAll});
 
   final HomeNumbers numbers;
+
+  /// How many it has room for.
+  final int rows;
   final VoidCallback onSeeAll;
 
   @override
@@ -113,8 +118,8 @@ class LatestCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Words(title, size: WordSize.heading, heavy: true)),
           const SizedBox(height: 2),
-          for (final (i, entry) in entries.take(3).indexed) EntryRow(entry, today: numbers.today, hasLine: i > 0),
-          if (count > 3)
+          for (final (i, entry) in entries.take(rows).indexed) EntryRow(entry, today: numbers.today, hasLine: i > 0),
+          if (count > rows)
             TapArea(
               onTap: onSeeAll,
               label: 'See all $count in Activity',
@@ -137,7 +142,7 @@ class LatestCard extends StatelessWidget {
   }
 }
 
-/// Only shown when something stops entries from arriving.
+/// Only shown when something stops entries from arriving, or while the setup isn't finished.
 class ProblemStrip extends StatelessWidget {
   const ProblemStrip({super.key, required this.problem, required this.onTap});
 

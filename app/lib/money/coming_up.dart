@@ -134,10 +134,13 @@ List<ComingUp> _soonestFirst(List<ComingUp> all) => all
   });
 
 /// The three that Home has room for: the next ones, and always the next income if there is any.
-List<ComingUp> nextThree(List<ComingUp> all) {
+List<ComingUp> nextThree(List<ComingUp> all) => nextFew(all, 3);
+
+/// The same for a screen with room for more of them.
+List<ComingUp> nextFew(List<ComingUp> all, int count) {
   final sorted = _soonestFirst([...all]);
-  if (sorted.length <= 3) return sorted;
-  final next = sorted.take(3).toList();
+  if (sorted.length <= count) return sorted;
+  final next = sorted.take(count).toList();
   final income = sorted.where((c) => c.kind == ComingKind.income).firstOrNull;
   if (income != null && !next.contains(income)) next.last = income;
   return next;

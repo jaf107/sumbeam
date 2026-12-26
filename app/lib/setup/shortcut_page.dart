@@ -17,7 +17,7 @@ import 'setup_page.dart';
 class ShortcutPage extends StatefulWidget {
   const ShortcutPage({
     super.key,
-    this.part = 3,
+    this.part,
     this.onBack,
     required this.onReady,
     required this.onPaste,
@@ -72,13 +72,7 @@ class _ShortcutPageState extends State<ShortcutPage> with Busy {
 }
 
 class WaitForSmsPage extends StatefulWidget {
-  const WaitForSmsPage({
-    super.key,
-    this.part = 3,
-    required this.onArrived,
-    required this.onLater,
-    required this.onNothing,
-  });
+  const WaitForSmsPage({super.key, this.part, required this.onArrived, required this.onLater, required this.onNothing});
 
   final int? part;
   final ValueChanged<Account> onArrived;
@@ -121,7 +115,7 @@ class _WaitForSmsPageState extends State<WaitForSmsPage> {
 }
 
 class NoSmsPage extends StatelessWidget {
-  const NoSmsPage({super.key, this.part = 3, required this.onOpen, required this.onPaste, required this.onLater});
+  const NoSmsPage({super.key, this.part, required this.onOpen, required this.onPaste, required this.onLater});
 
   final int? part;
   final VoidCallback onOpen;

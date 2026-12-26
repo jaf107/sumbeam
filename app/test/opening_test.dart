@@ -27,8 +27,10 @@ class _SignedIn extends MadeUpServer {
   bool get isSignedIn => _isSignedIn;
 
   @override
-  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) =>
-      _onSignInEnded = onSignInEnded;
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) {
+    super.follow(store, onSignInEnded: onSignInEnded);
+    _onSignInEnded = onSignInEnded;
+  }
 
   @override
   Future<GmailAnswer?> finishGmail() async => gmail;
@@ -37,9 +39,9 @@ class _SignedIn extends MadeUpServer {
   Future<({SignIn way, String? problem})?> finishConnecting() async => connected;
 
   @override
-  Future<MyMoney> loadMoney({bool addFound = false}) async {
+  Future<MyMoney> loadMoney() async {
     if (problem case final problem?) throw problem;
-    return super.loadMoney(addFound: addFound);
+    return super.loadMoney();
   }
 }
 
@@ -87,9 +89,9 @@ void main() {
     expect(words('You have'), findsOneWidget);
   });
 
-  testWidgets('back from Google during the setup, it goes on with the emails', (tester) async {
+  testWidgets('back from Google during the setup, only the passcode is left', (tester) async {
     await _open(tester, _SignedIn(gmail: GmailAnswer.allowed), step: 'gmail');
-    expect(find.text('Which of these are yours?'), findsOneWidget);
+    expect(find.text('Lock Sumbeam'), findsOneWidget);
   });
 
   testWidgets('without the permission, it says so', (tester) async {
@@ -98,8 +100,13 @@ void main() {
   });
 
   testWidgets('a setup that was left goes on at the same step', (tester) async {
+    await _open(tester, _SignedIn(), step: 'otherMailbox');
+    expect(find.text('Only Gmail works for now'), findsOneWidget);
+  });
+
+  testWidgets('a setup left at a step that is gone only needs its passcode', (tester) async {
     await _open(tester, _SignedIn(), step: 'bkash');
-    expect(find.text('Do you use bKash?'), findsOneWidget);
+    expect(find.text('Lock Sumbeam'), findsOneWidget);
   });
 
   testWidgets('without a passcode or a step, it asks for a new passcode first', (tester) async {

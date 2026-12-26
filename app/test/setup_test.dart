@@ -10,11 +10,9 @@ import 'support.dart';
 
 /// Lets one answer go wrong, as it would without internet.
 class _BrokenServer extends MadeUpServer {
-  _BrokenServer({this.refusesGmail = false, this.dropsReading = false, this.isOffline = false})
-    : super(speed: Duration.zero);
+  _BrokenServer({this.refusesGmail = false, this.isOffline = false}) : super(speed: Duration.zero);
 
   bool refusesGmail;
-  bool dropsReading;
   bool isOffline;
 
   @override
@@ -28,9 +26,6 @@ class _BrokenServer extends MadeUpServer {
       : refusesGmail
       ? GmailAnswer.refused
       : GmailAnswer.allowed;
-
-  @override
-  Stream<EmailProgress> readEmails() => dropsReading ? Stream.error(ServerProblem.noInternet) : super.readEmails();
 
   @override
   Future<Account?> firstSms() async => null;
@@ -78,38 +73,67 @@ void main() {
     );
   });
 
-  testWidgets('the usual way, from the first page to Home', (tester) async {
+  testWidgets('the usual way: sign in, Gmail, a passcode, and the rest is on a list', (tester) async {
     await openSetup(tester);
     await _signUp(tester);
     await tap(tester, 'Connect Gmail');
-
-    expect(find.text('Which of these are yours?'), findsOneWidget);
-    await tap(tester, RegExp('^Trust Bank'));
-    await tap(tester, 'Continue');
-
-    expect(find.text('Check your starting amounts'), findsOneWidget);
-    expect(button(RegExp('^Trust Bank')), findsNothing, reason: 'It was turned off a page earlier');
-    await tap(tester, RegExp('^Cash, '));
-    await tap(tester, '5');
-    await tap(tester, '00');
-    await tap(tester, 'Save');
-    expect(button(RegExp('^Cash, .*৳500')), findsOneWidget);
-    await tap(tester, 'Continue');
-
-    await tap(tester, 'Yes, set it up');
-    await tap(tester, 'Copy my key and get the shortcut');
-    expect(find.text('bKash is connected'), findsOneWidget);
-    await tap(tester, 'Continue');
-
-    await tap(tester, 'Halal. Keeps interest apart');
-    await tap(tester, 'Agree and continue');
     await _toHome(tester);
+    expect(words('৳118,150'), findsWidgets, reason: 'what the emails say is in BRAC Bank and Trust Bank');
 
-    expect(words('৳90,050'), findsOneWidget, reason: '86,400 in BRAC Bank, 500 in cash and 3,150 in bKash');
-    expect(find.text('EBL card has no amount yet'), findsOneWidget);
-    await tap(tester, 'Go to Home');
+    await tap(tester, 'Finish setting up, 3 left');
+    await tap(tester, RegExp('^Check 2 accounts'));
+    expect(button('Type an amount to save'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).first, '১৫০০.75');
+    await tester.pumpAndSettle();
+    expect(find.text('1,500'), findsOneWidget, reason: 'whole taka only');
+    await tap(tester, 'Save 1 amount');
+    expect(button(RegExp('^Check 1 account,')), findsOneWidget);
+
+    await tap(tester, RegExp('^Check 1 account,'));
+    expect(words('What you have'), findsNothing);
+    await tap(tester, 'Not mine, EBL card');
+    expect(words('All added'), findsOneWidget);
+    await tap(tester, 'Undo');
+    expect(words('Starting amounts'), findsOneWidget);
+    await tap(tester, 'Not mine, EBL card');
+    await tap(tester, 'Done');
+
+    await tap(tester, RegExp('^Set up bKash SMS'));
+    await tap(tester, 'Set it up');
+    await tap(tester, 'Copy my key and get the shortcut');
+    await tap(tester, 'Back');
+    await tap(tester, RegExp('^Choose Halal or Regular'));
+    await tap(tester, 'Halal. Keeps interest apart');
+    await tap(tester, 'Back');
+    expect(words('You’re all set'), findsOneWidget);
+    expect(button('bKash SMS, Working'), findsOneWidget);
+    await tap(tester, 'Home');
+    expect(words('৳122,800'), findsWidgets, reason: 'and 1,500 in cash and 3,150 in bKash');
+    expect(button(RegExp('^Finish setting up')), findsNothing);
+  });
+
+  testWidgets('Home works while the emails are still being read', (tester) async {
+    await openSetup(tester, server: MadeUpServer(speed: const Duration(seconds: 3)));
+    await _signUp(tester);
+    await tap(tester, 'Connect Gmail');
+    expect(
+      words(
+        'Sumbeam is reading your bank emails meanwhile. Six digits open it each time. Face ID comes with the iPhone app.',
+      ),
+      findsOneWidget,
+    );
+    await _toHome(tester);
+    expect(words('You have, still updating'), findsOneWidget);
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Check 1 account,'));
+    await tester.enterText(find.byType(EditableText), '500');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save 1 amount');
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Home');
     expect(words('You have'), findsOneWidget);
-    expect(words('৳90,050'), findsWidgets);
+    expect(words('৳118,650'), findsWidgets, reason: 'what was typed meanwhile stays');
   });
 
   testWidgets('without email, the person adds accounts by hand and Home still works', (tester) async {
@@ -121,33 +145,14 @@ void main() {
     await _type(tester, 'City Bank');
     await tap(tester, 'Add');
     await tap(tester, 'Continue');
-    await tap(tester, 'Continue');
-    await tap(tester, 'No');
-    await tap(tester, 'Decide later');
+    expect(find.textContaining('reading your bank emails'), findsNothing);
     await _toHome(tester);
-    expect(find.text('Entries start today'), findsOneWidget);
-    expect(find.text('2 accounts have no amount yet'), findsOneWidget);
-    await tap(tester, 'Go to Home');
-    expect(button('Finish setting up bKash'), findsNothing, reason: 'The person said no');
-  });
-
-  testWidgets('leaving bKash for later keeps a line on Home', (tester) async {
-    await openSetup(tester);
-    await _signUp(tester);
-    await tap(tester, 'Not now');
-    await tap(tester, 'Continue');
-    await tap(tester, 'Continue');
-    await tap(tester, 'Yes, set it up');
-    await tap(tester, 'Do this later');
-    await tap(tester, 'Decide later');
-    await _toHome(tester);
-    await tap(tester, 'Go to Home');
-    await tap(tester, RegExp('^Finish setting up bKash'));
-    await tap(tester, 'Set it up');
-    await tap(tester, 'Paste SMS myself instead');
-    await _type(tester, 'You have received Tk 500.00 from a friend. Balance Tk 3,150.00');
-    await tap(tester, 'Read it');
-    expect(find.text('SMS is working'), findsOneWidget);
+    await tap(tester, 'Finish setting up, 3 left');
+    expect(button(RegExp('^Check 2 accounts')), findsOneWidget);
+    await tap(tester, RegExp('^Set up bKash SMS'));
+    await tap(tester, RegExp('^I don’t need this'));
+    await tap(tester, 'Back');
+    expect(button('bKash SMS, Not used'), findsOneWidget);
   });
 
   testWidgets('someone who comes back gets everything, and only sets up this phone', (tester) async {
@@ -199,19 +204,15 @@ void main() {
     expect(find.text('Enter the code'), findsOneWidget);
   });
 
-  testWidgets('Gmail refused, then the connection drops, then it works', (tester) async {
-    final server = _BrokenServer(refusesGmail: true, dropsReading: true);
+  testWidgets('Gmail refused, then it works', (tester) async {
+    final server = _BrokenServer(refusesGmail: true);
     await openSetup(tester, server: server);
     await _signUp(tester);
     await tap(tester, 'Connect Gmail');
     expect(find.text('Gmail isn’t connected'), findsOneWidget);
     server.refusesGmail = false;
     await tap(tester, 'Try again');
-    expect(find.text('Reading stopped halfway'), findsOneWidget);
-    expect(find.text(ServerProblem.noInternet.message), findsOneWidget);
-    server.dropsReading = false;
-    await tap(tester, 'Try again');
-    expect(find.text('Which of these are yours?'), findsOneWidget);
+    expect(find.text('Lock Sumbeam'), findsOneWidget);
   });
 
   testWidgets('no internet while connecting Gmail is explained, and trying again works', (tester) async {
@@ -223,7 +224,7 @@ void main() {
     expect(find.text(ServerProblem.noInternet.message), findsOneWidget);
     server.isOffline = false;
     await tap(tester, 'Connect Gmail');
-    expect(find.text('Which of these are yours?'), findsOneWidget);
+    expect(find.text('Lock Sumbeam'), findsOneWidget);
   });
 
   testWidgets('coming back on a computer leaves SMS as they are', (tester) async {
@@ -233,7 +234,7 @@ void main() {
     expect(find.text('SMS needs setting up on this phone'), findsNothing);
     await tap(tester, 'Continue');
     await _toHome(tester);
-    expect(find.text('Finish setting up bKash'), findsNothing);
+    expect(find.text('SMS needs setting up on this phone'), findsNothing);
   });
 
   testWidgets('no SMS arrives, so one is pasted', (tester) async {
@@ -241,8 +242,10 @@ void main() {
     await _signUp(tester);
     await tap(tester, 'Not now');
     await tap(tester, 'Continue');
-    await tap(tester, 'Continue');
-    await tap(tester, 'Yes, set it up');
+    await _toHome(tester);
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Set up bKash SMS'));
+    await tap(tester, 'Set it up');
     await tap(tester, 'Copy my key and get the shortcut');
     await tap(tester, 'Nothing arrived');
     await tap(tester, 'Paste a bKash SMS instead');
@@ -251,50 +254,34 @@ void main() {
     expect(find.textContaining('found no payment'), findsOneWidget);
     await _type(tester, 'Balance Tk 3,150.00');
     await tap(tester, 'Read it');
-    expect(find.text('bKash is connected'), findsOneWidget);
+    expect(words('SMS is working'), findsOneWidget);
   });
 
-  testWidgets('each device gets its own steps', (tester) async {
+  testWidgets('an iPhone’s browser first asks for the icon', (tester) async {
     await openSetup(tester, device: DeviceKind.iphoneBrowser);
     await tap(tester, 'Get started');
     expect(find.text('Add Sumbeam to your Home Screen'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-
-    for (final (device, answer) in [
-      (DeviceKind.computer, 'Yes, I’ll finish it on my phone'),
-      (DeviceKind.android, 'Yes, set it up'),
-    ]) {
-      await openSetup(tester, device: device);
-      await _signUp(tester);
-      await tap(tester, 'Not now');
-      await tap(tester, 'Continue');
-      await tap(tester, 'Continue');
-      await tap(tester, answer);
-      expect(
-        find.text(device == DeviceKind.computer ? 'Halal or Regular?' : 'Paste your latest bKash SMS'),
-        findsOneWidget,
-      );
-      await tester.pumpWidget(const SizedBox());
-    }
   });
 
   testWidgets('every page fits every window', (tester) async {
-    for (final (size, textScale) in windows) {
+    for (final (size, textScale) in [...windows, (const Size(1024, 768), 1.0)]) {
       await openSetup(tester, size: size, textScale: textScale, device: DeviceKind.iphoneBrowser);
       await tap(tester, 'Get started');
       await tap(tester, 'Carry on in Safari');
       await _useEmail(tester, 'new@example.com');
       await tap(tester, 'My bank emails go somewhere else');
       await tap(tester, 'Connect a Gmail');
-      await tap(tester, 'Continue');
-      await tap(tester, 'Continue');
-      await tap(tester, 'Yes, set it up');
-      await tap(tester, 'Copy my key and get the shortcut');
-      await tap(tester, 'Continue');
-      await tap(tester, RegExp('^Regular'));
-      await tap(tester, 'Agree and continue');
       await _toHome(tester);
-      await tap(tester, 'Go to Home');
+      await tap(tester, RegExp('^Finish setting up'));
+      await scrollTo(tester, button(RegExp('^Check')));
+      await tap(tester, RegExp('^Check'));
+      // The boxes scroll too, so the page has to be named.
+      final page = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(find.byType(EditableText).first, 150, scrollable: page);
+      await tester.enterText(find.byType(EditableText).first, '999999999');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(button('Save 1 amount'), 150, scrollable: page);
+      await tap(tester, 'Save 1 amount');
       await tester.pumpWidget(const SizedBox());
     }
   });

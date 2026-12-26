@@ -75,24 +75,32 @@ class SquareButton extends StatelessWidget {
             decoration: look.box(look.tint),
             child: LineIcon(icon, size: 22, color: look.ink),
           ),
-          if (count > 0)
-            Positioned(
-              top: -5,
-              right: -5,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: look.box(look.alert, outlineWidth: 1.5),
-                child: Words(
-                  count > 99 ? '99+' : '$count',
-                  size: WordSize.small,
-                  heavy: true,
-                  color: look.alertText,
-                  align: TextAlign.center,
-                ),
-              ),
-            ),
+          if (count > 0) Positioned(top: -5, right: -5, child: CountBadge(count)),
         ],
+      ),
+    );
+  }
+}
+
+/// How many things wait for an answer.
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.count, {super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: look.box(look.alert, outlineWidth: 1.5),
+      child: Words(
+        count > 99 ? '99+' : '$count',
+        size: WordSize.small,
+        heavy: true,
+        color: look.alertText,
+        align: TextAlign.center,
       ),
     );
   }
@@ -100,7 +108,10 @@ class SquareButton extends StatelessWidget {
 
 /// A list with its heading, on a card.
 class ListCard extends StatelessWidget {
-  const ListCard({super.key, required this.children});
+  const ListCard({super.key, this.isOpen = false, required this.children});
+
+  /// Whether what is behind the whole card is open beside the list.
+  final bool isOpen;
 
   final List<Widget> children;
 
@@ -109,7 +120,7 @@ class ListCard extends StatelessWidget {
     final look = Look.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: look.card,
+        color: isOpen ? Color.alphaBlend(look.openRow, look.card) : look.card,
         borderRadius: BorderRadius.circular(look.corner),
         boxShadow: look.cardShadows,
       ),
@@ -157,6 +168,7 @@ class ListRow extends StatelessWidget {
     this.amountColor,
     this.hasLine = true,
     this.hasArrow = false,
+    this.isOpen = false,
     this.onTap,
   });
 
@@ -175,6 +187,9 @@ class ListRow extends StatelessWidget {
   /// A thin line above. The first row has none.
   final bool hasLine;
   final bool hasArrow;
+
+  /// Whether its page is open beside the list.
+  final bool isOpen;
 
   /// Null for a row that only tells something.
   final VoidCallback? onTap;
@@ -227,10 +242,27 @@ class ListRow extends StatelessWidget {
         ],
       ),
     );
+    final shown = isOpen ? CustomPaint(painter: _OpenRowPainter(look), child: row) : row;
     final label = [name, detail, amount].where((part) => part.isNotEmpty).join(', ');
     final onTap = this.onTap;
     return onTap == null
-        ? Semantics(container: true, label: label, excludeSemantics: true, child: row)
-        : TapArea(onTap: onTap, label: label, child: row);
+        ? Semantics(container: true, label: label, excludeSemantics: true, child: shown)
+        : TapArea(onTap: onTap, label: label, isChosen: isOpen ? true : null, child: shown);
   }
+}
+
+/// Fills the row a little past its own edges, so its words don't touch the edge of the colour.
+class _OpenRowPainter extends CustomPainter {
+  _OpenRowPainter(this.look);
+
+  final Look look;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromLTRBR(-8, 1, size.width + 8, size.height, Radius.circular(look.innerCorner)),
+    Paint()..color = look.openRow,
+  );
+
+  @override
+  bool shouldRepaint(_OpenRowPainter old) => old.look != look;
 }

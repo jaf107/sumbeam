@@ -8,6 +8,7 @@ import '../shared/bottom_bar.dart';
 import '../shared/notice_bar.dart';
 import '../shared/page_frame.dart';
 import '../shared/small_parts.dart';
+import '../shared/small_window.dart';
 import '../shared/tap_area.dart';
 
 /// Every page of the setup looks like this: how far you are, a title, what it is about, and the buttons.
@@ -25,7 +26,7 @@ class SetupPage extends StatelessWidget {
     this.buttons = const [],
   });
 
-  /// Which of the four parts this is. Null before and after them.
+  /// Which of the three parts this is. Null before and after them.
   final int? part;
 
   /// Null when there is nothing to go back to.
@@ -48,7 +49,7 @@ class SetupPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final onBack = this.onBack;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboard = InWindow.of(context) ? 0.0 : MediaQuery.viewInsetsOf(context).bottom;
     return PageFrame(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -197,13 +198,13 @@ class _Parts extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     return Semantics(
-      label: 'Part $done of 4',
+      label: 'Part $done of 3',
       child: Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 8),
         child: Row(
           spacing: 4,
           children: [
-            for (var part = 1; part <= 4; part++)
+            for (var part = 1; part <= 3; part++)
               Expanded(
                 child: Container(
                   height: 6,

@@ -9,6 +9,7 @@ import '../money/money_store.dart';
 import '../money/taka.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
+import 'split_page.dart';
 
 /// One entry in any list. Tapping it opens the entry.
 class EntryRow extends StatelessWidget {
@@ -41,6 +42,7 @@ class EntryRow extends StatelessWidget {
         EntryKind.moved => look.quietInk,
       },
       hasLine: hasLine,
+      isOpen: Beside.isOpen(context, EntryPage(entry.id)),
       onTap: () => openPage(context, EntryPage(entry.id)),
     );
   }

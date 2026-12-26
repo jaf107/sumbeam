@@ -18,6 +18,7 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import '../shared/when_sheet.dart';
 import 'add_investment.dart';
 import 'investments_card.dart';
@@ -75,10 +76,13 @@ class InvestedPage extends StatelessWidget {
 }
 
 /// One investment: what went in, and what it is worth now.
-class InvestmentPage extends StatelessWidget {
+class InvestmentPage extends StatelessWidget implements AboutOne {
   const InvestmentPage(this.name, {super.key});
 
   final String name;
+
+  @override
+  Object get one => name;
 
   @override
   Widget build(BuildContext context) {

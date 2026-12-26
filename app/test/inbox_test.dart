@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/inbox/about.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/questions.dart';
@@ -74,13 +75,13 @@ void main() {
   testWidgets('answers stay in sight with Undo, and are gone on the next visit', (tester) async {
     await openApp(tester);
     await _openInbox(tester);
-    expect(words('5 to answer. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
+    expect(words('5 to confirm. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
     await tester.tap(button('Shopping').first);
     await tester.pumpAndSettle();
     expect(find.text('Counted as Shopping'), findsOneWidget);
-    expect(words('4 to answer. ৳21,060 isn’t in your totals yet.'), findsOneWidget);
+    expect(words('4 to confirm. ৳21,060 isn’t in your totals yet.'), findsOneWidget);
     await tap(tester, 'Undo');
-    expect(words('5 to answer. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
+    expect(words('5 to confirm. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
     await tap(tester, 'Two payments');
     await tap(tester, 'Accounts');
     await _openInbox(tester);
@@ -129,20 +130,69 @@ void main() {
   });
 
   testWidgets('asks for what no message tells', (tester) async {
-    final nextYear = _with(
-      today: DateTime.utc(2027, 1, 2),
-      accounts: [
-        ...december.accounts,
-        const Account(name: 'Rocket', kind: AccountKind.mobileWallet, amount: null),
-      ],
-    );
-    await openApp(tester, data: nextYear);
+    await openApp(tester, data: _with(today: DateTime.utc(2027, 1, 2)));
     await _openInbox(tester);
-    expect(words('3 to answer.'), findsOneWidget);
+    expect(words('2 to confirm.'), findsOneWidget);
     await tap(tester, 'Yes, ৳4,200');
     await tap(tester, 'Still the same');
-    expect(words('1 to answer.'), findsOneWidget);
-    expect(find.text('How much is in Rocket?'), findsOneWidget);
+    expect(words('Nothing to confirm'), findsOneWidget);
+  });
+
+  group('filters', () {
+    testWidgets('narrow the list down, one at a time, and swiping follows', (tester) async {
+      await openApp(tester);
+      await _openInbox(tester);
+      await tap(tester, 'Money out, 3');
+      expect(find.text('Did you move ৳20,000 to yourself?'), findsNothing);
+      expect(find.text('৳460 twice at North End'), findsOneWidget);
+      await tap(tester, 'Swipe');
+      expect(words('1 of 3'), findsOneWidget);
+      await tap(tester, 'Back');
+      await tap(tester, 'Transfers, 1');
+      expect(find.text('Did you move ৳20,000 to yourself?'), findsOneWidget);
+      expect(find.text('৳460 twice at North End'), findsNothing);
+      await tap(tester, 'Yes, transfer');
+      expect(find.text('Moved, not spent'), findsOneWidget, reason: 'it can still be undone');
+      await tap(tester, 'All, 4');
+      expect(find.text('৳460 twice at North End'), findsOneWidget);
+    });
+
+    testWidgets('one account, and back to all', (tester) async {
+      await openApp(tester);
+      await _openInbox(tester);
+      await tap(tester, 'Account');
+      await tester.tap(button('bKash').last);
+      await tester.pumpAndSettle();
+      expect(find.text('৳640 left bKash'), findsOneWidget);
+      expect(find.text('What is M S Enterprise?'), findsNothing);
+      await tap(tester, 'bKash, 2');
+      await tap(tester, 'All accounts');
+      expect(find.text('৳460 twice at North End'), findsOneWidget);
+    });
+
+    testWidgets('each person chooses which ones are there', (tester) async {
+      await openApp(tester);
+      await _openInbox(tester);
+      expect(button(RegExp('^Over')), findsNothing);
+      await tap(tester, 'Transfers, 1');
+      await tap(tester, 'Choose your filters');
+      await tap(tester, 'Over ৳5,000');
+      await tester.tap(button('Transfers'));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Done');
+      expect(button(RegExp('^Transfers')), findsNothing);
+      expect(button('All, 5'), findsOneWidget, reason: 'the filter that was on is gone');
+      await tap(tester, 'Over ৳5,000, 1');
+      expect(find.text('Did you move ৳20,000 to yourself?'), findsOneWidget);
+    });
+
+    test('know what a shop and a friend’s money are about', () {
+      final shop = About.question(december, _question('shop'));
+      expect((shop.accounts.single, shop.kind), ('BRAC card', EntryKind.spent));
+      final friend = About.question(december, _question('friend'));
+      expect(friend.kind, EntryKind.income);
+      expect(friend.accounts, {'bKash'});
+    });
   });
 
   testWidgets('says so when nothing waits', (tester) async {
@@ -193,7 +243,7 @@ void main() {
       await tap(tester, 'Not sure');
       expect(words('1 question is still in your Inbox.'), findsOneWidget);
       await tap(tester, 'Back to Inbox');
-      expect(words('1 to answer. ৳600 isn’t in your totals yet.'), findsOneWidget);
+      expect(words('1 to confirm. ৳600 isn’t in your totals yet.'), findsOneWidget);
     });
 
     testWidgets('a category that isn’t chosen leaves the card in place', (tester) async {

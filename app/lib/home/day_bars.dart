@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../look/look.dart';
@@ -10,9 +12,12 @@ import 'home_numbers.dart';
 
 /// A bar for each day. Tap one, or slide a finger across them, to pick a day.
 class DayBars extends StatelessWidget {
-  const DayBars({super.key, required this.numbers, required this.onPick});
+  const DayBars({super.key, required this.numbers, this.scale = 1, required this.onPick});
 
   final HomeNumbers numbers;
+
+  /// How much higher than on a phone.
+  final double scale;
   final ValueChanged<DateTime> onPick;
 
   List<DayTotal> get _days => numbers.days;
@@ -20,7 +25,7 @@ class DayBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final heights = BarHeights(numbers);
+    final heights = BarHeights(numbers, scale: scale);
     final chosen = numbers.choice.day ?? numbers.today;
     final index = _days.indexWhere((d) => d.day == chosen);
     void pickAt(int i) => _pick(i.clamp(0, _days.length - 1));
@@ -79,7 +84,8 @@ class DayBars extends StatelessWidget {
     final hasAmounts = _isWeek && !numbers.isBoth;
     final room = hasAmounts ? MediaQuery.textScalerOf(context).scale(18).ceil() + 5.0 : 22.0;
     return SizedBox(
-      height: BarHeights.single + room,
+      // The same for every view, so nothing below it moves.
+      height: max(heights.alone + room, heights.incomeAboveLine + heights.spentBelowLine + 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         spacing: _isWeek ? 8 : 4,
@@ -113,7 +119,7 @@ class DayBars extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          height: BarHeights.incomeAboveLine,
+          height: heights.incomeAboveLine,
           child: Align(
             alignment: Alignment.bottomCenter,
             child: _Bar(
@@ -127,7 +133,7 @@ class DayBars extends StatelessWidget {
         Container(height: 1, color: day.isLater ? look.line : look.axis),
         const SizedBox(height: 2),
         SizedBox(
-          height: BarHeights.spentBelowLine,
+          height: heights.spentBelowLine,
           child: Align(
             alignment: Alignment.topCenter,
             child: _Bar(

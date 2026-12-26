@@ -148,6 +148,7 @@ void main() {
               notices: {NoticeAbout.week},
               interestIs: InterestIs.givenAway,
               asksWorth: false,
+              inboxFilters: {InboxFilter.large},
             ),
           )
           .withSource(SourceKind.sms, SourceState.notSetUp)
@@ -160,6 +161,7 @@ void main() {
     expect((settings.look, settings.lightOrDark, settings.isHalal), (LookName.bold, LightOrDark.dark, true));
     expect((settings.ownColours[LookName.bold]!.spending, settings.asksWorth), (30, false));
     expect((settings.notices.single, settings.notMonthly.single), (NoticeAbout.week, 'Gym'));
+    expect(settings.inboxFilters, {InboxFilter.large});
     expect(settings.ownCategories, ['Pets']);
     expect(money.learned, {'Shop': 'Pets'});
     expect(money.sourceOf(SourceKind.sms).state, SourceState.notSetUp);

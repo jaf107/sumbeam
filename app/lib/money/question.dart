@@ -54,6 +54,9 @@ class Question {
 
   bool get isAnswered => given != null;
 
+  /// The account it asks about, when Sumbeam just found one. The first answer adds it, the last says it isn't theirs.
+  Account? get foundAccount => answers.first.account;
+
   Question answered(GivenAnswer? given) => _copy(answers, given);
   Question withAnswers(List<Answer> answers) => _copy(answers, given);
 

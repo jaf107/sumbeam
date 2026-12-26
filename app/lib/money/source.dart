@@ -15,8 +15,8 @@ enum SourceState {
   /// The person wants it, but hasn't finished setting it up.
   notSetUp;
 
-  /// Home and the Inbox say so until it is solved.
-  bool get needsPerson => this == stopped || this == notSetUp;
+  /// Home and the Inbox say so until it is solved. One that was never set up is on the setup list instead.
+  bool get needsPerson => this == stopped;
 }
 
 /// Where entries come from by themselves.
@@ -44,11 +44,7 @@ class Source {
   bool get isWorking => state == SourceState.working;
 
   /// The line on Home and in the Inbox when it stopped.
-  String get problem => state == SourceState.notSetUp
-      ? 'Finish setting up bKash'
-      : kind == SourceKind.gmail
-      ? 'Gmail stopped working'
-      : 'No SMS since $since';
+  String get problem => kind == SourceKind.gmail ? 'Gmail stopped working' : 'No SMS since $since';
 
   Source withState(SourceState state) => Source(kind: kind, state: state, latest: latest, since: since, found: found);
 }

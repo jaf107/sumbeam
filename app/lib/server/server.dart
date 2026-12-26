@@ -48,9 +48,6 @@ abstract interface class Server {
   /// Null when the person isn't just back from Google's page.
   Future<GmailAnswer?> finishGmail();
 
-  /// Reads the last 90 days, the oldest first, and tells how far it is.
-  Stream<EmailProgress> readEmails();
-
   /// The key that lets the person's Shortcut add messages. It can't open the account.
   Future<String> newSmsKey();
 
@@ -63,11 +60,14 @@ abstract interface class Server {
   /// What to show when Sumbeam opens. It may be what this phone kept, so call [catchUp] next.
   Future<MyMoney> open();
 
-  /// Everything the server keeps for this person. With [addFound] it first adds every account their messages are about.
-  Future<MyMoney> loadMoney({bool addFound = false});
+  /// Everything the server keeps for this person.
+  Future<MyMoney> loadMoney();
 
   /// Shows what arrived while Sumbeam was closed. Call it whenever the tabs are opened or come back.
-  Future<void> catchUp();
+  ///
+  /// With [isFirst] it reads the last 90 days of someone who just connected Gmail, and adds every account it finds.
+  /// That takes a few minutes, and goes on where it stopped if Sumbeam is closed. True once it is done.
+  Future<bool> catchUp({bool isFirst = false});
 
   /// Where this account is open, the latest first.
   Future<List<SignedInPhone>> phones();
@@ -108,17 +108,3 @@ class SignedIn {
 }
 
 enum GmailAnswer { allowed, refused }
-
-/// How far reading the emails is.
-class EmailProgress {
-  const EmailProgress({required this.found, required this.upTo, this.share = 0});
-
-  /// Emails about payments so far.
-  final int found;
-
-  /// The latest day it has reached.
-  final DateTime upTo;
-
-  /// From 0 to 1. At 1 it is done.
-  final double share;
-}

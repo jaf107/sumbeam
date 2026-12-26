@@ -26,8 +26,8 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/halal/` | Interest kept apart until it is given away. The rules are in `lib/money/halal.dart` |
 | `lib/card_fee/` | How far a card is towards paying no yearly fee. `lib/money/fee_year.dart` works it out |
 | `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
-| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a list and as cards to swipe |
-| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it |
+| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a list with filters and as cards to swipe |
+| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart` |
 | `lib/lock/` | The passcode: choosing it, checking it, and the page that covers everything |
 | `lib/server/` | `server.dart` lists everything the app asks of our server. `real_server.dart` does it |
 | `lib/loading/` | Turns the rows the server sends into what the screens show |
@@ -45,6 +45,16 @@ Four ideas explain most of the code:
 - **`setState` means "something changed, draw again".** On Home, only what the person chose to look at changes.
 - **`MoneyStore` holds the money.** Screens read it, and every change goes through it. That is also why Undo works everywhere.
 - **Numbers are worked out apart from the drawing.** That is why `test/home_numbers_test.dart` can check them without a screen.
+
+## Tablets and computers
+
+`lib/shared/room.dart` decides from the window's size whether the app is laid out for a phone, a tablet or a computer. Phones are the only ones with the bottom bar.
+
+- `side_menu.dart` is the menu on the left. It has every part of the app.
+- `split_page.dart` keeps a list on the left and opens what you choose on the right. `openPage` finds out by itself where a page goes.
+- `small_window.dart` shows in the middle what a phone shows on the whole screen, such as adding an entry. On a computer the number keys are left out, because the keyboard has them.
+
+The setup stays one page at a time on every device.
 
 ## The web app
 

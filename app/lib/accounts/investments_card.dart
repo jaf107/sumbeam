@@ -9,6 +9,7 @@ import '../money/taka.dart';
 import '../shared/open_page.dart';
 import '../shared/share_bar.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'investment_page.dart';
 
 class InvestmentsCard extends StatelessWidget {
@@ -41,6 +42,7 @@ class InvestmentsCard extends StatelessWidget {
             amount: showTaka(one.value),
             hasLine: i > 0,
             hasArrow: true,
+            isOpen: Beside.isOpen(context, InvestmentPage(one.name)),
             onTap: () => openPage(context, InvestmentPage(one.name)),
           ),
       ],

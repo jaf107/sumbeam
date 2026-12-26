@@ -9,12 +9,14 @@ import '../money/account.dart';
 import '../money/fee_year.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
+import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import '../shared/share_bar.dart';
 import '../shared/slide_to_remove.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'account_page.dart';
 import 'add_account.dart';
 import 'add_investment.dart';
@@ -24,6 +26,14 @@ import 'remove_account.dart';
 /// Where the money is, what is owed on cards, and what is invested.
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
+
+  /// The first row, which is open beside the list at first.
+  static Widget? firstOf(MyMoney money) {
+    final first =
+        _largestFirst(money.accounts.where((a) => !a.isCard)).firstOrNull ??
+        _largestFirst(money.accounts.where((a) => a.isCard)).firstOrNull;
+    return first == null ? null : AccountPage(first.name);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +118,7 @@ class AccountsScreen extends StatelessWidget {
     );
   }
 
-  List<Account> _largestFirst(Iterable<Account> accounts) =>
+  static List<Account> _largestFirst(Iterable<Account> accounts) =>
       accounts.toList()..sort((a, b) => (b.amount ?? 0).compareTo(a.amount ?? 0));
 
   String _subtitle(List<Account> own) {
@@ -160,6 +170,7 @@ class _AccountsCard extends StatelessWidget {
               amount: account.amount == null ? 'Add' : showTaka(account.amount!),
               hasLine: i > 0,
               hasArrow: true,
+              isOpen: Beside.isOpen(context, AccountPage(account.name)),
               onTap: () => openPage(context, AccountPage(account.name)),
             ),
           ),

@@ -56,7 +56,7 @@ class MyMoney {
   /// The category the person last chose for a shop. New entries from there get the same one.
   final Map<String, String> learned;
 
-  /// Stopped or half set up, so entries from it no longer arrive. One that the person turned off is no problem.
+  /// Stopped, so entries from it no longer arrive. One that the person turned off is no problem.
   Source? get problem => sources.where((s) => s.state.needsPerson).firstOrNull;
 
   /// One that was never connected counts as turned off.
@@ -80,8 +80,11 @@ class MyMoney {
   /// For an entry made on this phone.
   String get newId => makeId();
 
+  /// What waits for an answer, day by day. Accounts that were just found are asked about in the setup list instead.
+  List<Question> get openQuestions => [...allOpenQuestions.where((q) => q.foundAccount == null)];
+
   /// The entry an answer would change may be deleted by now. Then that answer is left out.
-  List<Question> get openQuestions {
+  List<Question> get allOpenQuestions {
     final ids = {for (final entry in entries) entry.id};
     bool works(Answer answer) => answer.change == null || ids.contains(answer.change!.entryId);
     return [
@@ -115,10 +118,10 @@ class MyMoney {
 
   bool _isOlder(DateTime? day, {required int days}) => day != null && today.difference(day).inDays >= days;
 
+  /// What is only done once isn't counted. See `setup_left.dart`.
   int get waitingInInbox =>
       sources.where((s) => s.state.needsPerson).length +
       openQuestions.length +
-      withoutAmount.length +
       withLockedBill.length +
       worthToCheck.length +
       lateToAsk.length +
