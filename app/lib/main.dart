@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
+import 'kept/phone_copy.dart';
 import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
 import 'made_up/made_up_server.dart';
@@ -24,7 +25,12 @@ void main() {
   final kept = isReal ? keptHere() : KeptWhileOpen();
   runApp(
     SumbeamApp(
-      server: isReal ? RealServer(ServerCalls(address: _address, publicKey: _publicKey, kept: kept)) : MadeUpServer(),
+      server: isReal
+          ? RealServer(
+              ServerCalls(address: _address, publicKey: _publicKey, kept: kept),
+              copy: phoneCopy(),
+            )
+          : MadeUpServer(),
       kept: kept,
       device: thisDevice,
     ),

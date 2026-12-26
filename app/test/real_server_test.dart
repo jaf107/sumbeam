@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:sumbeam/kept/phone_copy_kind.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -34,6 +35,7 @@ void main() {
   late SmallSupabase supabase;
   late _Internet internet;
   late KeptWhileOpen kept;
+  late CopyWhileOpen copy;
   late MoneyStore store;
   late RealServer server;
   String? signedOutBecause;
@@ -45,6 +47,7 @@ void main() {
     store = MoneyStore(MyMoney.forNewPerson(DateTime.utc(2026)));
     server = RealServer(
       supabase.calls(kept: kept, client: internet),
+      copy: copy,
       pause: const Duration(milliseconds: 20),
       fromGoogle: fromGoogle,
     )..follow(store, onSignInEnded: (because) => signedOutBecause = because);
@@ -80,6 +83,7 @@ void main() {
     supabase = await SmallSupabase.start(8764);
     internet = _Internet();
     kept = KeptWhileOpen();
+    copy = CopyWhileOpen();
     signedOutBecause = null;
     open();
   });
@@ -167,37 +171,112 @@ void main() {
     expect(store.now.entries.single.name, 'SAMPLE SHOP');
   });
 
-  test('without internet, changes wait and are saved in order afterwards', () async {
-    await signIn();
-    store.change(store.now.withAmount('Cash', 100000));
-    await saved();
-    internet.isGone = true;
-    store.change(store.now.withEntry(lunch()));
-    store.change(store.now.withEntry(lunch(amount: 20000)));
-    await pumpEventQueue();
-    expect(store.notice, 'Not saved yet. Keep Sumbeam open until you have internet.');
-    await expectLater(server.signOut(), throwsA(ServerProblem.noInternet));
-    expect(server.isSignedIn, isTrue, reason: 'signing out would lose them');
-    await server.catchUp();
-    expect(store.now.entries, hasLength(2), reason: 'nothing on the screen goes away');
-    internet.isGone = false;
-    await saved();
-    expect(store.now.entries, hasLength(2));
-    expect(store.now.accountCalled('Cash')!.amount, 50000);
-  });
-
-  test('an answer lost on the way doesn’t save anything twice', () async {
-    await signIn();
-    store.change(store.now.withAmount('Cash', 100000));
-    await saved();
-    internet.losesAnswers = true;
-    store.change(store.now.withEntry(lunch()));
-    while (store.notice == null) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+  group('without internet', () {
+    /// Cash with 1,000 taka, and the tabs open.
+    Future<void> start() async {
+      await signIn();
+      store.change(store.now.withAmount('Cash', 100000));
+      await saved();
+      await server.catchUp();
+      internet.isGone = true;
     }
-    internet.losesAnswers = false;
-    await saved();
-    expect((store.now.entries.length, store.now.accountCalled('Cash')!.amount), (1, 70000));
+
+    Future<void> until(bool Function() isSo) async {
+      for (var i = 0; !isSo(); i++) {
+        if (i > 200) fail('It never happened. The last notice: ${store.notice}');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    int? cash() => store.now.accountCalled('Cash')!.amount;
+
+    test('new entries are kept, can be changed, and are saved later', () async {
+      await start();
+      store.change(store.now.withEntry(lunch()), notice: 'Added');
+      await until(() => store.notice!.startsWith('Kept on this phone'));
+      store.change(store.now.withEntry(lunch(amount: 20000)));
+      final second = store.now.entries.last;
+      store.change(store.now.withChanged(second, second.copyWith(amount: 25000, category: 'Health')));
+      expect(cash(), 45000);
+      await expectLater(server.signOut(), throwsA(ServerProblem.noInternet));
+      expect(server.isSignedIn, isTrue, reason: 'signing out would lose them');
+      internet.isGone = false;
+      await until(() => store.notice == 'Everything is saved now');
+      await saved();
+      expect({for (final e in store.now.entries) (e.amount, e.category)}, {(30000, 'Food'), (25000, 'Health')});
+      expect(cash(), 45000);
+    });
+
+    test('they are still there after closing Sumbeam', () async {
+      await start();
+      store.change(store.now.withEntry(lunch()));
+      await until(() => store.notice != null);
+      final before = store;
+      open();
+      expect(before.now.entries, hasLength(1));
+      store.show(await server.open());
+      expect((store.now.entries.single.name, cash()), ('Lunch', 70000));
+      await server.catchUp();
+      expect(store.now.entries, hasLength(1));
+      internet.isGone = false;
+      await until(() => store.notice == 'Everything is saved now');
+      await saved();
+      expect((store.now.entries.length, cash()), (1, 70000));
+    });
+
+    test('an entry deleted again is not saved', () async {
+      await start();
+      final before = store.now;
+      store.change(store.now.withEntry(lunch()), notice: 'Added');
+      store.undo();
+      expect(store.now, same(before));
+      internet.isGone = false;
+      await until(() => store.notice == 'Everything is saved now' || store.now != before);
+      await saved();
+      expect((store.now.entries.length, cash()), (0, 100000));
+    });
+
+    test('anything else goes back, and says why, while new entries stay', () async {
+      await start();
+      store.change(store.now.withEntry(lunch()));
+      store.change(store.now.withAmount('Cash', 5));
+      await until(() => store.notice?.startsWith('That needs internet') ?? false);
+      expect((store.now.entries.length, cash()), (1, 70000));
+      // The same once it is known that there is no internet.
+      store.clearNotice();
+      store.change(store.now.withAccount(const Account(name: 'Bank', kind: AccountKind.bank, amount: 1)));
+      store.say('Bank added');
+      await until(() => store.notice?.startsWith('That needs internet') ?? false);
+      expect(store.now.accounts, hasLength(1));
+      internet.isGone = false;
+      await until(() => store.notice == 'Everything is saved now');
+      await saved();
+      expect((store.now.entries.length, cash(), store.now.accounts.length), (1, 70000, 1));
+    });
+
+    test('an entry whose answer got lost is not added twice, and its later change counts', () async {
+      await start();
+      internet
+        ..isGone = false
+        ..losesAnswers = true;
+      store.change(store.now.withEntry(lunch()));
+      await until(() => store.notice != null);
+      final entry = store.now.entries.single;
+      store.change(store.now.withChanged(entry, entry.copyWith(amount: 10000)));
+      internet.losesAnswers = false;
+      await until(() => store.notice == 'Everything is saved now');
+      await saved();
+      expect((store.now.entries.single.amount, cash()), (10000, 90000));
+    });
+
+    test('signing out takes the copy off the phone', () async {
+      await start();
+      expect(await copy.read('money'), isNotNull);
+      internet.isGone = false;
+      await server.signOut();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(await copy.read('money'), isNull);
+    });
   });
 
   test('a change the server refuses is taken back, and the person hears about it', () async {

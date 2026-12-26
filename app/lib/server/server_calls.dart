@@ -121,6 +121,10 @@ class ServerSaidNo extends ServerProblem {
   final int status;
   final String why;
 
+  /// The server is busy or being repaired.
+  @override
+  bool get canTryLater => status == 429 || status >= 500;
+
   /// For tests and error reports. The person sees [message].
   @override
   String toString() => 'The server said no: $status $why';
