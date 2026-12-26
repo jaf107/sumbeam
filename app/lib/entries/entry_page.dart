@@ -18,13 +18,17 @@ import '../shared/day_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'ask.dart';
 
 /// One entry: every part can be changed, and it says where it came from.
-class EntryPage extends StatelessWidget {
+class EntryPage extends StatelessWidget implements AboutOne {
   const EntryPage(this.id, {super.key});
 
   final String id;
+
+  @override
+  Object get one => id;
 
   @override
   Widget build(BuildContext context) {

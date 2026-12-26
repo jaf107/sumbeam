@@ -7,6 +7,7 @@ import 'activity/activity_days.dart';
 import 'activity/activity_screen.dart';
 import 'entries/add_entry.dart';
 import 'home/home_screen.dart';
+import 'inbox/inbox_screen.dart';
 import 'lock/kept_on_phone.dart';
 import 'lock/lock.dart';
 import 'lock/lock_screen.dart';
@@ -15,9 +16,11 @@ import 'look/looks.dart';
 import 'money/days.dart';
 import 'money/money_store.dart';
 import 'money/my_money.dart';
+import 'months/months_page.dart';
 import 'server/server.dart';
 import 'server/server_scope.dart';
 import 'settings/settings.dart';
+import 'settings/settings_screen.dart';
 import 'setup/device_kind.dart';
 import 'setup/opening_page.dart';
 import 'setup/setup_flow.dart';
@@ -27,6 +30,9 @@ import 'shared/bottom_bar.dart';
 import 'shared/notice_bar.dart';
 import 'shared/open_page.dart';
 import 'shared/page_frame.dart';
+import 'shared/room.dart';
+import 'shared/side_menu.dart';
+import 'shared/split_page.dart';
 
 /// The whole app: holds the money, picks light or dark, then shows the setup or the tabs.
 class SumbeamApp extends StatefulWidget {
@@ -161,15 +167,20 @@ class _SumbeamAppState extends State<SumbeamApp> {
             child: page,
             builder: (_, page) => LookScope(
               look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
-              child: Stack(
-                children: [
-                  // Behind the lock nothing is drawn or read out, but the open page stays as it was.
-                  Offstage(
-                    offstage: _lock.isLocked,
-                    child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
-                  ),
-                  if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
-                ],
+              child: RoomScope(
+                // The setup is one page at a time, however wide the window is.
+                room: _isSignedIn ? Room.forWindow(MediaQuery.sizeOf(context)) : Room.phone,
+                isComputer: widget.device == DeviceKind.computer,
+                child: Stack(
+                  children: [
+                    // Behind the lock nothing is drawn or read out, but the open page stays as it was.
+                    Offstage(
+                      offstage: _lock.isLocked,
+                      child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
+                    ),
+                    if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
+                  ],
+                ),
               ),
             ),
           ),
@@ -208,7 +219,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   );
 }
 
-/// The bottom bar, and above it a navigator of its own. That is why the bar stays when a page opens.
+/// The bottom bar or the menu, and a navigator of its own. That is why the bar stays when a page opens.
 class _Tabs extends StatefulWidget {
   const _Tabs();
 
@@ -219,59 +230,114 @@ class _Tabs extends StatefulWidget {
 class _TabsState extends State<_Tabs> {
   final _pages = GlobalKey<NavigatorState>();
   AppTab _tab = AppTab.home;
+  Room _room = Room.phone;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final room = Room.of(context);
+    final becameNarrow = _room.isWide && !room.isWide;
+    _room = room;
+    // The bottom bar has no Inbox, Months or Settings. They become pages above Home, with a way back.
+    if (becameNarrow && !AppTab.inBar.contains(_tab)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_room.isWide) _goTo(_tab);
+      });
+    }
+  }
 
   void _goTo(AppTab tab, {ActivityChoice activity = const ActivityChoice()}) {
     MoneyScope.read(context).clearNotice();
-    setState(() => _tab = tab);
+    final isInMenu = _room.isWide || AppTab.inBar.contains(tab);
+    final shown = isInMenu ? tab : AppTab.home;
+    setState(() => _tab = shown);
     // The new tab replaces every page that is open.
-    _pages.currentState!.pushAndRemoveUntil(_pageFor(tab, activity), (_) => false);
+    _pages.currentState!.pushAndRemoveUntil(_pageFor(shown, activity), (_) => false);
+    if (!isInMenu) openPage(_pages.currentContext!, _screenFor(tab, activity));
   }
 
   /// Tabs switch at once. Only pages opened from them slide in.
-  Route<void> _pageFor(AppTab tab, ActivityChoice activity) => PageRouteBuilder(
-    transitionDuration: Duration.zero,
-    reverseTransitionDuration: Duration.zero,
-    pageBuilder: (_, _, _) => PageFrame(
-      child: switch (tab) {
-        AppTab.home => const HomeScreen(),
-        AppTab.activity => ActivityScreen(start: activity),
-        AppTab.accounts => const AccountsScreen(),
-      },
-    ),
-  );
+  Route<void> _pageFor(AppTab tab, ActivityChoice activity) {
+    final screen = _screenFor(tab, activity);
+    return instantRoute(
+      (context) => TopPage(
+        child: PageFrame(
+          width: Room.of(context).isWide ? double.infinity : 480,
+          child: switch (tab) {
+            AppTab.home || AppTab.months || AppTab.inbox || AppTab.settings => screen,
+            AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
+            AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _screenFor(AppTab tab, ActivityChoice activity) => switch (tab) {
+    AppTab.home => const HomeScreen(),
+    AppTab.activity => ActivityScreen(start: activity),
+    AppTab.accounts => const AccountsScreen(),
+    AppTab.months => const MonthsPage(),
+    AppTab.inbox => const InboxScreen(),
+    AppTab.settings => const SettingsScreen(),
+  };
+
+  void _add() => openFullPage(context, const AddEntry());
 
   @override
-  Widget build(BuildContext context) => TabScope(
-    goTo: _goTo,
-    child: Stack(
-      children: [
-        // Android's back button closes the page above the tab before it leaves the app.
-        NavigatorPopHandler(
-          onPopWithResult: (_) => _pages.currentState!.maybePop(),
-          child: Navigator(key: _pages, onGenerateRoute: (_) => _pageFor(AppTab.home, const ActivityChoice())),
+  Widget build(BuildContext context) =>
+      TabScope(goTo: _goTo, child: Room.of(context).isWide ? _wide(context) : _phone(context));
+
+  // Android's back button closes the page above the tab before it leaves the app.
+  Widget get _navigator => NavigatorPopHandler(
+    onPopWithResult: (_) => _pages.currentState!.maybePop(),
+    child: Navigator(key: _pages, onGenerateRoute: (_) => _pageFor(AppTab.home, const ActivityChoice())),
+  );
+
+  Widget _wide(BuildContext context) => Stack(
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SideMenu(current: _tab, onTab: _goTo, onAdd: _add),
+          Expanded(child: PagesBeside(child: _navigator)),
+        ],
+      ),
+      Positioned(
+        left: 16,
+        right: 16,
+        bottom: MediaQuery.paddingOf(context).bottom + 28,
+        child: Center(
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: const NoticeBar()),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: BottomBar.spaceBelow(context),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [
-                    const NoticeBar(),
-                    BottomBar(current: _tab, onTab: _goTo, onAdd: () => openFullPage(context, const AddEntry())),
-                  ],
-                ),
+      ),
+    ],
+  );
+
+  Widget _phone(BuildContext context) => Stack(
+    children: [
+      _navigator,
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: BottomBar.spaceBelow(context),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  const NoticeBar(),
+                  BottomBar(current: _tab, onTab: _goTo, onAdd: _add),
+                ],
               ),
             ),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }

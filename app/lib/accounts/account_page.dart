@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../activity/activity_days.dart';
 import '../card_fee/annual_fee_card.dart';
 import '../halal/halal_parts.dart';
-import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -20,6 +19,7 @@ import '../shared/detail_page.dart';
 import '../shared/entry_row.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'correct_amount.dart';
 import 'edit_account.dart';
 import 'locked_bill.dart';
@@ -27,11 +27,14 @@ import 'pay_card.dart';
 import 'remove_account.dart';
 
 /// One account: its amount, a card's bill, and its latest entries.
-class AccountPage extends StatefulWidget {
+class AccountPage extends StatefulWidget implements AboutOne {
   const AccountPage(this.name, {super.key});
 
   /// What it is called when the page opens. The person can change that here.
   final String name;
+
+  @override
+  Object get one => name;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -64,7 +67,7 @@ class _AccountPageState extends State<AccountPage> {
                 needsAnswer: true,
                 hasLine: false,
                 hasArrow: true,
-                onTap: () => openPage(context, const InboxScreen()),
+                onTap: () => openInbox(context),
               ),
             ],
           ),

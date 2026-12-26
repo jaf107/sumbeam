@@ -6,6 +6,7 @@ import 'above_buttons.dart';
 import 'big_button.dart';
 import 'bottom_bar.dart';
 import 'page_frame.dart';
+import 'small_window.dart';
 import 'tap_area.dart';
 
 /// A page for typing one thing in: a cross at the top, the main button under what is typed, no tabs.
@@ -35,7 +36,9 @@ class TypingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     // The keyboard covers the bottom of the page, so the button moves up above it.
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // A small window has moved up already.
+    final isWindow = InWindow.of(context);
+    final keyboard = isWindow ? 0.0 : MediaQuery.viewInsetsOf(context).bottom;
     return PageFrame(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -45,6 +48,7 @@ class TypingPage extends StatelessWidget {
           keyboard > 0 ? keyboard + 12 : MediaQuery.paddingOf(context).bottom + 20,
         ),
         child: Column(
+          mainAxisSize: isWindow ? MainAxisSize.min : MainAxisSize.max,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Align(
@@ -61,7 +65,8 @@ class TypingPage extends StatelessWidget {
                 ),
               ),
             ),
-            Expanded(
+            Flexible(
+              fit: isWindow ? FlexFit.loose : FlexFit.tight,
               child: AboveButtons(
                 content: SingleChildScrollView(
                   // Keeps the last field off the keys, which follow it at once in a wide window.

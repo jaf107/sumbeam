@@ -5,6 +5,8 @@ import '../look/look.dart';
 import '../look/words.dart';
 import 'bottom_bar.dart';
 import 'page_frame.dart';
+import 'room.dart';
+import 'split_page.dart';
 import 'tap_area.dart';
 
 /// A page about one thing: Back, its name, perhaps a large amount, and then its cards.
@@ -16,6 +18,7 @@ class DetailPage extends StatelessWidget {
     this.amount,
     this.subtitle,
     this.corner,
+    this.width = 600,
     this.children = const [],
   });
 
@@ -30,23 +33,35 @@ class DetailPage extends StatelessWidget {
 
   /// A button beside the title.
   final Widget? corner;
+
+  /// The widest it gets on a wide screen.
+  final double width;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final room = Room.of(context);
+    final hasBack = !TopPage.of(context);
     return PageFrame(
+      width: room.isWide ? width : 480,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(14, pageTop(context) - 12, 20, 2),
-            child: Align(alignment: Alignment.centerLeft, child: _BackButton(look)),
-          ),
+          if (hasBack)
+            Padding(
+              padding: EdgeInsets.fromLTRB(room.sides - 6, pageTop(context) - 12, 20, 2),
+              child: Align(alignment: Alignment.centerLeft, child: _BackButton(look)),
+            ),
           Expanded(
             child: ListView(
               // A little room at the sides, or the list would cut off the cards' outlines.
-              padding: EdgeInsets.fromLTRB(20, 4, 20, pageBottom(context)),
+              padding: EdgeInsets.fromLTRB(
+                room.sides,
+                hasBack ? 4 : pageTop(context) - 12,
+                room.sides,
+                pageBottom(context),
+              ),
               children: [
                 if (amount case final amount?) ...[
                   Semantics(header: true, child: Paragraph(title, color: look.quietInk)),

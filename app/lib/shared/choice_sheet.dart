@@ -4,6 +4,8 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import 'big_button.dart';
+import 'room.dart';
+import 'small_window.dart';
 import 'tap_area.dart';
 
 class SheetChoice {
@@ -76,9 +78,12 @@ Future<void> showQuestion(
   ),
 );
 
-/// Slides up a sheet with a title. The others in this file are made with it.
+/// Slides up a sheet with a title, or opens a small window on a wide screen. The others in this file are made with it.
 Future<void> showSheet(BuildContext context, {required String title, String? text, required WidgetBuilder content}) {
   final look = Look.of(context);
+  if (Room.of(context).isWide) {
+    return openChoiceWindow(context, (window) => _SheetContent(title: title, text: text, content: content));
+  }
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -89,23 +94,34 @@ Future<void> showSheet(BuildContext context, {required String title, String? tex
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (sheet) => LookScope(
       look: look,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.paddingOf(sheet).bottom + 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(title, style: wordsStyle(sheet, WordSize.sheet, heavy: true))),
-            if (text != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Paragraph(text, color: look.quietInk),
-              ),
-            const SizedBox(height: 14),
-            content(sheet),
-          ],
-        ),
-      ),
+      child: _SheetContent(title: title, text: text, content: content),
+    ),
+  );
+}
+
+class _SheetContent extends StatelessWidget {
+  const _SheetContent({required this.title, required this.text, required this.content});
+
+  final String title;
+  final String? text;
+  final WidgetBuilder content;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.paddingOf(context).bottom + 24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(title, style: wordsStyle(context, WordSize.sheet, heavy: true))),
+        if (text case final text?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Paragraph(text, color: Look.of(context).quietInk),
+          ),
+        const SizedBox(height: 14),
+        content(context),
+      ],
     ),
   );
 }

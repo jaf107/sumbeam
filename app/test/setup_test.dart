@@ -304,7 +304,7 @@ void main() {
   });
 
   testWidgets('every page fits every window', (tester) async {
-    for (final (size, textScale) in windows) {
+    for (final (size, textScale) in [...windows, (const Size(1024, 768), 1.0)]) {
       await openSetup(tester, size: size, textScale: textScale, device: DeviceKind.iphoneBrowser);
       await tap(tester, 'Get started');
       await tap(tester, 'Carry on in Safari');
