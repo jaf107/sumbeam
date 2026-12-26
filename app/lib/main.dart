@@ -29,6 +29,7 @@ void main() {
           ? RealServer(
               ServerCalls(address: _address, publicKey: _publicKey, kept: kept),
               copy: phoneCopy(),
+              kept: kept,
             )
           : MadeUpServer(),
       kept: kept,

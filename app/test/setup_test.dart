@@ -47,7 +47,7 @@ Future<void> _signUp(WidgetTester tester, {String email = 'new@example.com'}) as
 }
 
 Future<void> _useEmail(WidgetTester tester, String email) async {
-  await tap(tester, 'Use my email');
+  await tap(tester, RegExp('^Sign (up|in) with email'));
   await _type(tester, email);
   await tap(tester, 'Send the code');
   await _type(tester, '123456');
@@ -152,7 +152,7 @@ void main() {
 
   testWidgets('someone who comes back gets everything, and only sets up this phone', (tester) async {
     await openSetup(tester);
-    await tap(tester, 'I’ve used Sumbeam before');
+    await tap(tester, 'Sign in');
     await _useEmail(tester, 'back@example.com');
     expect(find.text('Everything is back'), findsOneWidget);
     expect(find.text('Gmail is still connected'), findsOneWidget);
@@ -164,7 +164,7 @@ void main() {
 
   testWidgets('the wrong email at sign-in finds no account', (tester) async {
     await openSetup(tester);
-    await tap(tester, 'I’ve used Sumbeam before');
+    await tap(tester, 'Sign in');
     await _useEmail(tester, 'other@example.com');
     expect(find.text('We can’t find your account'), findsOneWidget);
   });
@@ -172,7 +172,7 @@ void main() {
   testWidgets('a wrong or short code, and half an email address, are explained', (tester) async {
     await openSetup(tester);
     await tap(tester, 'Get started');
-    await tap(tester, 'Use my email');
+    await tap(tester, 'Sign up with email');
     await _type(tester, 'new@');
     await tap(tester, 'Send the code');
     expect(find.text('Type your whole email address.'), findsOneWidget);
@@ -190,7 +190,7 @@ void main() {
     final server = _BrokenServer(isOffline: true);
     await openSetup(tester, server: server);
     await tap(tester, 'Get started');
-    await tap(tester, 'Use my email');
+    await tap(tester, 'Sign up with email');
     await _type(tester, 'new@example.com');
     await tap(tester, 'Send the code');
     expect(find.text(ServerProblem.noInternet.message), findsOneWidget);
@@ -227,7 +227,7 @@ void main() {
 
   testWidgets('coming back on a computer leaves SMS as they are', (tester) async {
     await openSetup(tester, device: DeviceKind.computer);
-    await tap(tester, 'I’ve used Sumbeam before');
+    await tap(tester, 'Sign in');
     await _useEmail(tester, 'back@example.com');
     expect(find.text('SMS needs setting up on this phone'), findsNothing);
     await tap(tester, 'Continue');

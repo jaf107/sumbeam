@@ -35,8 +35,10 @@ class ServerCalls {
   Future<Object?> get(String path) => _callSignedIn('GET', path);
   Future<Object?> post(String path, [Object? body]) => _callSignedIn('POST', path, body ?? const {});
   Future<Object?> put(String path, Object body) => _callSignedIn('PUT', path, body);
+  Future<Object?> delete(String path) => _callSignedIn('DELETE', path);
 
   /// For the few requests someone makes before signing in.
+  Future<Object?> getSignedOut(String path) => _call('GET', path);
   Future<Object?> postSignedOut(String path, Object body) => _call('POST', path, body);
 
   /// Keeps the two keys the server sent.

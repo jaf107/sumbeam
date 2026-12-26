@@ -23,6 +23,9 @@ enum SignIn {
   const SignIn(this.name);
 
   final String name;
+
+  /// What our server calls it, such as "google".
+  String get key => EnumName(this).name;
 }
 
 /// What happens to interest a bank adds.
