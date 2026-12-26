@@ -6,6 +6,7 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/fee_year.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
@@ -133,7 +134,10 @@ class _AccountsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
     String? note(Account account) =>
-        money.noteFor(account) ?? (money.includesInterest(account.name) ? 'Includes interest' : null);
+        money.noteFor(account) ??
+        (account.lockedBillOn == null ? null : account.detail(money.today)) ??
+        (money.includesInterest(account.name) ? 'Includes interest' : null) ??
+        money.feeYearOf(account)?.note;
     final amounts = [
       for (final account in accounts)
         if ((account.amount ?? 0) > 0) account.amount!,

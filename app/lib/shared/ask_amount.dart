@@ -7,12 +7,13 @@ import 'link_button.dart';
 import 'number_keys.dart';
 import 'typing_page.dart';
 
-/// Asks for one amount, with large number keys. A computer's own number keys work too.
+/// Asks for one amount, or a plain number, with large number keys. A computer's own number keys work too.
 class AskAmount extends StatefulWidget {
   const AskAmount({
     super.key,
     required this.title,
     required this.help,
+    this.isMoney = true,
     this.start,
     this.mayBeZero = false,
     this.most,
@@ -21,6 +22,9 @@ class AskAmount extends StatefulWidget {
   });
 
   final String title;
+
+  /// Off for a number of something, such as purchases. Then [start], [help] and [onSave] use plain numbers.
+  final bool isMoney;
 
   /// The line under the amount. It gets what is typed so far, or null.
   final String Function(int? amount) help;
@@ -41,7 +45,11 @@ class AskAmount extends StatefulWidget {
 }
 
 class _AskAmountState extends State<AskAmount> {
+  /// In poisha, or the plain number.
   late int? _amount = widget.start;
+
+  /// The keys count in hundredths, because they are made for money.
+  int get _size => widget.isMoney ? 1 : 100;
 
   void _save() {
     final amount = _amount!;
@@ -60,8 +68,8 @@ class _AskAmountState extends State<AskAmount> {
     final amount = _amount;
     final canSave = amount != null && (amount > 0 || widget.mayBeZero) && amount <= (widget.most ?? amount);
     return NumberKeyboard(
-      start: widget.start,
-      onChanged: (amount) => setState(() => _amount = amount),
+      start: widget.start == null ? null : widget.start! * _size,
+      onChanged: (typed) => setState(() => _amount = typed == null ? null : typed ~/ _size),
       builder: (keys) => TypingPage(
         saveName: 'Save',
         onSave: canSave ? _save : null,
@@ -74,7 +82,13 @@ class _AskAmountState extends State<AskAmount> {
               Semantics(header: true, child: Paragraph(widget.title, color: look.quietInk)),
               Semantics(
                 liveRegion: true,
-                child: ShrinkToFit(child: Words(showTaka(amount ?? 0), size: WordSize.huge, heavy: true)),
+                child: ShrinkToFit(
+                  child: Words(
+                    widget.isMoney ? showTaka(amount ?? 0) : digits((amount ?? 0) * _size),
+                    size: WordSize.huge,
+                    heavy: true,
+                  ),
+                ),
               ),
               Paragraph(widget.help(amount), color: look.quietInk),
             ],

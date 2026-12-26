@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity_days.dart';
+import '../card_fee/annual_fee_card.dart';
 import '../halal/halal_parts.dart';
 import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
@@ -20,6 +21,7 @@ import '../shared/entry_row.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import 'correct_amount.dart';
+import 'locked_bill.dart';
 import 'pay_card.dart';
 import 'remove_account.dart';
 
@@ -55,8 +57,10 @@ class AccountPage extends StatelessWidget {
               ),
             ],
           ),
+        if (account.lockedBillOn != null) LockedBillCard(account),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
         if (money.isHalal && account.isCard) CardInterest(account),
+        if (account.isCard) AnnualFeeCard(account),
         _LatestCard(name: name, money: money),
         ListCard(
           children: [
@@ -80,7 +84,11 @@ class AccountPage extends StatelessWidget {
     if (!account.isCard) return account.detail(today);
     if (account.amount! <= 0) return 'Nothing to pay right now';
     final bill = account.bill;
-    final now = account.toPay == 0
+    final now = account.lockedBillOn != null
+        ? 'This month’s bill is locked.'
+        : account.hasSkippedBill
+        ? 'You skipped this month’s bill.'
+        : account.toPay == 0
         ? 'This month’s bill is done.'
         : bill == null
         ? 'This month’s bill isn’t here yet.'
@@ -119,7 +127,8 @@ class _BillCard extends StatelessWidget {
           ListRow(
             icon: AppIcon.bill,
             name: 'Pay by ${bill.dueOn.longName}',
-            detail: '${bill.progress}The least you can pay is ${showTaka(bill.minimum)}',
+            detail:
+                '${bill.progress}${bill.minimum == null ? 'The full amount due' : 'The least you can pay is ${showTaka(bill.minimum!)}'}',
           )
         else
           ListRow(icon: AppIcon.check, name: 'Paid in full', detail: 'The bill was ${showTaka(bill.amount)}'),
@@ -130,7 +139,25 @@ class _BillCard extends StatelessWidget {
             detail: 'It comes on the next one',
             amount: showTaka(notYet),
           ),
-        ListRow(icon: AppIcon.mail, name: 'Read from the bank’s email', detail: bill.arrivedOn.longName),
+        switch (bill.from) {
+          BillFrom.email => ListRow(
+            icon: AppIcon.mail,
+            name: 'Read from the bank’s email',
+            detail: bill.arrivedOn.longName,
+          ),
+          BillFrom.lockedFile => ListRow(
+            icon: AppIcon.mail,
+            name: 'Read from a locked bill',
+            detail: '${bill.arrivedOn.longName}, opened with your card’s last four digits',
+          ),
+          BillFrom.person => ListRow(
+            icon: AppIcon.note,
+            name: 'You typed it',
+            detail: bill.arrivedOn.longName,
+            hasArrow: true,
+            onTap: () => askForBill(context, account),
+          ),
+        },
         if (toPay > 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
