@@ -90,7 +90,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(top: 12),
+                // Level with the buttons, which a wide screen doesn't have.
+                padding: EdgeInsets.only(top: Room.of(context).isWide ? 0 : 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,

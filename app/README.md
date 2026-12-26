@@ -46,6 +46,16 @@ Four ideas explain most of the code:
 - **`MoneyStore` holds the money.** Screens read it, and every change goes through it. That is also why Undo works everywhere.
 - **Numbers are worked out apart from the drawing.** That is why `test/home_numbers_test.dart` can check them without a screen.
 
+## Tablets and computers
+
+`lib/shared/room.dart` decides from the window's size whether the app is laid out for a phone, a tablet or a computer. Phones are the only ones with the bottom bar.
+
+- `side_menu.dart` is the menu on the left. It has every part of the app.
+- `split_page.dart` keeps a list on the left and opens what you choose on the right. `openPage` finds out by itself where a page goes.
+- `small_window.dart` shows in the middle what a phone shows on the whole screen, such as adding an entry. On a computer the number keys are left out, because the keyboard has them.
+
+The setup stays one page at a time on every device.
+
 ## The web app
 
 `SERVER=https://<project>.supabase.co PUBLIC_KEY=sb_publishable_... sh tool/build_web.sh` builds it into `build/web`, ready to put online.
