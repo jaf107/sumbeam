@@ -1,0 +1,9 @@
+{
+  "name": "sumbeam-online",
+  "private": true,
+  "description": "The two programs that put Sumbeam online. They are locked to exact versions, because they run with our keys.",
+  "dependencies": {
+    "supabase": "3.8.0",
+    "wrangler": "4.177.0"
+  }
+}

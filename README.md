@@ -10,7 +10,8 @@ Reads bank, card and wallet messages and turns them into one entry per real even
   - `lib/src/email.dart`: turns an email into plain text and hides long numbers before anything is saved.
   - `web/server.dart`: the door the server uses. `npm run build` compiles it to `server/compiled/reader.js`, which is not committed.
 - `server/`: connects Gmail, takes in SMS and rebuilds the entries. On Supabase it runs as three functions: `gmail`, `sms` and `account`.
-- `supabase/`: the database tables, locked to each person, the `gmail` function and its five-minute schedule.
+- `supabase/`: the database tables, locked to each person, the three functions and the five-minute schedule.
+- `online/`: the two programs that put Sumbeam online, and how Cloudflare serves the web app.
 - `test/` and `reader/test/`: every name, number and amount is invented. Never add real messages.
 
 You need Node 22.18 or later, and Dart 3.9 or later, which comes with Flutter.
@@ -65,3 +66,22 @@ Login codes, offers and private messages are forgotten straight away: they are n
 `POST /account/delete` ends Gmail's access and removes the person and everything of theirs. There is no way back.
 
 Browsers may only ask from `https://sumbeam.app`. While testing, `APP_ORIGINS` allows other addresses, with a comma between them.
+
+## Putting it online
+
+Nothing goes online by itself. On GitHub, open Actions, choose "Put online", press "Run workflow" and pick the web app or the server. It always uses `main`. A change to the database is not part of this; it is looked at and run by a person first.
+
+Cloudflare serves the web app at `https://sumbeam.app` and holds only its files. Supabase holds the data and runs the functions.
+
+Set these once on GitHub, under Settings, "Secrets and variables", Actions. Never put a secret in a file or a chat.
+
+| Name | Kind | What it is |
+| --- | --- | --- |
+| `SERVER` | Variable | `https://<project>.supabase.co` |
+| `PUBLIC_KEY` | Variable | The project's publishable key. Everyone can read it in the app |
+| `PROJECT` | Variable | The `<project>` part of `SERVER` |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | The Cloudflare account |
+| `CLOUDFLARE_API_TOKEN` | Secret | Made from Cloudflare's "Edit Cloudflare Workers" choice, for this account and `sumbeam.app` only |
+| `SUPABASE_ACCESS_TOKEN` | Secret | An access token from Supabase |
+
+The jobs that build and test never see a secret. The ones that do only send finished files, with programs locked to exact versions in `online/package-lock.json`.
