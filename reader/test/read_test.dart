@@ -67,6 +67,20 @@ void main() {
     expect(ok(appTransfer(at, '44', '26-12-10 16:00:00', '9000000000001', '10000001').text).kind, Kind.transferOut);
     expect(skipped('Use OTP: 123456 for transaction of BDT 506.18 at shop using Card#**3333.'), 'code');
     expect(skipped('Your One-Time Password (OTP) is 123456. Never share OTP, PIN or CVV.'), 'code');
+    expect(skipped('Your OTP for payment of Tk 500.00 to SAMPLE SHOP from card ***3333 is 123456'), 'code');
+    expect(skipped('OTP for Tk 1,250 at SAMPLE SHOP, A/C ***1111: 4821'), 'code');
+    expect(skipped('123456 is the OTP for your payment of BDT 900 from card ***3333.'), 'code');
+    expect(skipped('Use 123456 as OTP to pay Tk 900. Balance Tk 1,000.00'), 'code');
+    expect(skipped('আপনার ওটিপি ১২৩৪৫৬। পেমেন্ট Tk ৫০০'), 'code');
+    const warning = 'Do not share your OTP or PIN.';
+    expect(
+      ok('Payment Tk 500.00 to SAMPLE SHOP successful. $warning Balance Tk 5000.00. TrxID AAA1BBB2CC').amount.minor,
+      50000,
+    );
+    expect(
+      ok('Payment Tk 500.00 to SAMPLE SHOP successful. Never share OTP, balance is 5000.00 Tk').amount.minor,
+      50000,
+    );
   });
 
   test('declines, bills, offers and messages without money are ignored', () {

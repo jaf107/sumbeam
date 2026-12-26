@@ -8,7 +8,7 @@ import 'email.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 1;
+const readerVersion = 2;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -305,7 +305,14 @@ final _transferWord = _anyCase(r'transfer|\beft\b|beftn|npsb|send money|\bsent\b
   return (isTransfer ? Kind.transferOut : Kind.spend, Direction.moneyOut);
 }
 
-final _loginCode = _anyCase(r'\b(?:otp|pin|password|code)\b\W{0,3}(?:is|:)?\W{0,3}\d{4,8}\b|\b\d{4,8} is your\b');
+/// "OTP is 1234", "1234 is your code", "use 1234 as OTP", and the same with the payment named in between: "Your OTP for
+/// Tk 500 at a shop is 1234". An amount such as 5000.00 is never taken for a code.
+final _loginCode = _anyCase(
+  r'\b(?:otp|pin|password|code)\b\W{0,3}(?:is|:)?\W{0,3}\d{4,8}\b(?![.,]\d)'
+  r'|\b(?:otp|one[- ]time (?:password|pin|code)|(?:verification|security|login) code|passcode)\b[^\n]{0,160}?(?:\bis|:)\W{0,3}\d{4,8}\b(?![.,]\d)'
+  r'|\b\d{4,8} (?:is|as) (?:your|the|an?|otp|pin|code)\b'
+  r'|(?:ওটিপি|ও টি পি|পিন|কোড)[^\n।]{0,80}?(?<![\d.,])\d{4,8}(?![\d]|[.,]\d)',
+);
 final _declined = _anyCase(r'declined|\bfailed\b|unsuccessful|insufficient');
 final _billWords = _anyCase(r'\bbill - total|minimum due');
 final _offerWords = _anyCase(r'cashback|\boffer\b|discount|\bup to\b|\bwin\b');

@@ -10,7 +10,7 @@ import 'package:sumbeam_reader/sumbeam_reader.dart';
 external set _reader(JSObject functions);
 
 extension type _Functions._(JSObject _) implements JSObject {
-  external factory _Functions({int version, JSFunction read, JSFunction email, JSFunction match});
+  external factory _Functions({int version, JSFunction read, JSFunction email, JSFunction sms, JSFunction match});
 }
 
 String _read(String text, String receivedAt) => jsonEncode(read(text, DateTime.parse(receivedAt).toUtc()));
@@ -22,6 +22,15 @@ String _email(String gmailMessage, String receivedAt) {
   final result = read(text, DateTime.parse(receivedAt).toUtc());
   return jsonEncode({
     'sender': emailSender(message),
+    if (isWorthSaving(text, result)) ...{'text': text, 'result': result},
+  });
+}
+
+/// Turns one SMS into what may be saved, in the same way as an email.
+String _sms(String wholeText, String receivedAt) {
+  final text = maskLongNumbers(cleanText(wholeText));
+  final result = read(text, DateTime.parse(receivedAt).toUtc());
+  return jsonEncode({
     if (isWorthSaving(text, result)) ...{'text': text, 'result': result},
   });
 }
@@ -38,5 +47,11 @@ JSFunction _toJs(String Function(String, String) work) =>
     ((JSString first, JSString second) => work(first.toDart, second.toDart).toJS).toJS;
 
 void main() {
-  _reader = _Functions(version: readerVersion, read: _toJs(_read), email: _toJs(_email), match: _toJs(_match));
+  _reader = _Functions(
+    version: readerVersion,
+    read: _toJs(_read),
+    email: _toJs(_email),
+    sms: _toJs(_sms),
+    match: _toJs(_match),
+  );
 }
