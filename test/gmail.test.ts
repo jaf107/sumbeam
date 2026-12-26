@@ -203,6 +203,25 @@ test('merging moves every entry to one account, new mail follows, and Undo puts 
   assert.deepEqual([await about('Card A'), await about('Card B'), await about('Card C')], [2, 2, 0]);
 });
 
+test('a new name and kind stay through later syncs, and the same emails add nothing twice', async () => {
+  await connect();
+  await db.query(`insert into public.accounts (user_id, name, type, tails) values ('${ANN}', 'Card B', 'card', '{4444}')`);
+  fake.mails = mixed('4444');
+  await call(ANN, 'POST', '/sync');
+  await db.query("update public.accounts set name = 'My debit card', type = 'bank' where name = 'Card B'");
+  const accounts = () => db.query('select id, name, type, tails, merged_into from public.accounts order by id');
+  const [before, entries] = [await accounts(), await count('public.entries')];
+  const later = cardPurchase(recent(0), 'LATER SHOP', '555.00', recent(0).slice(0, 10), '345.00');
+  fake.mails.push({ ...later, text: later.text.replace('3333', '4444') });
+  await call(ANN, 'POST', '/sync');
+  await call(ANN, 'POST', '/sync');
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual(await accounts(), before);
+  assert.equal(await about('My debit card'), 2);
+  assert.equal(await count('public.entries'), entries + 1);
+  assert.equal((await db.query("select 1 from public.questions where type = 'new_account'")).length, 0);
+});
+
 test('when Google access ends the person is asked to reconnect and nothing is lost', async () => {
   await connect();
   fake.withdrawn = true;
