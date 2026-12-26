@@ -15,7 +15,7 @@ const _tables = {
   'investment_values': 'select=*&order=checked_on.desc,investment_id',
   'expected': 'select=*&stopped_at=is.null&order=created_at,id',
   'card_bills': 'select=*&order=billed_on.desc,id',
-  'card_fee_rules': 'select=*&order=card_id,id',
+  'card_fee_rules': 'select=*&order=card_id,position,id',
   'card_fee_years': 'select=*&order=starts_on.desc.nullslast,id',
   'card_fee_choices': 'select=*&order=entry_id',
   // Only open ones. An answer can be taken back until the app closes.

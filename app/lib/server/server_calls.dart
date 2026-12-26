@@ -121,6 +121,10 @@ class ServerSaidNo extends ServerProblem {
 
   final int status;
   final String why;
+
+  /// For tests and error reports. The person sees [message].
+  @override
+  String toString() => 'The server said no: $status $why';
 }
 
 /// This phone is no longer signed in.

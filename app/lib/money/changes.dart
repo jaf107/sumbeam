@@ -7,6 +7,20 @@ import 'plan_changes.dart';
 import 'question.dart';
 import 'source.dart';
 
+/// What an entry does to an account.
+extension Movement on Entry {
+  /// For a card this is what is owed, so money that goes in makes it smaller.
+  int movementIn(Account account) {
+    final (goesOut, comesIn) = switch (kind) {
+      EntryKind.spent => (account.name == this.account, false),
+      EntryKind.income => (false, account.name == this.account),
+      EntryKind.moved => (account.name == this.account, account.name == toAccount),
+    };
+    final change = (comesIn ? amount : 0) - (goesOut ? amount : 0);
+    return account.isCard ? -change : change;
+  }
+}
+
 /// Everything a person can change. Each one gives back a new [MyMoney] and leaves the old one as it was,
 /// which is what makes Undo so simple: just show the old one again.
 extension Changes on MyMoney {
@@ -100,17 +114,7 @@ extension Changes on MyMoney {
 
   /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
   MyMoney _moving(Entry entry, int direction) {
-    final amount = entry.amount * direction;
-    int changeFor(Account account) {
-      final sign = account.isCard ? -1 : 1; // A card's amount is debt, so money going in makes it smaller.
-      return switch (entry.kind) {
-            EntryKind.spent => account.name == entry.account ? -amount : 0,
-            EntryKind.income => account.name == entry.account ? amount : 0,
-            EntryKind.moved =>
-              (account.name == entry.account ? -amount : 0) + (account.name == entry.toAccount ? amount : 0),
-          } *
-          sign;
-    }
+    int changeFor(Account account) => entry.movementIn(account) * direction;
 
     return copyWith(
       accounts: [

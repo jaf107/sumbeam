@@ -31,7 +31,10 @@ class ReadQuestions {
   /// A question about something the app can't show, such as foreign money without its cost, waits.
   List<Question> get all {
     final asked = [for (final row in _tables['questions']) ?_question(row)];
-    final held = {for (final question in asked) ...question.holds};
+    final held = {
+      for (final question in asked)
+        for (final entry in question.holds) entry.id,
+    };
     return [...asked, ..._unknownShops(held)];
   }
 
@@ -61,7 +64,7 @@ class ReadQuestions {
       title: '$amount twice at ${second.name}',
       detail: '${second.account}, ${second.day.longName}, with no balance to check',
       waiting: second.amount,
-      holds: [second.id],
+      holds: [second],
       seen: [...twice.map(_seen)],
       answers: [
         Answer('Two payments', done: 'Kept as two entries', adds: [second]),
@@ -79,7 +82,7 @@ class ReadQuestions {
       detail: '${out.account} to ${into.account}, ${out.day.longName}',
       isLikely: others.isEmpty,
       waiting: out.amount,
-      holds: [out.id, for (final entry in arrivals) entry.id],
+      holds: [out, ...arrivals],
       seen: [_seen(out), ...arrivals.map(_seen)],
       answers: [
         Answer(
@@ -111,7 +114,7 @@ class ReadQuestions {
       detail: 'The money came back to ${first.account}',
       isLikely: true,
       waiting: sum,
-      holds: [for (final entry in charges) entry.id],
+      holds: charges,
       seen: [...charges.map(_seen)],
       answers: [
         const Answer('Yes, remove', done: 'Removed, not spending'),
@@ -125,7 +128,7 @@ class ReadQuestions {
     title: 'Is this right?',
     detail: '${showTaka(entry.amount)} on ${entry.account}, ${entry.day.longName}. The message wasn’t clear.',
     waiting: entry.amount,
-    holds: [entry.id],
+    holds: [entry],
     seen: [_seen(entry)],
     answers: [
       Answer('Yes', done: 'Added', adds: [entry]),
@@ -146,7 +149,7 @@ class ReadQuestions {
           ? 'Their share of ${purchases.first.name}, ${purchases.first.day.longName}?'
           : 'Is it their share of something you paid for?',
       waiting: share.amount,
-      holds: [share.id],
+      holds: [share],
       seen: [_seen(share), ...purchases.map(_seen)],
       answers: [
         for (final purchase in purchases)
@@ -275,6 +278,7 @@ class ReadQuestions {
                 : AccountKind.bank,
             amount: null,
             updatedBy: isSms ? UpdatedBy.sms : UpdatedBy.email,
+            messagesSay: MessagesSay(tail: tail, sender: detail.text('sender')),
           ),
         ),
         const Answer('Not mine', done: 'Its messages are left out'),

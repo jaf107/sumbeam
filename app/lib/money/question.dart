@@ -46,8 +46,8 @@ class Question {
   /// With Regular, interest and halal profit are both income, so there is nothing to ask.
   final bool isOnlyForHalal;
 
-  /// Entries the server has, but that are in no list until this is answered, by id. An answer adds those that are real.
-  final List<String> holds;
+  /// Entries that are in no list until this is answered. An answer adds those that are real.
+  final List<Entry> holds;
 
   /// Null until the person answers.
   final GivenAnswer? given;

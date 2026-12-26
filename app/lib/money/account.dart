@@ -31,6 +31,7 @@ class Account {
     this.fee,
     this.lockedBillOn,
     this.hasSkippedBill = false,
+    this.messagesSay,
   });
 
   final String name;
@@ -60,6 +61,9 @@ class Account {
 
   /// The person didn't want to type this month's bill in.
   final bool hasSkippedBill;
+
+  /// Only on an account that was just found: how to tell which messages are about it.
+  final MessagesSay? messagesSay;
 
   bool get isCard => kind == AccountKind.card;
 
@@ -93,6 +97,7 @@ class Account {
     fee: fee,
     lockedBillOn: lockedBillOn,
     hasSkippedBill: hasSkippedBill,
+    messagesSay: messagesSay,
   );
 
   Account withFee(CardFee? fee) =>
@@ -117,6 +122,7 @@ class Account {
         bill: bill,
         lockedBillOn: lockedBillOn,
         hasSkippedBill: hasSkippedBill,
+        messagesSay: messagesSay,
       );
 
   /// The line under the account's name.
@@ -137,6 +143,14 @@ class Account {
       UpdatedBy.you => 'You keep this up to date',
     };
   }
+}
+
+/// The last digits a message shows for an account, and who sends it.
+class MessagesSay {
+  const MessagesSay({required this.tail, required this.sender});
+
+  final String tail;
+  final String sender;
 }
 
 /// How a card's bill reached Sumbeam.

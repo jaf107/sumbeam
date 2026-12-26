@@ -56,8 +56,8 @@ class ReadPlans {
   Investment _investment(Row row) {
     bool isThis(Row other) => other['investment_id'] == row['id'];
     final moves = [..._tables['investment_moves'].where(isThis)];
-    int sum(String type) => moves.where((m) => m['type'] == type).fold(0, (sum, m) => sum + m.amount('amount_minor')!);
-    final (putIn, back) = (sum('put_in'), sum('came_back'));
+    final putIn = row.amount('put_in_minor') ?? 0;
+    final back = row.amount('came_back_minor') ?? 0;
     final isFinished = row['finished_at'] != null;
     final value = _tables['investment_values'].where(isThis).firstOrNull;
     return Investment(
