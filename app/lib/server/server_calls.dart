@@ -1,0 +1,129 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../lock/kept_on_phone.dart';
+import 'server.dart';
+
+/// Sends requests to our server and shows it who is signed in.
+///
+/// A sign-in has two keys. The short one goes with every request, works for an hour and is only held in memory. The
+/// long one stays on this phone and gets a new short one. It works once: each time, the server sends the next one.
+class ServerCalls {
+  ServerCalls({required this.address, required this.publicKey, required this._kept, http.Client? client})
+    : _client = client ?? http.Client();
+
+  static const _longKeyName = 'sign-in';
+
+  /// Such as https://something.supabase.co
+  final String address;
+
+  /// Says which app is asking. It opens nothing without a sign-in, so it isn't a secret.
+  final String publicKey;
+  final KeptOnPhone _kept;
+  final http.Client _client;
+
+  String? _shortKey;
+  DateTime _shortKeyEnds = DateTime(0);
+
+  /// Shared by everyone who waits for a new short key, because the long one works only once.
+  Future<void>? _renewing;
+
+  bool get isSignedIn => _kept.read(_longKeyName) != null;
+
+  Future<Object?> get(String path) => _callSignedIn('GET', path);
+  Future<Object?> post(String path, [Object? body]) => _callSignedIn('POST', path, body ?? const {});
+  Future<Object?> put(String path, Object body) => _callSignedIn('PUT', path, body);
+
+  /// For the few requests someone makes before signing in.
+  Future<Object?> postSignedOut(String path, Object body) => _call('POST', path, body);
+
+  /// Keeps the two keys the server sent.
+  void startSignIn(Object? answer) {
+    if (answer case {
+      'access_token': final String short,
+      'refresh_token': final String long,
+      'expires_in': final int seconds,
+    }) {
+      _shortKey = short;
+      // A minute early, so it doesn't end while a request is on its way.
+      _shortKeyEnds = DateTime.now().add(Duration(seconds: seconds - 60));
+      _kept.write(_longKeyName, long);
+    } else {
+      throw ServerProblem.noInternet;
+    }
+  }
+
+  void forgetSignIn() {
+    _shortKey = null;
+    _kept.remove(_longKeyName);
+  }
+
+  Future<Object?> _callSignedIn(String method, String path, [Object? body]) async {
+    if (_shortKey == null || DateTime.now().isAfter(_shortKeyEnds)) {
+      await (_renewing ??= _renew().whenComplete(() => _renewing = null));
+    }
+    try {
+      return await _call(method, path, body, _shortKey);
+    } on ServerSaidNo catch (no) {
+      if (no.status != 401) rethrow;
+      // Removed from another phone, for example.
+      forgetSignIn();
+      throw const SignInEnded();
+    }
+  }
+
+  Future<void> _renew() async {
+    final long = _kept.read(_longKeyName);
+    if (long == null) throw const SignInEnded();
+    try {
+      final answer = await _call('POST', '/auth/v1/token?grant_type=refresh_token', {'refresh_token': long});
+      // The person may have signed out while this was on its way.
+      if (_kept.read(_longKeyName) != long) throw const SignInEnded();
+      startSignIn(answer);
+    } on ServerSaidNo catch (no) {
+      // Only a clear no ends the sign-in. A server that is busy doesn't.
+      if (no.status != 400 && no.status != 401 && no.status != 403) rethrow;
+      forgetSignIn();
+      throw const SignInEnded();
+    }
+  }
+
+  Future<Object?> _call(String method, String path, [Object? body, String? shortKey]) async {
+    final request = http.Request(method, Uri.parse('$address$path'))
+      ..headers['apikey'] = publicKey
+      ..headers['authorization'] = 'Bearer ${shortKey ?? publicKey}';
+    if (body != null) {
+      request
+        ..headers['content-type'] = 'application/json'
+        ..body = jsonEncode(body);
+    }
+    final http.Response response;
+    final Object? answer;
+    try {
+      response = await _client.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 60));
+      answer = response.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+    } on Exception {
+      throw ServerProblem.noInternet;
+    }
+    if (response.statusCode < 300) return answer;
+    throw ServerSaidNo(response.statusCode, switch (answer) {
+      {'error_code': final String why} || {'error': final String why} || {'code': final String why} => why,
+      _ => '',
+    });
+  }
+}
+
+/// The server answered, but refused. [why] is its short word for the reason, such as "otp_expired".
+class ServerSaidNo extends ServerProblem {
+  const ServerSaidNo(this.status, this.why) : super('That didn’t work. Try again in a moment.');
+
+  final int status;
+  final String why;
+}
+
+/// This phone is no longer signed in.
+class SignInEnded extends ServerProblem {
+  const SignInEnded() : super('You were signed out. Sign in again to open Sumbeam.');
+}
