@@ -9,10 +9,10 @@ enum EntryKind {
   moved,
 }
 
-/// One real payment, however many messages told us about it.
 /// How an entry got into Sumbeam.
 enum EntrySource { typed, email, sms, emailAndSms, noMessage }
 
+/// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
     required this.id,
