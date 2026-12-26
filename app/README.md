@@ -43,4 +43,11 @@ Four ideas explain most of the code:
 - **`MoneyStore` holds the money.** Screens read it, and every change goes through it. That is also why Undo works everywhere.
 - **Numbers are worked out apart from the drawing.** That is why `test/home_numbers_test.dart` can check them without a screen.
 
+## The web app
+
+`SERVER=https://<project>.supabase.co sh tool/build_web.sh` builds it into `build/web`, ready to put online.
+
+- `web/open_offline.js` keeps the app's own files in the browser, so Sumbeam opens without internet. It never keeps entries.
+- `web/_headers` holds the rules the browser must follow, such as only talking to our own server. Cloudflare sends them along.
+
 The app icon is still Flutter's own, because Sumbeam has no logo yet.
