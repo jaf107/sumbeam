@@ -1,6 +1,7 @@
 import type { Db } from './db.ts';
 import { match, read, readerVersion, type Account, type Entry, type Message, type Question, type ReadResult } from './reader.ts';
 import type { Seal } from './seal.ts';
+import { joinTyped } from './typed.ts';
 
 /**
  * Rebuilds a person's entries and inbox questions from what was read in their messages. Safe to run any number of times,
@@ -59,6 +60,8 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     await keepPersonsWork(tx, userId, ids);
     await saveBalances(tx, userId, accounts, entries);
     await tx.query("delete from public.entries where user_id = $1 and source = 'message' and not (id = any($2::uuid[]))", [userId, ids]);
+
+    await joinTyped(tx, userId);
 
     // Nothing is asked about an entry the person deleted.
     const deleted = await tx.query<{ key: string }>(
