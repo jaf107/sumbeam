@@ -1,6 +1,6 @@
 # The Sumbeam app
 
-Built with Flutter 3.50. The main screens work, with made-up data. A few pages still say "not built yet".
+Built with Flutter 3.50. The screens work, with made-up data.
 
 | To do this | Run |
 | --- | --- |

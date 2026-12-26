@@ -29,9 +29,9 @@ void main() {
     await openApp(tester);
     await openActivity(tester);
     await _search(tester, 'salary');
-    expect(find.text('1 entry'), findsOneWidget);
-    expect(words('+৳95,000'), findsOneWidget);
-    expect(find.text('Income, BRAC Bank'), findsOneWidget);
+    expect(find.text('2 entries'), findsOneWidget);
+    expect(words('+৳95,000'), findsNWidgets(2));
+    expect(find.text('Income, BRAC Bank'), findsNWidgets(2));
 
     await tap(tester, 'Moved');
     expect(words('Nothing found'), findsOneWidget);
