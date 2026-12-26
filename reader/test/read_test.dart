@@ -135,4 +135,13 @@ void main() {
       expect(jsonEncode(ReadResult.fromJson(jsonDecode(json) as Map<String, Object?>)), json);
     }
   });
+
+  test('a number too long to be money is never an amount', () {
+    expect(skipped('BDT 99999999999999999999999 debited from card ***1234'), 'no_amount');
+  });
+
+  test('a charge of zero is not an entry, but a second amount beside it is asked about', () {
+    expect(skipped('BDT 0.00 debited from card ***1234'), 'no_amount');
+    expect(skipped('BDT 0.00 debited from card ***1234 and BDT 500.00 paid'), 'unclear');
+  });
 }

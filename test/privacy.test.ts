@@ -138,3 +138,10 @@ test('deleting an account removes everything, and leaves the other person alone'
     assert.deepEqual(rows, [{ user_id: BEN }], table);
   }
 });
+
+test('the app can’t run the functions that work behind the locks', async () => {
+  const { rows } = await pg.query<{ name: string }>(`select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where p.prosecdef and n.nspname in ('public', 'private')
+      and (has_schema_privilege('authenticated', n.oid, 'usage') or has_schema_privilege('anon', n.oid, 'usage'))`);
+  assert.deepEqual(rows, []);
+});

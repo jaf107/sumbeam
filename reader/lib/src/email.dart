@@ -18,6 +18,16 @@ const _entities = {
 
 RegExp _anyCase(String pattern) => RegExp(pattern, caseSensitive: false);
 
+/// No transaction alert comes close to this length. Reading more would let one huge email hold up everyone's check.
+const longestMessage = 10000;
+
+/// Halves of a character pair and the zero character, which the database refuses.
+final _broken = RegExp(r'\p{Cs}|\x00', unicode: true);
+
+/// The start of a text, without characters that can't be saved.
+String cleanText(String text) =>
+    (text.length > longestMessage ? text.substring(0, longestMessage) : text).replaceAll(_broken, ' ');
+
 String _decodeEntities(String text) => text.replaceAllMapped(_anyCase(r'&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));'), (m) {
   final name = m[3];
   if (name != null) return _entities[name.toLowerCase()] ?? m[0]!;
@@ -28,15 +38,29 @@ String _decodeEntities(String text) => text.replaceAllMapped(_anyCase(r'&(?:#(\d
 /// A line break that came from a table row and must survive its parent cell.
 const _row = '\u0001';
 
-final _tag = RegExp('<[^>]+>');
+final _tag = RegExp('<[^<>]+>');
 // Innermost tables first, because emails use tables inside tables for layout.
 final _innermostTable = _anyCase(r'<table\b(?:(?!<table\b)[\s\S])*?<\/table\s*>');
 
+/// Removes everything from each [open] to the [close] after it.
+String _without(String text, Pattern open, Pattern close) {
+  final kept = StringBuffer();
+  var at = 0;
+  while (true) {
+    final start = text.indexOf(open, at);
+    final end = start < 0 ? null : close.allMatches(text, start).firstOrNull?.end;
+    if (end == null) return (kept..write(text.substring(at))).toString();
+    kept.write('${text.substring(at, start)} ');
+    at = end;
+  }
+}
+
 String htmlToText(String html) {
-  var text = html
-      .replaceAll(RegExp(r'<!--[\s\S]*?-->'), ' ')
-      .replaceAll(_anyCase(r'<(style|script|head|title)\b[\s\S]*?<\/\1\s*>'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ');
+  var text = _without(html, '<!--', '-->');
+  for (final name in ['style', 'script', 'head', 'title']) {
+    text = _without(text, _anyCase('<$name\\b'), _anyCase('</$name\\s*>'));
+  }
+  text = text.replaceAll(RegExp(r'\s+'), ' ');
 
   while (_innermostTable.hasMatch(text)) {
     text = text.replaceAllMapped(_innermostTable, (m) => _tableToText(m[0]!));
@@ -89,7 +113,7 @@ String? _findPart(Map<String, Object?> part, String type) {
 String emailText(Map<String, Object?> message) {
   final payload = message['payload']! as Map<String, Object?>;
   final html = _findPart(payload, 'text/html');
-  return html != null && html.isNotEmpty ? htmlToText(html) : _findPart(payload, 'text/plain') ?? '';
+  return cleanText(html != null && html.isNotEmpty ? htmlToText(html) : _findPart(payload, 'text/plain') ?? '');
 }
 
 String emailSender(Map<String, Object?> message) {
@@ -101,12 +125,15 @@ String emailSender(Map<String, Object?> message) {
       break;
     }
   }
-  return (RegExp(r'<([^<>]+)>\s*$').firstMatch(from)?[1] ?? from).trim().toLowerCase();
+  return (RegExp(r'<([^<>]+)>\s*$').firstMatch(from)?[1] ?? from).trim().toLowerCase().replaceAll(_broken, ' ');
 }
 
+/// Digits in one run or joined by dashes, or a card number written in groups with spaces.
+final _longNumber = RegExp(r'(?<![A-Za-z0-9*])(?:\d{4} \d{4} \d{4} \d{4}|\d{4} \d{6} \d{5}|\d[\d-]{8,}\d)(?![\d*])');
+
 /// Keeps the last four digits of card, account and phone numbers. Dates and amounts are shorter, so they stay.
-String maskLongNumbers(String text) => text.replaceAllMapped(RegExp(r'(?<![A-Za-z0-9*])\d[\d-]{8,}\d(?![\d*])'), (m) {
-  final digits = m[0]!.replaceAll('-', '');
+String maskLongNumbers(String text) => text.replaceAllMapped(_longNumber, (m) {
+  final digits = m[0]!.replaceAll(RegExp('[- ]'), '');
   if (digits.length < 10) return m[0]!;
   return '*' * (digits.length - 4) + digits.substring(digits.length - 4);
 });

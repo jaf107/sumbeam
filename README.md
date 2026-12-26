@@ -48,6 +48,6 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 
 `GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
 
-The function needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing.
+The function needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing. The five-minute check starts once the project's address is saved in the vault; see `supabase/migrations/20261225110100_gmail_schedule.sql`.
 
 Not handled yet: linking refunds to purchases, and the AI fallback for messages the rules can't read.
