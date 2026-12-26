@@ -25,8 +25,9 @@ extension FoundMonthly on MyMoney {
   List<List<Entry>> _byName(EntryKind kind) {
     final from = DateTime.utc(today.year, today.month - 2);
     final groups = <String, List<Entry>>{};
-    for (final entry in latestFirst(entries)) {
-      if (entry.kind == kind && !entry.day.isBefore(from)) groups.putIfAbsent(entry.name, () => []).add(entry);
+    // Interest comes every month too, but it is no salary and no bill.
+    for (final entry in latestFirst(entries.where((e) => e.kind == kind && e.interest == null))) {
+      if (!entry.day.isBefore(from)) groups.putIfAbsent(entry.name, () => []).add(entry);
     }
     return [...groups.values];
   }

@@ -1,5 +1,6 @@
 import 'account.dart';
 import 'entry.dart';
+import 'halal.dart';
 import 'investment.dart';
 import 'my_money.dart';
 import 'plan_changes.dart';
@@ -41,7 +42,15 @@ extension Changes on MyMoney {
     if (answer.settles case final name?) {
       next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
     }
-    final given = GivenAnswer(answer, before: before, bills: bills, expected: expected, investments: investments);
+    if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
+    final given = GivenAnswer(
+      answer,
+      before: before,
+      wasIslamic: answer.isIslamic == null ? null : isIslamic(answer.adds.first.account),
+      bills: bills,
+      expected: expected,
+      investments: investments,
+    );
     return next._answering(questionId, given);
   }
 
@@ -50,7 +59,7 @@ extension Changes on MyMoney {
     final before = given.before;
     final added = {for (final entry in given.answer.adds) entry.id};
     final hasSettled = given.answer.settles != null;
-    return copyWith(
+    final left = copyWith(
       bills: hasSettled ? given.bills : null,
       expected: hasSettled ? given.expected : null,
       investments: hasSettled ? given.investments : null,
@@ -63,6 +72,8 @@ extension Changes on MyMoney {
           if (given.answer.change?.category == null || shop != before?.name) shop: category,
       },
     )._answering(questionId, null);
+    final wasIslamic = given.wasIslamic;
+    return wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);
   }
 
   MyMoney _answering(String questionId, GivenAnswer? given) =>
@@ -138,10 +149,12 @@ extension Changes on MyMoney {
 
   MyMoney withAccount(Account account) => copyWith(accounts: [...accounts, account]);
 
-  /// Moves stay even when the entries go, because the other account still needs them.
+  /// Moves stay even when the entries go, because the other account still needs them. Interest given away has none.
   MyMoney withoutAccount(String name, {bool alsoItsEntries = false}) => copyWith(
     accounts: [...accounts.where((a) => a.name != name)],
-    entries: alsoItsEntries ? [...entries.where((e) => e.account != name || e.kind == EntryKind.moved)] : entries,
+    entries: alsoItsEntries
+        ? [...entries.where((e) => e.account != name || (e.kind == EntryKind.moved && e.interest == null))]
+        : entries,
   );
 
   /// Adds it, or swaps the one with the same name.

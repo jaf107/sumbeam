@@ -1,6 +1,8 @@
 import '../home/home_choice.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
+import '../money/my_money.dart';
 import '../money/taka.dart';
 
 /// What the person asked Activity to show.
@@ -38,25 +40,28 @@ class ActivityChoice {
 
 /// One day's card: its entries and what they add up to.
 class ActivityDay {
-  ActivityDay(this.day, this.entries, {required this.shareOfTopDay});
+  ActivityDay(this.day, this.entries, {required this.income, required this.shareOfTopDay});
 
   final DateTime day;
 
   /// Newest first.
   final List<Entry> entries;
 
+  /// Without interest that is kept apart.
+  final int income;
+
   /// This day's spending next to the month's most expensive day, from 0 to 1. Decides how strong the badge is.
   final double shareOfTopDay;
 
   late final int spent = _sum(EntryKind.spent);
-  late final int income = _sum(EntryKind.income);
   late final int moved = _sum(EntryKind.moved);
 
   int _sum(EntryKind kind) => entries.where((e) => e.kind == kind).fold(0, (sum, e) => sum + e.amount);
 }
 
 /// Groups the entries that match into days, newest day first.
-List<ActivityDay> daysFor(List<Entry> entries, ActivityChoice choice) {
+List<ActivityDay> daysFor(MyMoney money, ActivityChoice choice) {
+  final entries = money.entries;
   // Counted over all entries, so a day keeps its shade while the person searches.
   final spentOn = <DateTime, int>{};
   for (final entry in entries.where((e) => e.kind == EntryKind.spent)) {
@@ -74,6 +79,14 @@ List<ActivityDay> daysFor(List<Entry> entries, ActivityChoice choice) {
   }
   return [
     for (final day in byDay.keys)
-      ActivityDay(day, byDay[day]!, shareOfTopDay: (spentOn[day] ?? 0) / (topOfMonth[day.firstOfMonth] ?? 1)),
+      ActivityDay(
+        day,
+        byDay[day]!,
+        income: _incomeIn(byDay[day]!, money),
+        shareOfTopDay: (spentOn[day] ?? 0) / (topOfMonth[day.firstOfMonth] ?? 1),
+      ),
   ];
 }
+
+int _incomeIn(List<Entry> entries, MyMoney money) =>
+    entries.where((e) => e.kind == EntryKind.income && !money.isKeptApart(e)).fold(0, (sum, e) => sum + e.amount);

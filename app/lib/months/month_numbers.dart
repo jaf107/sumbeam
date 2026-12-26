@@ -1,5 +1,6 @@
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 
@@ -130,12 +131,17 @@ class MonthNumbers {
   late final List<Entry> biggest = [..._entriesOf(EntryKind.spent, month)]
     ..sort((a, b) => b.amount.compareTo(a.amount));
 
+  /// Interest that came in this month and isn't income.
+  late final int keptApart = money.keptApart
+      .where((e) => e.day.firstOfMonth == month)
+      .fold(0, (sum, e) => sum + e.amount);
+
   late final DateTime _firstDay = money.entries.fold(money.today, (first, e) => e.day.isBefore(first) ? e.day : first);
 
   DateTime _monthsAgo(int months) => DateTime.utc(money.today.year, money.today.month - months);
 
   Iterable<Entry> _entriesOf(EntryKind kind, DateTime month) =>
-      money.entries.where((e) => e.kind == kind && e.day.firstOfMonth == month);
+      money.counted.where((e) => e.kind == kind && e.day.firstOfMonth == month);
 
   int _sum(EntryKind kind, DateTime month) => _entriesOf(kind, month).fold(0, (sum, e) => sum + e.amount);
 

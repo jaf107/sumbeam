@@ -4,6 +4,8 @@ import '../entries/entry_page.dart';
 import '../look/look.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
+import '../money/money_store.dart';
 import '../money/taka.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
@@ -24,14 +26,18 @@ class EntryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final money = MoneyScope.of(context).now;
     return ListRow(
       icon: iconForEntry(entry),
       name: entry.name,
-      detail: detail ?? '${entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}',
+      detail:
+          detail ??
+          '${money.interestNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}',
       amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',
       amountColor: switch (entry.kind) {
         EntryKind.spent => look.ink,
-        EntryKind.income => look.incomeText,
+        // Interest to give away isn't the person's income, so it isn't green.
+        EntryKind.income => money.isKeptApart(entry) ? look.quietInk : look.incomeText,
         EntryKind.moved => look.quietInk,
       },
       hasLine: hasLine,

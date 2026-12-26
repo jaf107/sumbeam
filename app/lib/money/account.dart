@@ -26,6 +26,7 @@ class Account {
     this.countedOn,
     this.wasCorrected = false,
     this.bill,
+    this.isIslamic = false,
   });
 
   final String name;
@@ -44,6 +45,9 @@ class Account {
   /// A card's latest bill.
   final CardBill? bill;
 
+  /// The person says so. What the bank adds is then halal profit, not interest.
+  final bool isIslamic;
+
   bool get isCard => kind == AccountKind.card;
 
   /// Found in the person's emails or SMS, not typed by them.
@@ -57,16 +61,23 @@ class Account {
     return left.clamp(0, owed);
   }
 
-  Account copyWith({int? amount, UpdatedBy? updatedBy, DateTime? countedOn, bool? wasCorrected, CardBill? bill}) =>
-      Account(
-        name: name,
-        kind: kind,
-        amount: amount ?? this.amount,
-        updatedBy: updatedBy ?? this.updatedBy,
-        countedOn: countedOn ?? this.countedOn,
-        wasCorrected: wasCorrected ?? this.wasCorrected,
-        bill: bill ?? this.bill,
-      );
+  Account copyWith({
+    int? amount,
+    UpdatedBy? updatedBy,
+    DateTime? countedOn,
+    bool? wasCorrected,
+    CardBill? bill,
+    bool? isIslamic,
+  }) => Account(
+    name: name,
+    kind: kind,
+    amount: amount ?? this.amount,
+    updatedBy: updatedBy ?? this.updatedBy,
+    countedOn: countedOn ?? this.countedOn,
+    wasCorrected: wasCorrected ?? this.wasCorrected,
+    bill: bill ?? this.bill,
+    isIslamic: isIslamic ?? this.isIslamic,
+  );
 
   /// The line under the account's name.
   String detail(DateTime today) {

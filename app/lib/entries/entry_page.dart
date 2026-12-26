@@ -1,11 +1,14 @@
 import 'package:flutter/widgets.dart';
 
+import '../halal/give_away_page.dart';
+import '../halal/halal_parts.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/ask_amount.dart';
@@ -40,11 +43,20 @@ class EntryPage extends StatelessWidget {
       subtitle: '$day, $where$back',
       children: [
         ListCard(children: _parts(context, entry, money.today)),
+        ..._aboutInterest(context, entry),
         _SourceCard(entry),
         ListCard(
           children: [
             const CardHeading('Not right?'),
             if (entry.kind != EntryKind.income) _otherKind(context, entry),
+            if (entry.kind == EntryKind.spent && money.leftToGive > 0 && !money.isInterestPaid(entry))
+              ListRow(
+                icon: AppIcon.gift,
+                name: 'This was interest I gave away',
+                detail: 'Takes it off what’s left to give',
+                hasArrow: true,
+                onTap: () => _save(context, entry, entry.asGivenAway(), 'Marked as interest given away'),
+              ),
             ListRow(
               icon: AppIcon.trash,
               name: 'Delete this entry',
@@ -130,7 +142,7 @@ class EntryPage extends StatelessWidget {
           onChoose: (name) => save(entry.copyWith(account: name), 'Account changed'),
         ),
       ),
-      if (isMoved)
+      if (isMoved && entry.interest != Interest.givenAway)
         ListRow(
           icon: AppIcon.wallet,
           name: 'To',
@@ -181,6 +193,47 @@ class EntryPage extends StatelessWidget {
             onSave: (note) => save(entry.copyWith(note: note), note.isEmpty ? 'Note removed' : 'Note saved'),
           ),
         ),
+      ),
+    ];
+  }
+
+  List<Widget> _aboutInterest(BuildContext context, Entry entry) {
+    final money = MoneyScope.of(context).now;
+    if (money.isInterestPaid(entry)) {
+      return [
+        ListCard(
+          children: [
+            const CardHeading('Interest you paid'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Paragraph(
+                'It counts as spending, because the money is gone. Paying the full card bill on time avoids it.',
+                color: Look.of(context).quietInk,
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
+    final isApart = money.isKeptApart(entry);
+    // Halal profit keeps the switch, so a wrong tap can be put right here too.
+    if (!isApart && !(money.isHalal && entry.interest == Interest.added)) return const [];
+    return [
+      ListCard(
+        children: [
+          CardHeading(isApart ? 'Not in your income' : 'Counted as income'),
+          if (isApart)
+            ListRow(
+              icon: AppIcon.gift,
+              name: 'Interest to give away',
+              detail: money.leftToGive > 0 ? 'Still in your balance' : 'All given away',
+              needsAnswer: money.leftToGive > 0,
+              hasArrow: true,
+              onTap: () => openPage(context, const GiveAwayPage()),
+            ),
+          if (money.accountCalled(entry.account) case final account?)
+            IslamicSwitch(account, name: '${account.name} is an Islamic account'),
+        ],
       ),
     ];
   }

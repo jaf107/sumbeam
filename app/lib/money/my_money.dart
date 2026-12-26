@@ -85,7 +85,7 @@ class MyMoney {
     bool works(Answer answer) => answer.change == null || ids.contains(answer.change!.entryId);
     return [
       for (final question in questions)
-        if (!question.isAnswered && question.answers.any(works))
+        if (!question.isAnswered && (settings.isHalal || !question.isOnlyForHalal) && question.answers.any(works))
           question.answers.every(works) ? question : question.withAnswers([...question.answers.where(works)]),
     ];
   }

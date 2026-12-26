@@ -1,15 +1,17 @@
 import '../money/entry.dart';
+import '../money/halal.dart';
+import '../money/my_money.dart';
 
 /// The entries as a spreadsheet file (CSV), newest first.
-String entriesFile(List<Entry> entries) => [
+String entriesFile(MyMoney money) => [
   'Date,Kind,Name,Category,Amount (taka),Paid back (taka),Account,To account,Note',
-  for (final entry in latestFirst(entries))
+  for (final entry in latestFirst(money.entries))
     [
       entry.day.toIso8601String().substring(0, 10),
       switch (entry.kind) {
         EntryKind.spent => 'Spent',
-        EntryKind.income => 'Income',
-        EntryKind.moved => 'Moved',
+        EntryKind.income => money.isKeptApart(entry) ? 'Interest to give away' : 'Income',
+        EntryKind.moved => entry.interest == Interest.givenAway ? 'Given away' : 'Moved',
       },
       _cell(entry.name),
       _cell(entry.category),

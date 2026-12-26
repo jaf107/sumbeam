@@ -23,7 +23,7 @@ void main() {
 
   group('the spreadsheet file', () {
     test('has one line for each entry', () {
-      final lines = entriesFile(december.entries).trim().split('\r\n');
+      final lines = entriesFile(december).trim().split('\r\n');
       expect(lines, hasLength(december.entries.length + 1));
       expect(lines[1], '2026-12-25,Spent,"Pathao","Transport",220.00,0.00,"bKash","",""');
     });
@@ -38,7 +38,7 @@ void main() {
         amount: 12345,
         account: '+880',
       );
-      final line = entriesFile([entry]).split('\r\n')[1];
+      final line = entriesFile(december.copyWith(entries: [entry])).split('\r\n')[1];
       expect(line, contains('"\'=HYPERLINK(""http://example.com"")"'));
       expect(line, contains('"Food, ""home""",123.45'));
       expect(line, contains('"\'+880"'));

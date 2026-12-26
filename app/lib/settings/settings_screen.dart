@@ -17,6 +17,7 @@ import '../shared/small_parts.dart';
 import '../shared/switch_row.dart';
 import 'categories_page.dart';
 import 'delete_page.dart';
+import 'halal_page.dart';
 import 'notices_page.dart';
 import 'phones_page.dart';
 import 'privacy_page.dart';
@@ -70,6 +71,11 @@ class SettingsScreen extends StatelessWidget {
         ListCard(
           children: [
             const CardHeading('Your money'),
+            _row(context, AppIcon.scale, 'Halal or Regular', switch (settings.interestIs) {
+              InterestIs.givenAway => 'Halal, interest is kept apart',
+              InterestIs.income => 'Regular, interest counts as income',
+              null => 'Not chosen yet. Interest counts as income for now',
+            }, const HalalPage()),
             _row(
               context,
               AppIcon.calendar,

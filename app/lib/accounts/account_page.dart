@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity_days.dart';
+import '../halal/halal_parts.dart';
 import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
@@ -8,6 +9,7 @@ import '../look/words.dart';
 import '../money/account.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
@@ -54,10 +56,12 @@ class AccountPage extends StatelessWidget {
             ],
           ),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
+        if (money.isHalal && account.isCard) CardInterest(account),
         _LatestCard(name: name, money: money),
         ListCard(
           children: [
             const CardHeading('This account'),
+            if (money.isHalal && (account.isCard || account.kind == AccountKind.bank)) IslamicSwitch(account),
             ListRow(
               icon: AppIcon.trash,
               name: 'Remove this account',

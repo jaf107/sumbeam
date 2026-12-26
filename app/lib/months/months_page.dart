@@ -1,11 +1,13 @@
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity_days.dart';
+import '../halal/give_away_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/bottom_bar.dart';
@@ -155,6 +157,18 @@ class _MonthsPageState extends State<MonthsPage> {
           amount: showTaka(total.spent),
           onTap: _seeEntries(numbers, EntryKind.spent),
         ),
+        if (numbers.keptApart > 0)
+          ListRow(
+            icon: AppIcon.gift,
+            name: 'Interest, not income',
+            detail: numbers.money.leftToGive > 0
+                ? '${showTaka(numbers.money.leftToGive)} still to give away'
+                : 'All given away',
+            needsAnswer: numbers.money.leftToGive > 0,
+            amount: showTaka(numbers.keptApart),
+            amountColor: Look.of(context).quietInk,
+            onTap: () => openPage(context, const GiveAwayPage()),
+          ),
       ],
     );
   }

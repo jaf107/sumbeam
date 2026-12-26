@@ -1,5 +1,6 @@
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/taka.dart';
 import 'home_choice.dart';
 import '../money/my_money.dart';
@@ -47,9 +48,9 @@ class HomeNumbers {
   };
   late final DateTime lastDay = choice.period == Period.month ? today.lastOfMonth : today;
 
-  /// Transfers never get this far, so they can't count as spending or income.
+  /// Transfers and interest kept apart never get this far, so they can't count as spending or income.
   late final List<Entry> _inView = [
-    for (final entry in data.entries)
+    for (final entry in data.counted)
       if (switch (entry.kind) {
         EntryKind.spent => choice.view != MoneyView.income,
         EntryKind.income => choice.view != MoneyView.spent,

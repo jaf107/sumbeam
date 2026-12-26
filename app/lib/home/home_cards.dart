@@ -3,12 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../coming_up/coming_up_page.dart';
 import '../coming_up/open_coming.dart';
 import '../coming_up/salary_day_page.dart';
+import '../halal/give_away_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/found_monthly.dart';
+import '../money/halal.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/entry_row.dart';
@@ -28,12 +30,17 @@ class ComingUpCard extends StatelessWidget {
   static bool asksSalary(MyMoney data) => data.salary == null && !data.settings.hasSaidSalary;
 
   /// Someone new, with no entries yet, isn't asked anything here.
-  static bool hasAnything(MyMoney data) => data.comingUp.isNotEmpty || (asksSalary(data) && data.entries.isNotEmpty);
+  static bool hasAnything(MyMoney data) =>
+      data.leftToGive > 0 || data.comingUp.isNotEmpty || (asksSalary(data) && data.entries.isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final comingUp = data.comingUp;
+    final toGive = data.leftToGive;
+    var next = nextThree(comingUp);
+    // The card stays three rows long. The last one is the next income, so that one stays.
+    if (toGive > 0 && next.length > 2) next = [next.first, next.last];
     final short = shortBeforeIncome(comingUp, data.have);
     return ListCard(
       children: [
@@ -61,14 +68,23 @@ class ComingUpCard extends StatelessWidget {
               ],
             ),
           ),
-        for (final (i, coming) in nextThree(comingUp).indexed)
-          ComingRow(coming, detail: coming.late ?? coming.day.longName, hasLine: i > 0),
+        if (toGive > 0)
+          ListRow(
+            icon: AppIcon.gift,
+            name: 'Interest to give away',
+            detail: 'Whenever you choose',
+            amount: showTaka(toGive),
+            hasLine: false,
+            onTap: () => openPage(context, const GiveAwayPage()),
+          ),
+        for (final (i, coming) in next.indexed)
+          ComingRow(coming, detail: coming.late ?? coming.day.longName, hasLine: i > 0 || toGive > 0),
         if (asksSalary(data))
           ListRow(
             icon: AppIcon.calendar,
             name: 'Add your salary day and bills',
             detail: data.foundSalary == null ? 'So Home can warn you in time' : 'Sumbeam found some to confirm',
-            hasLine: comingUp.isNotEmpty,
+            hasLine: comingUp.isNotEmpty || toGive > 0,
             hasArrow: true,
             onTap: () => openPage(context, const SalaryDayPage(isFirstTime: true)),
           ),

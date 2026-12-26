@@ -127,6 +127,7 @@ class NewEntry {
       amount: amount!,
       account: account!,
       toAccount: kind == EntryKind.moved ? toAccount : null,
+      interest: kind == EntryKind.income && incomeKind == 'Interest' ? Interest.added : null,
     );
   }
 

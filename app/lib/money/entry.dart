@@ -12,6 +12,18 @@ enum EntryKind {
 /// How an entry got into Sumbeam.
 enum EntrySource { typed, email, sms, emailAndSms, noMessage }
 
+/// What an entry has to do with interest. The Halal choice in Settings decides what that means for the totals.
+enum Interest {
+  /// The bank added it to an account.
+  added,
+
+  /// A card charged it.
+  charged,
+
+  /// The person gave interest away, so it is neither spending nor a move between own accounts.
+  givenAway,
+}
+
 /// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
@@ -27,6 +39,7 @@ class Entry {
     this.note = '',
     this.source = EntrySource.typed,
     this.wasExpected = false,
+    this.interest,
   }) : wholeAmount = amount;
 
   final String id;
@@ -57,7 +70,24 @@ class Entry {
   /// Money the person was waiting for. Coming up lists it under "Arrived this month".
   final bool wasExpected;
 
+  /// Null for almost every entry.
+  final Interest? interest;
+
   bool get wasTyped => source == EntrySource.typed;
+
+  /// The payment that gave interest away. It left the person's accounts, so there is no second one.
+  Entry asGivenAway() => Entry(
+    id: id,
+    kind: EntryKind.moved,
+    day: day,
+    name: name,
+    category: 'Transfer',
+    amount: wholeAmount,
+    account: account,
+    note: note,
+    source: source,
+    interest: Interest.givenAway,
+  );
 
   /// Spending has no second account, so that one is dropped.
   Entry asSpending({required String category}) => Entry(
@@ -76,6 +106,7 @@ class Entry {
     String? id,
     EntryKind? kind,
     DateTime? day,
+    String? name,
     String? category,
     int? amount,
     int? paidBack,
@@ -87,7 +118,7 @@ class Entry {
     id: id ?? this.id,
     kind: kind ?? this.kind,
     day: day ?? this.day,
-    name: name,
+    name: name ?? this.name,
     category: category ?? this.category,
     amount: amount ?? wholeAmount,
     paidBack: paidBack ?? this.paidBack,
@@ -96,6 +127,7 @@ class Entry {
     note: note ?? this.note,
     source: source ?? this.source,
     wasExpected: wasExpected,
+    interest: interest,
   );
 }
 
@@ -112,7 +144,7 @@ List<Entry> latestFirst(Iterable<Entry> entries) {
 AppIcon iconForEntry(Entry entry) => switch (entry.kind) {
   EntryKind.spent => iconForCategory(entry.category),
   EntryKind.income => AppIcon.plus,
-  EntryKind.moved => AppIcon.swap,
+  EntryKind.moved => entry.interest == Interest.givenAway ? AppIcon.gift : AppIcon.swap,
 };
 
 AppIcon iconForCategory(String category) => switch (category) {

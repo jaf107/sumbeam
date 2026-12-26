@@ -16,6 +16,7 @@ Entry _entry(
   EntryKind kind = EntryKind.spent,
   String? toAccount,
   EntrySource source = EntrySource.email,
+  Interest? interest,
 }) => Entry(
   id: id,
   kind: kind,
@@ -26,13 +27,28 @@ Entry _entry(
   account: account,
   toAccount: toAccount,
   source: source,
+  interest: interest,
 );
 
 /// The five kinds of question that come most often, about the same invented December.
 /// [shop] and [dinner] are the ids of entries two of them are about.
 List<Question> commonQuestions({required String shop, required String dinner}) {
   final missing = [_entry('missing', 22, 'bKash payment', 'Other', 640, 'bKash', source: EntrySource.noMessage)];
+  Entry credited(String name) =>
+      _entry('credited', 24, name, 'Income', 140, 'BRAC Bank', kind: EntryKind.income, interest: Interest.added);
   return [
+    Question(
+      id: 'credited',
+      title: 'Is this ৳140 interest or halal profit?',
+      detail: 'BRAC Bank, 24 December. Asked just once.',
+      waiting: taka(140),
+      isOnlyForHalal: true,
+      seen: const [Seen(AppIcon.mail, 'Email from BRAC Bank', 'Your account was credited', '৳140')],
+      answers: [
+        Answer('Interest', done: 'Kept out of your income', adds: [credited('Bank interest')], isIslamic: false),
+        Answer('Halal profit', done: 'Counted as income', adds: [credited('Halal profit')], isIslamic: true),
+      ],
+    ),
     Question(
       id: 'missing',
       title: '৳640 left bKash',
