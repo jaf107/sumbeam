@@ -6,17 +6,25 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import 'room.dart';
+import 'small_window.dart';
 import 'tap_area.dart';
 
 enum AppTab {
   home('Home', AppIcon.home),
   activity('Activity', AppIcon.list),
-  accounts('Accounts', AppIcon.wallet);
+  accounts('Accounts', AppIcon.wallet),
+  months('Months', AppIcon.chart),
+  inbox('Inbox', AppIcon.inbox),
+  settings('Settings', AppIcon.gear);
 
   const AppTab(this.name, this.icon);
 
   final String name;
   final AppIcon icon;
+
+  /// The bottom bar has room for three. A phone opens the others from buttons on those.
+  static const inBar = [home, activity, accounts];
 }
 
 /// The bar that floats over every tab, with the round Add button beside it.
@@ -51,7 +59,7 @@ class BottomBar extends StatelessWidget {
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final tab in AppTab.values) Expanded(child: _tab(look, tab))],
+        children: [for (final tab in AppTab.inBar) Expanded(child: _tab(look, tab))],
       ),
     );
 
@@ -113,7 +121,13 @@ class BottomBar extends StatelessWidget {
 }
 
 /// The space at the top of a page, below the clock and the camera.
-double pageTop(BuildContext context) => max(20, MediaQuery.paddingOf(context).top + 11);
+double pageTop(BuildContext context) {
+  final system = MediaQuery.paddingOf(context).top;
+  if (InWindow.of(context)) return 32;
+  return Room.of(context).isWide ? system + 44 : max(20, system + 11);
+}
 
-/// The space at the end of a page, so its last line can scroll clear of the bar.
-double pageBottom(BuildContext context) => BottomBar.spaceBelow(context) + BottomBar.height + 36;
+/// The space at the end of a page, so its last line can scroll clear of the bar, or of a notice on a wide screen.
+double pageBottom(BuildContext context) => Room.of(context).isWide
+    ? MediaQuery.paddingOf(context).bottom + 96
+    : BottomBar.spaceBelow(context) + BottomBar.height + 36;

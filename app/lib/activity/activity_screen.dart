@@ -1,16 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import '../entries/add_entry.dart';
+import '../entries/entry_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
-import '../months/months_page.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/big_button.dart';
 import '../shared/open_page.dart';
+import '../shared/room.dart';
 import '../shared/scroll_page.dart';
 import '../shared/search_field.dart';
 import '../shared/segments.dart';
@@ -24,6 +25,12 @@ class ActivityScreen extends StatefulWidget {
 
   /// What to show at first, such as one shop when the person came from its tile on Home.
   final ActivityChoice start;
+
+  /// The newest entry, which is open beside the list at first.
+  static Widget? firstOf(MyMoney money, ActivityChoice choice) {
+    final newest = daysFor(money, choice).firstOrNull?.entries.first;
+    return newest == null ? null : EntryPage(newest.id);
+  }
 
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
@@ -48,11 +55,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
-        SquareButton(
-          icon: AppIcon.chart,
-          label: 'Look back at other months',
-          onTap: () => openPage(context, const MonthsPage()),
-        ),
+        if (!Room.of(context).isWide)
+          SquareButton(icon: AppIcon.chart, label: 'Look back at other months', onTap: () => openMonths(context)),
         PageButtons(data: money),
       ],
     );

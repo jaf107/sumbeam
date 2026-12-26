@@ -42,11 +42,14 @@ Future<void> openApp(
   Size size = const Size(390, 844),
   double textScale = 1,
   Lock? lock,
+  DeviceKind device = DeviceKind.iphoneIcon,
 }) async {
   tester.view
     ..physicalSize = size * 2
     ..devicePixelRatio = 2
-    ..padding = const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
+    ..padding = device == DeviceKind.computer
+        ? FakeViewPadding.zero
+        : const FakeViewPadding(top: 47 * 2, bottom: 34 * 2);
   tester.platformDispatcher
     ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
     ..textScaleFactorTestValue = textScale;
@@ -56,6 +59,7 @@ Future<void> openApp(
   await tester.pumpWidget(
     SumbeamApp(
       server: MadeUpServer(speed: Duration.zero),
+      device: device,
       lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
     ),
@@ -163,11 +167,12 @@ final crowded = MyMoney(
   ],
 );
 
-/// Wide, narrow and with the phone's largest text. A test fails by itself when anything is drawn outside its box.
+/// Phones, and narrow windows. A test fails by itself when anything is drawn outside its box.
+/// `wide_screens_test.dart` does the same for tablets and computers, which have another layout.
 const windows = [
   (Size(320, 568), 1.0),
   (Size(320, 568), 2.0),
   (Size(390, 844), 1.35),
   (Size(430, 932), 3.1),
-  (Size(1024, 768), 1.0),
+  (Size(730, 900), 1.0),
 ];

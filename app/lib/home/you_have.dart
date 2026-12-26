@@ -18,9 +18,12 @@ import 'places.dart';
 
 /// The total, and a bar that shows how it is split. Tapping the bar opens the amounts behind it.
 class YouHave extends StatefulWidget {
-  const YouHave({super.key, required this.data, required this.buttons});
+  const YouHave({super.key, required this.data, required this.buttons, this.isAlwaysOpen = false});
 
   final MyMoney data;
+
+  /// With enough room, the amounts don't have to hide behind a tap.
+  final bool isAlwaysOpen;
 
   /// Inbox and settings.
   final Widget buttons;
@@ -50,31 +53,35 @@ class _YouHaveState extends State<YouHave> {
           ],
         ),
         ShrinkToFit(child: Words(showTaka(have), size: WordSize.huge, heavy: true)),
-        TapArea(
-          onTap: () => setState(() => _isOpen = !_isOpen),
-          label: '$sentence. ${_isOpen ? 'Hide' : 'Show'} the amounts',
-          child: Column(
-            children: [
-              const SizedBox(height: 6),
-              _SplitBar(places: places, total: have),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 32),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Words(sentence, size: WordSize.small, color: look.quietInk),
-                    ),
-                    RotatedBox(
-                      quarterTurns: _isOpen ? 2 : 0,
-                      child: LineIcon(AppIcon.down, size: 16, color: look.quietInk, thickness: 2),
-                    ),
-                  ],
+        if (widget.isAlwaysOpen) ...[
+          const SizedBox(height: 8),
+          _SplitBar(places: places, total: have),
+        ] else
+          TapArea(
+            onTap: () => setState(() => _isOpen = !_isOpen),
+            label: '$sentence. ${_isOpen ? 'Hide' : 'Show'} the amounts',
+            child: Column(
+              children: [
+                const SizedBox(height: 6),
+                _SplitBar(places: places, total: have),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 32),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Words(sentence, size: WordSize.small, color: look.quietInk),
+                      ),
+                      RotatedBox(
+                        quarterTurns: _isOpen ? 2 : 0,
+                        child: LineIcon(AppIcon.down, size: 16, color: look.quietInk, thickness: 2),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        if (_isOpen) ...[
+        if (_isOpen || widget.isAlwaysOpen) ...[
           const SizedBox(height: 6),
           Row(
             spacing: 8,

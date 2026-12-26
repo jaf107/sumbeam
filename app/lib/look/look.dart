@@ -88,6 +88,9 @@ class Look {
   final List<BoxShadow> addShadows;
   final List<BoxShadow> cardShadows;
 
+  /// Behind the row whose page is open beside the list.
+  Color get openRow => Color.alphaBlend(main.color.withValues(alpha: outline == null ? 0.12 : 0.3), card);
+
   /// The box most things sit in.
   BoxDecoration box(Color color, {double? corner, double outlineWidth = 2}) => BoxDecoration(
     color: color,

@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
-import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -10,16 +9,20 @@ import '../money/my_money.dart';
 import '../settings/settings_screen.dart';
 import 'bottom_bar.dart';
 import 'open_page.dart';
+import 'room.dart';
 import 'small_parts.dart';
 
 /// A page that scrolls under the bottom bar. A slim line with [title] and [buttons] appears once its top is gone.
 ///
 /// Flutter calls the pieces of a scrolling page "slivers". A long list as a sliver only builds the rows in sight.
 class ScrollPage extends StatefulWidget {
-  const ScrollPage({super.key, required this.title, required this.buttons, required this.slivers});
+  const ScrollPage({super.key, required this.title, required this.buttons, this.sides, required this.slivers});
 
   final String title;
   final Widget buttons;
+
+  /// The space at the left and right. A list beside another page needs less than a page of its own.
+  final double? sides;
   final List<Widget> slivers;
 
   @override
@@ -30,30 +33,35 @@ class _ScrollPageState extends State<ScrollPage> {
   bool _isScrolled = false;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      NotificationListener<ScrollUpdateNotification>(
-        onNotification: (scroll) {
-          final isScrolled = scroll.metrics.axis == Axis.vertical && scroll.metrics.pixels > 44;
-          if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
-          return false;
-        },
-        child: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, pageTop(context) - 12, 20, pageBottom(context)),
-              sliver: SliverMainAxisGroup(slivers: widget.slivers),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final room = Room.of(context);
+    final sides = widget.sides ?? room.sides;
+    return Stack(
+      children: [
+        NotificationListener<ScrollUpdateNotification>(
+          onNotification: (scroll) {
+            final isScrolled = scroll.metrics.axis == Axis.vertical && scroll.metrics.pixels > 44;
+            if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
+            return false;
+          },
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(sides, pageTop(context) - 12, sides, pageBottom(context)),
+                sliver: SliverMainAxisGroup(slivers: widget.slivers),
+              ),
+            ],
+          ),
         ),
-      ),
-      if (_isScrolled) _TopLine(title: widget.title, buttons: widget.buttons),
-    ],
-  );
+        // On a wide screen the menu says where you are, and it never scrolls away.
+        if (_isScrolled && !room.isWide) _TopLine(title: widget.title, buttons: widget.buttons),
+      ],
+    );
+  }
 }
 
-/// Inbox and settings, at the top of every tab.
+/// Inbox and settings, at the top of every tab. On a wide screen the menu has them.
 class PageButtons extends StatelessWidget {
   const PageButtons({super.key, required this.data});
 
@@ -61,6 +69,7 @@ class PageButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Room.of(context).isWide) return const SizedBox();
     final waiting = data.waitingInInbox;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -71,7 +80,7 @@ class PageButtons extends StatelessWidget {
             icon: AppIcon.inbox,
             label: 'Inbox, $waiting waiting',
             count: waiting,
-            onTap: () => openPage(context, const InboxScreen()),
+            onTap: () => openInbox(context),
           ),
         SquareButton(
           icon: AppIcon.person,

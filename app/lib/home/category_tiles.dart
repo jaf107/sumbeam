@@ -10,9 +10,16 @@ import 'tile_layout.dart';
 
 /// Where the money went. More money, larger and stronger tile.
 class CategoryTiles extends StatelessWidget {
-  const CategoryTiles({super.key, required this.numbers, required this.onFilter, required this.onView});
+  const CategoryTiles({
+    super.key,
+    required this.numbers,
+    this.height = 184,
+    required this.onFilter,
+    required this.onView,
+  });
 
   final HomeNumbers numbers;
+  final double height;
   final ValueChanged<Filter> onFilter;
   final ValueChanged<MoneyView> onView;
 
@@ -23,7 +30,7 @@ class CategoryTiles extends StatelessWidget {
     final total = groups.fold(0, (sum, group) => sum + group.amount);
     final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
     final still = MediaQuery.disableAnimationsOf(context);
-    final height = 184 * textScale;
+    final height = this.height * textScale;
 
     if (groups.isEmpty) {
       return SizedBox(
