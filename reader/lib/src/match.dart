@@ -6,7 +6,6 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 
-import 'read.dart';
 import 'types.dart';
 
 const _duplicateWindow = Duration(minutes: 10);
@@ -243,7 +242,7 @@ class _Matcher {
 
   MatchResult run() {
     for (final message in messages) {
-      switch (read(message.text, message.receivedAt)) {
+      switch (message.result) {
         case Understood(:final reading):
           _add(message, reading);
         case Ignored(:final why):

@@ -1,15 +1,21 @@
 import type { Db } from './db.ts';
-import { match, type Account, type Entry, type Message, type Question } from './reader.ts';
+import { match, read, readerVersion, type Account, type Entry, type Message, type Question, type ReadResult } from './reader.ts';
+import type { Seal } from './seal.ts';
 
-/** Rebuilds a person's entries and inbox questions from their saved messages. Safe to run any number of times. */
-export async function rebuild(db: Db, userId: string): Promise<{ entries: number; questions: number }> {
+/**
+ * Rebuilds a person's entries and inbox questions from what was read in their messages. Safe to run any number of times,
+ * because the person's corrections are kept in their own table and never touched.
+ */
+export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ entries: number; questions: number }> {
   return await db.transaction(async (tx) => {
     // One rebuild at a time for each person.
     await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
     const accounts = await tx.query<Account>('select id, name, type, tails, senders, aliases from public.accounts where user_id = $1 order by created_at, id', [userId]);
-    const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; body: string }>(
-      'select id, channel, sender, received_at, body from public.messages where user_id = $1', [userId]);
-    const messages: Message[] = rows.map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: new Date(r.received_at).toISOString(), text: r.body }));
+    await readAgain(tx, seal, userId);
+    const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
+      `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
+       where m.user_id = $1`, [userId]);
+    const messages: Message[] = rows.map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: new Date(r.received_at).toISOString(), result: r.result }));
 
     const result = match(messages, accounts);
     const known = new Set(accounts.map((a) => a.id));
@@ -44,11 +50,18 @@ export async function rebuild(db: Db, userId: string): Promise<{ entries: number
       await tx.query(
         'insert into public.entry_messages (user_id, entry_id, message_id) select $1, $2, unnest($3::uuid[]) on conflict do nothing', [userId, row!.id, e.messages]);
     }
+    await keepPersonsWork(tx, userId, ids);
     await tx.query("delete from public.entries where user_id = $1 and source = 'message' and not (id = any($2::uuid[]))", [userId, ids]);
 
+    // Nothing is asked about an entry the person deleted.
+    const deleted = await tx.query<{ key: string }>(
+      'select e.key from public.entries e join public.corrections c on c.entry_id = e.id where e.user_id = $1 and c.deleted_at is not null', [userId]);
+    for (const { key } of deleted) kept.delete(key);
+    const about = (q: Question) => 'entries' in q ? q.entries : 'entry' in q ? [q.entry] : [];
+
     const questions = [
-      ...result.questions.filter((q) => !('entries' in q) || q.entries.every((id) => kept.has(id))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
-      ...unknownAccounts(result.entries, kept, messages),
+      ...result.questions.filter((q) => about(q).every((id) => kept.has(id))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
+      ...unknownAccounts(result.entries.filter((e) => !entries.includes(e)), messages),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why } })),
     ];
     for (const q of questions) {
@@ -62,6 +75,33 @@ export async function rebuild(db: Db, userId: string): Promise<{ entries: number
   });
 }
 
+/** Reads messages again when the rules have improved since. This works only while their text is still kept. */
+async function readAgain(tx: Db, seal: Seal, userId: string) {
+  const old = await tx.query<{ id: string; received_at: Date | string; body: string }>(
+    `select m.id, m.received_at, m.body from public.messages m join public.readings r on r.message_id = m.id
+     where m.user_id = $1 and r.reader_version < $2 and m.body is not null`, [userId, readerVersion]);
+  for (const m of old) {
+    const text = await seal.open(m.body, userId).catch(() => undefined);
+    if (text === undefined) continue; // the key was lost or changed, so what was read before stays
+    const result = read(text, new Date(m.received_at).toISOString());
+    await tx.query('update public.readings set result = $2::text::jsonb, reader_version = $3 where message_id = $1', [m.id, JSON.stringify(result), readerVersion]);
+  }
+}
+
+/** When two entries turn out to be one payment, what the person did on the entry that goes moves to the one that stays. */
+async function keepPersonsWork(tx: Db, userId: string, staying: string[]) {
+  const moves = await tx.query<{ from: string; to: string }>(
+    `select distinct on (gone.entry_id) gone.entry_id as "from", stays.entry_id as "to"
+     from public.entry_messages gone join public.entry_messages stays on stays.message_id = gone.message_id
+     where gone.user_id = $1 and not (gone.entry_id = any($2::uuid[])) and stays.entry_id = any($2::uuid[])`, [userId, staying]);
+  for (const { from, to } of moves) {
+    for (const table of ['corrections', 'card_fee_choices', 'entry_categories']) {
+      await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1 and not exists (select 1 from public.${table} where entry_id = $2)`, [from, to]);
+    }
+    for (const table of ['investment_moves', 'expected_times']) await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1`, [from, to]);
+  }
+}
+
 function questionKey(q: Question): string {
   if (q.type === 'missing_money') return `${q.type}:${q.account}:${q.currency}:${q.after}:${q.before}:${q.minor}`;
   if (q.type === 'possible_payback') return `${q.type}:${q.entry}`;
@@ -69,11 +109,10 @@ function questionKey(q: Question): string {
 }
 
 /** Cards and accounts that messages mention but the person has not added. Asked once each. */
-function unknownAccounts(entries: Entry[], kept: Set<string>, messages: Message[]) {
+function unknownAccounts(entries: Entry[], messages: Message[]) {
   const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number } }>();
   const senders = new Map(messages.map((m) => [m.id, m.sender]));
   for (const e of entries) {
-    if (kept.has(e.id)) continue;
     const side = e.kind === 'money_in' || e.kind === 'transfer_in' || e.kind === 'refund' || !e.from ? e.to : e.from;
     const tail = side?.slice(4) ?? '';
     const sender = senders.get(e.id) ?? '';

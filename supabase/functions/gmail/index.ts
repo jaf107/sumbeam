@@ -2,6 +2,7 @@ import postgres from 'npm:postgres@3.4.7';
 import type { Db } from '../../../server/db.ts';
 import { google } from '../../../server/google.ts';
 import { handle } from '../../../server/routes.ts';
+import { seal } from '../../../server/seal.ts';
 
 const need = (name: string): string => {
   const value = Deno.env.get(name);
@@ -16,6 +17,7 @@ const wrap = (client: postgres.Sql | postgres.TransactionSql): Db => ({
 });
 
 const base = need('SUPABASE_URL');
+const messageSeal = await seal(need('MESSAGE_KEY'));
 
 async function user(req: Request): Promise<string | undefined> {
   const authorization = req.headers.get('authorization');
@@ -28,6 +30,7 @@ Deno.serve((req) =>
   handle(req, {
     db: wrap(sql),
     google: google({ clientId: need('GOOGLE_CLIENT_ID'), clientSecret: need('GOOGLE_CLIENT_SECRET'), redirectUri: `${base}/functions/v1/gmail/callback` }),
+    seal: messageSeal,
     user,
     appUrl: Deno.env.get('APP_GMAIL_URL') ?? 'sumbeam://gmail',
   })

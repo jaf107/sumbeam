@@ -2,6 +2,8 @@
 class Money {
   const Money(this.minor, this.currency);
 
+  factory Money.fromJson(Map<String, Object?> json) => Money(json['minor']! as int, json['currency']! as String);
+
   final int minor;
   final String currency;
 
@@ -17,14 +19,15 @@ class Money {
   String toString() => '$currency $minor';
 }
 
-/// One email or SMS, as it arrived.
+/// One email or SMS, and what the reader found in it. The text itself isn't here, because it is deleted after 90 days
+/// while the entry stays.
 class Message {
   const Message({
     required this.id,
     required this.channel,
     required this.sender,
     required this.receivedAt,
-    required this.text,
+    required this.result,
   });
 
   factory Message.fromJson(Map<String, Object?> json) => Message(
@@ -32,7 +35,7 @@ class Message {
     channel: json['channel']! as String,
     sender: json['sender']! as String,
     receivedAt: DateTime.parse(json['receivedAt']! as String).toUtc(),
-    text: json['text']! as String,
+    result: ReadResult.fromJson(json['result']! as Map<String, Object?>),
   );
 
   final String id;
@@ -41,7 +44,7 @@ class Message {
   final String channel;
   final String sender;
   final DateTime receivedAt;
-  final String text;
+  final ReadResult result;
 }
 
 /// What an entry is. [code] is the name the database uses.
@@ -63,7 +66,14 @@ enum Kind {
 }
 
 /// Whether money came in or went out.
-enum Direction { moneyIn, moneyOut }
+enum Direction {
+  moneyIn('in'),
+  moneyOut('out');
+
+  const Direction(this.code);
+
+  final String code;
+}
 
 /// Everything one message says about a payment.
 class Reading {
@@ -81,6 +91,40 @@ class Reading {
     this.printedAt,
     this.ref,
   });
+
+  factory Reading.fromJson(Map<String, Object?> json) {
+    Money? money(String key) => json[key] == null ? null : Money.fromJson(json[key]! as Map<String, Object?>);
+    final printedAt = json['printedAt'] as String?;
+    return Reading(
+      kind: Kind.values.firstWhere((k) => k.code == json['kind']),
+      direction: Direction.values.firstWhere((d) => d.code == json['direction']),
+      amount: money('amount')!,
+      balance: money('balance'),
+      fee: money('fee'),
+      fromTail: json['fromTail'] as String?,
+      toTail: json['toTail'] as String?,
+      party: json['party'] as String?,
+      note: json['note'] as String?,
+      printedAt: printedAt == null ? null : DateTime.parse(printedAt),
+      ref: json['ref'] as String?,
+      doubts: (json['doubts']! as List<Object?>).cast(),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.code,
+    'direction': direction.code,
+    'amount': amount.toJson(),
+    'balance': ?balance?.toJson(),
+    'fee': ?fee?.toJson(),
+    'fromTail': ?fromTail,
+    'toTail': ?toTail,
+    'party': ?party,
+    'note': ?note,
+    'printedAt': ?printedAt?.toIso8601String(),
+    'ref': ?ref,
+    'doubts': doubts,
+  };
 
   final Kind kind;
   final Direction direction;
@@ -109,12 +153,23 @@ class Reading {
 /// The reader either understood a message, skipped it, or could not tell what it means.
 sealed class ReadResult {
   const ReadResult();
+
+  factory ReadResult.fromJson(Map<String, Object?> json) => switch (json['status']) {
+    'read' => Understood(Reading.fromJson(json['reading']! as Map<String, Object?>)),
+    'ignored' => Ignored(json['why']! as String),
+    _ => Unclear(json['why']! as String),
+  };
+
+  Map<String, Object?> toJson();
 }
 
 class Understood extends ReadResult {
   const Understood(this.reading);
 
   final Reading reading;
+
+  @override
+  Map<String, Object?> toJson() => {'status': 'read', 'reading': reading.toJson()};
 }
 
 /// Not a payment: a login code, a declined charge, an offer, a bill, or no amount at all.
@@ -122,6 +177,9 @@ class Ignored extends ReadResult {
   const Ignored(this.why);
 
   final String why;
+
+  @override
+  Map<String, Object?> toJson() => {'status': 'ignored', 'why': why};
 }
 
 /// Mentions money in a way the rules can't read. A person is asked, and nothing is guessed.
@@ -129,6 +187,9 @@ class Unclear extends ReadResult {
   const Unclear(this.why);
 
   final String why;
+
+  @override
+  Map<String, Object?> toJson() => {'status': 'unclear', 'why': why};
 }
 
 class Account {

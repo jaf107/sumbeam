@@ -1,9 +1,15 @@
 /** Same layouts as real messages. Every name, number, amount and balance here is invented. The reader's own samples are in `reader/test/samples.dart`. */
-import type { Message } from '../server/reader.ts';
+
+export interface Sample {
+  id: string;
+  sender: string;
+  receivedAt: string;
+  text: string;
+}
 
 let count = 0;
-export const message = (sender: string, receivedAt: string, text: string): Message => ({
-  id: `m${++count}`, channel: sender.includes('@') ? 'email' : 'sms', sender, receivedAt, text,
+export const message = (sender: string, receivedAt: string, text: string): Sample => ({
+  id: `m${++count}`, sender, receivedAt, text,
 });
 
 const table = (rows: [string, string][]) => rows.map(([k, v]) => `| *${k}* | ${v} |`).join('\n');
