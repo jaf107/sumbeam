@@ -35,7 +35,7 @@ class ReadAccounts {
       kind: kind,
       amount: amount?.amount('amount_minor'),
       updatedBy: _updatedBy(id),
-      countedOn: kind == AccountKind.cash ? amount?.dayOf('confirmed_at') : null,
+      countedOn: kind == AccountKind.cash ? amount?.dayOf('typed_at') : null,
       wasCorrected: amount?.yes('was_corrected') ?? false,
       isIslamic: row.yes('islamic'),
       bill: bill == null || isWaiting ? null : _bill(id, bill),

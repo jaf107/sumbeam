@@ -1,0 +1,159 @@
+import '../money/account.dart';
+import '../money/card_fee.dart';
+import '../money/changes.dart';
+import '../money/entry.dart';
+import '../money/make_id.dart';
+import '../money/my_money.dart';
+import 'change.dart';
+import 'saved.dart';
+
+/// Finds what changed in the accounts: the accounts themselves, their amounts, bills and fee rules.
+class SaveAccounts {
+  const SaveAccounts(this._before, this._after, this._saved, this._now);
+
+  final MyMoney _before;
+  final MyMoney _after;
+  final Saved _saved;
+  final String _now;
+
+  /// These come before the entries, which point at them.
+  List<Change> get accounts => [
+    for (final account in _after.accounts)
+      if (_before.accountCalled(account.name) case final old?) ...[
+        if (old.isIslamic != account.isIslamic)
+          Change.put('accounts', {'id': _saved.account(account.name), 'islamic': account.isIslamic}),
+      ] else
+        Change.put('accounts', {
+          'id': _saved.account(account.name),
+          'name': account.name,
+          'type': switch (account.kind) {
+            AccountKind.bank => 'bank',
+            AccountKind.card => 'card',
+            AccountKind.mobileWallet => 'wallet',
+            AccountKind.cash => 'cash',
+          },
+          'islamic': account.isIslamic,
+          'status': 'open',
+          if (account.messagesSay case final say?) ...{
+            'tails': [if (say.tail.isNotEmpty) say.tail],
+            // With digits to go by, the sender would claim the bank's other accounts too.
+            'senders': [if (say.tail.isEmpty) say.sender],
+          },
+        }),
+    for (final account in _before.accounts)
+      if (_after.accountCalled(account.name) == null)
+        Change.put('accounts', {'id': _saved.account(account.name), 'status': 'removed', 'status_at': _now}),
+  ];
+
+  /// [added] are the new entries. The server adds those to the amount itself.
+  List<Change> amounts(List<Entry> added) => [
+    for (final account in _after.accounts)
+      if (account.amount case final amount?)
+        if (_sourceOf(account, _before.accountCalled(account.name), added) case final source?)
+          Change.add('balances', {
+            'id': makeId(),
+            'account_id': _saved.account(account.name),
+            'amount_minor': amount,
+            'confirmed_at': _now,
+            'source': source,
+          }),
+  ];
+
+  /// Null when the server can work the amount out without help.
+  String? _sourceOf(Account account, Account? old, List<Entry> added) {
+    if (old?.amount == null) return 'typed';
+    if (account.updatedBy != old!.updatedBy) return null; // it came from the server just now
+    if (account.countedOn != old.countedOn) return 'typed';
+    final ids = {for (final entry in added) entry.id};
+    int sum(Iterable<Entry> entries) =>
+        entries.where((e) => e.wasTyped && !ids.contains(e.id)).fold(0, (sum, e) => sum + e.movementIn(account));
+    final byNew = added.where((e) => e.wasTyped).fold(0, (sum, e) => sum + e.movementIn(account));
+    final byOld = sum(_after.entries) - sum(_before.entries);
+    final rest = account.amount! - old.amount! - byNew - byOld;
+    if (rest != 0) return account.wasCorrected || account.kind == AccountKind.cash ? 'typed' : 'worked_out';
+    return byOld == 0 ? null : 'worked_out';
+  }
+
+  List<Change> get cards => [
+    for (final account in _after.accounts)
+      if (_before.accountCalled(account.name) case final old) ...[
+        ..._bill(account, old),
+        if (!identical(old?.fee, account.fee)) ..._fee(account),
+      ],
+    ..._leftOut,
+  ];
+
+  /// What was paid isn't saved, because the server adds that up from the entries.
+  List<Change> _bill(Account account, Account? old) {
+    final card = _saved.account(account.name);
+    final bill = account.bill;
+    final arrivedOn = bill?.arrivedOn ?? old?.lockedBillOn ?? old?.bill?.arrivedOn;
+    final isTyped = bill != null && bill.from == BillFrom.person && !_isSame(bill, old?.bill);
+    final hasSkipped = account.hasSkippedBill != (old?.hasSkippedBill ?? false);
+    final isLockedAgain = account.lockedBillOn != null && old?.lockedBillOn == null && old?.bill != null;
+    return [
+      if (isTyped || isLockedAgain || (hasSkipped && arrivedOn != null))
+        Change.put('card_bills', {
+          'card_id': card,
+          'billed_on': dateText(account.lockedBillOn ?? arrivedOn),
+          'currency': 'BDT',
+          'amount_minor': bill?.amount,
+          'minimum_minor': bill?.minimum,
+          'due_on': dateText(bill?.dueOn),
+          'came_by': bill?.from == BillFrom.person ? 'person' : 'email',
+          'skipped': account.hasSkippedBill,
+        }),
+    ];
+  }
+
+  static bool _isSame(CardBill a, CardBill? b) => a.amount == b?.amount && a.dueOn == b?.dueOn && a.from == b?.from;
+
+  /// The rule is short, so it is written again as a whole.
+  List<Change> _fee(Account account) {
+    final card = _saved.account(account.name);
+    final fee = account.fee;
+    return [
+      Change.delete('card_fee_rules', {'card_id': card}),
+      Change.delete('card_fee_years', {'card_id': card}),
+      if (fee != null) ...[
+        if (fee.hasNoFee) Change.add('card_fee_rules', {'id': makeId(), 'card_id': card, 'target': 'no_fee'}),
+        for (final (i, target) in fee.targets.indexed)
+          Change.add('card_fee_rules', {
+            'id': makeId(),
+            'card_id': card,
+            'position': i,
+            'target': switch (target.by) {
+              FeeCount.purchases => 'purchases',
+              FeeCount.spending => 'amount',
+              FeeCount.points => 'points',
+            },
+            'needed': target.needed,
+            'count_correction': target.correction,
+          }),
+        Change.add('card_fee_years', {
+          'id': makeId(),
+          'card_id': card,
+          'starts_on': dateText(fee.startsOn),
+          'fee_minor': fee.fee,
+          'status': fee.isWaived ? 'waived' : 'counting',
+          'count_is_unsure': fee.isUnsure,
+          'must_ask': fee.mustAsk,
+          'points_used': fee.isRedeemed,
+          'also_cards': [for (final name in fee.alsoCards) ?_saved.accountOrNull(name)],
+          'charge_is_wrong': fee.isChargeWrong,
+          'kept_charge': fee.keptCharge,
+        }),
+      ],
+    ];
+  }
+
+  List<Change> get _leftOut {
+    Set<String> of(MyMoney money) => {for (final account in money.accounts) ...?account.fee?.leftOut};
+    final (old, now) = (of(_before), of(_after));
+    return [
+      for (final id in now.difference(old))
+        Change.put('card_fee_choices', {'entry_id': _saved.entry(id), 'counts': false}),
+      for (final id in old.difference(now)) Change.delete('card_fee_choices', {'entry_id': _saved.entry(id)}),
+    ];
+  }
+}

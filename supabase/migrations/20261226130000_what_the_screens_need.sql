@@ -69,7 +69,9 @@ select a.id as account_id, a.user_id, b.confirmed_at, b.source,
       -- Someone who types an old payment after counting has just remembered it, so it still changes the amount.
       and case when e.source = 'manual' then e.created_at else e.happened_at end > b.confirmed_at), 0)::bigint as amount_minor,
   -- The person typed something else than the messages say.
-  b.source = 'typed' and exists (select 1 from public.balances m where m.account_id = a.id and m.source = 'message') as was_corrected
+  b.source = 'typed' and exists (select 1 from public.balances m where m.account_id = a.id and m.source = 'message') as was_corrected,
+  -- When the person last said so themselves.
+  (select max(confirmed_at) from public.balances where account_id = a.id and source = 'typed') as typed_at
 from public.accounts a
 cross join lateral (
   select * from public.balances where account_id = a.id and currency = 'BDT' order by confirmed_at desc, id limit 1) b;
@@ -109,7 +111,9 @@ alter table public.card_bills
   add column skipped boolean not null default false;
 
 -- Added to the app's own count when the person corrects it. Each way of avoiding the fee has its own count.
-alter table public.card_fee_rules add column count_correction bigint not null default 0;
+alter table public.card_fee_rules
+  add column count_correction bigint not null default 0,
+  add column position int not null default 0; -- the main way first
 alter table public.card_fee_years
   drop column count_correction,
   add column count_is_unsure boolean not null default false,

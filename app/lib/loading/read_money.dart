@@ -16,7 +16,10 @@ MyMoney readMoney(Tables tables, {required DateTime today}) {
   final accountsShown = accounts.all;
   final found = entries.all;
   final questions = ReadQuestions(tables, found, accounts.names, accountsShown).all;
-  final held = {for (final question in questions) ...question.holds};
+  final held = {
+    for (final question in questions)
+      for (final entry in question.holds) entry.id,
+  };
   final all = [...found.where((e) => !held.contains(e.id))];
   final money = MyMoney(
     today: today,

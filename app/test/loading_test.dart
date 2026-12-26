@@ -70,7 +70,7 @@ void main() {
     final money = _read({
       'account_amounts': [
         {'account_id': 'bank', 'amount_minor': 500000, 'was_corrected': true},
-        {'account_id': 'cash', 'amount_minor': 40000, 'confirmed_at': '2026-12-19T20:00:00Z', 'was_corrected': false},
+        {'account_id': 'cash', 'amount_minor': 40000, 'typed_at': '2026-12-19T20:00:00Z', 'was_corrected': false},
       ],
       'shown_entries': [_entry('a', 'spend', from: 'bank')],
       'entry_messages': [_cameBy('a', 'email'), _cameBy('a', 'sms', at: '2026-12-10T09:00:00Z')],
@@ -199,6 +199,8 @@ void main() {
     final fund = <String, Object?>{
       'id': 'i',
       'name': 'Fund',
+      'put_in_minor': 10000,
+      'came_back_minor': 2000,
       'kind': 'monthly',
       'monthly_minor': 5000,
       'monthly_day': 1,

@@ -5,6 +5,7 @@ import 'coming_up.dart';
 import 'entry.dart';
 import 'expected.dart';
 import 'investment.dart';
+import 'make_id.dart';
 import 'monthly_bill.dart';
 import 'question.dart';
 import 'source.dart';
@@ -76,8 +77,8 @@ class MyMoney {
     return (own.where((a) => a.kind == AccountKind.bank).firstOrNull ?? own.firstOrNull)?.name ?? 'Cash';
   }
 
-  /// For an entry made on this phone. The time makes it different from every other one.
-  String get newId => 'phone-${DateTime.now().microsecondsSinceEpoch}-${entries.length}';
+  /// For an entry made on this phone.
+  String get newId => makeId();
 
   /// The entry an answer would change may be deleted by now. Then that answer is left out.
   List<Question> get openQuestions {
