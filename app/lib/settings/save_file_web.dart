@@ -1,0 +1,16 @@
+import 'dart:js_interop';
+
+import 'package:web/web.dart';
+
+/// Lets the browser download a file, the same way a link to a file does.
+bool saveFile(String name, String text) {
+  // The mark at the start tells spreadsheets that Bangla letters are inside.
+  final file = Blob(['\uFEFF$text'.toJS].toJS, BlobPropertyBag(type: 'text/csv;charset=utf-8'));
+  final address = URL.createObjectURL(file);
+  HTMLAnchorElement()
+    ..href = address
+    ..download = name
+    ..click();
+  URL.revokeObjectURL(address);
+  return true;
+}

@@ -9,12 +9,12 @@ import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/ask_amount.dart';
+import '../shared/ask_words.dart';
 import '../shared/big_button.dart';
 import '../shared/day_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
-import 'add_note.dart';
 import 'ask.dart';
 
 /// One entry: every part can be changed, and it says where it came from.
@@ -172,8 +172,12 @@ class EntryPage extends StatelessWidget {
         hasArrow: true,
         onTap: () => openFullPage(
           context,
-          AddNote(
-            note: entry.note,
+          AskWords(
+            title: 'Note',
+            help: 'Only you can see it.',
+            hint: 'What was this for?',
+            start: entry.note,
+            mayBeEmpty: true,
             onSave: (note) => save(entry.copyWith(note: note), note.isEmpty ? 'Note removed' : 'Note saved'),
           ),
         ),

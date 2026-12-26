@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
-import '../money/categories.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../shared/choice_sheet.dart';
@@ -19,7 +18,7 @@ void askCategory(
   title: title,
   text: text,
   choices: [
-    for (final category in categories)
+    for (final category in MoneyScope.read(context).now.categories)
       SheetChoice(
         name: category,
         icon: iconForCategory(category),

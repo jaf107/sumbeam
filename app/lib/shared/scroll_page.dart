@@ -7,8 +7,8 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/my_money.dart';
+import '../settings/settings_screen.dart';
 import 'bottom_bar.dart';
-import 'not_built_yet.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
 
@@ -76,7 +76,7 @@ class PageButtons extends StatelessWidget {
         SquareButton(
           icon: AppIcon.person,
           label: 'Settings and your account',
-          onTap: () => openPage(context, const NotBuiltYet('Settings')),
+          onTap: () => openPage(context, const SettingsScreen()),
         ),
       ],
     );

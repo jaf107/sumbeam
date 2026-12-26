@@ -27,6 +27,13 @@ class MoneyStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tells something without changing anything.
+  void say(String notice) {
+    _before = null;
+    _notice = notice;
+    notifyListeners();
+  }
+
   void undo() {
     _now = _before ?? _now;
     clearNotice();

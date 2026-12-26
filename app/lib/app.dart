@@ -9,6 +9,7 @@ import 'look/look.dart';
 import 'look/looks.dart';
 import 'money/money_store.dart';
 import 'money/my_money.dart';
+import 'settings/settings.dart';
 import 'shared/bottom_bar.dart';
 import 'shared/notice_bar.dart';
 import 'shared/open_page.dart';
@@ -16,14 +17,10 @@ import 'shared/page_frame.dart';
 
 /// The whole app: holds the money, picks light or dark, then shows the tabs.
 class SumbeamApp extends StatefulWidget {
-  const SumbeamApp({super.key, required this.data, this.look = LookName.sumbeam, this.dark});
+  const SumbeamApp({super.key, required this.data});
 
   /// The money to start with.
   final MyMoney data;
-  final LookName look;
-
-  /// Follows the phone's own setting when left out.
-  final bool? dark;
 
   @override
   State<SumbeamApp> createState() => _SumbeamAppState();
@@ -44,13 +41,31 @@ class _SumbeamAppState extends State<SumbeamApp> {
     debugShowCheckedModeBanner: false,
     // The builder sits above every page, so all of them get the same look and the same money.
     builder: (context, page) {
-      final dark = widget.dark ?? MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-      return LookScope(
-        look: lookFor(widget.look, dark: dark),
-        child: MoneyScope(store: _store, child: page!),
+      final phoneIsDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+      return MoneyScope(
+        store: _store,
+        // Draws again after a change, because the change may be a new theme.
+        child: ListenableBuilder(
+          listenable: _store,
+          child: page,
+          builder: (_, page) => LookScope(
+            look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
+            child: page!,
+          ),
+        ),
       );
     },
     home: const _Tabs(),
+  );
+
+  Look _look(Settings settings, {required bool phoneIsDark}) => lookFor(
+    settings.look,
+    dark: switch (settings.lightOrDark) {
+      LightOrDark.phone => phoneIsDark,
+      LightOrDark.light => false,
+      LightOrDark.dark => true,
+    },
+    own: settings.ownColours[settings.look],
   );
 }
 

@@ -1,8 +1,11 @@
+import '../settings/settings.dart';
 import 'account.dart';
+import 'categories.dart' as built_in;
 import 'coming_up.dart';
 import 'entry.dart';
 import 'investment.dart';
 import 'question.dart';
+import 'source.dart';
 import 'taka.dart';
 
 /// Everything the screens show. They don't care where it came from: made-up data, the phone or the server.
@@ -14,7 +17,8 @@ class MyMoney {
     required this.comingUp,
     this.investments = const [],
     this.questions = const [],
-    this.problem,
+    this.sources = const [],
+    this.settings = const Settings(),
     this.learned = const {},
   });
 
@@ -27,11 +31,16 @@ class MyMoney {
   /// Answered ones too, because an answer can be taken back.
   final List<Question> questions;
 
-  /// Something that stops entries from arriving, in the person's words. Null when all is well.
-  final String? problem;
+  final List<Source> sources;
+  final Settings settings;
 
   /// The category the person last chose for a shop. New entries from there get the same one.
   final Map<String, String> learned;
+
+  /// Stopped, so entries from it no longer arrive. One that the person turned off is no problem.
+  Source? get problem => sources.where((s) => s.state == SourceState.stopped).firstOrNull;
+
+  List<String> get categories => [...built_in.categories, ...settings.ownCategories];
 
   /// What the person has. Cards are left out: a card is money owed.
   int get have => accounts.where((a) => !a.isCard).fold(0, (sum, a) => sum + (a.amount ?? 0));
@@ -58,17 +67,24 @@ class MyMoney {
 
   List<Investment> get worthToCheck => [
     for (final one in investments)
-      if (one.kind != InvestmentKind.hasEnd && _isOlder(one.checkedOn, days: 30)) one,
+      if (settings.asksWorth && one.kind != InvestmentKind.hasEnd && _isOlder(one.checkedOn, days: 30)) one,
   ];
 
   Account? get cashToCount => accounts
-      .where((a) => a.kind == AccountKind.cash && a.amount != null && _isOlder(a.countedOn, days: 7))
+      .where(
+        (a) =>
+            settings.asksAboutCash && a.kind == AccountKind.cash && a.amount != null && _isOlder(a.countedOn, days: 7),
+      )
       .firstOrNull;
 
   bool _isOlder(DateTime? day, {required int days}) => day != null && today.difference(day).inDays >= days;
 
   int get waitingInInbox =>
-      openQuestions.length + withoutAmount.length + worthToCheck.length + (cashToCount == null ? 0 : 1);
+      sources.where((s) => s.state == SourceState.stopped).length +
+      openQuestions.length +
+      withoutAmount.length +
+      worthToCheck.length +
+      (cashToCount == null ? 0 : 1);
 
   /// The money in open questions, such as "৳21,700". It isn't in any total yet, and the screens say so.
   String get waitingText {
@@ -89,6 +105,8 @@ class MyMoney {
     List<Investment>? investments,
     Map<String, String>? learned,
     List<Question>? questions,
+    List<Source>? sources,
+    Settings? settings,
   }) => MyMoney(
     today: today,
     accounts: accounts ?? this.accounts,
@@ -96,7 +114,8 @@ class MyMoney {
     comingUp: comingUp,
     investments: investments ?? this.investments,
     questions: questions ?? this.questions,
-    problem: problem,
+    sources: sources ?? this.sources,
+    settings: settings ?? this.settings,
     learned: learned ?? this.learned,
   );
 }

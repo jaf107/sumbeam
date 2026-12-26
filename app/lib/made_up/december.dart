@@ -5,12 +5,23 @@ import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/investment.dart';
+import '../money/source.dart';
 import '../money/taka.dart';
+import '../settings/settings.dart';
 import 'questions.dart';
 
 /// An invented person's December, the same one the prototype shows. Nothing here is real.
 final december = MyMoney(
   today: _dec(25),
+  settings: const Settings(signIns: {SignIn.email: 'you@example.com'}),
+  sources: const [
+    Source(
+      kind: SourceKind.gmail,
+      latest: 'today at 2:14 pm',
+      found: [('BRAC Bank', 96), ('Trust Bank', 41), ('EBL', 32)],
+    ),
+    Source(kind: SourceKind.sms, latest: 'today', found: [('bKash', 38), ('BRAC Bank', 7)]),
+  ],
   questions: commonQuestions(shop: _idOf('M S Enterprise'), dinner: _idOf('Sultan’s Dine')),
   investments: [
     Investment(

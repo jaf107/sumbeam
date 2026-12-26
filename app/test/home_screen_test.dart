@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/questions.dart';
@@ -121,7 +122,7 @@ void main() {
     final oneEntry = MyMoney(
       today: december.today,
       questions: rareQuestions,
-      problem: 'Gmail stopped working',
+      sources: const [Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: '')],
       accounts: december.accounts,
       comingUp: december.comingUp,
       entries: [december.entries.lastWhere((e) => e.kind == EntryKind.spent)],

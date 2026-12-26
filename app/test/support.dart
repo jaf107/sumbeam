@@ -13,6 +13,7 @@ import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/money/question.dart';
+import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/money/taka.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
@@ -44,7 +45,12 @@ Future<void> openApp(
     ..textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  await tester.pumpWidget(SumbeamApp(data: data ?? december, look: look));
+  final start = data ?? december;
+  await tester.pumpWidget(
+    SumbeamApp(
+      data: start.copyWith(settings: start.settings.copyWith(look: look)),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -88,7 +94,7 @@ final crowded = MyMoney(
         ],
       ),
   ],
-  problem: 'Gmail stopped working, so new bank emails don’t arrive',
+  sources: const [Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: '', since: '23 December')],
   accounts: [
     Account(name: 'Shahjalal Islami Bank', kind: AccountKind.bank, amount: taka(123456789)),
     const Account(name: 'Rocket', kind: AccountKind.mobileWallet, amount: null),

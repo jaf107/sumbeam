@@ -13,7 +13,9 @@ import '../money/investment.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/question.dart';
+import '../money/source.dart';
 import '../money/taka.dart';
+import '../settings/source_page.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_button.dart';
@@ -51,6 +53,7 @@ class _InboxScreenState extends State<InboxScreen> {
         if (question.isAnswered && !_old.contains(question.id)) question else ?openById[question.id],
     ];
     final cards = [
+      if (money.problem case final source?) _sourceCard(context, source),
       for (final account in money.withoutAmount) _amountCard(context, account),
       for (final question in shown) _questionCard(context, question),
       for (final one in money.worthToCheck) _worthCard(context, one),
@@ -94,6 +97,17 @@ class _InboxScreenState extends State<InboxScreen> {
               ),
           ],
   );
+
+  Widget _sourceCard(BuildContext context, Source source) {
+    void open() => openPage(context, SourcePage(source.kind));
+    return QuestionCard(
+      title: source.problem,
+      detail: 'Entries from it don’t arrive now',
+      openLabel: 'See details',
+      onOpen: open,
+      buttons: [SmallButton(source.kind == SourceKind.gmail ? 'Reconnect' : 'Check it', onTap: open)],
+    );
+  }
 
   Widget _amountCard(BuildContext context, Account account) {
     void open() => openPage(context, AccountPage(account.name));

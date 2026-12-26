@@ -1,11 +1,10 @@
 # The Sumbeam app
 
-Built with Flutter 3.50. Home, Activity and Accounts work, with made-up data. The other screens say "not built yet".
+Built with Flutter 3.50. The main screens work, with made-up data. A few pages still say "not built yet".
 
 | To do this | Run |
 | --- | --- |
 | Start the app | `flutter run` |
-| Look at every theme | `flutter run -t tool/preview.dart` |
 | Test it | `flutter test` |
 | Tidy the code | `dart format --page-width 120 .` |
 
@@ -22,6 +21,9 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/home/` | Home. `home_numbers.dart` works out the numbers and the other files draw them |
 | `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days |
 | `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change |
+| `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
+| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a list and as cards to swipe |
+| `lib/settings/` | Settings and the pages behind it. `settings.dart` holds what the person chose |
 | `lib/look/` | Colours, fonts, text sizes and icons. Screens never name a colour themselves |
 | `lib/money/` | What an entry, an account and a bill are, and how amounts and days are written |
 | `lib/shared/` | Parts that more than one screen uses |

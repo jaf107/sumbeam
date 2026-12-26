@@ -3,6 +3,7 @@ import 'entry.dart';
 import 'investment.dart';
 import 'my_money.dart';
 import 'question.dart';
+import 'source.dart';
 
 /// Everything a person can change. Each one gives back a new [MyMoney] and leaves the old one as it was,
 /// which is what makes Undo so simple: just show the old one again.
@@ -57,6 +58,9 @@ extension Changes on MyMoney {
 
   MyMoney _answering(String questionId, GivenAnswer? given) =>
       copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
+
+  MyMoney withSource(SourceKind kind, SourceState state) =>
+      copyWith(sources: [for (final s in sources) s.kind == kind ? s.withState(state) : s]);
 
   MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
 

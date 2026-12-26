@@ -4,6 +4,7 @@ import '../activity/activity_days.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
+import '../settings/source_page.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/not_built_yet.dart';
@@ -55,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 YouHave(data: money, buttons: buttons),
                 if (problem != null)
-                  ProblemStrip(problem: problem, onTap: () => openPage(context, NotBuiltYet(problem))),
+                  ProblemStrip(problem: problem.problem, onTap: () => openPage(context, SourcePage(problem.kind))),
                 _spending(numbers),
                 if (money.comingUp.isNotEmpty) ComingUpCard(data: money),
                 if (numbers.entries.isNotEmpty) LatestCard(numbers: numbers, onSeeAll: _seeAll),
