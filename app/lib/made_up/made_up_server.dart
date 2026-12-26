@@ -23,13 +23,16 @@ class MadeUpServer implements Server {
     SignedInPhone(id: '2', name: 'Mac', lastUsed: december.today.plusDays(-6)),
   ];
 
+  late MoneyStore _store;
+  bool _hasRead = false;
+
   static final _smsAccount = december.accountCalled('bKash')!;
 
   @override
   bool get isSignedIn => false;
 
   @override
-  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) {}
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) => _store = store;
 
   @override
   Set<SignIn> get waysIn => SignIn.values.toSet();
@@ -53,19 +56,6 @@ class MadeUpServer implements Server {
   Future<GmailAnswer?> finishGmail() async => null;
 
   @override
-  Stream<EmailProgress> readEmails() async* {
-    const steps = 20;
-    for (var step = 1; step <= steps; step++) {
-      await Future<void>.delayed(speed);
-      yield EmailProgress(
-        found: december.entries.length * step ~/ steps,
-        upTo: december.today.plusDays(-90 + 90 * step ~/ steps),
-        share: step / steps,
-      );
-    }
-  }
-
-  @override
   Future<String> newSmsKey() async => 'made-up-key';
 
   @override
@@ -78,10 +68,23 @@ class MadeUpServer implements Server {
   Future<Account?> readPasted(String sms) async => RegExp(r'\d').hasMatch(sms) ? _smsAccount : null;
 
   @override
-  Future<MyMoney> loadAgain(MyMoney now) async => now;
-
-  @override
-  Future<void> catchUp() async {}
+  Future<bool> catchUp({bool isFirst = false}) async {
+    if (!isFirst || _hasRead) return true;
+    _hasRead = true;
+    _store.isUpdating = true;
+    await Future<void>.delayed(speed * 20);
+    final (now, read) = (_store.now, _fromEmails);
+    // What the person did meanwhile stays.
+    final own = {
+      for (final account in now.accounts)
+        if (account.amount != null || read.accountCalled(account.name) == null) account.name: account,
+    };
+    final accounts = [for (final account in read.accounts) own.remove(account.name) ?? account, ...own.values];
+    _store
+      ..show(read.copyWith(accounts: accounts, settings: now.settings))
+      ..isUpdating = false;
+    return true;
+  }
 
   @override
   Future<MyMoney> open() => loadMoney();
@@ -98,9 +101,11 @@ class MadeUpServer implements Server {
   @override
   Future<void> deleteAccount() async {}
 
-  /// What the emails told: everything but bKash, and no amount for the card whose emails never say it.
   @override
-  Future<MyMoney> loadMoney({bool addFound = false}) async {
+  Future<MyMoney> loadMoney() async => _fromEmails;
+
+  /// What the emails told: everything but bKash, and no amount for the card whose emails never say it.
+  static MyMoney get _fromEmails {
     final fromEmails = december.withoutAccount(_smsAccount.name);
     return fromEmails.copyWith(
       entries: [...fromEmails.entries.where((e) => e.account != _smsAccount.name || e.kind == EntryKind.moved)],

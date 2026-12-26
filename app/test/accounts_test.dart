@@ -112,6 +112,22 @@ void main() {
     expect(find.text('BRAC Bank'), findsWidgets);
   });
 
+  testWidgets('an account that is there twice is merged, and Undo separates them', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Trust Bank,'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    await tap(tester, RegExp('^Merge into another account'));
+    await tester.tap(button(RegExp('^BRAC Bank')).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Trust Bank'), findsNothing);
+    expect(words('BRAC Bank'), findsWidgets, reason: 'the page now shows the account it is part of');
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trust Bank'), findsWidgets);
+  });
+
   testWidgets('the edit page fits every window', (tester) async {
     for (final (size, textScale) in windows) {
       await openApp(tester, size: size, textScale: textScale);

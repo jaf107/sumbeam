@@ -102,7 +102,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
     final left = _leftAt;
     if (!_isSignedIn || left == null || DateTime.now().difference(left) <= const Duration(minutes: 1)) return;
     _lock.close();
-    unawaited(widget.server.catchUp());
+    unawaited(_catchUp());
   }
 
   /// The money of someone who was signed in already is there. Without a passcode, the setup was never finished.
@@ -112,8 +112,11 @@ class _SumbeamAppState extends State<SumbeamApp> {
       _isSignedIn = _lock.hasPasscode;
       if (!_isSignedIn) _start = _setup.resume(gmail);
     });
+    // Someone whose accounts are there already only connected it again.
+    final isNew = !_start.isBack && !_store.now.accounts.any((account) => account.isFromMessages);
+    if (gmail == GmailAnswer.allowed && isNew) _gmailConnected();
     if (!_isSignedIn) return;
-    unawaited(widget.server.catchUp());
+    unawaited(_catchUp());
     if (gmail == GmailAnswer.allowed) _store.say('Gmail is connected');
     if (gmail == GmailAnswer.refused) _store.say('Gmail isn’t connected. Google didn’t get your permission.');
   }
@@ -121,7 +124,17 @@ class _SumbeamAppState extends State<SumbeamApp> {
   void _setupDone() {
     _setup.forget();
     setState(() => _isSignedIn = true);
-    unawaited(widget.server.catchUp());
+    unawaited(_catchUp());
+  }
+
+  void _gmailConnected() {
+    setState(_setup.readingStarted);
+    unawaited(_catchUp());
+  }
+
+  Future<void> _catchUp() async {
+    final isFirst = _setup.isReadingFirstEmails;
+    if (await widget.server.catchUp(isFirst: isFirst) && isFirst) _setup.readingDone();
   }
 
   /// Takes everything off this phone and goes back to the start.
@@ -135,7 +148,9 @@ class _SumbeamAppState extends State<SumbeamApp> {
       _signedOutBecause = because;
     });
     _lock.forget();
-    _setup.forget();
+    _setup
+      ..forget()
+      ..readingDone();
   }
 
   /// The entries leave the screen first, so they are gone even without internet.
@@ -201,9 +216,11 @@ class _SumbeamAppState extends State<SumbeamApp> {
             device: widget.device,
             start: _start.step,
             isBack: _start.isBack,
+            isReading: _setup.isReadingFirstEmails,
             onStep: _setup.remember,
             reason: _signedOutBecause,
             onPasscode: _lock.choose,
+            onGmailConnected: _gmailConnected,
             onDone: _setupDone,
           ),
   );
@@ -264,7 +281,8 @@ class _TabsState extends State<_Tabs> {
         child: PageFrame(
           width: Room.of(context).isWide ? double.infinity : 480,
           child: switch (tab) {
-            AppTab.home || AppTab.months || AppTab.inbox || AppTab.settings => screen,
+            AppTab.home || AppTab.months || AppTab.settings => screen,
+            AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },

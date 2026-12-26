@@ -4,9 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/accounts/account_page.dart';
 import 'package:sumbeam/entries/add_entry.dart';
 import 'package:sumbeam/entries/entry_page.dart';
+import 'package:sumbeam/inbox/inbox_screen.dart';
+import 'package:sumbeam/inbox/question_card.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/setup/finish_setup_page.dart';
+import 'package:sumbeam/setup/starting_amounts_page.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/entry_row.dart';
 import 'package:sumbeam/shared/search_field.dart';
@@ -28,8 +34,8 @@ const _wide = [
   (Size(2560, 1440), 1.0),
 ];
 
-Future<void> _openOnComputer(WidgetTester tester, {Size size = _computer}) =>
-    openApp(tester, size: size, device: DeviceKind.computer);
+Future<void> _openOnComputer(WidgetTester tester, {Size size = _computer, MyMoney? data}) =>
+    openApp(tester, data: data ?? december, size: size, device: DeviceKind.computer);
 
 Future<void> _menu(WidgetTester tester, String name) async {
   final place = find.byWidgetPredicate((widget) => widget is TapArea && widget.label.startsWith(name));
@@ -182,6 +188,48 @@ void main() {
     expect(words('Nothing to open yet'), findsOneWidget);
     await _menu(tester, 'Accounts');
     expect(words('Nothing to open yet'), findsOneWidget);
+  });
+
+  group('the Inbox', () {
+    final notSetUp = december.copyWith(
+      accounts: [
+        for (final account in december.accounts)
+          if (['bKash', 'EBL card'].contains(account.name))
+            Account(name: account.name, kind: account.kind, amount: null, updatedBy: account.updatedBy)
+          else
+            account,
+      ],
+    );
+
+    testWidgets('has the message of the first question open beside it', (tester) async {
+      await _openOnComputer(tester);
+      await _menu(tester, 'Inbox');
+      final first = december.openQuestions.first.id;
+      expect(tester.widget<SeenPage>(find.byType(SeenPage)).id, first);
+      expect(find.byType(InboxScreen), findsOneWidget);
+    });
+
+    testWidgets('opens the setup list, and the amounts, beside the questions', (tester) async {
+      await _openOnComputer(tester, data: notSetUp);
+      await _menu(tester, 'Inbox');
+      await tap(tester, RegExp('^Finish setting up'));
+      expect(find.byType(FinishSetupPage), findsOneWidget);
+      expect(find.byType(InboxScreen), findsOneWidget);
+      await tap(tester, RegExp('^Check'));
+      expect(find.byType(StartingAmountsPage), findsOneWidget);
+      expect(find.byType(InboxScreen), findsOneWidget);
+    });
+
+    testWidgets('keeps setup in reach on every size', (tester) async {
+      for (final (size, scale) in _wide) {
+        await openApp(tester, data: notSetUp, size: size, textScale: scale, device: DeviceKind.computer);
+        await _menu(tester, 'Inbox');
+        await tap(tester, RegExp('^Finish setting up'));
+        await tap(tester, RegExp('^Check'));
+        expect(find.byType(StartingAmountsPage), findsOneWidget, reason: '$size');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   });
 
   group('nothing runs out of space', () {

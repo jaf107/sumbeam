@@ -15,12 +15,9 @@ import 'setup_page.dart';
 
 /// The accounts found in the emails, each with a switch. Without emails, the person adds them here.
 class WhichAccountsPage extends StatefulWidget {
-  const WhichAccountsPage({super.key, required this.onContinue, this.problem});
+  const WhichAccountsPage({super.key, required this.onContinue});
 
   final VoidCallback onContinue;
-
-  /// What went wrong after the person pressed Continue.
-  final String? problem;
 
   @override
   State<WhichAccountsPage> createState() => _WhichAccountsPageState();
@@ -51,7 +48,6 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
           ? 'Found in your emails, plus cash. Turn off any that belong to someone else, such as a parent’s card. '
                 'Tap one to rename it, or to merge it if it’s here twice.'
           : 'Just a name for each one. Sumbeam never asks for account numbers, card numbers or bank passwords.',
-      problem: widget.problem,
       buttons: [BigButton('Continue', onTap: _continue)],
       children: [
         ListCard(

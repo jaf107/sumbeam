@@ -27,7 +27,20 @@ Future<void> showChoices(
   context,
   title: title,
   text: text,
-  content: (sheet) => Column(
+  content: (sheet) => ChoiceButtons(choices, onTap: () => Navigator.pop(sheet)),
+);
+
+/// The choices on such a sheet, two in a row.
+class ChoiceButtons extends StatelessWidget {
+  const ChoiceButtons(this.choices, {super.key, this.onTap});
+
+  final List<SheetChoice> choices;
+
+  /// Called before the choice's own.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(
     spacing: 8,
     children: [
       for (var i = 0; i < choices.length; i += 2)
@@ -39,7 +52,7 @@ Future<void> showChoices(
                 child: _ChoiceButton(
                   choice,
                   onTap: () {
-                    Navigator.pop(sheet);
+                    onTap?.call();
                     choice.onTap();
                   },
                 ),
@@ -47,8 +60,8 @@ Future<void> showChoices(
           ],
         ),
     ],
-  ),
-);
+  );
+}
 
 /// Asks one question. Every answer is a button of its own, and the first may be the main one.
 Future<void> showQuestion(

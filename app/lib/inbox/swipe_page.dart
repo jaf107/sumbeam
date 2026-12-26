@@ -13,14 +13,16 @@ import 'swipe_card.dart';
 
 /// The same questions as the Inbox, one at a time.
 class SwipePage extends StatefulWidget {
-  const SwipePage({super.key});
+  const SwipePage(this.ids, {super.key});
+
+  /// The questions the Inbox showed, in the same order.
+  final List<String> ids;
 
   @override
   State<SwipePage> createState() => _SwipePageState();
 }
 
 class _SwipePageState extends State<SwipePage> {
-  late final _ids = [for (final question in MoneyScope.read(context).now.openQuestions) question.id];
   final _skipped = <String>{};
 
   /// Reaches into the card on top, so that a button can make it fly.
@@ -52,7 +54,7 @@ class _SwipePageState extends State<SwipePage> {
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
     final byId = {for (final question in money.questions.followedBy(money.openQuestions)) question.id: question};
-    final all = [for (final id in _ids) byId[id]!];
+    final all = [for (final id in widget.ids) ?byId[id]];
     bool isWaiting(Question q) => !q.isAnswered && !_skipped.contains(q.id);
     final at = all.indexWhere(isWaiting);
     final now = at < 0 ? null : all[at];

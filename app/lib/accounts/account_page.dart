@@ -42,14 +42,19 @@ class AccountPage extends StatefulWidget implements AboutOne {
 
 class _AccountPageState extends State<AccountPage> {
   String? _mark;
+  late String _name = widget.name;
 
   @override
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
     final mark = _mark ??= money.accountCalled(widget.name)?.mark;
-    final account = money.accounts.where((a) => a.mark == mark || a.name == mark).firstOrNull;
+    final account =
+        money.accounts.where((a) => a.mark == mark || a.name == mark).firstOrNull ??
+        // It was just merged, so this page goes on with the account it is part of.
+        money.accounts.where((a) => a.merged.contains(_name)).firstOrNull;
     if (account == null) return const DetailPage(title: 'This account isn’t in your list any more');
     final name = account.name;
+    if (!account.merged.contains(_name)) _name = name;
     final amount = account.amount;
     return DetailPage(
       title: account.isCard && amount != null ? 'You owe on $name' : name,

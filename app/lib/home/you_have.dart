@@ -8,6 +8,7 @@ import '../accounts/investment_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/open_page.dart';
@@ -47,7 +48,13 @@ class _YouHaveState extends State<YouHave> {
         Row(
           children: [
             Expanded(
-              child: Semantics(header: true, child: Words('You have', color: look.quietInk)),
+              child: Semantics(
+                header: true,
+                child: Words(
+                  MoneyScope.of(context).isUpdating ? 'You have, still updating' : 'You have',
+                  color: look.quietInk,
+                ),
+              ),
             ),
             widget.buttons,
           ],

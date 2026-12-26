@@ -16,14 +16,18 @@ import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'arrived.dart';
 import 'salary_day_page.dart';
 
 /// One sum of money the person waits for.
-class ExpectedPage extends StatelessWidget {
+class ExpectedPage extends StatelessWidget implements AboutOne {
   const ExpectedPage(this.name, {super.key});
 
   final String name;
+
+  @override
+  Object get one => name;
 
   @override
   Widget build(BuildContext context) {

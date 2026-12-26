@@ -7,6 +7,7 @@ import 'package:sumbeam/money/changes.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/money/setup_left.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
@@ -104,13 +105,19 @@ void main() {
     expect((await server.loadMoney()).accounts.map((a) => a.name), ['Cash', 'Bank']);
   });
 
-  test('Gmail fills in the accounts and entries, and reading goes on where it stopped', () async {
+  test('Gmail fills in the accounts and entries while the person goes on', () async {
     await signIn();
     await connectGmail();
-    final progress = await server.readEmails().toList();
-    expect((progress.first.found, progress.last.found, progress.last.share), (0, 150, 1));
-    expect([for (final p in progress) p.share], orderedEquals([...progress.map((p) => p.share)]..sort()));
-    store.show(await server.loadMoney(addFound: true));
+    var wasUpdating = false;
+    final sizes = <int>{};
+    store.addListener(() {
+      wasUpdating = wasUpdating || store.isUpdating;
+      sizes.add(store.now.entries.length);
+    });
+    store.show(await server.loadMoney());
+    expect(await server.catchUp(isFirst: true), isTrue);
+    expect((wasUpdating, store.isUpdating), (true, false));
+    expect(sizes.length, greaterThan(2), reason: 'entries show while the rest is still being read');
     expect(store.now.accounts.map((a) => (a.name, a.isCard)), [('Cash', false), ('Bank-a card', true)]);
     expect(store.now.entries, hasLength(150));
     expect(store.now.sourceOf(SourceKind.gmail).isWorking, isTrue);
@@ -122,13 +129,13 @@ void main() {
   test('merging and editing accounts moves their entries on the server too', () async {
     await signIn();
     await connectGmail();
-    await server.readEmails().toList();
-    store.show(await server.loadMoney(addFound: true));
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
     store.change(store.now.withAccount(const Account(name: 'My card', kind: AccountKind.card, amount: null)));
     final (found, mine) = (store.now.accountCalled('Bank-a card')!, store.now.accountCalled('My card')!);
     expect(found.endingText, 'Ending in 3333');
     store.change(store.now.withMerged(found, into: mine));
-    store.show(await server.loadAgain(store.now));
+    await saved();
     expect(store.now.accounts.map((a) => a.name), ['Cash', 'My card']);
     expect(store.now.accountCalled('My card')!.endingText, 'Ending in 3333');
     expect(store.now.entries.map((e) => e.account).toSet(), {'My card'});
@@ -136,8 +143,37 @@ void main() {
     expect(store.now.accountCalled('My card')!.amount, isNull, reason: 'a card’s limit is never the person’s money');
 
     store.change(store.now.withEdited(store.now.accountCalled('My card')!, name: 'Debit', kind: AccountKind.bank));
-    store.show(await server.loadAgain(store.now));
+    await saved();
     expect(store.now.accountCalled('Debit')!.amount, isNotNull, reason: 'now the emails say what is in it');
+    expect(store.now.entries, hasLength(150));
+  });
+
+  test('an amount typed while the emails are read is kept', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    final reading = server.catchUp(isFirst: true);
+    while (store.now.entries.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    store.change(store.now.withAmount('Cash', 50000));
+    await reading;
+    await saved();
+    expect(store.now.accountCalled('Cash')!.amount, 50000);
+    expect(store.now.entries, hasLength(150));
+  });
+
+  test('an account found later is only added by the person', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp();
+    expect(store.now.accounts.map((a) => a.name), ['Cash']);
+    expect((store.now.openQuestions.length, store.now.accountsToCheck.length), (0, 2));
+    store.change(store.now.withChecked(store.now.accountsToCheck.last, 70000));
+    await saved();
+    expect(store.now.accountsToCheck.single.account.name, 'Cash');
+    expect(store.now.accountCalled('Bank-a card')!.amount, 70000);
     expect(store.now.entries, hasLength(150));
   });
 

@@ -27,8 +27,6 @@ class RealServer implements Server {
     Map<String, String>? fromGoogle,
   }) : _fromGoogle = fromGoogle ?? takeGoogleAnswer();
 
-  static const _firstImport = Duration(days: 90);
-
   final ServerCalls _calls;
   late final _email = EmailSignIn(_calls);
 
@@ -105,27 +103,16 @@ class RealServer implements Server {
   Future<MyMoney> open() async => await _keeper.readCopy() ?? await loadMoney();
 
   @override
-  Future<MyMoney> loadMoney({bool addFound = false}) async {
+  Future<MyMoney> loadMoney() async {
     final (_, money) = await _keeper.load();
-    var next = money;
-    if (money.accounts.isEmpty) {
-      next = next.withAccount(const Account(name: 'Cash', kind: AccountKind.cash, amount: null));
-    }
-    if (addFound) {
-      for (final question in money.questions) {
-        if (question.answers.first.account != null) next = next.withAnswer(question.id, question.answers.first);
-      }
-    }
-    if (identical(next, money)) return money;
+    if (money.accounts.isNotEmpty) return money;
+    final next = money.withAccount(const Account(name: 'Cash', kind: AccountKind.cash, amount: null));
     await _keeper.saveNow(money, next);
     return (await _keeper.load()).$2;
   }
 
   @override
-  Future<MyMoney> loadAgain(MyMoney now) async => (await _keeper.load()).$2;
-
-  @override
-  Future<void> catchUp() => _keeper.catchUp();
+  Future<bool> catchUp({bool isFirst = false}) => _keeper.catchUp(isFirst: isFirst);
 
   // Gmail
 
@@ -159,37 +146,10 @@ class RealServer implements Server {
     return result;
   }
 
-  @override
-  Stream<EmailProgress> readEmails() async* {
-    final start = DateTime.now().toUtc().subtract(_firstImport);
-    var found = 0;
-    var pauses = 0;
-    yield EmailProgress(found: 0, upTo: dhakaDay(start));
-    while (true) {
-      final result = await _sync();
-      if (result == null) {
-        await Future<void>.delayed(_pause);
-        continue;
-      }
-      found += result.saved;
-      if (!result.more) break;
-      if (!result.limited || result.read > 0) pauses = 0;
-      if (result.limited && ++pauses > _mostPauses) {
-        throw const ServerProblem('Gmail isn’t letting Sumbeam read right now. Try again in a few minutes.');
-      }
-      if (await _calls.get('/functions/v1/gmail/status') case {'connection': {'synced_to': final String at}}) {
-        final reached = DateTime.parse(at);
-        final share = reached.difference(start).inMinutes / _firstImport.inMinutes;
-        yield EmailProgress(found: found, upTo: dhakaDay(reached), share: share.clamp(0, 1));
-      }
-      if (result.limited) await Future<void>.delayed(_gmailPause);
-    }
-    yield EmailProgress(found: found, upTo: dhakaDay(DateTime.now()), share: 1);
-  }
-
-  /// Whether there was anything new.
-  Future<bool> _readNewEmails() async {
-    if (!_keeper.shown.sourceOf(SourceKind.gmail).isWorking) return false;
+  /// Lets the server read until nothing is left. [onSome] is called after each round that found something.
+  Future<EmailsRead> _readNewEmails({Future<void> Function()? onSome}) async {
+    // Turned off, or it needs the person's permission again. Home says so.
+    if (!_keeper.shown.sourceOf(SourceKind.gmail).isWorking) return (hasNew: false, isDone: true);
     var hasNew = false;
     var pauses = 0;
     while (true) {
@@ -199,14 +159,15 @@ class RealServer implements Server {
       } on ServerSaidNo catch (no) {
         // Google wants the person's permission again. Loading once more shows that.
         if (no.why != 'reconnect') rethrow;
-        return true;
+        return (hasNew: true, isDone: true);
       }
-      if (result == null) return hasNew;
+      if (result == null) return (hasNew: hasNew, isDone: false);
       hasNew = hasNew || result.saved > 0;
-      if (!result.more) return hasNew;
+      if (!result.more) return (hasNew: hasNew, isDone: true);
+      if (result.saved > 0) await onSome?.call();
       if (!result.limited) continue;
       if (result.read > 0) pauses = 0;
-      if (++pauses > _mostPauses) return hasNew;
+      if (++pauses > _mostPauses) return (hasNew: hasNew, isDone: false);
       await Future<void>.delayed(_gmailPause);
     }
   }

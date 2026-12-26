@@ -8,6 +8,7 @@ class SetupMemory {
 
   static const _name = 'setup-step';
   static const _back = 'back';
+  static const _reading = 'first-emails';
 
   final KeptOnPhone _kept;
 
@@ -22,18 +23,25 @@ class SetupMemory {
 
   void forget() => _kept.remove(_name);
 
+  /// From connecting Gmail until all emails are read. Sumbeam may be closed in between.
+  bool get isReadingFirstEmails => _kept.read(_reading) != null;
+  void readingStarted() => _kept.write(_reading, 'yes');
+  void readingDone() => _kept.remove(_reading);
+
   /// Where to go on. [gmail] is Google's answer, if the person is just back from its page.
   ({SetupStep step, bool isBack}) resume(GmailAnswer? gmail) {
-    final step = SetupStep.values.where((s) => s.name == _kept.read(_name)).firstOrNull;
+    final kept = _kept.read(_name);
+    final step = SetupStep.values.where((s) => s.name == kept).firstOrNull;
     // Someone who used Sumbeam before, or whose browser forgot the step. The page offers all that is missing.
-    if (step == null) return (step: SetupStep.everythingIsBack, isBack: true);
+    if (kept == null || kept == _back) return (step: SetupStep.everythingIsBack, isBack: true);
     final next = switch ((gmail, step)) {
-      (GmailAnswer.allowed, _) => SetupStep.readingEmails,
+      (GmailAnswer.allowed, _) => SetupStep.lock,
       (GmailAnswer.refused, _) => SetupStep.gmailRefused,
-      // These need something that was only on the page before.
-      (_, SetupStep.smsWorks) => SetupStep.interest,
-      (_, SetupStep.choosePasscode || SetupStep.ready) => SetupStep.lock,
-      _ => step,
+      // A step that an older Sumbeam had. What it asked is on the setup list now.
+      (_, null) => SetupStep.lock,
+      // The passcode is chosen in one go.
+      (_, SetupStep.choosePasscode) => SetupStep.lock,
+      (_, final step?) => step,
     };
     return (step: next, isBack: false);
   }

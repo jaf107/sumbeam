@@ -108,7 +108,10 @@ class CountBadge extends StatelessWidget {
 
 /// A list with its heading, on a card.
 class ListCard extends StatelessWidget {
-  const ListCard({super.key, required this.children});
+  const ListCard({super.key, this.isOpen = false, required this.children});
+
+  /// Whether what is behind the whole card is open beside the list.
+  final bool isOpen;
 
   final List<Widget> children;
 
@@ -117,7 +120,7 @@ class ListCard extends StatelessWidget {
     final look = Look.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: look.card,
+        color: isOpen ? Color.alphaBlend(look.openRow, look.card) : look.card,
         borderRadius: BorderRadius.circular(look.corner),
         boxShadow: look.cardShadows,
       ),

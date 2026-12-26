@@ -9,6 +9,7 @@ import '../money/changes.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../money/setup_left.dart';
 import '../money/source.dart';
 import '../server/server.dart';
 import '../server/server_calls.dart';
@@ -17,6 +18,9 @@ import 'changes_between.dart';
 import 'entry_text.dart';
 import 'save_queue.dart';
 import 'saved.dart';
+
+/// Whether there was anything new, and whether everything up to now is read.
+typedef EmailsRead = ({bool hasNew, bool isDone});
 
 /// Loads the person's money into the store, and saves what they change there.
 ///
@@ -31,8 +35,8 @@ class MoneyKeeper {
   final ServerCalls _calls;
   final PhoneCopy _copy;
 
-  /// Lets the server look into Gmail. True when it found something.
-  final Future<bool> Function() _readNewEmails;
+  /// Lets the server look into Gmail. It calls [onSome] whenever it found something and there is more to read.
+  final Future<EmailsRead> Function({Future<void> Function()? onSome}) _readNewEmails;
 
   /// How long to wait before trying again without internet.
   final Duration _pause;
@@ -59,6 +63,9 @@ class MoneyKeeper {
   /// From the first time the tabs are shown. The setup needs internet anyway and says so itself.
   bool _isOpen = false;
   bool _isCatchingUp = false;
+
+  /// Until all emails of someone who just connected Gmail are read. What is found is shown as it comes.
+  bool _isFirstReading = false;
 
   /// Writes to the phone, one after the other.
   Future<void> _writing = Future.value();
@@ -103,14 +110,17 @@ class MoneyKeeper {
   }
 
   /// Shows what is new, new emails included. It says so when there is no internet.
-  Future<void> catchUp() async {
+  ///
+  /// The [isFirst] time after connecting Gmail, every account that is found is added right away. True once that is done.
+  Future<bool> catchUp({bool isFirst = false}) async {
     _isOpen = true;
-    if (_isCatchingUp) return;
+    if (isFirst) _store.isUpdating = _isFirstReading = true;
+    if (_isCatchingUp) return false;
     _isCatchingUp = true;
     _timer?.cancel();
     try {
       await _showNewest();
-      if (await _readNewEmails()) await _showNewest();
+      await _readEmails();
     } on SignInEnded catch (ended) {
       _ended(ended);
     } on ServerProblem catch (problem) {
@@ -122,7 +132,40 @@ class MoneyKeeper {
       _timer?.cancel();
       _timer = Timer(_nextPause, catchUp);
       _nextPause = _nextPause * 2 > _longestPause ? _longestPause : _nextPause * 2;
+    } else if (_isFirstReading && _calls.isSignedIn) {
+      _timer?.cancel();
+      _timer = Timer(_longestPause, catchUp);
     }
+    return !_isFirstReading;
+  }
+
+  Future<void> _readEmails() async {
+    if (_isFirstReading) await _addFound();
+    final read = await _readNewEmails(onSome: () => _isFirstReading ? _showSome() : Future.value());
+    if (read.hasNew) await _showNewest();
+    if (!_isFirstReading) return;
+    await _addFound();
+    if (!read.isDone) return;
+    _store.isUpdating = _isFirstReading = false;
+    final works = shown.sourceOf(SourceKind.gmail).isWorking;
+    if (works && !shown.accounts.any((account) => account.isFromMessages)) {
+      _store.say('No bank emails in this Gmail. You can add accounts yourself, or use SMS.');
+    }
+  }
+
+  Future<void> _showSome() async {
+    await _showNewest();
+    await _addFound();
+  }
+
+  /// Adds the accounts their emails are about. The person says later which ones aren't theirs.
+  Future<void> _addFound() async {
+    // Someone who can still undo something keeps that. The accounts are there again the next time.
+    if (_isOffline || _store.canUndo) return;
+    final next = _store.now.withFoundAccounts;
+    if (identical(next, _store.now)) return;
+    _store.change(next);
+    await _showNewest();
   }
 
   /// Someone who just changed something keeps seeing that, and can still undo it. Then this waits, unless [atOnce].
@@ -346,6 +389,7 @@ class MoneyKeeper {
 
   Future<void> forget() async {
     _timer?.cancel();
+    _store.isUpdating = _isFirstReading = false;
     _queue.forget();
     _waiting.clear();
     _saved = Saved();

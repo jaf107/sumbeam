@@ -4,8 +4,10 @@ import '../activity/activity_days.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../money/setup_left.dart';
 import '../money/taka.dart';
 import '../settings/source_page.dart';
+import '../setup/finish_setup_page.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/open_page.dart';
@@ -79,6 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget? _problem(MyMoney money) => switch (money.problem) {
+    null when money.setupLeft.isNotEmpty => ProblemStrip(
+      problem: 'Finish setting up, ${money.setupLeft.length} left',
+      onTap: () => openPage(context, const FinishSetupPage()),
+    ),
     final source? => ProblemStrip(problem: source.problem, onTap: () => openPage(context, SourcePage(source.kind))),
     null => null,
   };
