@@ -104,7 +104,8 @@ jobs:
           path: server/compiled
       - run: npm ci --ignore-scripts
         working-directory: online
-      - run: online/node_modules/.bin/supabase functions deploy --use-api --remote="$PROJECT"
+      # Pressing "Run workflow" was the yes that the program would otherwise ask for.
+      - run: online/node_modules/.bin/supabase functions deploy --use-api --yes --remote="$PROJECT"
         env:
           PROJECT: ${{ vars.PROJECT }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
