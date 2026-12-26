@@ -29,6 +29,10 @@ fake.mails = Array.from({ length: 150 }, (_, i): Sample => {
   return cardPurchase(at, `SHOP ${i % 7}`, `${100 + i}.00`, at.slice(0, 10), `${limit}.00`);
 });
 
+/** Like Google's limit per minute, only faster: the first emails use it up, and it comes back a moment later. */
+fake.allowance = 70;
+setInterval(() => { fake.allowance = 70; }, 100).unref();
+
 /** Two sign-ins: the one asking, and a Mac from last week. */
 const thisOne = '00000000-0000-4000-8000-0000000000a1';
 await db.query(`insert into auth.sessions (id, user_id, user_agent, created_at) values

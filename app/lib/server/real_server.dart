@@ -15,6 +15,9 @@ import 'google_page.dart';
 import 'server.dart';
 import 'server_calls.dart';
 
+/// What one round of reading emails did. It is [limited] when Google wants a pause before the next.
+typedef _Read = ({int saved, bool more, int read, bool limited});
+
 /// Our real server. `money_keeper.dart` does the loading and saving.
 class RealServer implements Server {
   RealServer(
@@ -31,6 +34,12 @@ class RealServer implements Server {
 
   /// How long to wait before asking the server again whether something arrived.
   final Duration _pause;
+
+  /// Google lets an app read about 100 emails a minute. After that, the server says so and this waits before going on.
+  Duration get _gmailPause => _pause * 4;
+
+  /// How often in a row it waits without a single email read.
+  static const _mostPauses = 10;
 
   /// What Google answered, when the person is just back from its page.
   Map<String, String> _fromGoogle;
@@ -154,6 +163,7 @@ class RealServer implements Server {
   Stream<EmailProgress> readEmails() async* {
     final start = DateTime.now().toUtc().subtract(_firstImport);
     var found = 0;
+    var pauses = 0;
     yield EmailProgress(found: 0, upTo: dhakaDay(start));
     while (true) {
       final result = await _sync();
@@ -163,11 +173,16 @@ class RealServer implements Server {
       }
       found += result.saved;
       if (!result.more) break;
+      if (!result.limited || result.read > 0) pauses = 0;
+      if (result.limited && ++pauses > _mostPauses) {
+        throw const ServerProblem('Gmail isn’t letting Sumbeam read right now. Try again in a few minutes.');
+      }
       if (await _calls.get('/functions/v1/gmail/status') case {'connection': {'synced_to': final String at}}) {
         final reached = DateTime.parse(at);
         final share = reached.difference(start).inMinutes / _firstImport.inMinutes;
         yield EmailProgress(found: found, upTo: dhakaDay(reached), share: share.clamp(0, 1));
       }
+      if (result.limited) await Future<void>.delayed(_gmailPause);
     }
     yield EmailProgress(found: found, upTo: dhakaDay(DateTime.now()), share: 1);
   }
@@ -176,8 +191,9 @@ class RealServer implements Server {
   Future<bool> _readNewEmails() async {
     if (!_keeper.shown.sourceOf(SourceKind.gmail).isWorking) return false;
     var hasNew = false;
+    var pauses = 0;
     while (true) {
-      final ({int saved, bool more})? result;
+      final _Read? result;
       try {
         result = await _sync();
       } on ServerSaidNo catch (no) {
@@ -188,12 +204,24 @@ class RealServer implements Server {
       if (result == null) return hasNew;
       hasNew = hasNew || result.saved > 0;
       if (!result.more) return hasNew;
+      if (!result.limited) continue;
+      if (result.read > 0) pauses = 0;
+      if (++pauses > _mostPauses) return hasNew;
+      await Future<void>.delayed(_gmailPause);
     }
   }
 
   /// Reads the next emails. Null when the server is reading them already.
-  Future<({int saved, bool more})?> _sync() async => switch (await _calls.post('/functions/v1/gmail/sync')) {
-    {'result': {'saved': final int saved, 'more': final bool more}} => (saved: saved, more: more),
+  Future<_Read?> _sync() async => switch (await _calls.post('/functions/v1/gmail/sync')) {
+    {
+      'result': {
+        'saved': final int saved,
+        'more': final bool more,
+        'read': final int read,
+        'limited': final bool limited,
+      },
+    } =>
+      (saved: saved, more: more, read: read, limited: limited),
     {'result': 'busy'} => null,
     _ => throw const ServerProblem('Gmail isn’t connected any more. Connect it again.'),
   };

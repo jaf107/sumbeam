@@ -14,7 +14,7 @@ class ReadingPage extends StatefulWidget {
   const ReadingPage({super.key, required this.onDone, required this.onStopped});
 
   final VoidCallback onDone;
-  final VoidCallback onStopped;
+  final void Function(Object why) onStopped;
 
   @override
   State<ReadingPage> createState() => _ReadingPageState();
@@ -31,7 +31,7 @@ class _ReadingPageState extends State<ReadingPage> {
     super.initState();
     _listening = ServerScope.of(context).readEmails().listen(
       (progress) => setState(() => _progress = progress),
-      onError: (Object _) => widget.onStopped(),
+      onError: (Object why) => widget.onStopped(why),
       onDone: widget.onDone,
       cancelOnError: true,
     );
@@ -51,7 +51,7 @@ class _ReadingPageState extends State<ReadingPage> {
     return SetupPage(
       part: 1,
       title: 'Reading your bank emails',
-      text: 'This takes about a minute. You can leave the app, and it will carry on.',
+      text: 'Gmail lets Sumbeam read about 100 a minute, so this can take a few minutes. Keep Sumbeam open.',
       children: [
         Semantics(
           liveRegion: true,

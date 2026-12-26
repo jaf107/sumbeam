@@ -232,7 +232,8 @@ void main() {
     expect(find.text('Gmail isn’t connected'), findsOneWidget);
     server.refusesGmail = false;
     await tap(tester, 'Try again');
-    expect(find.text('The connection dropped'), findsOneWidget);
+    expect(find.text('Reading stopped halfway'), findsOneWidget);
+    expect(find.text(ServerProblem.noInternet.message), findsOneWidget);
     server.dropsReading = false;
     await tap(tester, 'Try again');
     expect(find.text('Which of these are yours?'), findsOneWidget);
