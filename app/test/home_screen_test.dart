@@ -124,7 +124,8 @@ void main() {
       questions: rareQuestions,
       sources: const [Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: '')],
       accounts: december.accounts,
-      comingUp: december.comingUp,
+      bills: december.bills,
+      expected: december.expected,
       entries: [december.entries.lastWhere((e) => e.kind == EntryKind.spent)],
     );
     await openApp(tester, data: oneEntry, size: const Size(390, 1400));

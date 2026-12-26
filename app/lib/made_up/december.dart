@@ -1,10 +1,11 @@
 import '../money/my_money.dart';
 import '../look/icons.dart';
 import '../money/account.dart';
-import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/expected.dart';
 import '../money/investment.dart';
+import '../money/monthly_bill.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
 import '../settings/settings.dart';
@@ -65,14 +66,19 @@ final december = MyMoney(
       bill: CardBill(amount: taka(8200), minimum: taka(500), dueOn: day(2027, 1, 12), arrivedOn: _dec(24)),
     ),
   ],
-  comingUp: [
-    _coming('House rent', ComingKind.bill, day(2027, 1, 1), 18000, AppIcon.home),
-    _coming('IDLC mutual fund', ComingKind.investing, day(2027, 1, 1), 5000, AppIcon.chart),
-    _coming('Internet', ComingKind.bill, day(2027, 1, 3), 1500, AppIcon.bill),
-    _coming('BRAC card bill', ComingKind.bill, day(2027, 1, 5), 15400, AppIcon.card),
-    _coming('Salary', ComingKind.income, day(2027, 1, 5), 95000, AppIcon.plus),
-    _coming('EBL card bill', ComingKind.bill, day(2027, 1, 12), 8200, AppIcon.card),
-    _coming('iHarvst', ComingKind.income, day(2027, 2, 15), 46000, AppIcon.calendar),
+  bills: [
+    MonthlyBill(name: 'House rent', amount: taka(18000), date: 1, icon: AppIcon.home, doneUntil: _dec(1)),
+    MonthlyBill(name: 'Internet', amount: taka(1500), date: 3, doneUntil: _dec(3)),
+  ],
+  expected: [
+    Expected(
+      name: Expected.salary,
+      amount: taka(95000),
+      when: When(day(2027, 1, 5)),
+      everyMonth: true,
+      date: 5,
+      into: 'BRAC Bank',
+    ),
   ],
   entries: [
     for (final (i, (date, name, category, amount)) in _spent.indexed)
@@ -99,9 +105,6 @@ String _idOf(String name) => 'spent${_spent.indexWhere((e) => e.$2 == name)}';
 
 DateTime _nov(int date) => day(2026, 11, date);
 DateTime _dec(int date) => day(2026, 12, date);
-
-ComingUp _coming(String name, ComingKind kind, DateTime day, int amount, AppIcon icon) =>
-    ComingUp(name: name, kind: kind, day: day, amount: taka(amount), icon: icon);
 
 Entry _other(String id, EntryKind kind, int date, String name, int amount, String account, [String? toAccount]) =>
     Entry(

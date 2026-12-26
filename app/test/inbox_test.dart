@@ -15,7 +15,8 @@ MyMoney _with({List<Question>? questions, List<Account>? accounts, DateTime? tod
   today: today ?? december.today,
   accounts: accounts ?? december.accounts,
   entries: december.entries,
-  comingUp: december.comingUp,
+  bills: december.bills,
+  expected: december.expected,
   investments: december.investments,
   questions: questions ?? const [],
 );

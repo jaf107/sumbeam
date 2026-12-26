@@ -3,15 +3,20 @@ import 'package:flutter/widgets.dart';
 import '../accounts/account_page.dart';
 import '../accounts/correct_amount.dart';
 import '../accounts/investment_page.dart';
+import '../coming_up/arrived.dart';
+import '../coming_up/expected_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
+import '../money/coming_up.dart';
+import '../money/expected.dart';
 import '../money/investment.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../money/plan_changes.dart';
 import '../money/question.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
@@ -56,6 +61,7 @@ class _InboxScreenState extends State<InboxScreen> {
       if (money.problem case final source?) _sourceCard(context, source),
       for (final account in money.withoutAmount) _amountCard(context, account),
       for (final question in shown) _questionCard(context, question),
+      for (final one in money.lateToAsk) _lateCard(context, one, money.today),
       for (final one in money.worthToCheck) _worthCard(context, one),
       if (money.cashToCount case final cash?) _cashCard(context, cash),
     ];
@@ -119,6 +125,24 @@ class _InboxScreenState extends State<InboxScreen> {
       buttons: [
         SmallButton('Type the amount', onTap: () => askForAmount(context, account)),
         SmallButton('Open account', onTap: open),
+      ],
+    );
+  }
+
+  Widget _lateCard(BuildContext context, Expected one, DateTime today) {
+    final store = MoneyScope.read(context);
+    final amount = one.amount == null ? 'It' : 'About ${showTaka(one.amount!)}';
+    return QuestionCard(
+      title: one.isSalary ? 'Has your salary come?' : 'Has ${one.name} paid you?',
+      detail: '$amount was due ${one.when!.inSentence(today)}',
+      openLabel: 'See details',
+      onOpen: () => openPage(context, ExpectedPage(one.name)),
+      buttons: [
+        SmallButton(
+          'Not yet',
+          onTap: () => store.change(store.now.notYet(one), notice: 'Sumbeam asks again in a week'),
+        ),
+        SmallButton('Something changed', onTap: () => askWhatHappened(context, one)),
       ],
     );
   }

@@ -3,7 +3,9 @@ import 'account.dart';
 import 'categories.dart' as built_in;
 import 'coming_up.dart';
 import 'entry.dart';
+import 'expected.dart';
 import 'investment.dart';
+import 'monthly_bill.dart';
 import 'question.dart';
 import 'source.dart';
 import 'taka.dart';
@@ -14,7 +16,9 @@ class MyMoney {
     required this.today,
     required this.accounts,
     required this.entries,
-    required this.comingUp,
+    this.bills = const [],
+    this.expected = const [],
+    this.asksAgainOn = const {},
     this.investments = const [],
     this.questions = const [],
     this.sources = const [],
@@ -27,13 +31,19 @@ class MyMoney {
     today: today,
     accounts: const [Account(name: 'Cash', kind: AccountKind.cash, amount: null)],
     entries: const [],
-    comingUp: const [],
   );
 
   final DateTime today;
   final List<Account> accounts;
   final List<Entry> entries;
-  final List<ComingUp> comingUp;
+
+  /// Every month. A card's bill and an investment's instalment are not here: they come from the card and the
+  /// investment. See `coming_up.dart`, which puts everything together.
+  final List<MonthlyBill> bills;
+  final List<Expected> expected;
+
+  /// "Not yet" to a question about late money. Sumbeam asks about it again on this day.
+  final Map<String, DateTime> asksAgainOn;
   final List<Investment> investments;
 
   /// Answered ones too, because an answer can be taken back.
@@ -60,6 +70,12 @@ class MyMoney {
   /// Never part of [have], because investments can go down and can't be spent today.
   int get invested => investments.fold(0, (sum, i) => sum + i.value);
 
+  /// Where money most likely comes in: the first bank account, or else the first account that isn't a card.
+  String get mainAccount {
+    final own = accounts.where((a) => !a.isCard);
+    return (own.where((a) => a.kind == AccountKind.bank).firstOrNull ?? own.firstOrNull)?.name ?? 'Cash';
+  }
+
   /// For an entry made on this phone. The time makes it different from every other one.
   String get newId => 'phone-${DateTime.now().microsecondsSinceEpoch}-${entries.length}';
 
@@ -79,7 +95,11 @@ class MyMoney {
 
   List<Investment> get worthToCheck => [
     for (final one in investments)
-      if (settings.asksWorth && one.kind != InvestmentKind.hasEnd && _isOlder(one.checkedOn, days: 30)) one,
+      if (settings.asksWorth &&
+          !one.isFinished &&
+          one.kind != InvestmentKind.hasEnd &&
+          _isOlder(one.checkedOn, days: 30))
+        one,
   ];
 
   Account? get cashToCount => accounts
@@ -96,6 +116,7 @@ class MyMoney {
       openQuestions.length +
       withoutAmount.length +
       worthToCheck.length +
+      lateToAsk.length +
       (cashToCount == null ? 0 : 1);
 
   /// The money in open questions, such as "৳21,700". It isn't in any total yet, and the screens say so.
@@ -114,6 +135,9 @@ class MyMoney {
   MyMoney copyWith({
     List<Account>? accounts,
     List<Entry>? entries,
+    List<MonthlyBill>? bills,
+    List<Expected>? expected,
+    Map<String, DateTime>? asksAgainOn,
     List<Investment>? investments,
     Map<String, String>? learned,
     List<Question>? questions,
@@ -123,7 +147,9 @@ class MyMoney {
     today: today,
     accounts: accounts ?? this.accounts,
     entries: entries ?? this.entries,
-    comingUp: comingUp,
+    bills: bills ?? this.bills,
+    expected: expected ?? this.expected,
+    asksAgainOn: asksAgainOn ?? this.asksAgainOn,
     investments: investments ?? this.investments,
     questions: questions ?? this.questions,
     sources: sources ?? this.sources,

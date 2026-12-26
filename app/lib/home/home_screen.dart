@@ -58,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (problem != null)
                   ProblemStrip(problem: problem.problem, onTap: () => openPage(context, SourcePage(problem.kind))),
                 _spending(numbers),
-                if (money.comingUp.isNotEmpty) ComingUpCard(data: money),
+                if (ComingUpCard.hasAnything(money)) ComingUpCard(data: money),
                 if (numbers.entries.isNotEmpty) LatestCard(numbers: numbers, onSeeAll: _seeAll),
               ],
             ),
