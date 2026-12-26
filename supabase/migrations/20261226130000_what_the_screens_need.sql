@@ -81,6 +81,7 @@ alter table public.investments
   add column started_on date,
   add column end_is_rough boolean not null default false, -- only the month is known
   add column expected_minor bigint check (expected_minor > 0),
+  add column asks_again_on date,
   add foreign key (account_id, user_id) references public.accounts (id, user_id) on delete set null (account_id);
 create index investments_account on public.investments (account_id, user_id);
 
