@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- A rising sun. Each beam is longer than the one before, like a sum that grows. -->
+  <rect width="1024" height="1024" fill="#0d4236"/>
+  <g transform="translate(512 512) scale(1.18) translate(-550 -516)">
+  <path d="M350 690a140 140 0 0 1 280 0z" fill="#ffc93c"/>
+  <g stroke-width="58" stroke-linecap="round">
+    <line x1="303.6" y1="629.4" x2="254.1" y2="613.4" stroke="#5f9f8b"/>
+    <line x1="374.8" y1="531.4" x2="325.4" y2="463.5" stroke="#7db8a5"/>
+    <line x1="490.0" y1="494.0" x2="490.0" y2="378.0" stroke="#a9cfc1"/>
+    <line x1="605.2" y1="531.4" x2="692.2" y2="411.7" stroke="#d3e6de"/>
+    <line x1="676.4" y1="629.4" x2="847.6" y2="573.8" stroke="#ffffff"/>
+  </g>
+  </g>
+</svg>
