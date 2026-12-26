@@ -3,11 +3,11 @@ import 'package:flutter/widgets.dart';
 import '../activity/activity_days.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
+import '../months/months_page.dart';
 import '../money/taka.dart';
 import '../settings/source_page.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/choice_sheet.dart';
-import '../shared/not_built_yet.dart';
 import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import 'category_tiles.dart';
@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         numbers: numbers,
         onChoosePeriod: _askPeriod,
         onBack: () => _choose(_choice.oneStepBack()),
-        onMonths: () => openPage(context, const NotBuiltYet('Other months')),
+        onMonths: () => openPage(context, const MonthsPage()),
       ),
       const SizedBox(height: 6),
       DayBars(numbers: numbers, onPick: (day) => _choose(_choice.onDay(day))),
@@ -103,11 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
           isChosen: _choice.period == period,
           onTap: () => _choose(_choice.withPeriod(period)),
         ),
-      SheetChoice(
-        name: 'Other months',
-        icon: AppIcon.chart,
-        onTap: () => openPage(context, const NotBuiltYet('Other months')),
-      ),
+      SheetChoice(name: 'Other months', icon: AppIcon.chart, onTap: () => openPage(context, const MonthsPage())),
     ],
   );
 }

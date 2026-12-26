@@ -9,9 +9,20 @@ import 'tap_area.dart';
 
 /// A page about one thing: Back, its name, perhaps a large amount, and then its cards.
 class DetailPage extends StatelessWidget {
-  const DetailPage({super.key, required this.title, this.amount, this.subtitle, this.corner, this.children = const []});
+  const DetailPage({
+    super.key,
+    required this.title,
+    this.titleMayWrap = false,
+    this.amount,
+    this.subtitle,
+    this.corner,
+    this.children = const [],
+  });
 
   final String title;
+
+  /// For a title that is a whole sentence. A short one shrinks to fit one line.
+  final bool titleMayWrap;
 
   /// Shown large. The title is then a small line above it.
   final String? amount;
@@ -47,7 +58,9 @@ class DetailPage extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
+                          child: titleMayWrap
+                              ? Text(title, style: wordsStyle(context, WordSize.title, heavy: true))
+                              : ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
                         ),
                       ),
                       ?corner,

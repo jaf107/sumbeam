@@ -92,6 +92,7 @@ final december = MyMoney(
         account: _accountFor(name, category),
         source: _sourceFor(_accountFor(name, category)),
       ),
+    _income('lastSalary', _nov(5), 'Salary', 95000, 'BRAC Bank'),
     _other('interest', EntryKind.income, 1, 'Bank interest', 210, 'Trust Bank'),
     _other('salary', EntryKind.income, 5, 'Salary', 95000, 'BRAC Bank'),
     _other('invested', EntryKind.moved, 1, 'IDLC mutual fund', 5000, 'BRAC Bank', 'IDLC mutual fund'),
@@ -105,6 +106,17 @@ String _idOf(String name) => 'spent${_spent.indexWhere((e) => e.$2 == name)}';
 
 DateTime _nov(int date) => day(2026, 11, date);
 DateTime _dec(int date) => day(2026, 12, date);
+
+Entry _income(String id, DateTime day, String name, int amount, String account) => Entry(
+  id: id,
+  kind: EntryKind.income,
+  day: day,
+  name: name,
+  category: 'Income',
+  amount: taka(amount),
+  account: account,
+  source: _sourceFor(account),
+);
 
 Entry _other(String id, EntryKind kind, int date, String name, int amount, String account, [String? toAccount]) =>
     Entry(

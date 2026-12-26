@@ -6,10 +6,10 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
+import '../months/months_page.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/big_button.dart';
-import '../shared/not_built_yet.dart';
 import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import '../shared/search_field.dart';
@@ -51,7 +51,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         SquareButton(
           icon: AppIcon.chart,
           label: 'Look back at other months',
-          onTap: () => openPage(context, const NotBuiltYet('Other months')),
+          onTap: () => openPage(context, const MonthsPage()),
         ),
         PageButtons(data: money),
       ],
