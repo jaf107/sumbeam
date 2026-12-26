@@ -73,15 +73,12 @@ Nothing goes online by itself. On GitHub, open Actions, choose "Put online", pre
 
 Cloudflare serves the web app at `https://sumbeam.app` and holds only its files. Supabase holds the data and runs the functions.
 
-Set these once on GitHub, under Settings, "Secrets and variables", Actions. Never put a secret in a file or a chat.
+Set these secrets once on GitHub, under Settings, "Secrets and variables", Actions. Never put one in a file or a chat. The project's address and its publishable key are no secrets, so they are in `.github/workflows/put-online.yml`.
 
-| Name | Kind | What it is |
-| --- | --- | --- |
-| `SERVER` | Variable | `https://<project>.supabase.co` |
-| `PUBLIC_KEY` | Variable | The project's publishable key. Everyone can read it in the app |
-| `PROJECT` | Variable | The `<project>` part of `SERVER` |
-| `CLOUDFLARE_ACCOUNT_ID` | Secret | The Cloudflare account |
-| `CLOUDFLARE_API_TOKEN` | Secret | Made from Cloudflare's "Edit Cloudflare Workers" choice, for this account and `sumbeam.app` only |
-| `SUPABASE_ACCESS_TOKEN` | Secret | An access token from Supabase |
+| Name | What it is |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account |
+| `CLOUDFLARE_API_TOKEN` | Made from Cloudflare's "Edit Cloudflare Workers" choice, for this account and `sumbeam.app` only |
+| `SUPABASE_ACCESS_TOKEN` | An access token from Supabase |
 
 The jobs that build and test never see a secret. The ones that do only send finished files, with programs locked to exact versions in `online/package-lock.json`.

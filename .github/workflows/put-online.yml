@@ -35,8 +35,9 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: sh tool/build_web.sh
         env:
-          SERVER: ${{ vars.SERVER }}
-          PUBLIC_KEY: ${{ vars.PUBLIC_KEY }}
+          # Both are in the app itself, where everyone can read them. They open nothing without a sign-in.
+          SERVER: https://hldhyjcbtkscaoucfsmf.supabase.co
+          PUBLIC_KEY: sb_publishable_1eaX-UpcF8l-X8ARezoNkg_1ZSwDMgh
       - uses: actions/upload-artifact@v7
         with:
           name: web
@@ -107,5 +108,5 @@ jobs:
       # Pressing "Run workflow" was the yes that the program would otherwise ask for.
       - run: online/node_modules/.bin/supabase functions deploy --use-api --yes --remote="$PROJECT"
         env:
-          PROJECT: ${{ vars.PROJECT }}
+          PROJECT: hldhyjcbtkscaoucfsmf
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
