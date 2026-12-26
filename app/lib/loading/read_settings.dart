@@ -14,7 +14,8 @@ Settings readSettings(Tables tables) {
       if (!row.yes('hidden') && !built_in.categories.contains(row.text('name'))) row.text('name'),
   ];
   final row = tables['settings'].firstOrNull;
-  if (row == null) return Settings(signIns: signIns, ownCategories: ownCategories);
+  final usual = Settings(signIns: signIns, ownCategories: ownCategories);
+  if (row == null) return usual;
   return Settings(
     signIns: signIns,
     ownCategories: ownCategories,
@@ -39,6 +40,9 @@ Settings readSettings(Tables tables) {
     },
     notMonthly: row.list('not_monthly').toSet(),
     hasSaidSalary: row.yes('salary_answered'),
+    inboxFilters: row['inbox_filters'] == null
+        ? usual.inboxFilters
+        : {for (final name in row.list('inbox_filters')) ?InboxFilter.values.asNameMap()[name]},
   );
 }
 

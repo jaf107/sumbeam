@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../look/look.dart';
@@ -17,6 +18,8 @@ class TextBox extends StatelessWidget {
     this.startsOpen = false,
     this.typing,
     this.fillsIn,
+    this.formats,
+    this.isRight = false,
     this.lines = 1,
     this.onDone,
   });
@@ -38,6 +41,12 @@ class TextBox extends StatelessWidget {
 
   /// What the phone may offer to fill in, from [AutofillHints].
   final String? fillsIn;
+
+  /// Changes what is typed while it is typed, such as commas in an amount.
+  final List<TextInputFormatter>? formats;
+
+  /// For amounts, which line up on the right. They are written heavier too.
+  final bool isRight;
 
   /// More than one for a whole message.
   final int lines;
@@ -65,6 +74,8 @@ class TextBox extends StatelessWidget {
                   autofocus: startsOpen,
                   keyboardType: typing ?? (lines > 1 ? TextInputType.multiline : null),
                   autofillHints: fillsIn == null ? null : [fillsIn!],
+                  inputFormatters: formats,
+                  textAlign: isRight ? TextAlign.right : TextAlign.start,
                   minLines: lines,
                   maxLines: lines,
                   onSubmitted: (_) => onDone?.call(),
@@ -80,7 +91,7 @@ class TextBox extends StatelessWidget {
                       ? TextInputAction.search
                       : TextInputAction.done,
                   onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-                  style: wordsStyle(context, WordSize.body),
+                  style: wordsStyle(context, WordSize.body, heavy: isRight),
                   cursorColor: look.ink,
                   keyboardAppearance: look.isDark ? Brightness.dark : Brightness.light,
                   decoration: InputDecoration(

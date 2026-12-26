@@ -142,7 +142,7 @@ class LatestCard extends StatelessWidget {
   }
 }
 
-/// Only shown when something stops entries from arriving.
+/// Only shown when something stops entries from arriving, or while the setup isn't finished.
 class ProblemStrip extends StatelessWidget {
   const ProblemStrip({super.key, required this.problem, required this.onTap});
 

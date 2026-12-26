@@ -13,12 +13,8 @@ import '../settings/settings.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
-import 'amounts_page.dart';
 import 'busy.dart';
 import 'device_kind.dart';
-import 'interest_page.dart';
-import 'reading_page.dart';
-import 'ready_page.dart';
 import 'setup_page.dart';
 import 'setup_step.dart';
 import 'sign_in_pages.dart';
@@ -28,16 +24,19 @@ import 'which_accounts_page.dart';
 
 /// Takes a new person from the first page to Home. It remembers which step is on the screen and which came before.
 ///
-/// Everything a person adds goes straight into the money store, so Home already has it at the end.
+/// It asks only what can't wait: signing in, bank emails and a passcode. The rest is on a list the person opens from
+/// Home, see `finish_setup_page.dart`.
 class SetupFlow extends StatefulWidget {
   const SetupFlow({
     super.key,
     required this.device,
     this.start = SetupStep.welcome,
     this.isBack = false,
+    this.isReading = false,
     this.reason,
     required this.onStep,
     required this.onPasscode,
+    required this.onGmailConnected,
     required this.onDone,
   });
 
@@ -47,6 +46,9 @@ class SetupFlow extends StatefulWidget {
   /// Someone who used Sumbeam before gets everything back, and skips most steps.
   final bool isBack;
 
+  /// Whether the emails of someone who just connected Gmail are being read meanwhile.
+  final bool isReading;
+
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
 
@@ -55,6 +57,9 @@ class SetupFlow extends StatefulWidget {
 
   /// Saves the passcode the person chose.
   final Future<void> Function(String passcode) onPasscode;
+
+  /// Starts reading the emails. The person doesn't wait for it.
+  final VoidCallback onGmailConnected;
   final VoidCallback onDone;
 
   @override
@@ -105,7 +110,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     final answer = await _server.connectGmail();
     if (!mounted) return;
     if (answer == GmailAnswer.refused) return _go(SetupStep.gmailRefused);
-    if (!_isBack) return _go(SetupStep.readingEmails);
+    if (!_isBack) {
+      widget.onGmailConnected();
+      return _go(SetupStep.lock);
+    }
     _gmailWorks = true;
     _afterEverythingIsBack();
   });
@@ -116,27 +124,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
 
   void _afterEverythingIsBack() => _go(_needsSms ? SetupStep.sms : SetupStep.lock);
 
-  Future<void> _afterReading() async {
-    await _emailsRead();
-    if (mounted && problem != null) {
-      final why = problem;
-      _go(SetupStep.emailsStopped);
-      setState(() => problem = why);
-    }
-  }
-
-  void _readingStopped(Object why) {
-    _go(SetupStep.emailsStopped);
-    if (why is ServerProblem) setState(() => problem = why.message);
-  }
-
-  Future<void> _emailsRead() => ask(() async {
-    final money = await _server.loadMoney(addFound: true);
-    if (!mounted) return;
-    MoneyScope.read(context).show(money);
-    _go(money.accounts.any((a) => a.isFromMessages) ? SetupStep.whichAccounts : SetupStep.noBankEmails);
-  });
-
   void _smsArrived(Account account) {
     final store = MoneyScope.read(context);
     store.change(store.now.withSmsFrom(account));
@@ -144,11 +131,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     _go(SetupStep.smsWorks);
   }
 
-  /// "Do this later" keeps a line on Home. "No" doesn't.
-  void _withoutSms(SourceState state) {
+  void _smsLater() {
     final store = MoneyScope.read(context);
-    store.change(store.now.withSource(SourceKind.sms, state));
-    _go(_isBack ? SetupStep.lock : SetupStep.interest);
+    store.change(store.now.withSource(SourceKind.sms, SourceState.notSetUp));
+    _go(SetupStep.lock);
   }
 
   @override
@@ -164,8 +150,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
 
   Widget _page() {
     final money = MoneyScope.of(context).now;
-    final wallet = money.accounts.where((a) => a.kind == AccountKind.mobileWallet).firstOrNull;
-    void later() => _withoutSms(SourceState.notSetUp);
     return switch (_step) {
       SetupStep.welcome => WelcomePage(
         onStart: () => _go(widget.device == DeviceKind.iphoneBrowser ? SetupStep.addToHomeScreen : SetupStep.signUp),
@@ -230,7 +214,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onLater: _afterEverythingIsBack,
       ),
       SetupStep.gmail => SetupPage(
-        part: 1,
+        part: 2,
         problem: problem,
         title: 'Connect your email',
         text: 'Your banks already email you about most payments. Sumbeam turns those emails into entries.',
@@ -262,7 +246,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         ],
       ),
       SetupStep.gmailRefused => SetupPage(
-        part: 1,
+        part: 2,
         problem: problem,
         icon: AppIcon.mail,
         title: 'Gmail isn’t connected',
@@ -279,7 +263,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         ],
       ),
       SetupStep.otherMailbox => SetupPage(
-        part: 1,
+        part: 2,
         problem: problem,
         title: 'Only Gmail works for now',
         text: 'There are two ways round it.',
@@ -297,66 +281,23 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
               ),
               FactRow(
                 'Use SMS instead',
-                'You add your accounts yourself, and SMS alerts fill in the entries.',
+                'You add your accounts yourself. Setting up SMS comes after.',
                 icon: AppIcon.message,
               ),
             ],
           ),
         ],
       ),
-      SetupStep.readingEmails => ReadingPage(onDone: _afterReading, onStopped: _readingStopped),
-      SetupStep.emailsStopped => SetupPage(
-        part: 1,
-        problem: problem,
-        icon: AppIcon.mail,
-        title: 'Reading stopped halfway',
-        text: 'Sumbeam kept what it had already read. It carries on from there.',
-        buttons: [
-          BigButton('Try again', onTap: () => _go(SetupStep.readingEmails)),
-          BigButton('Carry on with what it has', isMain: false, onTap: _emailsRead),
-        ],
-      ),
-      SetupStep.noBankEmails => SetupPage(
-        part: 1,
-        problem: problem,
-        icon: AppIcon.search,
-        title: 'No bank emails in this Gmail',
-        text:
-            'Your bank may send them to another address, or only send SMS. Many banks can turn on email alerts if '
-            'you ask.',
-        buttons: [
-          BigButton('Try another Gmail', onTap: _connectGmail),
-          BigButton('Use SMS and add the rest myself', isMain: false, onTap: () => _go(SetupStep.whichAccounts)),
-        ],
-      ),
-      SetupStep.whichAccounts => WhichAccountsPage(onContinue: () => _go(SetupStep.amounts)),
-      SetupStep.amounts => AmountsPage(onContinue: () => _go(SetupStep.bkash)),
-      SetupStep.bkash => SetupPage(
-        part: 3,
-        icon: AppIcon.phone,
-        title: wallet == null ? 'Do you use bKash?' : 'Let ${wallet.name} update itself?',
-        text: widget.device == DeviceKind.computer
-            ? 'It only sends SMS, so this part happens on your phone. Open Sumbeam there and carry on from here.'
-            : wallet == null
-            ? 'It only sends SMS, not email. Nagad, Rocket and banks that send only SMS work the same way.'
-            : 'You added it a moment ago. Sumbeam can read its SMS, so you never have to type.',
-        buttons: [
-          if (widget.device == DeviceKind.computer)
-            BigButton('Yes, I’ll finish it on my phone', onTap: later)
-          else
-            BigButton('Yes, set it up', onTap: () => _go(SetupStep.sms)),
-          BigButton(wallet == null ? 'No' : 'Not now', isMain: false, onTap: () => _withoutSms(SourceState.turnedOff)),
-        ],
-      ),
-      SetupStep.sms => SmsSetup(canPassSms: _isIphone, part: 3, onBack: _back, onDone: _smsArrived, onLater: later),
+      SetupStep.whichAccounts => WhichAccountsPage(onContinue: () => _go(SetupStep.lock)),
+      SetupStep.sms => SmsSetup(canPassSms: _isIphone, part: 2, onBack: _back, onDone: _smsArrived, onLater: _smsLater),
       SetupStep.smsWorks => SetupPage(
-        part: 3,
+        part: 2,
         icon: AppIcon.check,
         title: '$_smsAccount is connected',
         text: _isIphone
             ? 'New SMS will reach Sumbeam by themselves from now on.'
             : 'Paste a new one under SMS in Settings whenever you like.',
-        buttons: [BigButton('Continue', onTap: () => _go(_isBack ? SetupStep.lock : SetupStep.interest))],
+        buttons: [BigButton('Continue', onTap: () => _go(SetupStep.lock))],
         children: [
           if (money.accountCalled(_smsAccount) case final account?)
             ListCard(
@@ -372,23 +313,22 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
             ),
         ],
       ),
-      SetupStep.interest => InterestPage(onDone: () => _go(SetupStep.lock)),
       SetupStep.lock => SetupPage(
-        part: 4,
+        part: 3,
         icon: AppIcon.lock,
         title: 'Lock Sumbeam',
-        text: 'Six digits open it each time. Face ID comes with the iPhone app.',
+        text:
+            '${widget.isReading ? 'Sumbeam is reading your bank emails meanwhile. ' : ''}'
+            'Six digits open it each time. Face ID comes with the iPhone app.',
         buttons: [BigButton('Choose a passcode', onTap: () => _go(SetupStep.choosePasscode))],
       ),
       SetupStep.choosePasscode => ChoosePasscode(
         onBack: _back,
         onChosen: (passcode) async {
           await widget.onPasscode(passcode);
-          if (!mounted) return;
-          _isBack ? widget.onDone() : _go(SetupStep.ready);
+          if (mounted) widget.onDone();
         },
       ),
-      SetupStep.ready => ReadyPage(onDone: widget.onDone),
     };
   }
 }

@@ -26,7 +26,7 @@ class SetupPage extends StatelessWidget {
     this.buttons = const [],
   });
 
-  /// Which of the four parts this is. Null before and after them.
+  /// Which of the three parts this is. Null before and after them.
   final int? part;
 
   /// Null when there is nothing to go back to.
@@ -198,13 +198,13 @@ class _Parts extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     return Semantics(
-      label: 'Part $done of 4',
+      label: 'Part $done of 3',
       child: Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 8),
         child: Row(
           spacing: 4,
           children: [
-            for (var part = 1; part <= 4; part++)
+            for (var part = 1; part <= 3; part++)
               Expanded(
                 child: Container(
                   height: 6,
