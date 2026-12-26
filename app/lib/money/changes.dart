@@ -147,6 +147,21 @@ extension Changes on MyMoney {
     return paid._changing(card.name, (card) => card.copyWith(bill: card.bill?.withPayment(amount)));
   }
 
+  /// A bill the person typed in, because its file stayed locked.
+  MyMoney withTypedBill(String card, int amount, DateTime dueOn) => _changing(
+    card,
+    (c) => c.withBill(
+      CardBill(
+        amount: amount,
+        dueOn: dueOn,
+        arrivedOn: c.lockedBillOn ?? c.bill?.arrivedOn ?? today,
+        from: BillFrom.person,
+      ),
+    ),
+  );
+
+  MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
+
   MyMoney withAccount(Account account) => copyWith(accounts: [...accounts, account]);
 
   /// Moves stay even when the entries go, because the other account still needs them. Interest given away has none.

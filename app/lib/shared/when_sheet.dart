@@ -70,9 +70,16 @@ void _askDayIn(BuildContext context, DateTime month, {required DateTime today, r
 }
 
 /// Asks for a day that comes every month, from 1 to 31.
-Future<void> askDateOfMonth(BuildContext context, {int? chosen, required ValueChanged<int> onChoose}) => showSheet(
+Future<void> askDateOfMonth(
+  BuildContext context, {
+  String title = 'Which day of the month?',
+  String? text,
+  int? chosen,
+  required ValueChanged<int> onChoose,
+}) => showSheet(
   context,
-  title: 'Which day of the month?',
+  title: title,
+  text: text,
   content: (sheet) => _DateGrid(
     count: 31,
     chosen: chosen,

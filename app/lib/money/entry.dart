@@ -24,6 +24,13 @@ enum Interest {
   givenAway,
 }
 
+/// A fee, which is spending but no purchase.
+enum Fee {
+  /// A card's yearly fee, with its VAT.
+  yearly,
+  other,
+}
+
 /// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
@@ -40,6 +47,7 @@ class Entry {
     this.source = EntrySource.typed,
     this.wasExpected = false,
     this.interest,
+    this.fee,
   }) : wholeAmount = amount;
 
   final String id;
@@ -72,6 +80,7 @@ class Entry {
 
   /// Null for almost every entry.
   final Interest? interest;
+  final Fee? fee;
 
   bool get wasTyped => source == EntrySource.typed;
 
@@ -128,6 +137,7 @@ class Entry {
     source: source ?? this.source,
     wasExpected: wasExpected,
     interest: interest,
+    fee: fee,
   );
 }
 

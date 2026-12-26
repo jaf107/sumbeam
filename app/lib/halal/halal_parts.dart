@@ -90,7 +90,9 @@ class CardInterest extends StatelessWidget {
     final paid = MoneyScope.of(context).now.interestPaidOn(card.name);
     final sum = paid.fold(0, (sum, e) => sum + e.amount);
     final (toPay, dueOn) = (card.toPay, card.bill?.dueOn);
-    final toDo = toPay == 0
+    final toDo = card.lockedBillOn != null
+        ? 'Type this month’s bill first'
+        : toPay == 0
         ? 'Nothing to pay right now'
         : dueOn == null
         ? 'This month’s bill isn’t here yet'

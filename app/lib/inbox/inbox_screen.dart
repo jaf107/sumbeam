@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../accounts/account_page.dart';
 import '../accounts/correct_amount.dart';
 import '../accounts/investment_page.dart';
+import '../accounts/locked_bill.dart';
 import '../coming_up/arrived.dart';
 import '../coming_up/expected_page.dart';
 import '../look/icons.dart';
@@ -60,6 +61,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final cards = [
       if (money.problem case final source?) _sourceCard(context, source),
       for (final account in money.withoutAmount) _amountCard(context, account),
+      for (final card in money.withLockedBill) _lockedBillCard(context, card),
       for (final question in shown) _questionCard(context, question),
       for (final one in money.lateToAsk) _lateCard(context, one, money.today),
       for (final one in money.worthToCheck) _worthCard(context, one),
@@ -125,6 +127,23 @@ class _InboxScreenState extends State<InboxScreen> {
       buttons: [
         SmallButton('Type the amount', onTap: () => askForAmount(context, account)),
         SmallButton('Open account', onTap: open),
+      ],
+    );
+  }
+
+  Widget _lockedBillCard(BuildContext context, Account card) {
+    final store = MoneyScope.read(context);
+    return QuestionCard(
+      title: 'Your ${card.name} bill is here. How much is it?',
+      detail: 'The file is locked, so Sumbeam can’t read it',
+      openLabel: 'See why',
+      onOpen: () => showWhyLocked(context, card),
+      buttons: [
+        SmallButton('Type the amount', onTap: () => askForBill(context, card)),
+        SmallButton(
+          'Skip this bill',
+          onTap: () => store.change(store.now.withBillSkipped(card.name), notice: 'No reminder for this bill'),
+        ),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import '../money/my_money.dart';
 import '../look/icons.dart';
 import '../money/account.dart';
+import '../money/card_fee.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/expected.dart';
@@ -57,6 +58,12 @@ final december = MyMoney(
       amount: taka(18640),
       updatedBy: UpdatedBy.email,
       bill: CardBill(amount: taka(15400), minimum: taka(770), dueOn: day(2027, 1, 5), arrivedOn: _dec(24)),
+      fee: CardFee(
+        target: FeeTarget(FeeCount.spending, taka(150000), correction: taka(40000)),
+        startsOn: day(2026, 3, 31),
+        fee: taka(5000),
+        mustAsk: true,
+      ),
     ),
     Account(
       name: 'EBL card',
@@ -64,6 +71,11 @@ final december = MyMoney(
       amount: taka(9360),
       updatedBy: UpdatedBy.email,
       bill: CardBill(amount: taka(8200), minimum: taka(500), dueOn: day(2027, 1, 12), arrivedOn: _dec(24)),
+      fee: CardFee(
+        target: const FeeTarget(FeeCount.purchases, 24, correction: 6),
+        startsOn: day(2026, 6, 30),
+        fee: taka(3000),
+      ),
     ),
   ],
   bills: [

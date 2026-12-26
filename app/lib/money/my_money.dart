@@ -93,6 +93,9 @@ class MyMoney {
   /// Three things no message ever tells, so Sumbeam asks: a missing amount, a fund's worth and the cash in hand.
   List<Account> get withoutAmount => [...accounts.where((a) => a.amount == null)];
 
+  /// A bill came in a file that didn't open.
+  List<Account> get withLockedBill => [...accounts.where((a) => a.lockedBillOn != null)];
+
   List<Investment> get worthToCheck => [
     for (final one in investments)
       if (settings.asksWorth &&
@@ -115,6 +118,7 @@ class MyMoney {
       sources.where((s) => s.state.needsPerson).length +
       openQuestions.length +
       withoutAmount.length +
+      withLockedBill.length +
       worthToCheck.length +
       lateToAsk.length +
       (cashToCount == null ? 0 : 1);
