@@ -79,6 +79,7 @@ final december = MyMoney(
         category: category,
         amount: taka(amount),
         account: _accountFor(name, category),
+        source: _sourceFor(_accountFor(name, category)),
       ),
     _other('interest', EntryKind.income, 1, 'Bank interest', 210, 'Trust Bank'),
     _other('salary', EntryKind.income, 5, 'Salary', 95000, 'BRAC Bank'),
@@ -105,7 +106,15 @@ Entry _other(String id, EntryKind kind, int date, String name, int amount, Strin
       amount: taka(amount),
       account: account,
       toAccount: toAccount,
+      source: _sourceFor(account),
     );
+
+EntrySource _sourceFor(String account) => switch (account) {
+  'Cash' => EntrySource.typed,
+  'bKash' => EntrySource.sms,
+  'Trust Bank' => EntrySource.email,
+  _ => EntrySource.emailAndSms,
+};
 
 String _accountFor(String name, String category) => switch (name) {
   'Daraz' || 'Aarong' => 'EBL card',

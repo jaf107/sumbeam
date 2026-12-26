@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'accounts/accounts_screen.dart';
 import 'activity/activity_days.dart';
 import 'activity/activity_screen.dart';
+import 'entries/add_entry.dart';
 import 'home/home_screen.dart';
 import 'look/look.dart';
 import 'look/looks.dart';
 import 'money/money_store.dart';
 import 'money/my_money.dart';
 import 'shared/bottom_bar.dart';
-import 'shared/not_built_yet.dart';
 import 'shared/notice_bar.dart';
 import 'shared/open_page.dart';
 import 'shared/page_frame.dart';
@@ -110,11 +110,7 @@ class _TabsState extends State<_Tabs> {
                   spacing: 12,
                   children: [
                     const NoticeBar(),
-                    BottomBar(
-                      current: _tab,
-                      onTab: _goTo,
-                      onAdd: () => openFullPage(context, const NotBuiltYet('Add an entry')),
-                    ),
+                    BottomBar(current: _tab, onTab: _goTo, onAdd: () => openFullPage(context, const AddEntry())),
                   ],
                 ),
               ),

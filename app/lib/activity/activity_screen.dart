@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../entries/add_entry.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -158,7 +159,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           if (canClear)
             BigButton('Clear search', isMain: false, onTap: _clear)
           else
-            BigButton('Add an entry', onTap: () => openFullPage(context, const NotBuiltYet('Add an entry'))),
+            BigButton('Add an entry', onTap: () => openFullPage(context, const AddEntry())),
         ],
       ),
     );

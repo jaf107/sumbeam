@@ -14,6 +14,7 @@ class MyMoney {
     this.waitingInInbox = 0,
     this.waitingAmount = 0,
     this.problem,
+    this.learned = const {},
   });
 
   final DateTime today;
@@ -29,6 +30,9 @@ class MyMoney {
   /// Something that stops entries from arriving, in the person's words. Null when all is well.
   final String? problem;
 
+  /// The category the person last chose for a shop. New entries from there get the same one.
+  final Map<String, String> learned;
+
   /// What the person has. Cards are left out: a card is money owed.
   int get have => accounts.where((a) => !a.isCard).fold(0, (sum, a) => sum + (a.amount ?? 0));
 
@@ -40,7 +44,12 @@ class MyMoney {
 
   Account? accountCalled(String name) => accounts.where((a) => a.name == name).firstOrNull;
 
-  MyMoney copyWith({List<Account>? accounts, List<Entry>? entries, List<Investment>? investments}) => MyMoney(
+  MyMoney copyWith({
+    List<Account>? accounts,
+    List<Entry>? entries,
+    List<Investment>? investments,
+    Map<String, String>? learned,
+  }) => MyMoney(
     today: today,
     accounts: accounts ?? this.accounts,
     entries: entries ?? this.entries,
@@ -49,5 +58,6 @@ class MyMoney {
     waitingInInbox: waitingInInbox,
     waitingAmount: waitingAmount,
     problem: problem,
+    learned: learned ?? this.learned,
   );
 }

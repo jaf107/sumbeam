@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../entries/ask.dart';
 import '../money/account.dart';
-import '../money/categories.dart';
 import '../money/changes.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
@@ -71,25 +71,18 @@ void _askAboutMissing(BuildContext context, Account account, int missing) {
   );
 }
 
-void _askCategory(BuildContext context, Account account, int amount) => showChoices(
+void _askCategory(BuildContext context, Account account, int amount) => askCategory(
   context,
   title: 'What was it for?',
-  choices: [
-    for (final category in categories)
-      SheetChoice(
-        name: category,
-        icon: iconForCategory(category),
-        onTap: () => _addFound(
-          context,
-          kind: EntryKind.spent,
-          name: '${account.name} spending',
-          category: category,
-          amount: amount,
-          account: account.name,
-          notice: '${showTaka(amount)} added as $category',
-        ),
-      ),
-  ],
+  onChoose: (category) => _addFound(
+    context,
+    kind: EntryKind.spent,
+    name: account.kind == AccountKind.cash ? 'Cash spending' : 'Not recorded',
+    category: category,
+    amount: amount,
+    account: account.name,
+    notice: '${showTaka(amount)} added as $category',
+  ),
 );
 
 void _askAboutExtraCash(BuildContext context, Account cash, int extra) => showQuestion(
@@ -114,39 +107,32 @@ void _askAboutExtraCash(BuildContext context, Account cash, int extra) => showQu
   ],
 );
 
-void _askWhereCashCameFrom(BuildContext context, Account cash, int extra) {
-  final store = MoneyScope.read(context);
-  showChoices(
-    context,
-    title: 'From which account?',
-    text: 'It counts as a transfer, not income.',
-    choices: [
-      for (final account in store.now.accounts.where((a) => !a.isCard && a.name != cash.name))
-        SheetChoice(
-          name: account.name,
-          icon: account.kind.icon,
-          onTap: () {
-            final money = store.now;
-            final counted = money.accountCalled(cash.name)!.amount!;
-            final moved = money.withEntry(
-              Entry(
-                id: money.newId,
-                kind: EntryKind.moved,
-                day: money.today,
-                name: 'Cash withdrawal',
-                category: 'Transfer',
-                amount: extra,
-                account: account.name,
-                toAccount: cash.name,
-              ),
-            );
-            // The cash was already counted, so only the other account changes.
-            store.change(moved.withAmount(cash.name, counted), notice: '${showTaka(extra)} moved to cash');
-          },
-        ),
-    ],
-  );
-}
+void _askWhereCashCameFrom(BuildContext context, Account cash, int extra) => askAccount(
+  context,
+  title: 'From which account?',
+  text: 'It counts as a transfer, not income.',
+  except: cash.name,
+  withCards: false,
+  onChoose: (from) {
+    final store = MoneyScope.read(context);
+    final money = store.now;
+    final counted = money.accountCalled(cash.name)!.amount!;
+    final moved = money.withEntry(
+      Entry(
+        id: money.newId,
+        kind: EntryKind.moved,
+        day: money.today,
+        name: 'Cash withdrawal',
+        category: 'Transfer',
+        amount: extra,
+        account: from,
+        toAccount: cash.name,
+      ),
+    );
+    // The cash was already counted, so only the other account changes.
+    store.change(moved.withAmount(cash.name, counted), notice: '${showTaka(extra)} moved to cash');
+  },
+);
 
 /// The amount in the account is already right, so the entry only explains it.
 void _addFound(
@@ -170,6 +156,7 @@ void _addFound(
         category: category,
         amount: amount,
         account: account,
+        source: EntrySource.noMessage,
       ),
     ),
     notice: notice,

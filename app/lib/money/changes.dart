@@ -12,6 +12,20 @@ extension Changes on MyMoney {
   /// Adds an entry whose money is already in the amounts, such as spending found by counting cash.
   MyMoney withEntryOnly(Entry entry) => copyWith(entries: [...entries, entry]);
 
+  /// Swaps an entry for a changed one. The amounts follow only for a typed entry:
+  /// for the others, the bank's messages already said what is left.
+  MyMoney withChanged(Entry old, Entry entry) {
+    final swapped = copyWith(entries: [for (final e in entries) e.id == old.id ? entry : e]);
+    return old.wasTyped ? swapped._moving(old, -1)._moving(entry, 1) : swapped;
+  }
+
+  MyMoney withoutEntry(Entry entry) {
+    final left = copyWith(entries: [...entries.where((e) => e.id != entry.id)]);
+    return entry.wasTyped ? left._moving(entry, -1) : left;
+  }
+
+  MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
+
   /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
   MyMoney _moving(Entry entry, int direction) {
     final amount = entry.amount * direction;

@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import '../entries/entry_page.dart';
 import '../look/look.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/taka.dart';
-import 'not_built_yet.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
 
@@ -35,7 +35,7 @@ class EntryRow extends StatelessWidget {
         EntryKind.moved => look.quietInk,
       },
       hasLine: hasLine,
-      onTap: () => openPage(context, NotBuiltYet(entry.name)),
+      onTap: () => openPage(context, EntryPage(entry.id)),
     );
   }
 }

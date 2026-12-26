@@ -21,7 +21,7 @@ Future<void> showChoices(
   required String title,
   String? text,
   required List<SheetChoice> choices,
-}) => _showSheet(
+}) => showSheet(
   context,
   title: title,
   text: text,
@@ -55,7 +55,7 @@ Future<void> showQuestion(
   required String text,
   bool firstIsMain = false,
   required List<(String, VoidCallback)> answers,
-}) => _showSheet(
+}) => showSheet(
   context,
   title: title,
   text: text,
@@ -76,7 +76,8 @@ Future<void> showQuestion(
   ),
 );
 
-Future<void> _showSheet(BuildContext context, {required String title, String? text, required WidgetBuilder content}) {
+/// Slides up a sheet with a title. The others in this file are made with it.
+Future<void> showSheet(BuildContext context, {required String title, String? text, required WidgetBuilder content}) {
   final look = Look.of(context);
   return showModalBottomSheet<void>(
     context: context,
