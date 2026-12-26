@@ -8,6 +8,8 @@ export class FakeGoogle {
   scope = SCOPE;
   withdrawn = false;
   broken = false;
+  /** How many more emails can be read this minute. */
+  allowance = Infinity;
   revoked: string[] = [];
   codes = new Set(['good-code']);
 
@@ -25,6 +27,8 @@ export class FakeGoogle {
     const id = /messages\/(.+)$/.exec(url.pathname)?.[1];
     if (id) {
       if (this.broken) return new Response('', { status: 400 });
+      if (this.allowance <= 0) return Response.json({ error: { code: 403, errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }] } }, { status: 403 });
+      this.allowance--;
       this.fetched.push(id);
       const m = this.mails.find((x) => x.id === id);
       if (!m) return new Response('', { status: 404 });
