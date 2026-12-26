@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sumbeam_reader/sumbeam_reader.dart';
 import 'package:test/test.dart';
 
@@ -114,8 +116,23 @@ void main() {
   });
 
   test('a shop receipt with no account number is not saved', () {
-    expect(isWorthSaving('Thanks for your order! Total paid: Tk 450. Your payment was received.', arrived), isFalse);
-    expect(isWorthSaving(bankToCard(at, '4,000.00', '60,000.00').text, arrived), isTrue);
-    expect(isWorthSaving('Notice regarding Tk 500 on A/C XX9876.', arrived), isTrue);
+    bool saved(String text) => isWorthSaving(text, read(text, arrived));
+    expect(saved('Thanks for your order! Total paid: Tk 450. Your payment was received.'), isFalse);
+    expect(saved(bankToCard(at, '4,000.00', '60,000.00').text), isTrue);
+    expect(saved('Notice regarding Tk 500 on A/C XX9876.'), isTrue);
+  });
+
+  test('a saved reading comes back exactly the same', () {
+    final texts = [
+      cardPurchase(at, 'SAMPLE CAFE', '20', '10/12/26, 04:00:00 PM', '98,620.50', 'USD').text,
+      appTransfer(at, '44', '26-12-10 16:00:00', '9000000000001', '10000001').text,
+      'Payment of Tk 30.00 to Sample Charity is successful. Fee Tk 5.00. TrxID AAA1BBB2CC at 10/12/2026 16:00',
+      'Your OTP is 123456.',
+      'Notice regarding Tk 500 on A/C XX9876.',
+    ];
+    for (final text in texts) {
+      final json = jsonEncode(read(text, arrived));
+      expect(jsonEncode(ReadResult.fromJson(jsonDecode(json) as Map<String, Object?>)), json);
+    }
   });
 }

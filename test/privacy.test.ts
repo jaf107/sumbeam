@@ -1,0 +1,140 @@
+// One person must never reach another's records. Every table is checked, and a new table fails until it is added here.
+import assert from 'node:assert/strict';
+import { before, test } from 'node:test';
+import type { PGlite } from '@electric-sql/pglite';
+import { ANN, BEN, database } from './database.ts';
+
+let pg: PGlite;
+let tables: string[];
+
+/** Ids of the sample rows. The same row for Ann and Ben differs only in its last digits. */
+const id = (who: string, n: number) => `${n.toString().padStart(8, '0')}${who.slice(8)}`;
+
+/** One row in every table for one person. */
+const rows = (who: string): Record<string, string> => ({
+  accounts: `(id, user_id, name, type) values ('${id(who, 1)}', '${who}', 'Bank', 'bank')`,
+  categories: `(id, user_id, name) values ('${id(who, 2)}', '${who}', 'Food')`,
+  messages: `(id, user_id, channel, sender, external_id, received_at, body) values ('${id(who, 3)}', '${who}', 'email', 'bank', 'x', now(), 'secret')`,
+  readings: `(message_id, user_id, result, reader_version) values ('${id(who, 3)}', '${who}', '{}', 1)`,
+  entries: `(id, user_id, kind, amount_minor, happened_at, source) values ('${id(who, 4)}', '${who}', 'spend', 100, now(), 'manual')`,
+  entry_messages: `(user_id, entry_id, message_id) values ('${who}', '${id(who, 4)}', '${id(who, 3)}')`,
+  entry_categories: `(user_id, entry_id, category_id, amount_minor) values ('${who}', '${id(who, 4)}', '${id(who, 2)}', 100)`,
+  corrections: `(user_id, entry_id) values ('${who}', '${id(who, 4)}')`,
+  questions: `(user_id, type, key, detail) values ('${who}', 'unclear', 'k', '{}')`,
+  balances: `(user_id, account_id, amount_minor, confirmed_at) values ('${who}', '${id(who, 1)}', 100, now())`,
+  shops: `(user_id, name, category_id) values ('${who}', 'SHOP', '${id(who, 2)}')`,
+  investments: `(id, user_id, name) values ('${id(who, 5)}', '${who}', 'Fund')`,
+  investment_moves: `(user_id, investment_id, type, amount_minor, moved_on, entry_id) values ('${who}', '${id(who, 5)}', 'put_in', 100, now(), '${id(who, 4)}')`,
+  investment_values: `(user_id, investment_id, checked_on, amount_minor) values ('${who}', '${id(who, 5)}', now(), 100)`,
+  expected: `(id, user_id, name, direction, account_id) values ('${id(who, 6)}', '${who}', 'Salary', 'in', '${id(who, 1)}')`,
+  expected_times: `(user_id, expected_id, due_on, entry_id) values ('${who}', '${id(who, 6)}', now(), '${id(who, 4)}')`,
+  card_bills: `(user_id, card_id, billed_on, message_id) values ('${who}', '${id(who, 1)}', now(), '${id(who, 3)}')`,
+  card_fee_rules: `(user_id, card_id, target) values ('${who}', '${id(who, 1)}', 'purchases')`,
+  card_fee_years: `(user_id, card_id) values ('${who}', '${id(who, 1)}')`,
+  card_fee_choices: `(user_id, entry_id, counts) values ('${who}', '${id(who, 4)}', true)`,
+  settings: `(user_id) values ('${who}')`,
+  devices: `(user_id, name, platform, session_id) values ('${who}', 'Phone', 'iphone', '${id(who, 7)}')`,
+  gmail_connections: `(user_id, email, token_secret_id) values ('${who}', 'a@example.com', '${id(who, 8)}')`,
+  gmail_states: `(user_id, state, expires_at) values ('${who}', '${who}', now())`,
+});
+
+const serverOnly = ['gmail_connections', 'gmail_states'];
+
+/** Runs one statement as the app would for this person, and undoes it. */
+async function as(who: string | null, sql: string): Promise<{ rows: any[]; changed: number } | 'refused'> {
+  await pg.exec('begin');
+  try {
+    await pg.exec(`set local role ${who ? 'authenticated' : 'anon'}; set local request.jwt.claim.sub = '${who ?? ''}'`);
+    const result = await pg.query(sql);
+    return { rows: result.rows as any[], changed: result.affectedRows ?? 0 };
+  } catch (error) {
+    // Only a refusal counts. Anything else is a mistake in this test.
+    if (/permission denied|row-level security|foreign key/.test((error as Error).message)) return 'refused';
+    throw error;
+  } finally {
+    await pg.exec('rollback');
+  }
+}
+
+before(async () => {
+  ({ pg } = await database());
+  for (const who of [ANN, BEN]) for (const [table, row] of Object.entries(rows(who))) await pg.exec(`insert into public.${table} ${row}`);
+  tables = (await pg.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).rows.map((r) => r.name);
+});
+
+test('every table has a sample row here and is locked', async () => {
+  assert.deepEqual([...tables].sort(), Object.keys(rows(ANN)).sort());
+  const open = await pg.query("select tablename from pg_tables where schemaname = 'public' and not rowsecurity");
+  assert.deepEqual(open.rows, []);
+});
+
+test('a person sees their own rows and nobody else’s', async () => {
+  for (const table of [...tables, 'shown_entries']) {
+    const seen = await as(BEN, `select user_id from public.${table}`);
+    if (serverOnly.includes(table)) assert.equal(seen, 'refused', table);
+    else assert.deepEqual(seen === 'refused' ? seen : seen.rows, [{ user_id: BEN }], table);
+  }
+});
+
+test('someone who is not signed in sees nothing', async () => {
+  for (const table of [...tables, 'shown_entries']) assert.equal(await as(null, `select 1 from public.${table}`), 'refused', table);
+});
+
+test('nobody can change, delete or take over another person’s rows', async () => {
+  const untouched = (result: Awaited<ReturnType<typeof as>>) => result === 'refused' || result.changed === 0;
+  for (const table of tables) {
+    assert.ok(untouched(await as(BEN, `update public.${table} set user_id = user_id where user_id = '${ANN}'`)), `update ${table}`);
+    assert.ok(untouched(await as(BEN, `delete from public.${table} where user_id = '${ANN}'`)), `delete ${table}`);
+    assert.equal(await as(ANN, `update public.${table} set user_id = '${BEN}'`), 'refused', `give away ${table}`);
+  }
+});
+
+test('nobody can add a row in another person’s name', async () => {
+  for (const table of tables) assert.equal(await as(BEN, `insert into public.${table} ${rows(ANN)[table]}`), 'refused', table);
+});
+
+test('nobody can point their own row at another person’s record', async () => {
+  const links: Record<string, string> = {
+    balances: `(account_id, amount_minor, confirmed_at) values ('${id(ANN, 1)}', 1, now())`,
+    entries: `(kind, amount_minor, happened_at, source, from_account) values ('spend', 1, now(), 'manual', '${id(ANN, 1)}')`,
+    entry_categories: `(entry_id, category_id, amount_minor) values ('${id(ANN, 4)}', '${id(BEN, 2)}', 1)`,
+    shops: `(name, category_id) values ('NEW', '${id(ANN, 2)}')`,
+    investment_values: `(investment_id, checked_on, amount_minor) values ('${id(ANN, 5)}', '2026-01-01', 1)`,
+    investment_moves: `(investment_id, type, amount_minor, moved_on, entry_id) values ('${id(BEN, 5)}', 'put_in', 1, now(), '${id(ANN, 4)}')`,
+    expected: `(name, direction, account_id) values ('x', 'in', '${id(ANN, 1)}')`,
+    expected_times: `(expected_id, due_on) values ('${id(ANN, 6)}', '2026-01-01')`,
+    card_bills: `(card_id, billed_on) values ('${id(ANN, 1)}', '2026-01-01')`,
+    card_fee_rules: `(card_id, target) values ('${id(ANN, 1)}', 'points')`,
+    card_fee_years: `(card_id, starts_on) values ('${id(ANN, 1)}', '2026-01-01')`,
+  };
+  for (const [table, row] of Object.entries(links)) assert.equal(await as(BEN, `insert into public.${table} ${row}`), 'refused', table);
+  assert.equal(await as(BEN, `update public.corrections set from_account = '${id(ANN, 1)}'`), 'refused');
+});
+
+test('the app can’t open message text or change what was read', async () => {
+  assert.equal(await as(ANN, 'select body from public.messages'), 'refused');
+  for (const table of ['messages', 'readings', 'entries', 'balances', 'entry_messages']) {
+    assert.equal(await as(ANN, `update public.${table} set user_id = user_id`), 'refused', table);
+    assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
+  }
+  const entry = (source: string) => `insert into public.entries (kind, amount_minor, happened_at, source) values ('spend', 1, now(), '${source}')`;
+  assert.equal(await as(ANN, entry('message')), 'refused');
+  assert.notEqual(await as(ANN, entry('manual')), 'refused');
+});
+
+test('the Halal or Regular choice can’t be saved without consent', async () => {
+  await assert.rejects(as(ANN, "update public.settings set money_style = 'halal'"), /check constraint/);
+  assert.notEqual(await as(ANN, "update public.settings set money_style = 'halal', money_style_consent_at = now()"), 'refused');
+});
+
+test('a category with entries can’t be deleted by accident', async () => {
+  assert.equal(await as(ANN, 'delete from public.categories'), 'refused');
+});
+
+test('deleting an account removes everything, and leaves the other person alone', async () => {
+  await pg.query('delete from auth.users where id = $1', [ANN]);
+  for (const table of tables) {
+    const { rows } = await pg.query(`select distinct user_id from public.${table}`);
+    assert.deepEqual(rows, [{ user_id: BEN }], table);
+  }
+});

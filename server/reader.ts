@@ -20,8 +20,11 @@ export interface Message {
   sender: string;
   /** ISO time the message arrived. */
   receivedAt: string;
-  text: string;
+  result: ReadResult;
 }
+
+/** What the reader found in one message. The server only stores it and hands it back. */
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear' };
 
 export interface Entry {
   id: string;
@@ -58,11 +61,18 @@ export interface GmailMessage {
 }
 
 const dart = (globalThis as unknown as {
-  sumbeamReader: { email(mail: string, receivedAt: string): string; match(messages: string, accounts: string): string };
+  sumbeamReader: { version: number; read(text: string, receivedAt: string): string; email(mail: string, receivedAt: string): string; match(messages: string, accounts: string): string };
 }).sumbeamReader;
 
-/** Turns an email into plain text with long numbers hidden. `text` is missing when nothing should be saved. */
-export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; text?: string } {
+/** Goes up when the rules change. */
+export const readerVersion = dart.version;
+
+export function read(text: string, receivedAt: string): ReadResult {
+  return JSON.parse(dart.read(text, receivedAt));
+}
+
+/** Turns an email into plain text with long numbers hidden, and reads it. `text` is missing when nothing should be saved. */
+export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; text?: string; result?: ReadResult } {
   return JSON.parse(dart.email(JSON.stringify(mail), receivedAt));
 }
 

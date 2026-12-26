@@ -13,7 +13,20 @@ const accounts = [
 
 var _count = 0;
 
-Message message(String sender, String receivedAt, String text) => Message(
+/// A message together with the text it was read from.
+class Sample extends Message {
+  Sample({
+    required super.id,
+    required super.channel,
+    required super.sender,
+    required super.receivedAt,
+    required this.text,
+  }) : super(result: read(text, receivedAt));
+
+  final String text;
+}
+
+Sample message(String sender, String receivedAt, String text) => Sample(
   id: 'm${++_count}',
   channel: sender.contains('@') ? 'email' : 'sms',
   sender: sender,
@@ -23,7 +36,7 @@ Message message(String sender, String receivedAt, String text) => Message(
 
 String _table(Map<String, String> rows) => rows.entries.map((row) => '| *${row.key}* | ${row.value} |').join('\n');
 
-Message cardPurchase(
+Sample cardPurchase(
   String at,
   String shop,
   String amount,
@@ -38,27 +51,27 @@ Message cardPurchase(
       '\n\nIf you did not originate this transaction, please call *00000*.',
 );
 
-Message cardPaid(String at, String amount, String printed, String balance) => message(
+Sample cardPaid(String at, String amount, String printed, String balance) => message(
   'noreply@bank-a.example',
   at,
   'Dear Cardholder:\n\nA payment was made for your credit card, details stated below:\n\n'
       '${_table({'Merchant Name': 'PAYMENT', 'Transacted Amount': amount, 'Transacted Currency': 'BDT', 'Transaction Date': printed, 'Available Balance': balance, 'Card Number (Only last 4 digits)': '***3333'})}',
 );
 
-Message bankToCard(String at, String amount, String balance) => message(
+Sample bankToCard(String at, String amount, String balance) => message(
   'app@bank-a.example',
   at,
   'Dear Cardholder,\n\nYour A/C: 1**1111 has been Debited by Tk $amount and Credited to Card No: 5000-00XX-XXXX-3333. Your A/C balance is now Tk $balance',
 );
 
-Message bankToBank(String at, String amount, String balance) => message(
+Sample bankToBank(String at, String amount, String balance) => message(
   'app@bank-a.example',
   at,
   'Dear Customer,\n\nYour A/C: 1**1111 has been debited by Tk $amount for EFT Instruction to A/C: 0**2222. Your A/C balance is Tk. $balance.',
 );
 
 /// [side] is 'Debit' or 'Credit'.
-Message alert(String at, String type, String amount, String side, String date, String remarks) => message(
+Sample alert(String at, String type, String amount, String side, String date, String remarks) => message(
   'noreply@bank-b.example',
   at,
   '| Dear Customer, $type Transaction of *TK $amount* $side ${side == 'Debit' ? 'from' : 'to'} account 021***222 on $date. *$side Transaction Details:* |\n'
@@ -66,7 +79,7 @@ Message alert(String at, String type, String amount, String side, String date, S
       'Best Regards,\nBank B will never ask for your OTP/ CVV/ PIN.',
 );
 
-Message appTransfer(
+Sample appTransfer(
   String at,
   String amount,
   String printed,
@@ -84,7 +97,7 @@ Message appTransfer(
 );
 
 /// [type] is 'PURCHASE' or 'PAYMENT'.
-Message dualCard(String at, String type, String amount, String currency, String printed, String balance) => message(
+Sample dualCard(String at, String type, String amount, String currency, String printed, String balance) => message(
   'alerts@bank-c.example',
   at,
   'Dear Valued Cardholder,\n\n'

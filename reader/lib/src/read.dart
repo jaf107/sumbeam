@@ -6,6 +6,9 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'types.dart';
 
+/// Raise this when the rules change, so messages whose text is still kept are read again.
+const readerVersion = 1;
+
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
 
@@ -361,8 +364,8 @@ ReadResult read(String message, DateTime receivedAt) {
   );
 }
 
-/// Receipts and newsletters mention money too, so a saved message must show an account number or a balance.
-bool isWorthSaving(String text, DateTime receivedAt) => switch (read(text, receivedAt)) {
+/// Receipts and newsletters mention money too, so a saved email must show an account number or a balance.
+bool isWorthSaving(String text, ReadResult result) => switch (result) {
   Ignored() => false,
   Unclear() => _maskedAccount.hasMatch(text),
   Understood(:final reading) => reading.fromTail != null || reading.toTail != null || reading.balance != null,

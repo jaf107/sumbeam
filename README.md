@@ -22,6 +22,20 @@ You need Node 22.18 or later, and Dart 3.9 or later, which comes with Flutter.
 
 Run `npm run build` again after changing anything in `reader/`, and before putting the function on Supabase.
 
+## How entries are kept
+
+| Table | Holds |
+| --- | --- |
+| `messages` | The encrypted text, emptied after 90 days |
+| `readings` | What the reader found in each message, kept for good |
+| `entries` | One row per real payment, rebuilt from the readings |
+| `corrections` | What the person changed or deleted, never touched by a rebuild |
+| `shown_entries` | The two above together. The app shows this one |
+
+A deleted entry can come back for 30 days. Then it is erased, and its message stays only as an empty mark.
+
+`test/privacy.test.ts` checks that one person can't reach another's rows. A new table fails it until you add a sample row there.
+
 ## Gmail
 
 1. The app calls `POST /start` and opens the Google page it gets back.
@@ -29,8 +43,8 @@ Run `npm run build` again after changing anything in `reader/`, and before putti
 3. The app, still signed in, sends the code to `POST /finish`. This stops anyone from attaching your Gmail to their account.
 4. `POST /sync` fetches mail, 100 messages a run, from the last 90 days at first. Call it until `more` is false.
 
-`GET /status`, `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
+`GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
 
-The function needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Supabase's function secrets. `APP_GMAIL_URL` changes the return address while testing.
+The function needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing.
 
 Not handled yet: linking refunds to purchases, and the AI fallback for messages the rules can't read.

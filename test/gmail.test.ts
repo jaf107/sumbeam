@@ -1,41 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
-import { PGlite, type Transaction } from '@electric-sql/pglite';
 import type { Db } from '../server/db.ts';
 import { google, SCOPE } from '../server/google.ts';
 import { handle, type Env } from '../server/routes.ts';
-import type { Message } from '../server/reader.ts';
-import { alert, bankToBank, cardPaid, cardPurchase, message } from './samples.ts';
-
-const ANN = '00000000-0000-4000-8000-00000000000a';
-const BEN = '00000000-0000-4000-8000-00000000000b';
-
-const wrap = (pg: PGlite | Transaction): Db => ({
-  query: async <T>(sql: string, params: unknown[] = []) => (await pg.query(sql, params)).rows as T[],
-  transaction: async <T>(work: (db: Db) => Promise<T>) => await (pg as PGlite).transaction((tx) => work(wrap(tx))) as T,
-});
-
-async function database(): Promise<Db> {
-  const pg = new PGlite();
-  // Stand-ins for the parts Supabase provides.
-  await pg.exec(`
-    create role anon; create role authenticated; create role service_role;
-    create schema auth; create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql as 'select null::uuid';
-    create schema vault; create table vault.secrets (id uuid primary key default gen_random_uuid(), name text, secret text);
-    create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
-    create function vault.create_secret(s text, n text default null) returns uuid language sql as 'insert into vault.secrets (secret, name) values (s, n) returning id';
-    insert into auth.users values ('${ANN}'), ('${BEN}');`);
-  for (const file of ['20261225081232_core_tables', '20261225110000_gmail_sync']) {
-    await pg.exec(readFileSync(new URL(`../supabase/migrations/${file}.sql`, import.meta.url), 'utf8'));
-  }
-  return wrap(pg);
-}
+import { read, readerVersion } from '../server/reader.ts';
+import { seal } from '../server/seal.ts';
+import { ANN, BEN, database } from './database.ts';
+import { alert, bankToBank, cardPaid, cardPurchase, message, type Sample } from './samples.ts';
 
 /** Behaves like Google: codes work once, listings are newest first, and access can be withdrawn. */
 class FakeGoogle {
-  mails: Message[] = [];
+  mails: Sample[] = [];
   fetched: string[] = [];
   scope = SCOPE;
   withdrawn = false;
@@ -72,6 +47,8 @@ class FakeGoogle {
   }) as typeof fetch;
 }
 
+const KEY = Buffer.alloc(32, 7).toString('base64');
+
 let db: Db, fake: FakeGoogle, env: Env;
 
 async function call(who: string | undefined, method: string, path: string, body?: object, headers: Record<string, string> = {}) {
@@ -88,10 +65,10 @@ const count = async (table: string) => Number((await db.query<{ n: number }>(`se
 const recent = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 beforeEach(async () => {
-  db = await database();
+  ({ db } = await database());
   fake = new FakeGoogle();
   env = {
-    db, appUrl: 'sumbeam://gmail', user: async (req) => req.headers.get('x-user') ?? undefined,
+    db, seal: await seal(KEY), appUrl: 'sumbeam://gmail', user: async (req) => req.headers.get('x-user') ?? undefined,
     google: google({ clientId: 'id', clientSecret: 'secret', redirectUri: 'https://x.example/gmail/callback', fetch: fake.fetch }),
   };
   await db.query(`insert into public.accounts (user_id, name, type, tails) values ('${ANN}', 'Bank A', 'bank', '{1111}'), ('${ANN}', 'Bank B', 'bank', '{2222}'), ('${ANN}', 'Card A', 'card', '{3333}')`);
@@ -174,8 +151,10 @@ test('matching again keeps the entry, its category and its answered questions', 
   await db.query(`insert into public.entry_categories (user_id, entry_id, category_id, amount_minor) select '${ANN}', $1, id, 120000 from public.categories`, [entry!.id]);
   await db.query(`insert into public.questions (user_id, type, key, detail, answer) values ('${ANN}', 'unclear', 'old', '{}', '"yes"'), ('${ANN}', 'unclear', 'stale', '{}', null)`);
   // An SMS copy of the same purchase that reached the phone a minute earlier.
-  await db.query(`insert into public.messages (user_id, channel, sender, external_id, received_at, body)
-    select user_id, 'sms', 'BANK-A', 's1', received_at - interval '1 minute', body from public.messages`);
+  await db.query(`with sms as (
+      insert into public.messages (user_id, channel, sender, external_id, received_at, body)
+      select user_id, 'sms', 'BANK-A', 's1', received_at - interval '1 minute', body from public.messages returning id, user_id)
+    insert into public.readings select sms.id, sms.user_id, r.result, r.reader_version from sms, public.readings r`);
   await call(ANN, 'POST', '/rebuild');
   assert.deepEqual((await db.query('select id from public.entries')), [{ id: entry!.id }]);
   assert.equal(await count('public.entry_messages'), 2);
@@ -232,9 +211,101 @@ test('saved messages hide long numbers, and disconnecting removes the access but
   const mail = alert(recent(3), 'Transfer', '300.00', 'Debit', recent(3).slice(0, 10), 'To 01700000123');
   fake.mails = [mail];
   await call(ANN, 'POST', '/sync');
-  const [saved] = await db.query<{ body: string }>('select body from public.messages');
-  assert.match(saved!.body, /\*{7}0123/);
+  const [saved] = await db.query<{ id: string; body: string }>('select id, body from public.messages');
+  const text = (await call(ANN, 'GET', `/message?id=${saved!.id}`)).body.text;
+  assert.match(text, /\*{7}0123/);
   await call(ANN, 'POST', '/disconnect');
   assert.deepEqual(fake.revoked, ['refresh-1']);
   assert.deepEqual([await count('public.gmail_connections'), await count('vault.secrets'), await count('public.messages')], [0, 0, 1]);
+});
+
+/** Runs what the database runs every night. */
+const cleanUp = () => db.query('select private.clean_up()');
+const save = async (...mails: Sample[]) => {
+  await connect();
+  fake.mails = mails;
+  await call(ANN, 'POST', '/sync');
+};
+const purchase = (days = 3) => cardPurchase(recent(days), 'SAMPLE SHOP', '1,200.00', recent(days).slice(0, 10), '48,800.00');
+
+test('message text is unreadable in the database, and only its owner can open it', async () => {
+  await save(purchase());
+  const [saved] = await db.query<{ id: string; body: string }>('select id, body from public.messages');
+  assert.doesNotMatch(saved!.body, /SAMPLE|1,200/);
+  assert.doesNotMatch(Buffer.from(saved!.body, 'base64').toString('latin1'), /SAMPLE|1,200/);
+  assert.match((await call(ANN, 'GET', `/message?id=${saved!.id}`)).body.text, /SAMPLE SHOP/);
+  assert.equal((await call(BEN, 'GET', `/message?id=${saved!.id}`)).status, 404);
+  await assert.rejects(env.seal.open(saved!.body, BEN));
+  await assert.rejects((await seal(Buffer.alloc(32, 8).toString('base64'))).open(saved!.body, ANN));
+});
+
+test('after 90 days the text is gone and the entry stays', async () => {
+  await save(purchase());
+  await db.query("update public.messages set received_at = now() - interval '91 days'");
+  await cleanUp();
+  const [saved] = await db.query<{ id: string; body: string | null }>('select id, body from public.messages');
+  assert.equal(saved!.body, null);
+  assert.deepEqual((await call(ANN, 'GET', `/message?id=${saved!.id}`)).body, { text: null });
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await count('public.entries'), 1);
+});
+
+test('reading messages again never overwrites a correction', async () => {
+  await save(purchase());
+  await db.query(`insert into public.corrections (entry_id, user_id, changed, party, amount_minor, note)
+    select id, user_id, '{party,amount_minor,note}', 'My Shop', 110000, null from public.entries`);
+  await call(ANN, 'POST', '/rebuild');
+  const shown = await db.query('select party, amount_minor::int as amount, kind from public.shown_entries');
+  assert.deepEqual(shown, [{ party: 'My Shop', amount: 110000, kind: 'spend' }]);
+  assert.deepEqual(await db.query('select party, amount_minor::int as amount from public.entries'), [{ party: 'SAMPLE SHOP', amount: 120000 }]);
+});
+
+test('when two entries turn out to be one payment, what the person did on either is kept', async () => {
+  await save(purchase());
+  // A second entry for the same payment, made from a later copy before the two were joined.
+  const [copy] = await db.query<{ id: string }>(`insert into public.messages (user_id, channel, sender, external_id, received_at, body)
+    select user_id, 'sms', 'BANK-A', 's1', received_at + interval '1 minute', body from public.messages returning id`);
+  await db.query('insert into public.readings select $1, user_id, result, reader_version from public.readings', [copy!.id]);
+  const [second] = await db.query<{ id: string }>(`insert into public.entries (user_id, key, kind, amount_minor, happened_at)
+    values ('${ANN}', $1, 'spend', 120000, now()) returning id`, [copy!.id]);
+  await db.query(`insert into public.entry_messages values ('${ANN}', $1, $2)`, [second!.id, copy!.id]);
+  await db.query(`insert into public.corrections (entry_id, user_id, changed, note) values ($1, '${ANN}', '{note}', 'mine')`, [second!.id]);
+  await db.query(`insert into public.categories (user_id, name) values ('${ANN}', 'Food')`);
+  await db.query(`insert into public.entry_categories (user_id, entry_id, category_id, amount_minor) select '${ANN}', $1, id, 120000 from public.categories`, [second!.id]);
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual(await db.query('select party, note from public.shown_entries'), [{ party: 'SAMPLE SHOP', note: 'mine' }]);
+  assert.equal(await count('public.entry_categories'), 1);
+});
+
+test('a deleted entry can come back for 30 days, then only the fact that it was handled is left', async () => {
+  await save(purchase());
+  await db.query("insert into public.corrections (entry_id, user_id, deleted_at) select id, user_id, now() - interval '29 days' from public.entries");
+  await cleanUp();
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await count('public.entries'), 1);
+
+  await db.query("update public.corrections set deleted_at = now() - interval '31 days'");
+  await cleanUp();
+  await call(ANN, 'POST', '/sync');
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual([await count('public.entries'), await count('public.readings'), await count('public.corrections')], [0, 0, 0]);
+  assert.deepEqual(await db.query('select sender, body, erased_at is not null as erased from public.messages'), [{ sender: '', body: null, erased: true }]);
+});
+
+test('nothing is asked about a deleted entry', async () => {
+  const same = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+  await save(message('alerts@bank-a.example', recent(2), same), message('alerts@bank-a.example', new Date(Date.parse(recent(2)) + 60_000).toISOString(), same));
+  assert.equal(await count("public.questions where type = 'possible_duplicate'"), 1);
+  await db.query('insert into public.corrections (entry_id, user_id, deleted_at) select id, user_id, now() from public.entries order by happened_at desc limit 1');
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await count("public.questions where type = 'possible_duplicate'"), 0);
+});
+
+test('better rules read saved messages again, but only while their text is kept', async () => {
+  await save(purchase(3), cardPurchase(recent(2), 'OTHER SHOP', '300.00', recent(2).slice(0, 10), '48,500.00'));
+  const wrong = JSON.stringify(read('Your OTP is 123456.', recent(1)));
+  await db.query('update public.readings set reader_version = $2, result = $1::text::jsonb', [wrong, readerVersion - 1]);
+  await db.query("update public.messages set body = null where received_at < now() - interval '60 hours'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual(await db.query('select party from public.entries'), [{ party: 'OTHER SHOP' }]);
 });

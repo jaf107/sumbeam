@@ -1,11 +1,13 @@
 import type { Db } from './db.ts';
 import { ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
+import type { Seal } from './seal.ts';
 import { syncUser } from './sync.ts';
 
 export interface Env {
   db: Db;
   google: Google;
+  seal: Seal;
   /** Returns the signed-in person's id, or undefined. */
   user(req: Request): Promise<string | undefined>;
   /** Where Google's answer is handed back to the app. */
@@ -41,9 +43,15 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     case 'POST /finish':
       return await finish(req, env, userId);
     case 'POST /sync':
-      return await guarded(async () => json({ result: await syncUser(env.db, env.google, userId) }));
+      return await guarded(async () => json({ result: await syncUser(env.db, env.google, env.seal, userId) }));
     case 'POST /rebuild': // after an account is added or changed
-      return json(await rebuild(env.db, userId));
+      return json(await rebuild(env.db, env.seal, userId));
+    case 'GET /message': { // the text behind an entry, while it is kept
+      const id = new URL(req.url).searchParams.get('id');
+      const [row] = await env.db.query<{ body: string | null }>('select body from public.messages where user_id = $1 and id::text = $2', [userId, id]);
+      if (!row) return json({ error: 'not_found' }, 404);
+      return json({ text: row.body && await env.seal.open(row.body, userId) });
+    }
     case 'POST /disconnect':
       return await disconnect(env, userId);
   }
@@ -100,7 +108,7 @@ async function cron(req: Request, env: Env): Promise<Response> {
     `select user_id from public.gmail_connections where last_error is distinct from 'reconnect' and (busy_until is null or busy_until < now())
      order by synced_to nulls first limit 5`);
   let failed = 0;
-  for (const { user_id } of due) await syncUser(env.db, env.google, user_id).catch(() => failed++);
+  for (const { user_id } of due) await syncUser(env.db, env.google, env.seal, user_id).catch(() => failed++);
   return json({ checked: due.length, failed });
 }
 
