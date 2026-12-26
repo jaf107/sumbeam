@@ -1,0 +1,12 @@
+// How Cloudflare serves the web app. There is no code of ours at Cloudflare, only files.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sumbeam",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../app/build/web" },
+  // The only address. The server and Google's sign-in accept no other one.
+  "routes": [{ "pattern": "sumbeam.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false
+}
