@@ -42,6 +42,7 @@ extension Changes on MyMoney {
     if (answer.settles case final name?) {
       next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
     }
+    if (answer.account case final account?) next = next.withAccount(account);
     if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
     final given = GivenAnswer(
       answer,
@@ -71,6 +72,7 @@ extension Changes on MyMoney {
         for (final MapEntry(key: shop, value: category) in learned.entries)
           if (given.answer.change?.category == null || shop != before?.name) shop: category,
       },
+      accounts: [...accounts.where((a) => a.name != given.answer.account?.name)],
     )._answering(questionId, null);
     final wasIslamic = given.wasIslamic;
     return wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);

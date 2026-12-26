@@ -1,4 +1,5 @@
 import '../look/icons.dart';
+import 'account.dart';
 import 'entry.dart';
 import 'expected.dart';
 import 'investment.dart';
@@ -18,6 +19,7 @@ class Question {
     this.account,
     this.accountNote,
     this.isOnlyForHalal = false,
+    this.holds = const [],
     this.given,
   });
 
@@ -44,6 +46,9 @@ class Question {
   /// With Regular, interest and halal profit are both income, so there is nothing to ask.
   final bool isOnlyForHalal;
 
+  /// Entries the server has, but that are in no list until this is answered, by id. An answer adds those that are real.
+  final List<String> holds;
+
   /// Null until the person answers.
   final GivenAnswer? given;
 
@@ -63,6 +68,7 @@ class Question {
     account: account,
     accountNote: accountNote,
     isOnlyForHalal: isOnlyForHalal,
+    holds: holds,
     given: given,
   );
 }
@@ -90,6 +96,7 @@ class Answer {
     this.needs = Needs.nothing,
     this.settles,
     this.isIslamic,
+    this.account,
   });
 
   final String name;
@@ -106,10 +113,13 @@ class Answer {
   /// What the answer says about the account of the entry it adds, so Sumbeam asks only once.
   final bool? isIslamic;
 
+  /// An account the answer says is the person's.
+  final Account? account;
+
   Answer withCategory(String category) => Answer(
     name,
     done: change == null ? 'Counted as $category' : '$category, from now on',
-    adds: [for (final entry in adds) entry.copyWith(category: category)],
+    adds: [for (final entry in adds) entry.kind == EntryKind.spent ? entry.copyWith(category: category) : entry],
     change: change == null ? null : EntryChange(change!.entryId, category: category),
     settles: settles,
   );

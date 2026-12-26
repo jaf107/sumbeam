@@ -150,6 +150,13 @@ void main() {
     }
   });
 
+  test('a card is told apart from the bank account that pays its bill, and from a debit card', () {
+    expect(ok('BDT 500.00 spent at SAMPLE SHOP with card ***3333').isCard, isTrue);
+    expect(ok('Tk 500.00 debited from A/C ***1111 for payment to credit card ***3333').isCard, isFalse);
+    expect(ok('Tk 500.00 debited. From Account/Card Number ***1111').isCard, isFalse);
+    expect(ok('BDT 500.00 spent at SAMPLE SHOP with debit card ***1111').isCard, isFalse);
+  });
+
   test('a number too long to be money is never an amount', () {
     expect(skipped('BDT 99999999999999999999999 debited from card ***1234'), 'no_amount');
   });

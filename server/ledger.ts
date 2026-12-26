@@ -51,6 +51,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
         'insert into public.entry_messages (user_id, entry_id, message_id) select $1, $2, unnest($3::uuid[]) on conflict do nothing', [userId, row!.id, e.messages]);
     }
     await keepPersonsWork(tx, userId, ids);
+    await saveBalances(tx, userId, accounts, entries);
     await tx.query("delete from public.entries where user_id = $1 and source = 'message' and not (id = any($2::uuid[]))", [userId, ids]);
 
     // Nothing is asked about an entry the person deleted.
@@ -62,7 +63,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const questions = [
       ...result.questions.filter((q) => about(q).every((id) => kept.has(id))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
       ...unknownAccounts(result.entries.filter((e) => !entries.includes(e)), messages),
-      ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why } })),
+      ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
     for (const q of questions) {
       await tx.query(
@@ -102,6 +103,27 @@ async function keepPersonsWork(tx: Db, userId: string, staying: string[]) {
   }
 }
 
+/** What the banks said is left. Never for a card, because a card's message states its limit, which isn't the person's money. */
+async function saveBalances(tx: Db, userId: string, accounts: Account[], entries: Entry[]) {
+  const cards = new Set(accounts.filter((a) => a.type === 'card').map((a) => a.id));
+  // A balance of zero is almost always a field the bank left blank.
+  const stated = entries.flatMap((e) => e.stated).filter((s) => !cards.has(s.account) && s.minor > 0);
+  await tx.query("delete from public.balances where user_id = $1 and source = 'message'", [userId]);
+  await tx.query(
+    `insert into public.balances (user_id, account_id, amount_minor, currency, confirmed_at, source, message_id)
+     select $1, s.account, s.minor, s.currency, s.at, 'message', s.message
+     from jsonb_to_recordset($2::text::jsonb) as s(account uuid, minor bigint, currency text, at timestamptz, message uuid)
+     on conflict do nothing`, [userId, JSON.stringify(stated)]);
+}
+
+/** Which message a question is about, for one the reader couldn't understand. */
+function whereFrom(id: string, messages: Message[], accounts: Account[]) {
+  const message = messages.find((m) => m.id === id)!;
+  const sender = message.sender.toLowerCase();
+  const account = accounts.find((a) => a.senders?.some((s) => sender.includes(s.toLowerCase())));
+  return { channel: message.channel, sender: message.sender, at: message.receivedAt, account: account?.id };
+}
+
 function questionKey(q: Question): string {
   if (q.type === 'missing_money') return `${q.type}:${q.account}:${q.currency}:${q.after}:${q.before}:${q.minor}`;
   if (q.type === 'possible_payback') return `${q.type}:${q.entry}`;
@@ -110,16 +132,29 @@ function questionKey(q: Question): string {
 
 /** Cards and accounts that messages mention but the person has not added. Asked once each. */
 function unknownAccounts(entries: Entry[], messages: Message[]) {
-  const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number } }>();
-  const senders = new Map(messages.map((m) => [m.id, m.sender]));
+  const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number; name: string; isCard: boolean } }>();
+  const byId = new Map(messages.map((m) => [m.id, m]));
   for (const e of entries) {
     const side = e.kind === 'money_in' || e.kind === 'transfer_in' || e.kind === 'refund' || !e.from ? e.to : e.from;
     const tail = side?.slice(4) ?? '';
-    const sender = senders.get(e.id) ?? '';
+    const sender = byId.get(e.id)?.sender ?? '';
+    const isCard = byId.get(e.id)?.result.reading?.isCard ?? false;
     const key = `new_account:${tail || sender}`;
-    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0 } };
+    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, name: nameFor(sender, isCard), isCard } };
     found.detail.messages += e.messages.length;
+    if (isCard && !found.detail.isCard) Object.assign(found.detail, { isCard, name: nameFor(sender, isCard) }); // one message may not say so
     seen.set(key, found);
   }
   return [...seen.values()];
+}
+
+/** A first name for an account, from who writes about it: "alerts@samplebank.com.bd" becomes "Samplebank". */
+export function nameFor(sender: string, isCard: boolean): string {
+  const parts = (sender.split('@')[1] ?? '').split('.');
+  // Country endings come in two parts, such as com.bd.
+  const endings = parts.at(-1)!.length === 2 && parts.length > 2 ? 2 : 1;
+  const word = parts[parts.length - 1 - endings] || sender || 'New account';
+  // A sender such as "bKash" is spelled as the company likes it, but the domain never is.
+  const name = !sender.includes('@') ? word : word.length <= 4 ? word.toUpperCase() : word[0]!.toUpperCase() + word.slice(1);
+  return isCard ? `${name} card` : name;
 }

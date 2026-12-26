@@ -16,11 +16,19 @@ const _dhakaOffset = Duration(hours: 6);
 
 /// A balance the bank printed in a message.
 class Stated {
-  const Stated(this.money, {required this.account, required this.at});
+  const Stated(this.money, {required this.account, required this.at, required this.message});
 
   final Money money;
   final String account;
   final DateTime at;
+  final String message;
+
+  Map<String, Object?> toJson() => {
+    ...money.toJson(),
+    'account': account,
+    'at': at.toIso8601String(),
+    'message': message,
+  };
 }
 
 class Entry {
@@ -81,6 +89,7 @@ class Entry {
     'party': ?party,
     'note': ?note,
     'messages': messages,
+    'stated': [for (final s in stated) s.toJson()],
     'doubts': doubts,
     if (maybeReversed) 'maybeReversed': true,
   };
@@ -319,7 +328,9 @@ class _Matcher {
       party: reading.party,
       note: reading.note,
       messages: [message.id],
-      stated: [if (balance != null && own != null && _isMine(own)) Stated(balance, account: own, at: at)],
+      stated: [
+        if (balance != null && own != null && _isMine(own)) Stated(balance, account: own, at: at, message: message.id),
+      ],
       clocks: [?_printedClock(reading.printedAt)],
       refs: [?reading.ref],
       doubts: reading.doubts,

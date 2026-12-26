@@ -24,7 +24,11 @@ alter table public.settings
 alter domain public.entry_label drop constraint entry_label_check;
 alter domain public.entry_label add constraint entry_label_check check (value in (
   'salary', 'side_income', 'gift', 'insurance', 'scholarship', 'interest', 'halal_profit', 'other',
-  'lent', 'borrowed', 'interest_given', 'interest_charged', 'yearly_fee', 'other_fee'));
+  'lent', 'borrowed', 'interest_given', 'interest_charged', 'yearly_fee', 'other_fee',
+  'share_paid_back')); -- a friend's share, which was taken off the purchase
+
+-- The account's amount already includes it, such as spending the person explained after a balance had dropped.
+alter table public.entries add column already_counted boolean not null default false;
 
 alter table public.corrections
   -- What friends gave back, so only the person's own share counts.
@@ -48,7 +52,9 @@ select
   coalesce(c.changed, '{}') as changed,
   c.deleted_at,
   coalesce(c.paid_back_minor, 0) as paid_back_minor,
-  coalesce(c.was_expected, false) as was_expected
+  coalesce(c.was_expected, false) as was_expected,
+  e.key,
+  e.already_counted
 from public.entries e
 left join public.corrections c on c.entry_id = e.id;
 
@@ -59,7 +65,7 @@ select a.id as account_id, a.user_id, b.confirmed_at, b.source,
   b.amount_minor + case when a.type = 'card' then -1 else 1 end * coalesce((
     select sum(case when e.to_account = a.id then 1 else -1 end * coalesce(e.taka_minor, case when e.currency = 'BDT' then e.amount_minor end, 0))
     from public.shown_entries e
-    where e.user_id = a.user_id and a.id in (e.from_account, e.to_account) and e.deleted_at is null
+    where e.user_id = a.user_id and a.id in (e.from_account, e.to_account) and e.deleted_at is null and not e.already_counted
       -- Someone who types an old payment after counting has just remembered it, so it still changes the amount.
       and case when e.source = 'manual' then e.created_at else e.happened_at end > b.confirmed_at), 0)::bigint as amount_minor,
   -- The person typed something else than the messages say.

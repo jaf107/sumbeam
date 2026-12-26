@@ -90,6 +90,7 @@ class Reading {
     this.note,
     this.printedAt,
     this.ref,
+    this.isCard = false,
   });
 
   factory Reading.fromJson(Map<String, Object?> json) {
@@ -107,6 +108,7 @@ class Reading {
       note: json['note'] as String?,
       printedAt: printedAt == null ? null : DateTime.parse(printedAt),
       ref: json['ref'] as String?,
+      isCard: json['isCard'] == true,
       doubts: (json['doubts']! as List<Object?>).cast(),
     );
   }
@@ -123,6 +125,7 @@ class Reading {
     'note': ?note,
     'printedAt': ?printedAt?.toIso8601String(),
     'ref': ?ref,
+    if (isCard) 'isCard': true,
     'doubts': doubts,
   };
 
@@ -145,6 +148,9 @@ class Reading {
   /// The date the bank printed. It can be the processing day, so it is kept apart from the arrival time.
   final DateTime? printedAt;
   final String? ref;
+
+  /// The message is about a credit card.
+  final bool isCard;
 
   /// Reasons a person should check this reading.
   final List<String> doubts;
