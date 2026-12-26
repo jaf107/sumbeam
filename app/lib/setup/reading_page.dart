@@ -60,7 +60,7 @@ class _ReadingPageState extends State<ReadingPage> {
             children: [
               ShrinkToFit(child: Words('${progress?.found ?? 0}', size: WordSize.huge, heavy: true)),
               Paragraph(
-                progress == null ? 'transactions so far' : 'transactions so far, back to ${progress.backTo.longName}',
+                progress == null ? 'bank emails so far' : 'bank emails so far, up to ${progress.upTo.longName}',
                 color: look.quietInk,
               ),
             ],
@@ -74,13 +74,12 @@ class _ReadingPageState extends State<ReadingPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: 4,
               children: [
-                // It reads backwards in time, so the bars fill from the right.
                 for (final (i, height) in _bars.indexed)
                   Expanded(
                     child: Container(
                       height: height.toDouble(),
                       decoration: BoxDecoration(
-                        color: i >= _bars.length * (1 - share) ? look.income[2].color : look.line,
+                        color: i < _bars.length * share ? look.income[2].color : look.line,
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),

@@ -25,10 +25,13 @@ class EmailSignIn {
     return _who();
   });
 
-  /// Someone who finished the setup before has at least one account, because everyone has cash.
+  /// Everyone gets a cash account at once, so that alone doesn't mean they used Sumbeam before.
   Future<SignedIn> _who() async {
-    final accounts = await _calls.get('/rest/v1/accounts?select=id&limit=1');
-    if (accounts is! List || accounts.isEmpty) return const SignedIn(isNew: true);
+    final found = await Future.wait([
+      _calls.get('/rest/v1/accounts?select=id&type=neq.cash&limit=1'),
+      _calls.get('/rest/v1/entries?select=id&limit=1'),
+    ]);
+    if (found case [[], []]) return const SignedIn(isNew: true);
     return SignedIn(isNew: false, hasGmail: await _hasGmail());
   }
 

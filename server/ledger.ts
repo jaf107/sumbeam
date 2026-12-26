@@ -10,7 +10,9 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
   return await db.transaction(async (tx) => {
     // One rebuild at a time for each person.
     await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
-    const accounts = await tx.query<Account>('select id, name, type, tails, senders, aliases from public.accounts where user_id = $1 order by created_at, id', [userId]);
+    const accounts = await tx.query<Account & { gone_at: Date | string | null }>(
+      `select id, name, type, tails, senders, aliases, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
+       from public.accounts where user_id = $1 order by created_at, id`, [userId]);
     await readAgain(tx, seal, userId);
     const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
       `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
@@ -19,7 +21,11 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
 
     const result = match(messages, accounts);
     const known = new Set(accounts.map((a) => a.id));
-    const entries = result.entries.filter((e) => known.has(e.from ?? '') || known.has(e.to ?? ''));
+    const onKnown = result.entries.filter((e) => known.has(e.from ?? '') || known.has(e.to ?? ''));
+    const gone = new Map(accounts.flatMap((a) => (a.gone_at ? [[a.id, new Date(a.gone_at).toISOString()] as const] : [])));
+    const receivedAt = new Map(messages.map((m) => [m.id, m.receivedAt]));
+    // An account the person removed keeps its old entries, but nothing new appears on it.
+    const entries = onKnown.filter((e) => ![e.from, e.to].filter((id) => known.has(id ?? '')).every((id) => gone.has(id!) && receivedAt.get(e.id)! > gone.get(id!)!));
     const kept = new Set(entries.map((e) => e.id));
 
     // An earlier copy of a message can arrive late and become the entry's first message. Keep the same row.
@@ -61,8 +67,8 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const about = (q: Question) => 'entries' in q ? q.entries : 'entry' in q ? [q.entry] : [];
 
     const questions = [
-      ...result.questions.filter((q) => about(q).every((id) => kept.has(id))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
-      ...unknownAccounts(result.entries.filter((e) => !entries.includes(e)), messages),
+      ...result.questions.filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
+      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
     for (const q of questions) {
@@ -132,7 +138,7 @@ function questionKey(q: Question): string {
 
 /** Cards and accounts that messages mention but the person has not added. Asked once each. */
 function unknownAccounts(entries: Entry[], messages: Message[]) {
-  const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number; name: string; isCard: boolean } }>();
+  const seen = new Map<string, { key: string; type: string; detail: { tail: string; sender: string; messages: number; newest: string; name: string; isCard: boolean } }>();
   const byId = new Map(messages.map((m) => [m.id, m]));
   for (const e of entries) {
     const side = e.kind === 'money_in' || e.kind === 'transfer_in' || e.kind === 'refund' || !e.from ? e.to : e.from;
@@ -140,8 +146,10 @@ function unknownAccounts(entries: Entry[], messages: Message[]) {
     const sender = byId.get(e.id)?.sender ?? '';
     const isCard = byId.get(e.id)?.result.reading?.isCard ?? false;
     const key = `new_account:${tail || sender}`;
-    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, name: nameFor(sender, isCard), isCard } };
+    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, newest: e.id, name: nameFor(sender, isCard), isCard } };
     found.detail.messages += e.messages.length;
+    // The app looks for this after someone pastes an SMS about an account it doesn't know yet.
+    for (const id of e.messages) if (byId.get(id)!.receivedAt > byId.get(found.detail.newest)!.receivedAt) found.detail.newest = id;
     if (isCard && !found.detail.isCard) Object.assign(found.detail, { isCard, name: nameFor(sender, isCard) }); // one message may not say so
     seen.set(key, found);
   }

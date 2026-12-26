@@ -134,3 +134,32 @@ test('deleting an account removes everything of that person, ends Gmail and touc
   assert.equal((await saved()).length, 1);
   assert.equal((await saved())[0]!.user_id, BEN);
 });
+
+test('stopping ends the key, and only the person’s own', async () => {
+  const [ann, ben] = [await newKey(ANN), await newKey(BEN)];
+  assert.equal((await call('/stop', {})).status, 401);
+  assert.equal((await call('/stop', {}, { key: ann })).status, 401); // the Shortcut's key can only add
+  assert.equal((await call('/stop', {}, { user: ANN })).status, 200);
+  assert.equal((await call('/add', { text: PAYMENT }, { key: ann })).status, 401);
+  assert.equal((await call('/add', { text: PAYMENT }, { key: ben })).status, 200);
+});
+
+test('nothing new appears on an account that was removed, and what was there stays', async () => {
+  const key = await newKey();
+  await call('/add', { text: PAYMENT, sender: 'SamplePay' }, { key });
+  await db.query("update public.accounts set status = 'removed', status_at = now()");
+  await call('/add', { text: PAYMENT.replace('AAA1BBB2CC', 'DDD3EEE4FF').replace('16:00', '18:30'), sender: 'SamplePay' }, { key });
+  assert.equal(await count('public.messages'), 2);
+  assert.equal(await count('public.entries'), 1);
+  assert.equal(await count('public.questions'), 0);
+  await db.query("update public.accounts set status = 'open'");
+  await call('/paste', { text: PAYMENT.replace('AAA1BBB2CC', 'FFF3EEE4FF').replace('16:00', '19:30'), sender: 'SamplePay' }, { user: ANN });
+  assert.equal(await count('public.entries'), 3);
+});
+
+test('a pasted SMS about an unknown account can be found in the question about it', async () => {
+  const { body } = await call('/paste', { text: PAYMENT, sender: 'OtherPay' }, { user: ANN });
+  const [asked] = await db.query<any>("select type, detail from public.questions");
+  assert.equal(asked.type, 'new_account');
+  assert.equal(asked.detail.newest, body.message);
+});

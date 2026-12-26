@@ -57,6 +57,11 @@ class SaveAccounts {
             'confirmed_at': _now,
             'source': source,
           }),
+    // Undo after typing the first amount.
+    for (final account in _after.accounts)
+      if (account.amount == null && _before.accountCalled(account.name)?.amount != null)
+        for (final source in ['typed', 'worked_out'])
+          Change.delete('balances', {'account_id': _saved.account(account.name), 'source': source}),
   ];
 
   /// Null when the server can work the amount out without help.

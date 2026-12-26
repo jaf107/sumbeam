@@ -6,46 +6,8 @@ import { handle, type Env } from '../server/routes.ts';
 import { read, readerVersion } from '../server/reader.ts';
 import { seal } from '../server/seal.ts';
 import { ANN, BEN, database } from './database.ts';
+import { FakeGoogle } from './fake_google.ts';
 import { alert, bankToBank, cardPaid, cardPurchase, message, type Sample } from './samples.ts';
-
-/** Behaves like Google: codes work once, listings are newest first, and access can be withdrawn. */
-class FakeGoogle {
-  mails: Sample[] = [];
-  fetched: string[] = [];
-  scope = SCOPE;
-  withdrawn = false;
-  broken = false;
-  revoked: string[] = [];
-  codes = new Set(['good-code']);
-
-  fetch = (async (input: string, init?: RequestInit) => {
-    const url = new URL(input);
-    const body = new URLSearchParams(String(init?.body ?? ''));
-    if (url.pathname === '/token') {
-      if (body.get('grant_type') === 'authorization_code') {
-        return this.codes.delete(body.get('code')!) ? Response.json({ access_token: 'access', refresh_token: 'refresh-1', scope: this.scope }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
-      }
-      return this.withdrawn ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access' });
-    }
-    if (url.pathname === '/revoke') { this.revoked.push(body.get('token')!); return new Response('{}'); }
-    if (url.pathname.endsWith('/profile')) return Response.json({ emailAddress: 'ann@example.com' });
-    const id = /messages\/(.+)$/.exec(url.pathname)?.[1];
-    if (id) {
-      if (this.broken) return new Response('', { status: 400 });
-      this.fetched.push(id);
-      const m = this.mails.find((x) => x.id === id);
-      if (!m) return new Response('', { status: 404 });
-      return Response.json({
-        id, internalDate: String(Date.parse(m.receivedAt)),
-        payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `Bank <${m.sender}>` }], body: { data: Buffer.from(m.text).toString('base64url') } },
-      });
-    }
-    const after = Number(/after:(\d+)/.exec(url.searchParams.get('q')!)![1]) * 1000;
-    const hits = this.mails.filter((m) => Date.parse(m.receivedAt) > after).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
-    const start = Number(url.searchParams.get('pageToken') ?? 0);
-    return Response.json({ messages: hits.slice(start, start + 60).map(({ id }) => ({ id })), ...(hits.length > start + 60 && { nextPageToken: String(start + 60) }) });
-  }) as typeof fetch;
-}
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 
@@ -169,7 +131,7 @@ test('an account that is not set up is asked about once, then its entries appear
   await call(ANN, 'POST', '/sync');
   assert.equal(await count('public.entries'), 0);
   const asked = await db.query<any>('select type, detail from public.questions');
-  assert.deepEqual(asked, [{ type: 'new_account', detail: { tail: '3333', sender: 'noreply@bank-a.example', messages: 3, name: 'Bank-a card', isCard: true } }]);
+  assert.deepEqual(asked, [{ type: 'new_account', detail: { tail: '3333', sender: 'noreply@bank-a.example', messages: 3, newest: asked[0].detail.newest, name: 'Bank-a card', isCard: true } }]);
   await db.query(`insert into public.accounts (user_id, name, type, tails) values ('${ANN}', 'Card A', 'card', '{3333}')`);
   await call(ANN, 'POST', '/rebuild');
   assert.equal(await count('public.entries'), 3);

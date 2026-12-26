@@ -3,8 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
+import 'lock/kept_here.dart';
+import 'lock/kept_on_phone.dart';
 import 'made_up/made_up_server.dart';
+import 'server/real_server.dart';
+import 'server/server_calls.dart';
 import 'setup/this_device.dart';
+
+/// Both come from tool/build_web.sh. Without them, Sumbeam runs with the invented December.
+const _address = String.fromEnvironment('SERVER');
+const _publicKey = String.fromEnvironment('PUBLIC_KEY');
 
 void main() {
   LicenseRegistry.addLicense(() async* {
@@ -12,5 +20,13 @@ void main() {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('fonts/$font-licence.txt'));
     }
   });
-  runApp(SumbeamApp(server: MadeUpServer(), device: thisDevice));
+  final isReal = _address.isNotEmpty;
+  final kept = isReal ? keptHere() : KeptWhileOpen();
+  runApp(
+    SumbeamApp(
+      server: isReal ? RealServer(ServerCalls(address: _address, publicKey: _publicKey, kept: kept)) : MadeUpServer(),
+      kept: kept,
+      device: thisDevice,
+    ),
+  );
 }

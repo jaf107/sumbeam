@@ -45,7 +45,7 @@ Four ideas explain most of the code:
 
 ## The web app
 
-`SERVER=https://<project>.supabase.co sh tool/build_web.sh` builds it into `build/web`, ready to put online.
+`SERVER=https://<project>.supabase.co PUBLIC_KEY=sb_publishable_... sh tool/build_web.sh` builds it into `build/web`, ready to put online.
 
 - `web/open_offline.js` keeps the app's own files in the browser, so Sumbeam opens without internet. It never keeps entries.
 - `web/_headers` holds the rules the browser must follow, such as only talking to our own server. Cloudflare sends them along.

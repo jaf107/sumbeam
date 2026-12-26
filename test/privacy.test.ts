@@ -116,8 +116,12 @@ test('the app can’t open message text or change what was read', async () => {
   assert.equal(await as(ANN, 'select body from public.messages'), 'refused');
   for (const table of ['messages', 'readings', 'entries', 'balances', 'entry_messages']) {
     assert.equal(await as(ANN, `update public.${table} set user_id = user_id`), 'refused', table);
-    assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
+    if (table !== 'balances') assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
   }
+  // An amount the person typed can be taken back. What a bank said, and what someone else typed, stays.
+  await pg.query("update public.balances set source = 'message' where user_id = $1", [ANN]);
+  await as(ANN, 'delete from public.balances');
+  assert.equal((await pg.query('select 1 from public.balances')).rows.length, 2);
   const entry = (source: string) => `insert into public.entries (kind, amount_minor, happened_at, source) values ('spend', 1, now(), '${source}')`;
   assert.equal(await as(ANN, entry('message')), 'refused');
   assert.notEqual(await as(ANN, entry('manual')), 'refused');

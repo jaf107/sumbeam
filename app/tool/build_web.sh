@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the web app into build/web, ready to put online.
-#   SERVER=https://<project>.supabase.co sh tool/build_web.sh
+#   SERVER=https://<project>.supabase.co PUBLIC_KEY=sb_publishable_... sh tool/build_web.sh
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -13,7 +13,13 @@ case "$name" in
 esac
 SERVER="https://$name.supabase.co"
 
-flutter build web --csp --no-web-resources-cdn --web-content-hash
+# Everyone can read what is in the app, so a secret key must never get in.
+case "${PUBLIC_KEY:?Set PUBLIC_KEY to the project’s publishable key}" in
+  sb_publishable_*) ;;
+  *) echo "PUBLIC_KEY has to start with sb_publishable_. Never use a secret key here." >&2; exit 1 ;;
+esac
+
+flutter build web --dart-define="SERVER=$SERVER" --dart-define="PUBLIC_KEY=$PUBLIC_KEY" --csp --no-web-resources-cdn --web-content-hash
 
 # Only for finding faults in the drawing engine. They are large, and nobody's browser asks for them.
 find build/web -name '*.symbols' -delete

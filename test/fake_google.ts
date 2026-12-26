@@ -1,0 +1,41 @@
+import { SCOPE } from '../server/google.ts';
+import type { Sample } from './samples.ts';
+
+/** Behaves like Google: codes work once, listings are newest first, and access can be withdrawn. */
+export class FakeGoogle {
+  mails: Sample[] = [];
+  fetched: string[] = [];
+  scope = SCOPE;
+  withdrawn = false;
+  broken = false;
+  revoked: string[] = [];
+  codes = new Set(['good-code']);
+
+  fetch = (async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    const body = new URLSearchParams(String(init?.body ?? ''));
+    if (url.pathname === '/token') {
+      if (body.get('grant_type') === 'authorization_code') {
+        return this.codes.delete(body.get('code')!) ? Response.json({ access_token: 'access', refresh_token: 'refresh-1', scope: this.scope }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
+      }
+      return this.withdrawn ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access' });
+    }
+    if (url.pathname === '/revoke') { this.revoked.push(body.get('token')!); return new Response('{}'); }
+    if (url.pathname.endsWith('/profile')) return Response.json({ emailAddress: 'ann@example.com' });
+    const id = /messages\/(.+)$/.exec(url.pathname)?.[1];
+    if (id) {
+      if (this.broken) return new Response('', { status: 400 });
+      this.fetched.push(id);
+      const m = this.mails.find((x) => x.id === id);
+      if (!m) return new Response('', { status: 404 });
+      return Response.json({
+        id, internalDate: String(Date.parse(m.receivedAt)),
+        payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `Bank <${m.sender}>` }], body: { data: Buffer.from(m.text).toString('base64url') } },
+      });
+    }
+    const after = Number(/after:(\d+)/.exec(url.searchParams.get('q')!)![1]) * 1000;
+    const hits = this.mails.filter((m) => Date.parse(m.receivedAt) > after).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+    const start = Number(url.searchParams.get('pageToken') ?? 0);
+    return Response.json({ messages: hits.slice(start, start + 60).map(({ id }) => ({ id })), ...(hits.length > start + 60 && { nextPageToken: String(start + 60) }) });
+  }) as typeof fetch;
+}

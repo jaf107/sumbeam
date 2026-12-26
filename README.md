@@ -39,7 +39,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 
 `test/privacy.test.ts` checks that one person can't reach another's rows. A new table fails it until you add a sample row there.
 
-`dev/small_supabase.ts` runs the real tables on your own machine, with nothing online. `app/test/whole_trip_test.dart` uses it to save every kind of change, load it again and check that the person sees the same thing. Run `npm ci` once before the app's tests.
+`dev/small_supabase.ts` runs the real tables on your own machine, with nothing online. `app/test/whole_trip_test.dart` uses it to save every kind of change, load it again and check that the person sees the same thing. Run `npm ci` and `npm run build` once before the app's tests.
 
 ## Gmail
 
@@ -56,7 +56,7 @@ Not handled yet: linking refunds to purchases, and the AI fallback for messages 
 
 ## SMS
 
-1. The signed-in app asks `POST /sms/key` for a key. It is shown once, and only its fingerprint is saved. Asking again ends the old key.
+1. The signed-in app asks `POST /sms/key` for a key. It is shown once, and only its fingerprint is saved. Asking again ends the old key, and `POST /sms/stop` ends it for good.
 2. The person puts the key in an iPhone Shortcut, which sends each SMS to `POST /sms/add` with the header `Authorization: Bearer <key>` and the body `{"text": "…", "sender": "…"}`. The key can only add messages, up to 300 a day, and always hears the same answer.
 3. The app sends an SMS the person pasted to `POST /sms/paste`.
 

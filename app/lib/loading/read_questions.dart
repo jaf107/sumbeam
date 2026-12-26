@@ -25,6 +25,8 @@ class ReadQuestions {
   final Map<String, String> _names;
   final List<Account> _accounts;
 
+  late final _taken = {for (final name in _names.values) name.toLowerCase()};
+
   /// The server's questions name an entry by its first message, because that never changes.
   final _byKey = <String, Entry>{};
 
@@ -288,8 +290,12 @@ class ReadQuestions {
 
   /// Two accounts can't share a name, so the second one gets its last digits too.
   String _freeName(String name, String tail) {
-    final isTaken = _names.values.any((other) => other.toLowerCase() == name.toLowerCase());
-    return !isTaken ? name : '$name ${tail.isEmpty ? '2' : tail}';
+    var free = _taken.contains(name.toLowerCase()) && tail.isNotEmpty ? '$name $tail' : name;
+    for (var i = 2; _taken.contains(free.toLowerCase()); i++) {
+      free = '$name $i';
+    }
+    _taken.add(free.toLowerCase());
+    return free;
   }
 
   /// Asked once for each shop, the biggest amounts first.

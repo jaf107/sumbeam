@@ -37,13 +37,13 @@ Future<Tables> loadTables(ServerCalls calls) async {
   }
 
   // All at the same time, so the slowest one decides how long it takes.
-  final (tables, gmail, person) = await (
-    Future.wait([for (final MapEntry(key: table, value: what) in _tables.entries) all(table, what)]),
+  final [gmail, person, ...tables] = await Future.wait<Object?>([
     calls.get('/functions/v1/gmail/status'),
     calls.get('/auth/v1/user'),
-  ).wait;
+    for (final MapEntry(key: table, value: what) in _tables.entries) all(table, what),
+  ]);
   return Tables(
-    Map.fromIterables(_tables.keys, tables),
+    Map.fromIterables(_tables.keys, tables.cast()),
     gmail: (gmail as Row)['connection'] as Row?,
     signIns: [...?((person as Row)['identities'] as List?)?.cast<Row>()],
   );

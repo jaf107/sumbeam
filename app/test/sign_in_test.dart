@@ -17,6 +17,7 @@ class FakeServer {
     'verify': (200, keys('short-1', 'long-1')),
     'token': (200, keys('short-2', 'long-2')),
     'accounts': (200, <Object>[]),
+    'entries': (200, <Object>[]),
     'logout': (204, null),
   };
 
