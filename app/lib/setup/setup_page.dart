@@ -3,13 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../shared/above_buttons.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/notice_bar.dart';
 import '../shared/page_frame.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 
-/// Every page of the setup looks like this: how far you are, a title, what it is about, and the buttons at the bottom.
+/// Every page of the setup looks like this: how far you are, a title, what it is about, and the buttons.
 class SetupPage extends StatelessWidget {
   const SetupPage({
     super.key,
@@ -62,45 +63,49 @@ class SetupPage extends StatelessWidget {
             if (part case final part?) _Parts(done: part),
             if (onBack != null) Align(alignment: Alignment.centerLeft, child: _Back(onBack)),
             Expanded(
-              // A short page is as tall as its place, so its middle is the middle of the screen.
-              child: LayoutBuilder(
-                builder: (_, place) => SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: place.maxHeight - 32),
-                    child: Column(
-                      mainAxisAlignment: icon == null && picture == null
-                          ? MainAxisAlignment.start
-                          : MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 20,
-                      children: [
-                        ?picture,
-                        if (icon case final icon?) _Badge(icon, look),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 6,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: picture == null
-                                  ? Text(title, style: wordsStyle(context, WordSize.title, heavy: true))
-                                  : ShrinkToFit(child: Words(title, size: WordSize.huge, heavy: true)),
-                            ),
-                            if (text case final text?) Paragraph(text, color: look.quietInk),
-                          ],
-                        ),
-                        ...children,
-                        if (problem case final problem?) ProblemLine(problem),
-                      ],
+              child: AboveButtons(
+                // On a phone, a short page is as tall as its place, so its middle is the middle of the screen.
+                content: LayoutBuilder(
+                  builder: (_, place) => SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: AboveButtons.isWide(context) ? 0 : place.maxHeight - 32),
+                      child: Column(
+                        mainAxisAlignment: icon == null && picture == null
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 20,
+                        children: [
+                          ?picture,
+                          if (icon case final icon?) _Badge(icon, look),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 6,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: picture == null
+                                    ? Text(title, style: wordsStyle(context, WordSize.title, heavy: true))
+                                    : ShrinkToFit(child: Words(title, size: WordSize.huge, heavy: true)),
+                              ),
+                              if (text case final text?) Paragraph(text, color: look.quietInk),
+                            ],
+                          ),
+                          ...children,
+                          if (problem case final problem?) ProblemLine(problem),
+                        ],
+                      ),
                     ),
                   ),
                 ),
+                buttons: [
+                  const NoticeBar(),
+                  const SizedBox(height: 8),
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: buttons),
+                ],
               ),
             ),
-            const NoticeBar(),
-            const SizedBox(height: 8),
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: buttons),
           ],
         ),
       ),
