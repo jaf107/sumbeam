@@ -1,19 +1,14 @@
-import 'dart:ui';
-
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
-import '../look/look.dart';
-import '../look/words.dart';
 import '../money/taka.dart';
-import '../shared/bottom_bar.dart';
 import '../shared/choice_sheet.dart';
-import '../shared/small_parts.dart';
+import '../shared/scroll_page.dart';
 import 'category_tiles.dart';
 import 'day_bars.dart';
 import 'home_cards.dart';
 import 'home_choice.dart';
-import 'home_data.dart';
+import '../money/my_money.dart';
 import 'home_numbers.dart';
 import 'places.dart';
 import 'spending_header.dart';
@@ -25,11 +20,13 @@ import 'you_have.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.data, required this.onOpen, required this.onSeeActivity});
 
-  final HomeData data;
+  final MyMoney data;
 
   /// Opens another screen by its name.
   final ValueChanged<String> onOpen;
-  final VoidCallback onSeeActivity;
+
+  /// Hands over what the person was looking at, so Activity can show the same entries.
+  final ValueChanged<HomeChoice> onSeeActivity;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -37,7 +34,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   HomeChoice _choice = const HomeChoice();
-  bool _isScrolled = false;
 
   void _choose(HomeChoice choice) => setState(() => _choice = choice);
 
@@ -45,37 +41,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final numbers = HomeNumbers(widget.data, _choice);
     final problem = widget.data.problem;
+    final buttons = PageButtons(data: widget.data, onOpen: widget.onOpen);
     return PopScope(
       // Android's back button first undoes the taps on days and tiles.
       canPop: _choice.filters.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _choose(_choice.oneStepBack());
       },
-      child: Stack(
-        children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: (scroll) {
-              final isScrolled = scroll.metrics.pixels > 44;
-              if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
-              return false;
-            },
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, pageTop(context) - 12, 20, pageBottom(context)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 26,
-                children: [
-                  YouHave(data: widget.data, buttons: _buttons(), onOpen: widget.onOpen),
-                  if (problem != null) ProblemStrip(problem: problem, onTap: () => widget.onOpen(problem)),
-                  _spending(numbers),
-                  if (widget.data.comingUp.isNotEmpty) ComingUpCard(data: widget.data, onOpen: widget.onOpen),
-                  if (numbers.entries.isNotEmpty)
-                    LatestCard(numbers: numbers, onOpen: widget.onOpen, onSeeAll: widget.onSeeActivity),
-                ],
-              ),
+      child: ScrollPage(
+        title: showTaka(totalHave(widget.data.accounts)),
+        buttons: buttons,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 26,
+              children: [
+                YouHave(data: widget.data, buttons: buttons, onOpen: widget.onOpen),
+                if (problem != null) ProblemStrip(problem: problem, onTap: () => widget.onOpen(problem)),
+                _spending(numbers),
+                if (widget.data.comingUp.isNotEmpty) ComingUpCard(data: widget.data, onOpen: widget.onOpen),
+                if (numbers.entries.isNotEmpty)
+                  LatestCard(numbers: numbers, onOpen: widget.onOpen, onSeeAll: () => widget.onSeeActivity(_choice)),
+              ],
             ),
           ),
-          if (_isScrolled) _TopLine(total: totalHave(widget.data.accounts), buttons: _buttons()),
         ],
       ),
     );
@@ -116,60 +106,4 @@ class _HomeScreenState extends State<HomeScreen> {
       SheetChoice(name: 'Other months', icon: AppIcon.chart, onTap: () => widget.onOpen('Other months')),
     ],
   );
-
-  Widget _buttons() {
-    final waiting = widget.data.waitingInInbox;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        if (waiting > 0)
-          SquareButton(
-            icon: AppIcon.inbox,
-            label: 'Inbox, $waiting waiting',
-            count: waiting,
-            onTap: () => widget.onOpen('Inbox'),
-          ),
-        SquareButton(icon: AppIcon.person, label: 'Settings and your account', onTap: () => widget.onOpen('Settings')),
-      ],
-    );
-  }
-}
-
-/// Keeps the total and the buttons in reach once the top has scrolled away.
-class _TopLine extends StatelessWidget {
-  const _TopLine({required this.total, required this.buttons});
-
-  final int total;
-  final Widget buttons;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final line = Container(
-      padding: EdgeInsets.fromLTRB(20, pageTop(context) - 10, 20, 8),
-      decoration: BoxDecoration(
-        color: look.topBar,
-        border: Border(
-          bottom: BorderSide(color: look.outline ?? look.line, width: look.outline == null ? 1 : 2),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Words(showTaka(total), size: WordSize.sheet, heavy: true)),
-          buttons,
-        ],
-      ),
-    );
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: look.barIsGlass
-          ? ClipRect(
-              child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: line),
-            )
-          : line,
-    );
-  }
 }

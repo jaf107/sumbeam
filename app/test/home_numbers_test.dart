@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/home/bar_heights.dart';
 import 'package:sumbeam/home/home_choice.dart';
-import 'package:sumbeam/home/home_data.dart';
+import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/home/home_numbers.dart';
 import 'package:sumbeam/home/places.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -14,11 +14,18 @@ import 'package:sumbeam/look/icons.dart';
 
 HomeNumbers _numbers([HomeChoice choice = const HomeChoice()]) => HomeNumbers(december, choice);
 
-HomeData _with(List<Entry> entries, {DateTime? today}) =>
-    HomeData(today: today ?? day(2026, 12, 25), accounts: const [], entries: entries, comingUp: const []);
+MyMoney _with(List<Entry> entries, {DateTime? today}) =>
+    MyMoney(today: today ?? day(2026, 12, 25), accounts: const [], entries: entries, comingUp: const []);
 
-Entry _spent(DateTime day, int amount, {String name = 'Shop', String category = 'Food'}) =>
-    Entry(id: '$day$name', kind: EntryKind.spent, day: day, name: name, category: category, amount: taka(amount));
+Entry _spent(DateTime day, int amount, {String name = 'Shop', String category = 'Food'}) => Entry(
+  id: '$day$name',
+  kind: EntryKind.spent,
+  day: day,
+  name: name,
+  category: category,
+  amount: taka(amount),
+  account: 'Cash',
+);
 
 void main() {
   test('amounts are shown in whole taka', () {

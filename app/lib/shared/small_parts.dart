@@ -33,6 +33,21 @@ class Swatch extends StatelessWidget {
       Container(width: 9, height: 9, decoration: Look.of(context).box(color, corner: 3, outlineWidth: 1.5));
 }
 
+/// A total in a rounded badge, beside the heading it belongs to.
+class Badge extends StatelessWidget {
+  const Badge(this.text, this.fill, {super.key});
+
+  final String text;
+  final Fill fill;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: Look.of(context).box(fill.color, corner: 14, outlineWidth: 1.5),
+    child: Words(text, size: WordSize.small, heavy: true, color: fill.text),
+  );
+}
+
 /// The square button in the top corner, such as Inbox.
 class SquareButton extends StatelessWidget {
   const SquareButton({super.key, required this.icon, required this.label, required this.onTap, this.count = 0});

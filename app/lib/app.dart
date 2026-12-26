@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'home/home_data.dart';
+import 'money/my_money.dart';
+import 'activity/activity_days.dart';
+import 'activity/activity_screen.dart';
 import 'home/home_screen.dart';
 import 'look/look.dart';
 import 'look/looks.dart';
@@ -12,7 +14,7 @@ import 'shared/not_built_yet.dart';
 class SumbeamApp extends StatelessWidget {
   const SumbeamApp({super.key, required this.data, this.look = LookName.sumbeam, this.dark});
 
-  final HomeData data;
+  final MyMoney data;
   final LookName look;
 
   /// Follows the phone's own setting when left out.
@@ -37,7 +39,7 @@ class SumbeamApp extends StatelessWidget {
 class _Tabs extends StatefulWidget {
   const _Tabs({required this.data});
 
-  final HomeData data;
+  final MyMoney data;
 
   @override
   State<_Tabs> createState() => _TabsState();
@@ -45,6 +47,7 @@ class _Tabs extends StatefulWidget {
 
 class _TabsState extends State<_Tabs> {
   AppTab _tab = AppTab.home;
+  ActivityChoice _activityStart = const ActivityChoice();
 
   void _open(String name) => Navigator.push(
     context,
@@ -70,9 +73,13 @@ class _TabsState extends State<_Tabs> {
                     AppTab.home => HomeScreen(
                       data: widget.data,
                       onOpen: _open,
-                      onSeeActivity: () => setState(() => _tab = AppTab.activity),
+                      onSeeActivity: (choice) => setState(() {
+                        _activityStart = ActivityChoice.fromHome(choice);
+                        _tab = AppTab.activity;
+                      }),
                     ),
-                    _ => NotBuiltYet(_tab.name),
+                    AppTab.activity => ActivityScreen(data: widget.data, start: _activityStart, onOpen: _open),
+                    AppTab.accounts => NotBuiltYet(_tab.name),
                   },
                 ),
                 Positioned(
@@ -81,7 +88,10 @@ class _TabsState extends State<_Tabs> {
                   bottom: BottomBar.spaceBelow(context),
                   child: BottomBar(
                     current: _tab,
-                    onTab: (tab) => setState(() => _tab = tab),
+                    onTab: (tab) => setState(() {
+                      _activityStart = const ActivityChoice();
+                      _tab = tab;
+                    }),
                     onAdd: () => _open('Add an entry'),
                   ),
                 ),

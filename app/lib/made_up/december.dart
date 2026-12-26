@@ -1,4 +1,4 @@
-import '../home/home_data.dart';
+import '../money/my_money.dart';
 import '../look/icons.dart';
 import '../money/account.dart';
 import '../money/coming_up.dart';
@@ -7,9 +7,10 @@ import '../money/entry.dart';
 import '../money/taka.dart';
 
 /// An invented person's December, the same one the prototype shows. Nothing here is real.
-final december = HomeData(
+final december = MyMoney(
   today: _dec(25),
   waitingInInbox: 5,
+  waitingAmount: taka(21700),
   invested: taka(232400),
   accounts: [
     Account(name: 'BRAC Bank', kind: AccountKind.bank, amount: taka(86400)),
@@ -30,13 +31,21 @@ final december = HomeData(
   ],
   entries: [
     for (final (i, (date, name, category, amount)) in _spent.indexed)
-      Entry(id: 'spent$i', kind: EntryKind.spent, day: date, name: name, category: category, amount: taka(amount)),
-    _other('interest', EntryKind.income, 1, 'Bank interest', 210),
-    _other('salary', EntryKind.income, 5, 'Salary', 95000),
-    _other('invested', EntryKind.moved, 1, 'IDLC mutual fund', 5000),
-    _other('topup', EntryKind.moved, 10, 'bKash top-up', 3000),
-    _other('withdrawal', EntryKind.moved, 16, 'Cash withdrawal', 5000),
-    _other('cardbill', EntryKind.moved, 23, 'BRAC card bill', 12000),
+      Entry(
+        id: 'spent$i',
+        kind: EntryKind.spent,
+        day: date,
+        name: name,
+        category: category,
+        amount: taka(amount),
+        account: _accountFor(name, category),
+      ),
+    _other('interest', EntryKind.income, 1, 'Bank interest', 210, 'Trust Bank'),
+    _other('salary', EntryKind.income, 5, 'Salary', 95000, 'BRAC Bank'),
+    _other('invested', EntryKind.moved, 1, 'IDLC mutual fund', 5000, 'BRAC Bank', 'IDLC mutual fund'),
+    _other('topup', EntryKind.moved, 10, 'bKash top-up', 3000, 'BRAC Bank', 'bKash'),
+    _other('withdrawal', EntryKind.moved, 16, 'Cash withdrawal', 5000, 'BRAC Bank', 'Cash'),
+    _other('cardbill', EntryKind.moved, 23, 'BRAC card bill', 12000, 'BRAC Bank', 'BRAC card'),
   ],
 );
 
@@ -46,14 +55,26 @@ DateTime _dec(int date) => day(2026, 12, date);
 ComingUp _coming(String name, ComingKind kind, DateTime day, int amount, AppIcon icon) =>
     ComingUp(name: name, kind: kind, day: day, amount: taka(amount), icon: icon);
 
-Entry _other(String id, EntryKind kind, int date, String name, int amount) => Entry(
-  id: id,
-  kind: kind,
-  day: _dec(date),
-  name: name,
-  category: kind == EntryKind.income ? 'Income' : 'Transfer',
-  amount: taka(amount),
-);
+Entry _other(String id, EntryKind kind, int date, String name, int amount, String account, [String? toAccount]) =>
+    Entry(
+      id: id,
+      kind: kind,
+      day: _dec(date),
+      name: name,
+      category: kind == EntryKind.income ? 'Income' : 'Transfer',
+      amount: taka(amount),
+      account: account,
+      toAccount: toAccount,
+    );
+
+String _accountFor(String name, String category) => switch (name) {
+  'Daraz' || 'Aarong' => 'EBL card',
+  'Chaldal' || 'Foodpanda' => 'bKash',
+  'Star Kabab' => 'Cash',
+  _ when category == 'Transport' => 'bKash',
+  _ when category == 'Bills' => 'BRAC Bank',
+  _ => 'BRAC card',
+};
 
 final _spent = [
   (_nov(3), 'Shwapno', 'Food', 14900),

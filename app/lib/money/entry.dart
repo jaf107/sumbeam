@@ -18,6 +18,8 @@ class Entry {
     required this.name,
     required this.category,
     required this.amount,
+    required this.account,
+    this.toAccount,
   });
 
   final String id;
@@ -32,7 +34,19 @@ class Entry {
 
   /// In poisha, always above zero.
   final int amount;
+
+  /// Where the money came from or, for income, where it arrived.
+  final String account;
+
+  /// Only for money moved between the person's own accounts.
+  final String? toAccount;
 }
+
+AppIcon iconForEntry(Entry entry) => switch (entry.kind) {
+  EntryKind.spent => iconForCategory(entry.category),
+  EntryKind.income => AppIcon.plus,
+  EntryKind.moved => AppIcon.swap,
+};
 
 AppIcon iconForCategory(String category) => switch (category) {
   'Food' => AppIcon.food,

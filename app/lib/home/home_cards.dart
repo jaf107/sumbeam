@@ -10,7 +10,7 @@ import '../money/taka.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import 'home_choice.dart';
-import 'home_data.dart';
+import '../money/my_money.dart';
 import 'home_numbers.dart';
 import 'places.dart';
 
@@ -18,7 +18,7 @@ import 'places.dart';
 class ComingUpCard extends StatelessWidget {
   const ComingUpCard({super.key, required this.data, required this.onOpen});
 
-  final HomeData data;
+  final MyMoney data;
   final ValueChanged<String> onOpen;
 
   @override
@@ -47,12 +47,7 @@ class ComingUpCard extends StatelessWidget {
               spacing: 8,
               children: [
                 const AlertDot(),
-                Expanded(
-                  child: Text(
-                    'Bills before your salary come to ৳${digits(short)} more than you have.',
-                    style: wordsStyle(context, WordSize.body),
-                  ),
-                ),
+                Expanded(child: Paragraph('Bills before your salary come to ৳${digits(short)} more than you have.')),
               ],
             ),
           ),
@@ -99,7 +94,7 @@ class LatestCard extends StatelessWidget {
           const SizedBox(height: 2),
           for (final (i, entry) in entries.take(3).indexed)
             ListRow(
-              icon: entry.kind == EntryKind.income ? AppIcon.plus : iconForCategory(entry.category),
+              icon: iconForEntry(entry),
               name: entry.name,
               detail: '${entry.category}, ${entry.day == numbers.today ? 'today' : entry.day.shortName}',
               amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',

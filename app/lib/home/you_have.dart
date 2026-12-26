@@ -8,14 +8,14 @@ import '../look/words.dart';
 import '../money/taka.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
-import 'home_data.dart';
+import '../money/my_money.dart';
 import 'places.dart';
 
 /// The total, and a bar that shows how it is split. Tapping the bar opens the amounts behind it.
 class YouHave extends StatefulWidget {
   const YouHave({super.key, required this.data, required this.buttons, required this.onOpen});
 
-  final HomeData data;
+  final MyMoney data;
 
   /// Inbox and settings.
   final Widget buttons;

@@ -47,6 +47,17 @@ TextSpan _span(String text, TextStyle style) => TextSpan(
   ],
 );
 
+/// Text that may run over several lines.
+class Paragraph extends StatelessWidget {
+  const Paragraph(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(_span(text, wordsStyle(context, WordSize.body, color: color)));
+}
+
 /// Whether the person set their phone's text so large that things side by side should go below each other.
 bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 14;
 
