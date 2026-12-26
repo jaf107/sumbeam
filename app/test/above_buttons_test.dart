@@ -26,7 +26,7 @@ void main() {
   testWidgets('on a phone, the button stays at the bottom', (tester) async {
     await openSetup(tester);
     await tap(tester, 'Get started');
-    await tap(tester, 'Use my email');
+    await tap(tester, 'Sign up with email');
     // 34 for the phone's own line at the bottom, and 16 of ours.
     expect(tester.getRect(find.byType(BigButton)).bottom, 844 - 34 - 16);
   });
@@ -34,7 +34,7 @@ void main() {
   testWidgets('typed words stay when the window becomes narrow', (tester) async {
     await openSetup(tester, device: DeviceKind.computer, size: _computer);
     await tap(tester, 'Get started');
-    await tap(tester, 'Use my email');
+    await tap(tester, 'Sign up with email');
     await tester.enterText(find.byType(EditableText), 'new@example.com');
     tester.view.physicalSize = const Size(390, 844) * 2;
     await tester.pumpAndSettle();
