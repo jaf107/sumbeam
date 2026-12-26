@@ -49,6 +49,7 @@ class ReadEntries {
     final id = row.text('id');
     final (from, to) = (_accounts[row['from_account']], _accounts[row['to_account']]);
     final label = row.textOrNull('label');
+    if (label == 'share_paid_back') return null; // already taken off the purchase
     final investment = _investmentOf[id];
     final kind = investment != null || label == 'interest_given' ? EntryKind.moved : _kindOf(row.text('kind'));
     final (account, toAccount) = switch ((kind, investment)) {
@@ -114,6 +115,7 @@ class ReadEntries {
   };
 
   EntrySource _sourceOf(Row row) {
+    if (row.yes('already_counted')) return EntrySource.noMessage;
     if (row['source'] == 'manual') return EntrySource.typed;
     final channels = _channels[row['id']] ?? const {};
     return switch ((channels.contains('email'), channels.contains('sms'))) {

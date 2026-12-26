@@ -18,6 +18,8 @@ const _tables = {
   'card_fee_rules': 'select=*&order=card_id,id',
   'card_fee_years': 'select=*&order=starts_on.desc.nullslast,id',
   'card_fee_choices': 'select=*&order=entry_id',
+  // Only open ones. An answer can be taken back until the app closes.
+  'questions': 'select=id,key,type,detail&answered_at=is.null&order=created_at.desc,id',
   'settings': 'select=*',
 };
 

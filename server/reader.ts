@@ -24,7 +24,7 @@ export interface Message {
 }
 
 /** What the reader found in one message. The server only stores it and hands it back. */
-export type ReadResult = { status: 'read' | 'ignored' | 'unclear' };
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { isCard?: boolean } };
 
 export interface Entry {
   id: string;
@@ -41,6 +41,8 @@ export interface Entry {
   party?: string;
   note?: string;
   messages: string[];
+  /** Balances the bank printed. */
+  stated: { account: string; minor: number; currency: string; at: string; message: string }[];
 }
 
 export type Question =

@@ -85,7 +85,7 @@ async function smsIn(req: Request): Promise<{ text: string; sender: string } | u
   if (typeof body?.text !== 'string' || !body.text.trim() || body.text.length > LONGEST) return undefined;
   const sender = typeof body.sender === 'string' ? body.sender.slice(0, 40) : '';
   // Banks send under a name. A plain number may be a friend's, and it isn't needed.
-  return { text: body.text, sender: /\p{L}/u.test(sender) ? sender.toLowerCase().trim() : '' };
+  return { text: body.text, sender: /\p{L}/u.test(sender) ? sender.trim() : '' };
 }
 
 /** Saves an SMS that is about a payment. Anything else, a login code above all, is forgotten here. */

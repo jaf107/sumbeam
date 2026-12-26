@@ -8,7 +8,7 @@ import 'email.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 2;
+const readerVersion = 3;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -37,6 +37,9 @@ final _roleWords = {
   _Role.due: _anyCase(r'\bdue\b|outstanding|\bbill -|minimum|\bmin\b|statement'),
 };
 
+/// Money owed, not money the person has. A debit card spends from a bank account, so it is no account of its own.
+/// "Account/Card Number" is a form's wording and says nothing.
+final _creditCard = _anyCase(r'(?<!debit |account/)\bcard\b[^\n]{0,40}?[*x]{2,}(\d{3,})');
 final _footer = _anyCase(
   r'\n[^\S\n]*(?:best regards|sincerely|regards,|for any queries|for queries|if you did not|if you have any observation|stay alert|processing time)[\s\S]*$',
 );
@@ -371,6 +374,7 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
       note: note,
       printedAt: findDate(flat, receivedAt),
       ref: _reference.firstMatch(flat)?[1],
+      isCard: _isCard(flat, direction == Direction.moneyOut ? tails.from : tails.to),
       doubts: [
         if (amount.currency == null) 'No currency was stated.',
         if (kind == Kind.spend && party == null && note == null) 'No shop or person was named.',
@@ -378,6 +382,10 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
     ),
   );
 }
+
+/// Paying a card's bill names the card too, so the card's digits must be those of the account the message is about.
+bool _isCard(String flat, String? own) =>
+    own != null && _creditCard.allMatches(flat).any((m) => m[1]!.endsWith(own) || own.endsWith(m[1]!));
 
 /// Receipts and newsletters mention money too, so a saved email must show an account number or a balance.
 bool isWorthSaving(String text, ReadResult result) => switch (result) {

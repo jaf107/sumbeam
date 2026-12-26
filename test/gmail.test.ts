@@ -169,7 +169,7 @@ test('an account that is not set up is asked about once, then its entries appear
   await call(ANN, 'POST', '/sync');
   assert.equal(await count('public.entries'), 0);
   const asked = await db.query<any>('select type, detail from public.questions');
-  assert.deepEqual(asked, [{ type: 'new_account', detail: { tail: '3333', sender: 'noreply@bank-a.example', messages: 3 } }]);
+  assert.deepEqual(asked, [{ type: 'new_account', detail: { tail: '3333', sender: 'noreply@bank-a.example', messages: 3, name: 'Bank-a card', isCard: true } }]);
   await db.query(`insert into public.accounts (user_id, name, type, tails) values ('${ANN}', 'Card A', 'card', '{3333}')`);
   await call(ANN, 'POST', '/rebuild');
   assert.equal(await count('public.entries'), 3);
@@ -346,4 +346,17 @@ test('a changed message key never loses an entry', async () => {
   env.seal = await seal(Buffer.alloc(32, 9).toString('base64'));
   assert.equal((await call(ANN, 'POST', '/rebuild')).status, 200);
   assert.equal(await count('public.entries'), 1);
+});
+
+test('a bank’s printed balance becomes the account’s amount, but a card’s limit never does', async () => {
+  await connect();
+  fake.mails = [
+    cardPurchase(recent(2), 'SAMPLE CAFE', '100.00', recent(2).slice(0, 10), '90,000.00'),
+    bankToBank(recent(1), '500.00', '12,345.00'),
+  ];
+  await call(ANN, 'POST', '/sync');
+  const amounts = () => db.query<any>('select a.type, m.amount_minor::int as amount from public.account_amounts m join public.accounts a on a.id = m.account_id');
+  assert.deepEqual(await amounts(), [{ type: 'bank', amount: 1234500 }]);
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual(await amounts(), [{ type: 'bank', amount: 1234500 }]);
 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { Db } from '../server/db.ts';
+import { nameFor } from '../server/ledger.ts';
 import { ANN, BEN, database } from './database.ts';
 
 let db: Db;
@@ -80,4 +81,18 @@ test('nobody sees another person’s amounts', async () => {
   });
   assert.equal(await seen(ANN), 1);
   assert.equal(await seen(BEN), 0);
+});
+
+test('an entry the amount already includes changes nothing', async () => {
+  await balance(CASH, 50000, '2026-12-10T10:00:00Z');
+  const added = await entry('spend', CASH, null, 4000, '2026-12-11T00:00:00Z');
+  await db.query('update public.entries set already_counted = true where id = $1', [added]);
+  assert.deepEqual(await amounts(), { [CASH]: 50000 });
+});
+
+test('a first name for a new account comes from who writes about it', () => {
+  assert.equal(nameFor('alerts@samplebank.com.bd', false), 'Samplebank');
+  assert.equal(nameFor('no-reply@mail.abc.com', true), 'ABC card');
+  assert.equal(nameFor('SamplePay', false), 'SamplePay');
+  assert.equal(nameFor('', false), 'New account');
 });

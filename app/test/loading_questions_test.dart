@@ -1,0 +1,195 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/loading/read_money.dart';
+import 'package:sumbeam/loading/rows.dart';
+import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/changes.dart';
+import 'package:sumbeam/money/days.dart';
+import 'package:sumbeam/money/entry.dart';
+import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/money/question.dart';
+
+Row _entry(
+  String id,
+  String kind, {
+  String? from,
+  String? to,
+  int amount = 50000,
+  String at = '10',
+  Row more = const {},
+}) => {
+  'id': id,
+  'key': 'key-$id',
+  'kind': kind,
+  'from_account': from,
+  'to_account': to,
+  'amount_minor': amount,
+  'currency': 'BDT',
+  'happened_at': '2026-12-${at}T08:00:00Z',
+  'party': 'Shop $id',
+  'source': 'message',
+  ...more,
+};
+
+/// One question of the server, with the entries it may be about. The shops are sorted, so nothing is asked about them.
+MyMoney _ask(String type, Row detail, List<Row> entries) => readMoney(
+  Tables({
+    'accounts': [
+      for (final (id, name, kind) in [
+        ('bank', 'Bank', 'bank'),
+        ('other', 'Other bank', 'bank'),
+        ('card', 'Card', 'card'),
+      ])
+        {'id': id, 'name': name, 'type': kind, 'status': 'open'},
+    ],
+    'shown_entries': entries,
+    'categories': [
+      {'id': 'f', 'name': 'Food'},
+    ],
+    'shops': [
+      for (final row in entries) {'name': (row['party']! as String).toUpperCase(), 'category_id': 'f'},
+    ],
+    'questions': [
+      {'id': 'q', 'key': 'k', 'type': type, 'detail': detail},
+    ],
+  }),
+  today: day(2026, 12, 25),
+);
+
+MyMoney _answer(MyMoney money, int which, {String? category}) {
+  final question = money.questions.single;
+  final answer = question.answers[which];
+  return money.withAnswer(question.id, category == null ? answer : answer.withCategory(category));
+}
+
+List<(String, EntryKind)> _kinds(MyMoney money) => [for (final e in money.entries) (e.id, e.kind)];
+
+void main() {
+  final two = [_entry('a', 'spend', from: 'card'), _entry('b', 'spend', from: 'card')];
+
+  test('a possible duplicate stays out until the person says there were two', () {
+    final money = _ask('possible_duplicate', {
+      'entries': ['key-a', 'key-b'],
+    }, two);
+    expect(_kinds(money), [('a', EntryKind.spent)]);
+    expect(money.waitingText, '৳500');
+    expect(_answer(money, 0).entries, hasLength(2));
+    expect(_answer(money, 1).entries, hasLength(1));
+  });
+
+  test('a move between own accounts becomes one entry, or two when it wasn’t one', () {
+    final money = _ask(
+      'possible_transfer',
+      {
+        'entries': ['key-a', 'key-b'],
+      },
+      [_entry('a', 'transfer_out', from: 'bank'), _entry('b', 'transfer_in', to: 'other')],
+    );
+    expect(money.entries, isEmpty);
+    final moved = _answer(money, 0).entries.single;
+    expect((moved.id, moved.kind, moved.account, moved.toAccount), ('a', EntryKind.moved, 'Bank', 'Other bank'));
+    final apart = _answer(money, 1, category: 'Family');
+    expect(_kinds(apart), [('a', EntryKind.spent), ('b', EntryKind.income)]);
+    expect(apart.entries.map((e) => e.category), ['Family', 'Income']);
+  });
+
+  test('a payment that failed is spending only when the person says so', () {
+    final money = _ask(
+      'possible_reversal',
+      {
+        'entries': ['key-a'],
+      },
+      [two.first],
+    );
+    expect(_answer(money, 0).entries, isEmpty);
+    expect(_kinds(_answer(money, 1)), [('a', EntryKind.spent)]);
+  });
+
+  test('a friend’s share comes off the purchase and is no income', () {
+    final money = _ask(
+      'possible_payback',
+      {
+        'entry': 'key-b',
+        'purchases': ['key-a'],
+      },
+      [two.first, _entry('b', 'transfer_in', to: 'bank', amount: 20000, at: '11')],
+    );
+    final shared = _answer(money, 0).entries.single;
+    expect((shared.id, shared.amount), ('a', 30000));
+    expect(_kinds(_answer(money, 1)), [('a', EntryKind.spent), ('b', EntryKind.income)]);
+  });
+
+  test('money that left without a message is asked about, and rises are never called income by themselves', () {
+    Row gap(int minor) => {
+      'account': 'bank',
+      'currency': 'BDT',
+      'minor': minor,
+      'after': DateTime.utc(2026, 12, 8).millisecondsSinceEpoch,
+      'before': DateTime.utc(2026, 12, 10).millisecondsSinceEpoch,
+    };
+    final left = _ask('missing_money', gap(-64000), []);
+    expect(left.questions.single.title, '৳640 left Bank');
+    expect(left.noteFor(left.accounts.first), '৳640 not explained yet');
+    final spent = _answer(left, 0).entries.single;
+    expect((spent.category, spent.source, spent.amount), ('Shopping', EntrySource.noMessage, 64000));
+    final came = _ask('missing_money', gap(64000), []);
+    expect(_answer(came, 0).entries.single.kind, EntryKind.income);
+    expect(_answer(came, 1).entries, isEmpty);
+  });
+
+  test('a new account is added only after a yes, with a name of its own', () {
+    final money = _ask('new_account', {
+      'tail': '3333',
+      'sender': 'alerts@bank.example',
+      'messages': 3,
+      'name': 'Card',
+      'isCard': true,
+    }, []);
+    final added = _answer(money, 0).accounts.last;
+    expect((added.name, added.kind, added.amount), ('Card 3333', AccountKind.card, null));
+    expect(_answer(money, 0).withoutAnswer('q').accounts, hasLength(3));
+    expect(_answer(money, 1).accounts, hasLength(3));
+  });
+
+  test('an unclear message asks for the amount', () {
+    final money = _ask('unclear', {
+      'channel': 'sms',
+      'sender': 'BANK',
+      'at': '2026-12-22T08:00:00Z',
+      'account': 'bank',
+    }, []);
+    final question = money.questions.single;
+    expect((question.answers.first.needs, question.waiting), (Needs.amount, null));
+    final typed = money.withAnswer('q', question.answers.first.withAmount(7000)).entries.single;
+    expect((typed.amount, typed.account, typed.day), (7000, 'Bank', day(2026, 12, 22)));
+  });
+
+  test('a question about an entry the app can’t show waits', () {
+    final foreign = _entry('b', 'spend', from: 'card', more: {'currency': 'USD'});
+    final money = _ask(
+      'possible_duplicate',
+      {
+        'entries': ['key-a', 'key-b'],
+      },
+      [two.first, foreign],
+    );
+    expect(money.questions, isEmpty);
+    expect(money.entries, hasLength(1));
+  });
+
+  test('five unknown shops at most, the biggest first, and never one asked about before', () {
+    final money = readMoney(
+      Tables({
+        'accounts': [
+          {'id': 'card', 'name': 'Card', 'type': 'card', 'status': 'open'},
+        ],
+        'shown_entries': [for (var i = 1; i < 9; i++) _entry('$i', 'spend', from: 'card', amount: i * 1000)],
+        'shops': [
+          {'name': 'SHOP 8', 'category_id': null},
+        ],
+      }),
+      today: day(2026, 12, 25),
+    );
+    expect(money.questions.map((q) => q.title), [for (var i = 7; i > 2; i--) 'What is Shop $i?']);
+    expect(money.entries, hasLength(8));
+  });
+}
