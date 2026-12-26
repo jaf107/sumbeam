@@ -81,7 +81,9 @@ async function readAgain(tx: Db, seal: Seal, userId: string) {
     `select m.id, m.received_at, m.body from public.messages m join public.readings r on r.message_id = m.id
      where m.user_id = $1 and r.reader_version < $2 and m.body is not null`, [userId, readerVersion]);
   for (const m of old) {
-    const result = read(await seal.open(m.body, userId), new Date(m.received_at).toISOString());
+    const text = await seal.open(m.body, userId).catch(() => undefined);
+    if (text === undefined) continue; // the key was lost or changed, so what was read before stays
+    const result = read(text, new Date(m.received_at).toISOString());
     await tx.query('update public.readings set result = $2::text::jsonb, reader_version = $3 where message_id = $1', [m.id, JSON.stringify(result), readerVersion]);
   }
 }

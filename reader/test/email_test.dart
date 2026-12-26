@@ -56,4 +56,32 @@ void main() {
       'card ************3333, phone *******0123, on 2026-12-20 for 1,234,567.00',
     );
   });
+
+  test('card numbers written with spaces are masked too', () {
+    expect(maskLongNumbers('card 5000 0012 3456 3333 paid 1,250.00'), 'card ************3333 paid 1,250.00');
+    expect(maskLongNumbers('card 3700 000000 01234 used'), 'card ***********1234 used');
+  });
+
+  test('characters the database refuses are removed', () {
+    expect(cleanText(htmlToText('a&#0;b&#xD800;c')), 'a b c');
+    expect(cleanText('a\u0000b${String.fromCharCode(0xD800)}c 😀'), 'a b c 😀');
+  });
+
+  test('an email made to be slow is still read quickly', () {
+    const n = 20000;
+    final slow = ['<!--' * n, '<style ' * n, '<table ' * n, '<' * n, '<p ' * n];
+    final watch = Stopwatch()..start();
+    for (final html in slow) {
+      htmlToText(html);
+    }
+    for (final text in [
+      'BDT 5 paid${'\n' * n}x',
+      '| a${' ' * n}b',
+      'BDT 5 paid ${'at x ' * n}',
+      'BDT 5 ${'from A ' * n}',
+    ]) {
+      read(text, DateTime.utc(2026, 12, 10));
+    }
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+  });
 }
