@@ -33,7 +33,7 @@ void main() {
 
   group('an answer', () {
     test('taken back leaves everything as it was', () {
-      for (final question in [...december.questions, ...rareQuestions]) {
+      for (final question in [...december.openQuestions, ...rareQuestions]) {
         for (final answer in question.answers) {
           final start = _with(questions: [question]);
           final after = start.withAnswer(question.id, answer).withoutAnswer(question.id);

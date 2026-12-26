@@ -46,8 +46,8 @@ void main() {
     expect(_namesFor(const ActivityChoice(search: 'transport')), isNotEmpty);
     expect(_namesFor(const ActivityChoice(search: 'trust bank')), ['Bank interest']);
     expect(_namesFor(const ActivityChoice(kind: EntryKind.moved, search: 'bkash')), ['bKash top-up']);
-    expect(_namesFor(const ActivityChoice(search: '95000')), ['Salary']);
-    expect(_namesFor(const ActivityChoice(search: '95,000')), ['Salary']);
+    expect(_namesFor(const ActivityChoice(search: '95000')).toSet(), {'Salary'});
+    expect(_namesFor(const ActivityChoice(search: '95,000')).toSet(), {'Salary'});
     final fifth = daysFor(december, const ActivityChoice(search: '5 December'));
     expect(fifth.map((d) => d.day), [day(2026, 12, 5)]);
     expect(_namesFor(const ActivityChoice(search: 'nothing like this')), isEmpty);

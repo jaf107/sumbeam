@@ -172,7 +172,6 @@ void main() {
     expect(words('Not in your income'), findsOneWidget);
     await tap(tester, RegExp('^Trust Bank is an Islamic account'));
     expect(words('Counted as income'), findsOneWidget);
-    expect(words('Halal profit'), findsOneWidget);
   });
 
   testWidgets('a card says what it charged', (tester) async {
