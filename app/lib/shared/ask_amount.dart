@@ -70,6 +70,7 @@ class _AskAmountState extends State<AskAmount> {
     return NumberKeyboard(
       start: widget.start == null ? null : widget.start! * _size,
       onChanged: (typed) => setState(() => _amount = typed == null ? null : typed ~/ _size),
+      onDone: canSave ? _save : null,
       builder: (keys) => TypingPage(
         saveName: 'Save',
         onSave: canSave ? _save : null,

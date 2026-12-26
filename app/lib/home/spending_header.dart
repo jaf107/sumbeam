@@ -30,6 +30,25 @@ class ViewControl extends StatelessWidget {
   }
 }
 
+/// Which days, as buttons beside each other. A phone asks it in a sheet.
+class PeriodControl extends StatelessWidget {
+  const PeriodControl({super.key, required this.current, required this.onChoose});
+
+  final Period current;
+  final ValueChanged<Period> onChoose;
+
+  @override
+  Widget build(BuildContext context) => Segments(
+    current: current,
+    onChoose: onChoose,
+    options: const [
+      Segment(Period.sevenDays, '7 days'),
+      Segment(Period.thirtyDays, '30 days'),
+      Segment(Period.month, 'This month'),
+    ],
+  );
+}
+
 /// What the number is, the number, and how it compares. The title is also the button that changes the days.
 ///
 /// The space above and below belongs to the two buttons, so they are easy to hit without looking large.
@@ -43,7 +62,9 @@ class SpendingTitle extends StatelessWidget {
   });
 
   final HomeNumbers numbers;
-  final VoidCallback onChoosePeriod;
+
+  /// Null where the periods have buttons of their own.
+  final VoidCallback? onChoosePeriod;
   final VoidCallback onBack;
   final VoidCallback onMonths;
 
@@ -69,21 +90,27 @@ class SpendingTitle extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TapArea(
-                onTap: onChoosePeriod,
-                label: '${numbers.title}, change the period',
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 23),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      Flexible(child: Words(numbers.title, color: look.quietInk)),
-                      LineIcon(AppIcon.down, size: 16, color: look.quietInk, thickness: 2),
-                    ],
+              if (onChoosePeriod case final onChoosePeriod?)
+                TapArea(
+                  onTap: onChoosePeriod,
+                  label: '${numbers.title}, change the period',
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 23),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Flexible(child: Words(numbers.title, color: look.quietInk)),
+                        LineIcon(AppIcon.down, size: 16, color: look.quietInk, thickness: 2),
+                      ],
+                    ),
                   ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: Words(numbers.title, color: look.quietInk),
                 ),
-              ),
               SizedBox(
                 width: double.infinity,
                 // Side by side, or below each other when they don't fit.

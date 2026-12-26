@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../look/look.dart';
 import '../look/words.dart';
+import 'room.dart';
 import 'tap_area.dart';
 
 /// A row that slides to the left and shows a Remove button behind it.
@@ -40,6 +41,7 @@ class _SlideToRemoveState extends State<SlideToRemove> {
         ? Duration.zero
         : const Duration(milliseconds: 200);
     return ClipRect(
+      clipper: Room.of(context).isWide ? const _PastTheSides() : null,
       child: GestureDetector(
         onHorizontalDragUpdate: _drag,
         onHorizontalDragEnd: (_) => _letGo(),
@@ -76,4 +78,15 @@ class _SlideToRemoveState extends State<SlideToRemove> {
       ),
     );
   }
+}
+
+/// Leaves room for the colour of an open row, which is a little wider than the row.
+class _PastTheSides extends CustomClipper<Rect> {
+  const _PastTheSides();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-14, 0, size.width + 14, size.height);
+
+  @override
+  bool shouldReclip(_PastTheSides old) => false;
 }

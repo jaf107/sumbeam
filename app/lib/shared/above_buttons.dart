@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'small_window.dart';
+
 /// What a page says or asks, with its buttons under it.
 ///
 /// On a phone the buttons stay at the bottom, in reach of a thumb. In a wide window that would leave them far from the
@@ -16,6 +18,8 @@ class AboveButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+    // A small window is only as high as what is in it.
+    mainAxisSize: InWindow.of(context) ? MainAxisSize.min : MainAxisSize.max,
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [

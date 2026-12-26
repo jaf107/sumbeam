@@ -10,6 +10,7 @@ import '../money/taka.dart';
 import '../shared/day_sheet.dart';
 import '../shared/number_keys.dart';
 import '../shared/pick_box.dart';
+import '../shared/room.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
 import '../shared/text_box.dart';
@@ -55,9 +56,10 @@ class _AddEntryState extends State<AddEntry> {
     final money = MoneyScope.of(context).now;
     final (help, isWarning) = _entry.help(money);
     // The phone's own keyboard needs the room while words are typed.
-    final isTypingWords = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final isTypingWords = MediaQuery.viewInsetsOf(context).bottom > 0 && !RoomScope.hasNumberKeys(context);
     return NumberKeyboard(
       onChanged: (amount) => _change(_entry.withAmount(amount)),
+      onDone: _entry.isReady && _entry.twinIn(money) == null ? _save : null,
       builder: (keys) => TypingPage(
         saveName: _entry.twinIn(money) == null ? 'Save' : 'Add it anyway',
         onSave: _entry.isReady ? _save : null,

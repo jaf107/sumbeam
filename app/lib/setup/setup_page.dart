@@ -8,6 +8,7 @@ import '../shared/bottom_bar.dart';
 import '../shared/notice_bar.dart';
 import '../shared/page_frame.dart';
 import '../shared/small_parts.dart';
+import '../shared/small_window.dart';
 import '../shared/tap_area.dart';
 
 /// Every page of the setup looks like this: how far you are, a title, what it is about, and the buttons.
@@ -48,7 +49,7 @@ class SetupPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final onBack = this.onBack;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboard = InWindow.of(context) ? 0.0 : MediaQuery.viewInsetsOf(context).bottom;
     return PageFrame(
       child: Padding(
         padding: EdgeInsets.fromLTRB(

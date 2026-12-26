@@ -5,6 +5,7 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/taka.dart';
+import 'room.dart';
 import 'tap_area.dart';
 
 /// The digits typed so far, in whole taka.
@@ -30,13 +31,16 @@ class TypedAmount {
 
 /// Large number keys. A computer's own number keys work too.
 class NumberKeyboard extends StatefulWidget {
-  const NumberKeyboard({super.key, this.start, required this.onChanged, required this.builder});
+  const NumberKeyboard({super.key, this.start, required this.onChanged, this.onDone, required this.builder});
 
   /// The amount shown at first, in poisha.
   final int? start;
 
   /// Gets the amount in poisha, or null when everything is erased.
   final ValueChanged<int?> onChanged;
+
+  /// What Enter does on a computer. Null while there is nothing to save.
+  final VoidCallback? onDone;
 
   /// Builds the page. It gets the keys, to put where they belong.
   final Widget Function(Widget keys) builder;
@@ -61,27 +65,65 @@ class _NumberKeyboardState extends State<NumberKeyboard> {
     return ComputerKeys(
       onDigit: onDigit,
       onErase: onErase,
-      child: widget.builder(NumberPad(hasDoubleZero: true, onDigit: onDigit, onErase: onErase)),
+      onDone: widget.onDone,
+      child: widget.builder(
+        RoomScope.hasNumberKeys(context)
+            ? Paragraph('Type the amount on your keyboard.', color: Look.of(context).quietInk)
+            : NumberPad(hasDoubleZero: true, onDigit: onDigit, onErase: onErase),
+      ),
     );
   }
 }
 
 /// Lets a computer's own number keys do the same as the large ones on the screen.
-class ComputerKeys extends StatelessWidget {
-  const ComputerKeys({super.key, required this.onDigit, required this.onErase, required this.child});
+class ComputerKeys extends StatefulWidget {
+  const ComputerKeys({super.key, required this.onDigit, required this.onErase, this.onDone, required this.child});
 
   final ValueChanged<String> onDigit;
   final VoidCallback onErase;
+
+  /// What Enter does, if anything.
+  final VoidCallback? onDone;
   final Widget child;
+
+  @override
+  State<ComputerKeys> createState() => _ComputerKeysState();
+}
+
+class _ComputerKeysState extends State<ComputerKeys> {
+  final _focus = FocusNode(debugLabel: 'Number keys');
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_listenAgain);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_listenAgain);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// A click beside a text box leaves nothing listening. From then on the digits are for the amount again.
+  void _listenAgain() {
+    final now = FocusManager.instance.primaryFocus;
+    if (now != null && now == _focus.enclosingScope) _focus.requestFocus();
+  }
 
   KeyEventResult _onKey(FocusNode focus, KeyEvent event) {
     // While someone types words in a box, the digits belong there.
-    if (event is KeyUpEvent || !focus.hasPrimaryFocus) return KeyEventResult.ignored;
+    final isInTextBox =
+        FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (event is KeyUpEvent || isInTextBox) return KeyEventResult.ignored;
     final character = event.character;
     if (character != null && RegExp(r'^\d$').hasMatch(character)) {
-      onDigit(character);
+      widget.onDigit(character);
     } else if (event.logicalKey == LogicalKeyboardKey.backspace) {
-      onErase();
+      widget.onErase();
+    } else if (_isEnter(event) && widget.onDone != null && focus.hasPrimaryFocus) {
+      widget.onDone!();
     } else {
       return KeyEventResult.ignored;
     }
@@ -89,7 +131,13 @@ class ComputerKeys extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(autofocus: true, onKeyEvent: _onKey, child: child);
+  Widget build(BuildContext context) =>
+      Focus(focusNode: _focus, autofocus: true, onKeyEvent: _onKey, child: widget.child);
+
+  /// Not while it is held down, or it would save again and again.
+  bool _isEnter(KeyEvent event) =>
+      event is KeyDownEvent &&
+      (event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter);
 }
 
 /// The large number keys themselves.
