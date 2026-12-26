@@ -4,13 +4,15 @@ library;
 
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'email.dart';
 import 'types.dart';
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
 
 const _currency = r'(?:BDT|TK|Taka|US\$|USD|EUR|GBP|INR|SAR|AED|SGD|MYR|৳|টাকা|\$|€|£)';
-const _number = r'\d[\d,]*(?:\.\d+)?';
+// Up to 15 digits and commas. Anything longer is an account number or nonsense, never an amount.
+const _number = r'(?<!\d)(?<!\d,)\d[\d,]{0,14}(?![\d,]*\d)(?:\.\d+)?';
 const _currencyCodes = {
   'TK': 'BDT',
   'TAKA': 'BDT',
@@ -33,7 +35,7 @@ final _roleWords = {
 };
 
 final _footer = _anyCase(
-  r'\n\s*(?:best regards|sincerely|regards,|for any queries|for queries|if you did not|if you have any observation|stay alert|processing time)[\s\S]*$',
+  r'\n[^\S\n]*(?:best regards|sincerely|regards,|for any queries|for queries|if you did not|if you have any observation|stay alert|processing time)[\s\S]*$',
 );
 final _label = _anyCase(
   r'^(?:from |to |transfer |transaction |beneficiary )?[a-z/ &]*(?:amount|currency|number|name|type|status|date & time|date|balance|fee)$',
@@ -308,7 +310,8 @@ final _maskedAccount = _anyCase(r'[*X]{2,}-?\d{3,4}\b');
 final _merchantLine = RegExp(r'^\s*merchant', caseSensitive: false, multiLine: true);
 final _reference = _anyCase(r'(?:TrxID|Txn ?ID|TrnUniqueId|Ref(?:erence)?(?: (?:No|Number))?)\W+([A-Z0-9]{6,})');
 
-ReadResult read(String message, DateTime receivedAt) {
+ReadResult read(String wholeMessage, DateTime receivedAt) {
+  final message = cleanText(wholeMessage);
   final full = normalise(message);
   // Bank footers mention OTPs and phone numbers, so they are cut before anything is judged.
   final text = normalise(message.replaceFirst(_footer, ''));
@@ -323,6 +326,11 @@ ReadResult read(String message, DateTime receivedAt) {
   final balance = first(_Role.balance);
   if (first(_Role.due) != null || _billWords.hasMatch(flat)) return const Ignored('bill');
   if (amount == null) return const Ignored('no_amount');
+  if (amount.minor == 0) {
+    // A shop checking a card charges 0. If the message holds another amount too, a person should look.
+    final others = money.any((m) => m.role == _Role.amount && m.minor > 0);
+    return others ? const Unclear('The first amount is zero, but there is another.') : const Ignored('no_amount');
+  }
   if (_offerWords.hasMatch(flat) && !_maskedAccount.hasMatch(flat) && balance == null) {
     return const Ignored('promotion');
   }
