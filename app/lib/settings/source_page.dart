@@ -3,12 +3,19 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/source.dart';
+import '../server/server.dart';
+import '../server/server_scope.dart';
+import '../setup/paste_page.dart';
+import '../setup/sms_setup.dart';
+import '../setup/this_device.dart';
 import '../shared/big_button.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
+import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 
 /// Whether Gmail or SMS works, what it found, and how to turn it off.
@@ -19,15 +26,17 @@ class SourcePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final source = MoneyScope.of(context).now.sources.firstWhere((s) => s.kind == kind);
+    final source = MoneyScope.of(context).now.sourceOf(kind);
     final isGmail = kind == SourceKind.gmail;
     return DetailPage(
       title: switch (source.state) {
         SourceState.working => '${kind.name} is working',
         SourceState.stopped => source.problem,
-        SourceState.turnedOff => '${kind.name} is turned off',
+        SourceState.turnedOff => '${kind.name} isn’t connected',
+        SourceState.notSetUp => 'bKash isn’t set up yet',
       },
       subtitle: switch (source.state) {
+        SourceState.working when source.latest.isEmpty => 'New ones become entries by themselves.',
         SourceState.working =>
           isGmail ? 'The latest bank email came ${source.latest}.' : 'The latest SMS came ${source.latest}.',
         SourceState.stopped =>
@@ -37,12 +46,29 @@ class SourcePage extends StatelessWidget {
               : 'You usually have one every few days. Your iPhone may have turned the Shortcut off.',
         SourceState.turnedOff =>
           isGmail ? 'New bank emails don’t become entries.' : 'Entries from SMS don’t appear by themselves.',
+        SourceState.notSetUp =>
+          'It only sends SMS, so your iPhone passes them on through a Shortcut. It takes about 2 minutes, once.',
       },
       children: [
         if (!source.isWorking)
-          BigButton(
-            isGmail ? 'Reconnect' : 'It’s on again',
-            onTap: () => _set(context, SourceState.working, '${kind.name} is connected again'),
+          BigButton(switch ((isGmail, source.state == SourceState.stopped)) {
+            (true, true) => 'Reconnect',
+            (true, false) => 'Connect Gmail',
+            (false, true) => 'Set it up again',
+            (false, false) => 'Set it up',
+          }, onTap: () => isGmail ? _connectGmail(context) : _setUpSms(context)),
+        if (!isGmail)
+          ListCard(
+            children: [
+              ListRow(
+                icon: AppIcon.note,
+                name: 'Paste an SMS',
+                detail: 'For one that didn’t arrive by itself',
+                hasLine: false,
+                hasArrow: true,
+                onTap: () => _pasteSms(context),
+              ),
+            ],
           ),
         if (!isGmail && source.state == SourceState.stopped) const _ShortcutChecks(),
         if (source.found.isNotEmpty)
@@ -57,7 +83,7 @@ class SourcePage extends StatelessWidget {
                 ),
             ],
           ),
-        if (source.state != SourceState.turnedOff)
+        if (source.state == SourceState.working || source.state == SourceState.stopped)
           ListCard(
             children: [
               ListRow(
@@ -76,7 +102,51 @@ class SourcePage extends StatelessWidget {
 
   void _set(BuildContext context, SourceState state, String notice) {
     final store = MoneyScope.read(context);
-    store.change(store.now.withSource(kind, state), notice: notice);
+    store.change(store.now.withSource(kind, state));
+    // Without Undo, because Google or the phone has changed too.
+    store.say(notice);
+  }
+
+  Future<void> _connectGmail(BuildContext context) async {
+    final store = MoneyScope.read(context);
+    try {
+      final answer = await ServerScope.of(context).connectGmail();
+      if (!context.mounted) return;
+      if (answer == GmailAnswer.allowed) return _set(context, SourceState.working, 'Gmail is connected');
+      store.say('Gmail isn’t connected. Google didn’t get your permission.');
+    } on ServerProblem catch (problem) {
+      store.say(problem.message);
+    }
+  }
+
+  void _setUpSms(BuildContext context) => openFullPage(
+    context,
+    Builder(
+      builder: (page) => SmsSetup(
+        canPassSms: thisDevice.isIphone,
+        onBack: () => Navigator.pop(page),
+        onLater: () => Navigator.pop(page),
+        onDone: (account) => _smsWorks(page, account, '${account.name} is connected'),
+      ),
+    ),
+  );
+
+  void _pasteSms(BuildContext context) => openFullPage(
+    context,
+    Builder(
+      builder: (page) => PastePage(
+        title: 'Paste an SMS',
+        onBack: () => Navigator.pop(page),
+        onRead: (account) => _smsWorks(page, account, 'Read. It’s in ${account.name}'),
+      ),
+    ),
+  );
+
+  void _smsWorks(BuildContext page, Account account, String notice) {
+    final store = MoneyScope.read(page);
+    Navigator.pop(page);
+    store.change(store.now.withSmsFrom(account));
+    store.say(notice);
   }
 
   void _askToStop(BuildContext context) {

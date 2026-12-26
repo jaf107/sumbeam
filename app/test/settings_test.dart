@@ -148,7 +148,7 @@ void main() {
     expect(words('Gmail is working'), findsOneWidget);
     await tap(tester, RegExp('^Disconnect Gmail'));
     await _press(tester, 'Disconnect');
-    expect(words('Gmail is turned off'), findsOneWidget);
+    expect(words('Gmail isn’t connected'), findsOneWidget);
     await tap(tester, 'Home');
     expect(button('Inbox, 5 waiting'), findsOneWidget);
   });

@@ -59,8 +59,20 @@ extension Changes on MyMoney {
   MyMoney _answering(String questionId, GivenAnswer? given) =>
       copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
 
-  MyMoney withSource(SourceKind kind, SourceState state) =>
-      copyWith(sources: [for (final s in sources) s.kind == kind ? s.withState(state) : s]);
+  MyMoney withSource(SourceKind kind, SourceState state) => copyWith(
+    sources: [
+      for (final s in sources) s.kind == kind ? s.withState(state) : s,
+      if (!sources.any((s) => s.kind == kind)) Source(kind: kind, state: state),
+    ],
+  );
+
+  /// SMS works. An account the person already added gets the amount from it, so there is never a second one.
+  MyMoney withSmsFrom(Account found) {
+    final next = withSource(SourceKind.sms, SourceState.working);
+    final amount = found.amount;
+    if (accountCalled(found.name) == null) return next.withAccount(found);
+    return next._changing(found.name, (a) => a.copyWith(amount: amount, updatedBy: UpdatedBy.sms));
+  }
 
   MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
 

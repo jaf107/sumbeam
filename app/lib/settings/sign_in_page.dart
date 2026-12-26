@@ -6,9 +6,9 @@ import '../look/words.dart';
 import '../money/money_store.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
-import '../shared/not_built_yet.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import 'add_email.dart';
 import 'settings.dart';
 
 /// Connects or removes a way to sign in. The last one can't be removed, or the account would be lost.
@@ -56,7 +56,7 @@ class SignInPage extends StatelessWidget {
   ].join(' or ');
 
   void _askToConnect(BuildContext context, SignIn way) {
-    if (way == SignIn.email) return openPage(context, const NotBuiltYet('Add your email'));
+    if (way == SignIn.email) return openFullPage(context, const AddEmail());
     final google = way == SignIn.google ? ' It doesn’t let Sumbeam read your Gmail.' : '';
     showQuestion(
       context,

@@ -54,14 +54,34 @@ class _NumberKeyboardState extends State<NumberKeyboard> {
     widget.onChanged(typed.amount);
   }
 
-  KeyEventResult _onComputerKey(FocusNode focus, KeyEvent event) {
+  @override
+  Widget build(BuildContext context) {
+    void onDigit(String digit) => _change(_typed.plus(digit));
+    void onErase() => _change(_typed.erased);
+    return ComputerKeys(
+      onDigit: onDigit,
+      onErase: onErase,
+      child: widget.builder(NumberPad(hasDoubleZero: true, onDigit: onDigit, onErase: onErase)),
+    );
+  }
+}
+
+/// Lets a computer's own number keys do the same as the large ones on the screen.
+class ComputerKeys extends StatelessWidget {
+  const ComputerKeys({super.key, required this.onDigit, required this.onErase, required this.child});
+
+  final ValueChanged<String> onDigit;
+  final VoidCallback onErase;
+  final Widget child;
+
+  KeyEventResult _onKey(FocusNode focus, KeyEvent event) {
     // While someone types words in a box, the digits belong there.
     if (event is KeyUpEvent || !focus.hasPrimaryFocus) return KeyEventResult.ignored;
     final character = event.character;
     if (character != null && RegExp(r'^\d$').hasMatch(character)) {
-      _change(_typed.plus(character));
+      onDigit(character);
     } else if (event.logicalKey == LogicalKeyboardKey.backspace) {
-      _change(_typed.erased);
+      onErase();
     } else {
       return KeyEventResult.ignored;
     }
@@ -69,30 +89,40 @@ class _NumberKeyboardState extends State<NumberKeyboard> {
   }
 
   @override
+  Widget build(BuildContext context) => Focus(autofocus: true, onKeyEvent: _onKey, child: child);
+}
+
+/// The large number keys themselves.
+class NumberPad extends StatelessWidget {
+  const NumberPad({super.key, this.hasDoubleZero = false, required this.onDigit, required this.onErase});
+
+  /// Handy for amounts. A passcode has an empty place there.
+  final bool hasDoubleZero;
+  final ValueChanged<String> onDigit;
+  final VoidCallback onErase;
+
+  @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    return Focus(
-      autofocus: true,
-      onKeyEvent: _onComputerKey,
-      child: widget.builder(
-        Column(
-          spacing: 8,
-          children: [
-            for (final row in const [
-              ['1', '2', '3'],
-              ['4', '5', '6'],
-              ['7', '8', '9'],
-              ['00', '0', 'Erase'],
-            ])
-              Row(spacing: 8, children: [for (final key in row) Expanded(child: _key(look, key))]),
-          ],
-        ),
-      ),
+    return Column(
+      spacing: 8,
+      children: [
+        for (final row in [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+          [hasDoubleZero ? '00' : '', '0', 'Erase'],
+        ])
+          Row(
+            spacing: 8,
+            children: [for (final key in row) Expanded(child: key.isEmpty ? const SizedBox() : _key(look, key))],
+          ),
+      ],
     );
   }
 
   Widget _key(Look look, String key) => TapArea(
-    onTap: () => _change(key == 'Erase' ? _typed.erased : _typed.plus(key)),
+    onTap: key == 'Erase' ? onErase : () => onDigit(key),
     label: key,
     child: Container(
       height: 52,

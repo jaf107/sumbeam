@@ -1,0 +1,81 @@
+import 'package:flutter/widgets.dart';
+
+import '../accounts/add_account.dart';
+import '../look/icons.dart';
+import '../money/account.dart';
+import '../money/changes.dart';
+import '../money/money_store.dart';
+import '../money/taka.dart';
+import '../shared/big_button.dart';
+import '../shared/open_page.dart';
+import '../shared/small_parts.dart';
+import '../shared/switch_row.dart';
+import 'setup_page.dart';
+
+/// The accounts found in the emails, each with a switch. Without emails, the person adds them here.
+class WhichAccountsPage extends StatefulWidget {
+  const WhichAccountsPage({super.key, required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  State<WhichAccountsPage> createState() => _WhichAccountsPageState();
+}
+
+class _WhichAccountsPageState extends State<WhichAccountsPage> {
+  /// Names that are switched off. They only leave when the person continues.
+  final _notMine = <String>{};
+
+  void _continue() {
+    final store = MoneyScope.read(context);
+    var next = store.now;
+    for (final name in _notMine) {
+      next = next.withoutAccount(name, alsoItsEntries: true);
+    }
+    store.change(next);
+    widget.onContinue();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = MoneyScope.of(context).now.accounts;
+    final wereFound = accounts.any((a) => a.isFromMessages);
+    return SetupPage(
+      part: 2,
+      title: wereFound ? 'Which of these are yours?' : 'Add your accounts',
+      text: wereFound
+          ? 'Found in your emails, plus cash. Turn off any that belong to someone else, such as a parent’s card.'
+          : 'Just a name for each one. Sumbeam never asks for account numbers, card numbers or bank passwords.',
+      buttons: [BigButton('Continue', onTap: _continue)],
+      children: [
+        ListCard(
+          children: [
+            for (final (i, account) in accounts.indexed)
+              SwitchRow(
+                icon: account.kind.icon,
+                name: account.name,
+                detail: _detail(account),
+                isOn: !_notMine.contains(account.name),
+                hasLine: i > 0,
+                onChange: (isMine) =>
+                    setState(() => isMine ? _notMine.remove(account.name) : _notMine.add(account.name)),
+              ),
+            ListRow(
+              icon: AppIcon.plus,
+              name: wereFound ? 'Add one that’s missing' : 'Add a bank, card or wallet',
+              hasLine: accounts.isNotEmpty,
+              onTap: () => openFullPage(context, const AddAccount()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  String _detail(Account account) {
+    final amount = account.amount;
+    if (!account.isFromMessages) return account.kind == AccountKind.cash ? 'Count what you have now' : 'You added this';
+    if (amount == null) return 'No amount in your emails';
+    return account.isCard ? 'You owe ${showTaka(amount)}' : showTaka(amount);
+  }
+}

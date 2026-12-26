@@ -15,6 +15,10 @@ class TextBox extends StatelessWidget {
     this.after,
     this.isSearch = false,
     this.startsOpen = false,
+    this.typing,
+    this.fillsIn,
+    this.lines = 1,
+    this.onDone,
   });
 
   /// Holds the text. The screen owns it, so it can read and clear it.
@@ -28,6 +32,18 @@ class TextBox extends StatelessWidget {
 
   /// Opens the keyboard right away.
   final bool startsOpen;
+
+  /// Which keyboard opens, such as the one for numbers.
+  final TextInputType? typing;
+
+  /// What the phone may offer to fill in, from [AutofillHints].
+  final String? fillsIn;
+
+  /// More than one for a whole message.
+  final int lines;
+
+  /// After the keyboard's own Done key.
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -47,11 +63,22 @@ class TextBox extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   autofocus: startsOpen,
+                  keyboardType: typing ?? (lines > 1 ? TextInputType.multiline : null),
+                  autofillHints: fillsIn == null ? null : [fillsIn!],
+                  minLines: lines,
+                  maxLines: lines,
+                  onSubmitted: (_) => onDone?.call(),
                   onChanged: (_) => onChanged(),
                   // Names of shops and banks aren't dictionary words.
                   autocorrect: false,
-                  textCapitalization: isSearch ? TextCapitalization.none : TextCapitalization.sentences,
-                  textInputAction: isSearch ? TextInputAction.search : TextInputAction.done,
+                  textCapitalization: isSearch || typing != null
+                      ? TextCapitalization.none
+                      : TextCapitalization.sentences,
+                  textInputAction: lines > 1
+                      ? TextInputAction.newline
+                      : isSearch
+                      ? TextInputAction.search
+                      : TextInputAction.done,
                   onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                   style: wordsStyle(context, WordSize.body),
                   cursorColor: look.ink,
