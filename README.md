@@ -53,7 +53,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 
 The functions need `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing. The five-minute check starts once the project's address is saved in the vault; see `supabase/migrations/20261225110100_gmail_schedule.sql`.
 
-Not handled yet: linking refunds to purchases, and the AI fallback for messages the rules can't read.
+Not handled yet: the AI fallback for messages the rules can't read.
 
 ## SMS
 

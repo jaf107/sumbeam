@@ -118,6 +118,20 @@ void main() {
     expect(_kinds(_answer(money, 1)), [('a', EntryKind.spent), ('b', EntryKind.income)]);
   });
 
+  test('a refund comes off its purchase and is no income', () {
+    final money = _ask(
+      'possible_payback',
+      {
+        'entry': 'key-b',
+        'purchases': ['key-a'],
+      },
+      [two.first, _entry('b', 'refund', to: 'card', amount: 20000, at: '11')],
+    );
+    expect(money.questions.single.title, '৳200 was refunded');
+    final left = _answer(money, 0).entries.single;
+    expect((left.id, left.amount), ('a', 30000));
+  });
+
   test('money that left without a message is asked about, and rises are never called income by themselves', () {
     Row gap(int minor) => {
       'account': 'bank',

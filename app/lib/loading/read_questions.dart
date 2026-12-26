@@ -12,6 +12,7 @@ class ReadQuestions {
     final byId = {for (final entry in entries) entry.id: entry};
     for (final row in _tables['shown_entries']) {
       if ((row.textOrNull('key'), byId[row['id']]) case (final key?, final entry?)) _byKey[key] = entry;
+      if (row['kind'] == 'refund') _refunds.add(row.text('id'));
     }
   }
 
@@ -29,6 +30,9 @@ class ReadQuestions {
 
   /// The server's questions name an entry by its first message, because that never changes.
   final _byKey = <String, Entry>{};
+
+  /// Ids of the entries that are a shop giving money back.
+  final _refunds = <String>{};
 
   /// A question about something the app can't show, such as foreign money without its cost, waits.
   List<Question> get all {
@@ -144,19 +148,20 @@ class ReadQuestions {
     final purchases = [for (final key in detail.list('purchases')) ?_byKey[key]].reversed.take(2);
     if (share == null || purchases.isEmpty) return null;
     final only = purchases.length == 1;
+    final isRefund = _refunds.contains(share.id);
+    final (what, yes) = isRefund ? ('A refund for', 'Yes, take it off') : ('Their share of', 'Yes, their share');
     return Question(
       id: id,
-      title: 'Someone sent ${showTaka(share.amount)}',
-      detail: only
-          ? 'Their share of ${purchases.first.name}, ${purchases.first.day.longName}?'
-          : 'Is it their share of something you paid for?',
+      title: isRefund ? '${showTaka(share.amount)} was refunded' : 'Someone sent ${showTaka(share.amount)}',
+      detail: only ? '$what ${purchases.first.name}, ${purchases.first.day.longName}?' : '$what which one?',
+      isLikely: isRefund && only,
       waiting: share.amount,
       holds: [share],
       seen: [_seen(share), ...purchases.map(_seen)],
       answers: [
         for (final purchase in purchases)
           Answer(
-            only ? 'Yes, their share' : purchase.name,
+            only ? yes : purchase.name,
             done: 'Taken off ${purchase.name}',
             change: EntryChange(purchase.id, paidBack: share.amount),
           ),

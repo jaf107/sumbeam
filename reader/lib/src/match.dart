@@ -12,6 +12,7 @@ const _duplicateWindow = Duration(minutes: 10);
 const _lateCopyWindow = Duration(days: 1);
 const _transferWorkingDays = 3;
 const _paybackWindow = Duration(days: 7);
+const _refundWindow = Duration(days: 60);
 const _dhakaOffset = Duration(hours: 6);
 
 /// A balance the bank printed in a message.
@@ -125,7 +126,7 @@ class PossibleTransfer extends Question {
   Map<String, Object?> toJson() => {'type': type, 'entries': entries};
 }
 
-/// Money that looks like someone's share of something the person paid for.
+/// Money that looks like someone's share of something the person paid for, or a shop's refund of it.
 class PossiblePayback extends Question {
   const PossiblePayback({required this.entry, required this.purchases}) : super('possible_payback');
 
@@ -266,6 +267,7 @@ class _Matcher {
     _pairTransfers();
     _checkBalances();
     _findPaybacks();
+    _findRefunds();
     return result;
   }
 
@@ -315,6 +317,8 @@ class _Matcher {
       to ??= _bySender(message.sender);
       from ??= _byName(reading.party);
     }
+
+    if (reading.kind == Kind.cashWithdrawal) to ??= accounts.firstWhereOrNull((a) => a.type == 'cash')?.id;
 
     final own = isOut ? from : to;
     final balance = reading.balance;
@@ -438,7 +442,7 @@ class _Matcher {
       }
     }
     for (final e in entries) {
-      if (_isMine(e.from) && _isMine(e.to)) e.kind = Kind.transfer;
+      if (_isMine(e.from) && _isMine(e.to) && e.kind != Kind.cashWithdrawal) e.kind = Kind.transfer;
     }
   }
 
@@ -486,6 +490,29 @@ class _Matcher {
       if (_total(fits) >= e.amount.minor) {
         questions.add(PossiblePayback(entry: e.id, purchases: [for (final p in fits) p.id]));
       }
+    }
+  }
+
+  /// A refund belongs to a purchase on the same account that cost at least as much. The shop's name says which one, and
+  /// where that doesn't help, the exact amount does.
+  void _findRefunds() {
+    for (final e in entries) {
+      if (e.kind != Kind.refund || !_isMine(e.to)) continue;
+      final before = entries.where((p) {
+        return p.kind == Kind.spend &&
+            p.from == e.to &&
+            !p.maybeReversed &&
+            p.amount.currency == e.amount.currency &&
+            p.amount.minor >= e.amount.minor &&
+            p.at.isBefore(e.at) &&
+            e.at.difference(p.at) <= _refundWindow;
+      }).toList();
+      final shop = _words(e);
+      final sameShop = before.where((p) => _words(p).any((a) => shop.any((b) => _alike(a, b)))).toList();
+      final sameAmount = before.where((p) => p.amount == e.amount).toList();
+      final both = sameShop.where(sameAmount.contains).toList();
+      final fits = [both, sameShop, sameAmount].firstWhereOrNull((some) => some.isNotEmpty);
+      if (fits != null) questions.add(PossiblePayback(entry: e.id, purchases: [for (final p in fits) p.id]));
     }
   }
 }

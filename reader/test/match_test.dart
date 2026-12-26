@@ -168,6 +168,34 @@ void main() {
     expect(r.questions, isEmpty);
   });
 
+  Message refund(String text) => message('BANK A', '2026-12-09T10:00:00Z', text);
+  List<String> refunded(MatchResult r) => r.questions.whereType<PossiblePayback>().single.purchases;
+
+  test('a refund finds its purchase by the shop, and otherwise by the exact amount', () {
+    final cafe = buy('09:00:00', '900', '99,100', 'SAMPLE CAFE');
+    final shop = buy('10:00:00', '900', '98,200');
+    final other = buy('11:00:00', '700', '97,500', 'BOOKS');
+    final before = [cafe, shop, other];
+    final named = run([...before, refund('Refund of BDT 300.00 from BOOKS credited to Card ***3333.')]);
+    expect(refunded(named), [other.id]);
+    final nameless = run([...before, refund('Refund of BDT 700.00 credited to Card ***3333.')]);
+    expect(refunded(nameless), [other.id]);
+    // Two fit, so the person picks.
+    final either = run([...before, refund('Refund of BDT 900.00 credited to Card ***3333.')]);
+    expect(refunded(either), [cafe.id, shop.id]);
+    // More than any purchase cost.
+    final none = run([...before, refund('Refund of BDT 5,000.00 credited to Card ***3333.')]);
+    expect(none.questions.whereType<PossiblePayback>(), isEmpty);
+  });
+
+  test('cash from an ATM goes to Cash, when the person keeps cash', () {
+    final atm = alert('2026-12-08T10:00:00Z', 'ATM Cash', '1,000.00', 'Debit', '08/12/2026', 'SAMPLE ATM');
+    const cash = Account(id: 'cash', name: 'Cash', type: 'cash');
+    final entry = match([atm], [...accounts, cash]).entries.single;
+    expect((entry.kind, entry.to), (Kind.cashWithdrawal, 'cash'));
+    expect(run([atm]).entries.single.to, isNull);
+  });
+
   test('money that moved without a message becomes a question', () {
     final r = run([
       bankToCard('2026-12-08T10:00:00Z', '4,000.00', '60,000.00'),
