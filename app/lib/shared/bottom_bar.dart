@@ -1,0 +1,119 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
+
+import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
+import 'tap_area.dart';
+
+enum AppTab {
+  home('Home', AppIcon.home),
+  activity('Activity', AppIcon.list),
+  accounts('Accounts', AppIcon.wallet);
+
+  const AppTab(this.name, this.icon);
+
+  final String name;
+  final AppIcon icon;
+}
+
+/// The bar that floats over every tab, with the round Add button beside it.
+class BottomBar extends StatelessWidget {
+  const BottomBar({super.key, required this.current, required this.onTab, required this.onAdd});
+
+  static const height = 62.0;
+
+  final AppTab current;
+  final ValueChanged<AppTab> onTab;
+  final VoidCallback onAdd;
+
+  /// An iPhone's home line may sit under the bar. Android's buttons must stay clear of it.
+  static double spaceBelow(BuildContext context) {
+    final system = MediaQuery.paddingOf(context).bottom;
+    return system <= 34 ? 22 : system + 8;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final round = BorderRadius.circular(height / 2);
+    final tabs = Container(
+      height: height,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: look.bar,
+        borderRadius: round,
+        border: look.outline == null
+            ? Border.all(color: const Color(0xffffffff).withValues(alpha: look.isDark ? 0.1 : 0.75))
+            : Border.all(color: look.outline!, width: 2),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final tab in AppTab.values) Expanded(child: _tab(look, tab))],
+      ),
+    );
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(borderRadius: round, boxShadow: look.barShadows),
+              child: look.barIsGlass
+                  ? ClipRRect(
+                      borderRadius: round,
+                      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: tabs),
+                    )
+                  : tabs,
+            ),
+          ),
+          TapArea(
+            onTap: onAdd,
+            label: 'Add an entry',
+            child: Container(
+              width: height,
+              height: height,
+              alignment: Alignment.center,
+              decoration: look.box(look.main.color, corner: height / 2).copyWith(boxShadow: look.addShadows),
+              child: LineIcon(AppIcon.plus, size: 26, color: look.main.text, thickness: 2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(Look look, AppTab tab) {
+    final isCurrent = tab == current;
+    final color = isCurrent ? look.chosenTab.text : look.ink;
+    return TapArea(
+      onTap: () => onTab(tab),
+      label: tab.name,
+      isChosen: isCurrent,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isCurrent ? look.chosenTab.color : null,
+          borderRadius: BorderRadius.circular(27),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 1,
+          children: [
+            LineIcon(tab.icon, size: 24, color: color, thickness: isCurrent ? 2.2 : 1.7),
+            Words(tab.name, size: WordSize.small, heavy: isCurrent, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The space at the top of a page, below the clock and the camera.
+double pageTop(BuildContext context) => max(20, MediaQuery.paddingOf(context).top + 11);
+
+/// The space at the end of a page, so its last line can scroll clear of the bar.
+double pageBottom(BuildContext context) => BottomBar.spaceBelow(context) + BottomBar.height + 36;

@@ -2,6 +2,7 @@
 
 Reads bank, card and wallet messages and turns them into one entry per real event. No bank-specific templates.
 
+- `app/`: the phone app, in Flutter. Start with [its own README](app/README.md).
 - `reader/`: the message reader, in Dart. The phone and the server both use it, so they always agree.
   - `lib/src/read.dart`: one message in, one reading out. Anything uncertain is listed in `doubts`.
   - `lib/src/match.dart`: merges duplicate messages, pairs your own transfers, checks balances and raises inbox questions.
@@ -18,6 +19,8 @@ You need Node 22.18 or later, and Dart 3.9 or later, which comes with Flutter.
 | --- | --- |
 | Set up | `npm install`, then `npm run build` |
 | Test the reader | `cd reader`, then `dart test` |
+| Run the app | `cd app`, then `flutter run` |
+| Test the app | `cd app`, then `flutter test` |
 | Test the server | `npm test` and `npm run typecheck` |
 
 Run `npm run build` again after changing anything in `reader/`, and before putting the function on Supabase.

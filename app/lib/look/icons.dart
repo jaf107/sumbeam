@@ -1,0 +1,80 @@
+import 'package:flutter/widgets.dart';
+
+import 'svg_path.dart';
+
+/// Our own line icons, drawn on a 24 by 24 square. The letters are drawing steps, as in an SVG file.
+enum AppIcon {
+  home('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z'),
+  list('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'),
+  wallet('M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zM4 7a2 2 0 0 1 2-2h10v2M16 13.5h.01'),
+  plus('M12 5v14M5 12h14'),
+  inbox('M4 13l3-8h10l3 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5a3 3 0 0 0 6 0h5'),
+  person('M4.5 20c0-4 3.3-6.3 7.5-6.3s7.5 2.3 7.5 6.3M8.2 8a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0-7.6 0'),
+  right('M9 5l7 7-7 7'),
+  left('M15 5l-7 7 7 7'),
+  down('M5 9l7 7 7-7'),
+  calendar(
+    'M4 10h16M8.5 3.5v4M15.5 3.5v4M6 5.5h12a2 2 0 0 1 2 2v10.5a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-10.5a2 2 0 0 1 2-2z',
+  ),
+  chart('M5 20v-7M10 20V9M15 20v-5M20 20V5'),
+  card('M3.5 10.5h17M7 15h3M5.5 6h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-8.5a2 2 0 0 1 2-2z'),
+  food('M7 4v7M4.5 4v4a2.5 2.5 0 0 0 5 0V4M7 11v9M17 20v-6h-3V8c0-2.5 1.5-4 3-4z'),
+  shopping('M6 8h12l1 12H5zM9 10V7a3 3 0 0 1 6 0v3'),
+  bill('M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6'),
+  car('M5 16v-4l2-5h10l2 5v4zM5 12h14M7.5 16v2M16.5 16v2'),
+  heart('M12 19.5l-6.8-6.7a4.3 4.3 0 0 1 6.1-6.1l.7.7.7-.7a4.3 4.3 0 0 1 6.1 6.1z'),
+  ticket('M4 8h16v3a1.5 1.5 0 0 0 0 3v3H4v-3a1.5 1.5 0 0 0 0-3zM14 8v9'),
+  gift('M5 12h14v8H5zM4 8h16v4H4zM12 8v12M12 8c-5 0-5-4-2.5-4S12 8 12 8s0-4 2.5-4S17 8 12 8'),
+  people(
+    'M3.5 19c0-3 2.2-5 5-5s5 2 5 5M15 14.2c3 0 5.5 1.8 5.5 4.8'
+    'M5.5 8.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M13 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+  ),
+  book('M12 7c-2-1.5-5-2-8-2v13c3 0 6 .5 8 2 2-1.5 5-2 8-2V5c-3 0-6 .5-8 2zM12 7v13'),
+  tag('M4 4h8l8 8-8 8-8-8zM8 8h.01'),
+  help(
+    'M9.7 9.7a2.4 2.4 0 1 1 3.4 2.3c-.8.4-1.1.9-1.1 1.7M12 16.6h.01'
+    'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0',
+  );
+
+  const AppIcon(this.drawing);
+
+  final String drawing;
+}
+
+class LineIcon extends StatelessWidget {
+  const LineIcon(this.icon, {super.key, required this.size, required this.color, this.thickness = 1.8});
+
+  final AppIcon icon;
+  final double size;
+  final Color color;
+  final double thickness;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _IconPainter(this));
+}
+
+class _IconPainter extends CustomPainter {
+  _IconPainter(this.icon);
+
+  final LineIcon icon;
+
+  static final _paths = <AppIcon, Path>{};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas.drawPath(
+      _paths[icon.icon] ??= pathFromSvg(icon.icon.drawing),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = icon.color
+        ..strokeWidth = icon.thickness
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_IconPainter old) =>
+      old.icon.icon != icon.icon || old.icon.color != icon.color || old.icon.thickness != icon.thickness;
+}

@@ -1,0 +1,50 @@
+import '../look/icons.dart';
+
+/// What an entry did to the person's money.
+enum EntryKind {
+  spent,
+  income,
+
+  /// Money moved between the person's own accounts, a card bill payment included. Never counts as spending or income.
+  moved,
+}
+
+/// One real payment, however many messages told us about it.
+class Entry {
+  const Entry({
+    required this.id,
+    required this.kind,
+    required this.day,
+    required this.name,
+    required this.category,
+    required this.amount,
+  });
+
+  final String id;
+  final EntryKind kind;
+  final DateTime day;
+
+  /// The shop, the person or the bank.
+  final String name;
+
+  /// "Food", "Transport". Income is grouped by its name instead.
+  final String category;
+
+  /// In poisha, always above zero.
+  final int amount;
+}
+
+AppIcon iconForCategory(String category) => switch (category) {
+  'Food' => AppIcon.food,
+  'Shopping' => AppIcon.shopping,
+  'Bills' => AppIcon.bill,
+  'Transport' => AppIcon.car,
+  'Health' => AppIcon.heart,
+  'Household' => AppIcon.home,
+  'Fun' => AppIcon.ticket,
+  'Gifts' => AppIcon.gift,
+  'Family' => AppIcon.people,
+  'Learning' => AppIcon.book,
+  'Not sorted' => AppIcon.help,
+  _ => AppIcon.tag,
+};

@@ -1,0 +1,45 @@
+name: sumbeam
+description: "Tracks your money by itself."
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # Shown on the licences page, as the fonts' licence asks.
+    - fonts/Manrope-licence.txt
+    - fonts/Outfit-licence.txt
+    - fonts/NotoSansBengali-licence.txt
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: fonts/Manrope-Bold.ttf
+          weight: 700
+    - family: Outfit
+      fonts:
+        - asset: fonts/Outfit-Medium.ttf
+          weight: 500
+        - asset: fonts/Outfit-Bold.ttf
+          weight: 700
+    # Has the taka sign, which the other two don't.
+    - family: NotoSansBengali
+      fonts:
+        - asset: fonts/NotoSansBengali-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansBengali-Bold.ttf
+          weight: 700
