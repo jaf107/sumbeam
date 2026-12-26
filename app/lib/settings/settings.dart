@@ -25,6 +25,20 @@ enum SignIn {
   final String name;
 }
 
+/// What the Inbox can be narrowed down to. Each person chooses which of these stand at its top.
+enum InboxFilter {
+  account('Account'),
+  moneyOut('Money out'),
+  moneyIn('Money in'),
+  transfers('Transfers'),
+  large('Over ৳5,000'),
+  lastWeek('Last 7 days');
+
+  const InboxFilter(this.name);
+
+  final String name;
+}
+
 /// What happens to interest a bank adds.
 enum InterestIs {
   /// Halal: kept apart until the person gives it away.
@@ -56,6 +70,7 @@ class Settings {
     this.interestIs,
     this.notMonthly = const {},
     this.hasSaidSalary = false,
+    this.inboxFilters = const {InboxFilter.account, InboxFilter.moneyOut, InboxFilter.moneyIn, InboxFilter.transfers},
   });
 
   final LookName look;
@@ -80,6 +95,7 @@ class Settings {
 
   /// The person said when their salary comes, or that it isn't fixed.
   final bool hasSaidSalary;
+  final Set<InboxFilter> inboxFilters;
 
   bool get isHalal => interestIs == InterestIs.givenAway;
 
@@ -96,6 +112,7 @@ class Settings {
     InterestIs? interestIs,
     Set<String>? notMonthly,
     bool? hasSaidSalary,
+    Set<InboxFilter>? inboxFilters,
   }) => Settings(
     look: look ?? this.look,
     lightOrDark: lightOrDark ?? this.lightOrDark,
@@ -109,5 +126,6 @@ class Settings {
     interestIs: interestIs ?? this.interestIs,
     notMonthly: notMonthly ?? this.notMonthly,
     hasSaidSalary: hasSaidSalary ?? this.hasSaidSalary,
+    inboxFilters: inboxFilters ?? this.inboxFilters,
   );
 }

@@ -6,6 +6,7 @@ import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
+import '../money/setup_left.dart';
 import '../money/source.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
@@ -26,7 +27,8 @@ class SourcePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final source = MoneyScope.of(context).now.sourceOf(kind);
+    final money = MoneyScope.of(context).now;
+    final source = money.sourceOf(kind);
     final isGmail = kind == SourceKind.gmail;
     return DetailPage(
       title: switch (source.state) {
@@ -68,6 +70,14 @@ class SourcePage extends StatelessWidget {
                 hasArrow: true,
                 onTap: () => _pasteSms(context),
               ),
+              if (money.setupLeft.contains(SetupTask.sms))
+                ListRow(
+                  icon: AppIcon.skip,
+                  name: 'I don’t need this',
+                  detail: 'You can still set it up later in Settings',
+                  hasArrow: true,
+                  onTap: () => _set(context, SourceState.turnedOff, 'Left out of your setup'),
+                ),
             ],
           ),
         if (!isGmail && source.state == SourceState.stopped) const _ShortcutChecks(),

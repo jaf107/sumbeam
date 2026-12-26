@@ -18,6 +18,16 @@ class MoneyStore extends ChangeNotifier {
 
   MyMoney get now => _now;
 
+  bool _isUpdating = false;
+
+  /// Whether the person's emails are being read for the first time, so the amounts still grow.
+  bool get isUpdating => _isUpdating;
+  set isUpdating(bool isUpdating) {
+    if (isUpdating == _isUpdating) return;
+    _isUpdating = isUpdating;
+    notifyListeners();
+  }
+
   /// What just happened, shown in a bar at the bottom.
   String? get notice => _notice;
   bool get canUndo => _before != null;

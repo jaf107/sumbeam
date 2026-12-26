@@ -11,26 +11,17 @@ enum SetupStep {
   noAccount,
   everythingIsBack,
 
-  // Part 1: bank emails
+  // Part 2: bank emails, or accounts added by hand
   gmail,
   gmailRefused,
   otherMailbox,
-  readingEmails,
-  emailsStopped,
-  noBankEmails,
-
-  // Part 2: accounts
   whichAccounts,
-  amounts,
 
-  // Part 3: SMS and interest
-  bkash,
+  // SMS, only for someone who is back on another phone
   sms,
   smsWorks,
-  interest,
 
-  // Part 4: the lock
+  // Part 3: the lock
   lock,
   choosePasscode,
-  ready,
 }

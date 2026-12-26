@@ -163,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
       SourceState.notSetUp => 'Not set up yet',
     },
     SourcePage(source.kind),
-    needsAnswer: source.state.needsPerson,
+    needsAnswer: source.state.needsPerson || source.state == SourceState.notSetUp,
   );
 
   Widget _row(
