@@ -81,6 +81,8 @@ class Settings {
   /// The person said when their salary comes, or that it isn't fixed.
   final bool hasSaidSalary;
 
+  bool get isHalal => interestIs == InterestIs.givenAway;
+
   Settings copyWith({
     LookName? look,
     LightOrDark? lightOrDark,

@@ -43,7 +43,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget build(BuildContext context) {
     final choice = ActivityChoice(kind: _kind, search: _search.text);
     final money = MoneyScope.of(context).now;
-    final days = daysFor(money.entries, choice);
+    final days = daysFor(money, choice);
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,

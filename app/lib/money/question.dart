@@ -17,6 +17,7 @@ class Question {
     this.waiting = 0,
     this.account,
     this.accountNote,
+    this.isOnlyForHalal = false,
     this.given,
   });
 
@@ -40,6 +41,9 @@ class Question {
   final String? account;
   final String? accountNote;
 
+  /// With Regular, interest and halal profit are both income, so there is nothing to ask.
+  final bool isOnlyForHalal;
+
   /// Null until the person answers.
   final GivenAnswer? given;
 
@@ -58,6 +62,7 @@ class Question {
     waiting: waiting,
     account: account,
     accountNote: accountNote,
+    isOnlyForHalal: isOnlyForHalal,
     given: given,
   );
 }
@@ -84,6 +89,7 @@ class Answer {
     this.change,
     this.needs = Needs.nothing,
     this.settles,
+    this.isIslamic,
   });
 
   final String name;
@@ -96,6 +102,9 @@ class Answer {
 
   /// The bill or the expected money this answer says is here, by name.
   final String? settles;
+
+  /// What the answer says about the account of the entry it adds, so Sumbeam asks only once.
+  final bool? isIslamic;
 
   Answer withCategory(String category) => Answer(
     name,
@@ -124,12 +133,15 @@ class EntryChange {
 
 /// The answer the person gave, with what is needed to take it back.
 class GivenAnswer {
-  const GivenAnswer(this.answer, {this.before, this.bills, this.expected, this.investments});
+  const GivenAnswer(this.answer, {this.before, this.wasIslamic, this.bills, this.expected, this.investments});
 
   final Answer answer;
 
   /// The changed entry as it was.
   final Entry? before;
+
+  /// The account as it was, when the answer said whether it is Islamic.
+  final bool? wasIslamic;
 
   /// What was still to come as it was, when the answer settled something.
   final List<MonthlyBill>? bills;

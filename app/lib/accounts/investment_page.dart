@@ -4,8 +4,11 @@ import '../coming_up/arrived.dart';
 import '../coming_up/expected_page.dart';
 import '../entries/ask.dart';
 import '../look/icons.dart';
+import '../look/look.dart';
+import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
+import '../money/halal.dart';
 import '../money/investment.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
@@ -13,6 +16,7 @@ import '../shared/ask_amount.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
+import '../shared/segments.dart';
 import '../shared/small_parts.dart';
 import '../shared/when_sheet.dart';
 import 'add_investment.dart';
@@ -104,6 +108,7 @@ class InvestmentPage extends StatelessWidget {
                 ),
             ],
           ),
+        if (money.isHalal) _isItHalal(context, one),
         ListCard(
           children: [
             const CardHeading('This investment'),
@@ -135,6 +140,24 @@ class InvestmentPage extends StatelessWidget {
     if (one.gain == 0) return 'The same as you put in';
     return '${showTaka(one.gain.abs())} ${one.gain > 0 ? 'more' : 'less'} than you put in';
   }
+
+  Widget _isItHalal(BuildContext context, Investment one) => ListCard(
+    children: [
+      const CardHeading('Is it halal?'),
+      Segments<bool?>(
+        current: one.isHalal,
+        onChoose: (isHalal) {
+          final store = MoneyScope.read(context);
+          store.change(store.now.withInvestment(one.withHalal(isHalal)));
+        },
+        options: const [Segment(true, 'Halal'), Segment(false, 'Not halal'), Segment(null, 'Not sure')],
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Paragraph('This is your decision. Sumbeam only keeps your answer.', color: Look.of(context).quietInk),
+      ),
+    ],
+  );
 
   void _paidOut(BuildContext context, Investment one) =>
       askPayout(context, one, into: one.fromAccount ?? MoneyScope.read(context).now.mainAccount);

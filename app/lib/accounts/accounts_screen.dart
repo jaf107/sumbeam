@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 
+import '../halal/give_away_page.dart';
+import '../halal/halal_parts.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/open_page.dart';
@@ -48,6 +51,7 @@ class AccountsScreen extends StatelessWidget {
               ShrinkToFit(child: Words(showTaka(money.have), size: WordSize.huge, heavy: true)),
               const SizedBox(height: 4),
               Paragraph(_subtitle(own), color: look.quietInk),
+              if (money.leftToGive > 0) ...[const SizedBox(height: 12), const GiveAwayCard()],
               if (own.isNotEmpty) ...[const SizedBox(height: 12), _AccountsCard(accounts: own, shades: look.income)],
               if (cards.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -61,6 +65,21 @@ class AccountsScreen extends StatelessWidget {
                 ),
               ],
               if (running.isNotEmpty) ...[const SizedBox(height: 12), InvestmentsCard(investments: running)],
+              if (money.keptApart.isNotEmpty && money.leftToGive == 0) ...[
+                const SizedBox(height: 12),
+                ListCard(
+                  children: [
+                    ListRow(
+                      icon: AppIcon.gift,
+                      name: 'Interest',
+                      detail: 'All given away',
+                      hasLine: false,
+                      hasArrow: true,
+                      onTap: () => openPage(context, const GiveAwayPage()),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               ListCard(
                 children: [
@@ -113,6 +132,8 @@ class _AccountsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
+    String? note(Account account) =>
+        money.noteFor(account) ?? (money.includesInterest(account.name) ? 'Includes interest' : null);
     final amounts = [
       for (final account in accounts)
         if ((account.amount ?? 0) > 0) account.amount!,
@@ -130,8 +151,8 @@ class _AccountsCard extends StatelessWidget {
               icon: account.kind.icon,
               iconFill: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null,
               name: account.name,
-              detail: money.noteFor(account) ?? account.detail(money.today),
-              needsAnswer: account.amount == null || money.noteFor(account) != null,
+              detail: note(account) ?? account.detail(money.today),
+              needsAnswer: account.amount == null || note(account) != null,
               amount: account.amount == null ? 'Add' : showTaka(account.amount!),
               hasLine: i > 0,
               hasArrow: true,

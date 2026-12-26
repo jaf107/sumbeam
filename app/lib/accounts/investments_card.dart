@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../money/investment.dart';
+import '../money/halal.dart';
+import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/open_page.dart';
 import '../shared/share_bar.dart';
@@ -17,6 +19,7 @@ class InvestmentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isHalal = MoneyScope.of(context).now.isHalal;
     final shades = Look.of(context).income;
     final sorted = [...investments]..sort((a, b) => b.value.compareTo(a.value));
     final amounts = [
@@ -33,7 +36,7 @@ class InvestmentsCard extends StatelessWidget {
             icon: one.kind == InvestmentKind.hasEnd ? AppIcon.calendar : AppIcon.chart,
             iconFill: ShareBar.shadeAt(i, shades),
             name: one.name,
-            detail: one.detail,
+            detail: isHalal ? '${_answer(one)}. ${one.detail}' : one.detail,
             needsAnswer: one.needsWorth,
             amount: showTaka(one.value),
             hasLine: i > 0,
@@ -43,4 +46,10 @@ class InvestmentsCard extends StatelessWidget {
       ],
     );
   }
+
+  String _answer(Investment one) => switch (one.isHalal) {
+    true => 'Halal',
+    false => 'Not halal',
+    null => 'Not sure if halal',
+  };
 }

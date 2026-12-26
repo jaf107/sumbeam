@@ -33,6 +33,7 @@ class Investment {
     this.payments = const [],
     this.partsBack = 0,
     this.paidOut,
+    this.isHalal,
   });
 
   final String name;
@@ -62,6 +63,10 @@ class Investment {
 
   /// Everything that came back, once it is over.
   final int? paidOut;
+
+  /// The person's own decision. Null for not sure.
+  final bool? isHalal;
+
   bool get isFinished => paidOut != null;
 
   /// What was put in stands in for the worth until the person types it.
@@ -101,9 +106,11 @@ class Investment {
     partsBack: partsBack + amount,
   );
 
+  Investment withHalal(bool? isHalal) => _copy(isHalal: (isHalal,));
+
   Investment finishedWith(int amount) => _copy(putIn: putIn + partsBack, paidOut: amount + partsBack);
 
-  /// [end] and [expected] are wrapped in brackets, because null is a value there too.
+  /// [end], [expected] and [isHalal] are wrapped in brackets, because null is a value there too.
   Investment _copy({
     int? putIn,
     int? worth,
@@ -115,6 +122,7 @@ class Investment {
     (int?,)? expected,
     int? partsBack,
     int? paidOut,
+    (bool?,)? isHalal,
   }) => Investment(
     name: name,
     kind: kind,
@@ -131,5 +139,6 @@ class Investment {
     payments: payments,
     partsBack: partsBack ?? this.partsBack,
     paidOut: paidOut ?? this.paidOut,
+    isHalal: isHalal == null ? this.isHalal : isHalal.$1,
   );
 }

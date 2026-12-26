@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../look/look.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
+import '../money/money_store.dart';
+import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/entry_row.dart';
 import '../shared/small_parts.dart';
@@ -19,6 +22,7 @@ class DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final money = MoneyScope.of(context).now;
     return ListCard(
       children: [
         CardHeading(
@@ -30,7 +34,7 @@ class DayCard extends StatelessWidget {
             if (choice.kind == EntryKind.moved) Badge('${showTaka(day.moved)} moved', Fill(look.tint, look.ink)),
           ],
         ),
-        for (final entry in day.entries) EntryRow(entry, detail: _detail(entry)),
+        for (final entry in day.entries) EntryRow(entry, detail: _detail(entry, money)),
       ],
     );
   }
@@ -48,12 +52,14 @@ class DayCard extends StatelessWidget {
       ? 1
       : 4;
 
-  String _detail(Entry entry) {
-    final what = switch (entry.kind) {
-      EntryKind.spent => entry.category,
-      EntryKind.income => 'Income',
-      EntryKind.moved => 'Moved, not spent',
-    };
+  String _detail(Entry entry, MyMoney money) {
+    final what =
+        money.interestNote(entry) ??
+        switch (entry.kind) {
+          EntryKind.spent => entry.category,
+          EntryKind.income => 'Income',
+          EntryKind.moved => 'Moved, not spent',
+        };
     // While searching, the account explains why an entry was found.
     return choice.isSearching && entry.kind != EntryKind.moved ? '$what, ${entry.account}' : what;
   }
