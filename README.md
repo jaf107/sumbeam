@@ -63,7 +63,7 @@ Not handled yet: linking refunds to purchases, and the AI fallback for messages 
 
 Login codes, offers and private messages are forgotten straight away: they are never saved or logged. Long numbers are hidden, and the rest is encrypted before it is saved.
 
-`POST /account/delete` ends Gmail's access and removes the person and everything of theirs. There is no way back.
+`GET /account/phones` lists where the person is signed in, and `POST /account/sign-out` ends one of those. `POST /account/delete` ends Gmail's access and removes the person and everything of theirs. There is no way back.
 
 Browsers may only ask from `https://sumbeam.app`. While testing, `APP_ORIGINS` allows other addresses, with a comma between them.
 

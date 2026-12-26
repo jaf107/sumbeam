@@ -6,6 +6,7 @@ import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
+import '../settings/signed_in_phone.dart';
 import 'december.dart';
 
 /// Answers like our server would, with the invented December. No internet is used and nothing is saved.
@@ -16,6 +17,11 @@ class MadeUpServer implements Server {
 
   /// How long one step of reading takes.
   final Duration speed;
+
+  final _phones = [
+    SignedInPhone(id: '1', name: 'iPhone', lastUsed: december.today, isThis: true),
+    SignedInPhone(id: '2', name: 'Mac', lastUsed: december.today.plusDays(-6)),
+  ];
 
   static final _smsAccount = december.accountCalled('bKash')!;
 
@@ -76,6 +82,12 @@ class MadeUpServer implements Server {
 
   @override
   Future<MyMoney> open() => loadMoney();
+
+  @override
+  Future<List<SignedInPhone>> phones() async => [..._phones];
+
+  @override
+  Future<void> signOutPhone(String id) async => _phones.removeWhere((phone) => phone.id == id);
 
   @override
   Future<void> signOut({bool evenIfUnsaved = false}) async {}

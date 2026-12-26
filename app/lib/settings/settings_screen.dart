@@ -137,7 +137,7 @@ class SettingsScreen extends StatelessWidget {
               hasArrow: true,
               onTap: () => downloadEntries(context),
             ),
-            _row(context, AppIcon.phone, 'Phones signed in', 'This phone only', const PhonesPage()),
+            _row(context, AppIcon.phone, 'Phones signed in', 'Sign out a lost one', const PhonesPage()),
             ListRow(
               icon: AppIcon.back,
               name: 'Sign out',
