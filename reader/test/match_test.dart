@@ -1,0 +1,213 @@
+import 'package:sumbeam_reader/sumbeam_reader.dart';
+import 'package:test/test.dart';
+
+import 'samples.dart';
+
+MatchResult run(List<Message> messages) => match(messages, accounts);
+
+List<String> asked(MatchResult r) => [for (final q in r.questions) q.type];
+
+/// A card purchase on 8 December. [time] is in UTC, and the message prints it in Dhaka time.
+Message buy(String time, String amount, String balance, [String shop = 'SAMPLE SHOP', String currency = 'BDT']) {
+  final [hour, minute, second] = time.split(':');
+  final dhaka = int.parse(hour) + 6;
+  final twelve = (dhaka % 12 == 0 ? 12 : dhaka % 12).toString().padLeft(2, '0');
+  final printed = '08/12/26, $twelve:$minute:$second ${dhaka >= 12 ? 'PM' : 'AM'}';
+  return cardPurchase('2026-12-08T${time}Z', shop, amount, printed, balance, currency);
+}
+
+void main() {
+  test('the same purchase by email and SMS is one entry', () {
+    final r = run([
+      buy('10:07:32', '1,395', '95,000'),
+      message(
+        'BANK A',
+        '2026-12-08T10:07:40Z',
+        'BDT 1,395 transacted at SAMPLE SHOP on 08/12/26 [04:07:30 PM BST] using Card#***3333. Available balance: BDT 95,000. Helpline 00000',
+      ),
+    ]);
+    expect(r.entries.single.messages, hasLength(2));
+    expect(r.questions, isEmpty);
+  });
+
+  test('a blank zero balance does not stop a merge or break the balance check', () {
+    final r = run([
+      buy('11:00:00', '100', '99,900'),
+      buy('11:59:10', '4,000', '95,900'),
+      message(
+        'app@bank-a.example',
+        '2026-12-08T11:59:11Z',
+        'You have performed the following transaction\n| *From :* | | X 5000-00XX-XXXX-3333 |\n| *Merchant Name* | | SAMPLE SHOP |\n| *Amount* | | BDT 4,000.00 |\n| *Available Balance* | | BDT 0.00 |\n| *Payment Type* | | Scan to Pay |',
+      ),
+    ]);
+    expect(r.entries, hasLength(2));
+    expect(r.questions, isEmpty);
+  });
+
+  test('two equal purchases stay separate when the balance dropped twice', () {
+    final r = run([buy('10:00:00', '250', '9,750'), buy('10:01:00', '250', '9,500')]);
+    expect(r.entries, hasLength(2));
+    expect(r.questions, isEmpty);
+  });
+
+  test('two equal alerts with no balance become a question', () {
+    const text = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+    final r = run([message('BANK A', '2026-12-08T10:00:00Z', text), message('BANK A', '2026-12-08T10:01:00Z', text)]);
+    expect(asked(r), ['possible_duplicate']);
+  });
+
+  test('charges given back without a message are noticed, and the final charge is kept', () {
+    final r = run([
+      buy('10:59:00', '10', '100,000', 'CAFE'),
+      buy('11:40:35', '2,500', '97,500'),
+      buy('11:41:09', '2,500', '95,000'), // both charged
+      buy('11:47:21', '1', '99,999'), // both came back
+      buy('11:51:01', '2,500', '97,500'), // the 1 came back, then the real charge
+      buy('11:54:36', '300', '97,200'),
+    ]);
+    expect(r.entries, hasLength(6));
+    expect(asked(r), ['possible_reversal', 'possible_reversal']);
+    final kept = r.entries.where((e) => !e.maybeReversed).fold(0, (sum, e) => sum + e.amount.minor);
+    expect(kept, 281000);
+  });
+
+  test('a hold that is later released is not spending', () {
+    final r = run([
+      buy('10:00:00', '100', '50,000'),
+      buy('11:00:00', '500', '39,500'),
+      buy('12:00:00', '500', '49,000'),
+    ]);
+    expect(r.questions, isEmpty);
+    expect(r.explained.first.minor, 1000000);
+  });
+
+  test('foreign spending costs what left the taka balance', () {
+    final r = run([buy('10:00:00', '100', '50,000'), buy('11:00:00', '20', '47,491.20', 'SOFTWARE CO', 'USD')]);
+    expect(r.entries[1].taka, 250880);
+    expect(r.questions, isEmpty);
+  });
+
+  test('an odd foreign amount is not forced onto a purchase', () {
+    final r = run([buy('10:00:00', '100', '50,000'), buy('11:00:00', '20', '40,000', 'SOFTWARE CO', 'USD')]);
+    expect(r.entries[1].taka, isNull);
+    expect(asked(r), ['missing_money']);
+  });
+
+  test('a small change after a foreign purchase corrects its cost', () {
+    final r = run([
+      buy('10:00:00', '100', '50,000'),
+      buy('11:00:00', '20', '47,491.20', 'SOFTWARE CO', 'USD'),
+      buy('12:00:00', '100', '47,386.20'),
+    ]);
+    expect(r.entries[1].taka, 251380);
+    expect(r.questions, isEmpty);
+  });
+
+  test('a card with a separate dollar limit gets its taka cost when the bill is paid', () {
+    final r = run([
+      dualCard('2026-12-08T10:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 4:00:00 PM', '200000'),
+      dualCard('2026-12-08T11:00:00Z', 'PAYMENT', '400', 'USD', '12/8/2026 5:00:00 PM', 'USD 1000.00'),
+      dualCard('2026-12-08T12:00:00Z', 'PURCHASE', '80', 'BDT', '12/8/2026 6:00:00 PM', '149920'),
+    ]);
+    expect(r.entries[1].taka, 5000000);
+    expect(r.questions, isEmpty);
+  });
+
+  test('a bill paid from your own bank is one transfer', () {
+    final r = run([
+      bankToCard('2026-12-08T10:00:00Z', '4,000.00', '60,000.00'),
+      cardPaid('2026-12-08T10:00:40Z', '4,000', '2026-12-08 04:00:00 PM', '99,000'),
+    ]);
+    final e = r.entries.single;
+    expect((e.kind, e.from, e.to), (Kind.transfer, 'bank', 'card'));
+  });
+
+  test('three messages for one bill payment that arrives next day are one transfer', () {
+    final r = run([
+      appTransfer('2026-12-16T06:43:11Z', '50000', '26-12-16 12:43:11', '5000000000004444', '10000001'),
+      alert(
+        '2026-12-16T06:43:34Z',
+        'TRANSFER',
+        '50,000.00',
+        'Debit',
+        '17/12/2026',
+        'APP Trans, From A/C NO. 0002-0210002222 TO: A/C:5000000000004444 , X, BANK C',
+      ),
+      dualCard('2026-12-17T11:53:34Z', 'PAYMENT', '50000', 'BDT', '12/17/2026 5:53:32 PM', '416840'),
+    ]);
+    final e = r.entries.single;
+    expect((e.kind, e.from, e.to, e.messages.length), (Kind.transfer, 'savings', 'dual', 3));
+  });
+
+  test('a move between your banks pairs across the weekend but not after three working days', () {
+    final out = bankToBank('2026-12-10T10:00:00Z', '100,000.00', '50,000.00'); // Thursday
+    Message arrive(int day) =>
+        alert('2026-12-${day}T11:00:00Z', 'TRANSFER', '1,00,000.00', 'Credit', '$day/12/2026', 'BEFTN Inward');
+    expect(run([out, arrive(15)]).entries, hasLength(1));
+    expect(run([out, arrive(17)]).entries, hasLength(2));
+  });
+
+  test('money sent to someone else is not your own transfer', () {
+    final r = run([appTransfer('2026-12-08T10:00:00Z', '6600', '26-12-08 16:00:00', '0002-0210009999', '10000002')]);
+    expect((r.entries.single.kind, r.entries.single.to), (Kind.transferOut, 'ext:9999'));
+  });
+
+  test("someone else's account with the same ending is not mistaken for yours", () {
+    Message toAccount(String at, String amount, String to, String balance) => message(
+      'app@bank-a.example',
+      at,
+      'Dear Customer,\n\nYour A/C: 1**1111 has been Debited by Tk $amount and Credited to A/C: $to. Your A/C balance is now Tk. $balance',
+    );
+    final r = run([
+      toAccount('2026-12-08T10:00:00Z', '31,000.00', '90000**111', '100,000.00'),
+      toAccount('2026-12-08T11:00:00Z', '1,000.00', '1**1111', '99,000.00'),
+    ]);
+    expect([for (final e in r.entries) e.kind], everyElement(Kind.transferOut));
+    expect([for (final e in r.entries) e.from], everyElement('bank'));
+    expect([for (final e in r.entries) e.to], ['ext:111', 'ext:1111']);
+    expect(r.questions, isEmpty);
+  });
+
+  test('money that moved without a message becomes a question', () {
+    final r = run([
+      bankToCard('2026-12-08T10:00:00Z', '4,000.00', '60,000.00'),
+      bankToCard('2026-12-09T10:00:00Z', '1,000.00', '89,000.00'),
+    ]);
+    expect((r.questions.single as MissingMoney).minor, 3000000);
+  });
+
+  test('income that arrives every month without a message is pointed out', () {
+    final r = run([
+      bankToCard('2026-10-20T10:00:00Z', '1,000.00', '10,000.00'),
+      bankToCard('2026-10-26T10:00:00Z', '1,000.00', '59,000.00'),
+      bankToCard('2026-11-20T10:00:00Z', '1,000.00', '58,000.00'),
+      bankToCard('2026-11-25T10:00:00Z', '1,000.00', '107,000.00'),
+    ]);
+    final missing = r.questions.cast<MissingMoney>();
+    expect([for (final q in missing) q.minor], [5000000, 5000000]);
+    expect([for (final q in missing) q.hint], everyElement('the same amount moved about a month apart'));
+  });
+
+  test('a detail in the second message settles a doubt from the first', () {
+    final r = run([
+      appTransfer(
+        '2026-12-08T04:57:35Z',
+        '460',
+        '26-12-08 10:57:35',
+        '9000000000000000001',
+        '10000003',
+        'QR Transaction Transfer',
+      ),
+      alert(
+        '2026-12-08T04:58:52Z',
+        'TRANSFER',
+        '460.00',
+        'Debit',
+        '08/12/2026',
+        'APP Trans, BQR TO: A/C:9000000000000000001 , SAMPLE PHARMACY',
+      ),
+    ]);
+    expect(r.entries.single.kind, Kind.spend);
+    expect(r.questions, isEmpty);
+  });
+}

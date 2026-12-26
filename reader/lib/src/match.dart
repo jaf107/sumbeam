@@ -1,0 +1,708 @@
+/// Turns messages into entries: one entry per real event.
+/// It merges only on strong evidence and asks a question otherwise.
+library;
+
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+
+import 'read.dart';
+import 'types.dart';
+
+const _duplicateWindow = Duration(minutes: 10);
+const _lateCopyWindow = Duration(days: 1);
+const _transferWorkingDays = 3;
+const _paybackWindow = Duration(days: 7);
+const _dhakaOffset = Duration(hours: 6);
+
+/// A balance the bank printed in a message.
+class Stated {
+  const Stated(this.money, {required this.account, required this.at});
+
+  final Money money;
+  final String account;
+  final DateTime at;
+}
+
+class Entry {
+  Entry({
+    required this.id,
+    required this.kind,
+    required this.amount,
+    required this.at,
+    required this.messages,
+    required this.stated,
+    required this.clocks,
+    required this.refs,
+    required this.doubts,
+    this.from,
+    this.to,
+    this.party,
+    this.note,
+  });
+
+  final String id;
+  Kind kind;
+
+  /// An account id, or "ext:1234" for an account that is not yours.
+  String? from;
+  String? to;
+  final Money amount;
+
+  /// Real cost in home currency, when the balance shows it.
+  int? taka;
+  final DateTime at;
+  DateTime? arrivedAt;
+  String? party;
+  String? note;
+
+  /// Ids of the messages this entry was made from.
+  final List<String> messages;
+  final List<Stated> stated;
+
+  /// Clock times the bank printed, when it printed a time and not only a date.
+  final List<DateTime> clocks;
+  final List<String> refs;
+
+  /// Reasons to check this entry. A second message that settles one removes it.
+  List<String> doubts;
+
+  /// Set when the balance suggests this charge was given back.
+  bool maybeReversed = false;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.code,
+    'from': ?from,
+    'to': ?to,
+    'amount': amount.toJson(),
+    'taka': ?taka,
+    'at': at.toIso8601String(),
+    'arrivedAt': ?arrivedAt?.toIso8601String(),
+    'party': ?party,
+    'note': ?note,
+    'messages': messages,
+    'doubts': doubts,
+    if (maybeReversed) 'maybeReversed': true,
+  };
+}
+
+/// Something only the person can settle. Each one becomes a card in the Inbox.
+sealed class Question {
+  const Question(this.type);
+
+  /// The name the database uses.
+  final String type;
+
+  Map<String, Object?> toJson();
+}
+
+/// Two alerts that could be the same payment.
+class PossibleDuplicate extends Question {
+  const PossibleDuplicate(this.entries) : super('possible_duplicate');
+
+  final List<String> entries;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'entries': entries};
+}
+
+/// Money that left one own account and reached another. The first entry is the money leaving.
+class PossibleTransfer extends Question {
+  const PossibleTransfer(this.entries) : super('possible_transfer');
+
+  final List<String> entries;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'entries': entries};
+}
+
+/// Money that looks like someone's share of something the person paid for.
+class PossiblePayback extends Question {
+  const PossiblePayback({required this.entry, required this.purchases}) : super('possible_payback');
+
+  final String entry;
+  final List<String> purchases;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'entry': entry, 'purchases': purchases};
+}
+
+/// A balance that went back up by exactly these charges.
+class PossibleReversal extends Question {
+  const PossibleReversal({required this.account, required this.minor, required this.entries})
+    : super('possible_reversal');
+
+  final String account;
+  final int minor;
+  final List<String> entries;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'account': account, 'minor': minor, 'entries': entries};
+}
+
+/// A balance that moved between two messages with nothing to explain it.
+class MissingMoney extends Question {
+  const MissingMoney({
+    required this.account,
+    required this.currency,
+    required this.minor,
+    required this.after,
+    required this.before,
+    this.hint,
+  }) : super('missing_money');
+
+  final String account;
+  final String currency;
+  final int minor;
+  final DateTime after;
+  final DateTime before;
+  final String? hint;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'account': account,
+    'currency': currency,
+    'minor': minor,
+    'after': after.millisecondsSinceEpoch,
+    'before': before.millisecondsSinceEpoch,
+    'hint': ?hint,
+  };
+}
+
+/// An entry the reader wasn't sure about.
+class CheckReading extends Question {
+  const CheckReading({required this.entries, required this.why}) : super('check_reading');
+
+  final List<String> entries;
+  final String why;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'entries': entries, 'why': why};
+}
+
+/// A message that made no entry. [unclear] marks money the reader could not understand, which a person should see.
+class Skipped {
+  const Skipped({required this.message, required this.why, required this.unclear});
+
+  final String message;
+  final String why;
+  final bool unclear;
+
+  Map<String, Object?> toJson() => {'message': message, 'why': why, 'unclear': unclear};
+}
+
+/// A gap in a balance that was worked out without asking, kept so it can be shown.
+class Explained {
+  const Explained({required this.account, required this.minor, required this.why});
+
+  final String account;
+  final int minor;
+  final String why;
+
+  Map<String, Object?> toJson() => {'account': account, 'minor': minor, 'why': why};
+}
+
+class MatchResult {
+  final List<Entry> entries = [];
+  final List<Question> questions = [];
+  final List<Skipped> ignored = [];
+  final List<Explained> explained = [];
+
+  Map<String, Object?> toJson() => {
+    'entries': [for (final e in entries) e.toJson()],
+    'questions': [for (final q in questions) q.toJson()],
+    'ignored': [for (final i in ignored) i.toJson()],
+    'explained': [for (final e in explained) e.toJson()],
+  };
+}
+
+MatchResult match(List<Message> messages, List<Account> accounts, {Map<String, double> rates = const {}}) =>
+    _Matcher(messages, accounts, {'USD': 125, ...rates}).run();
+
+/// The work happens in four steps, in the order [run] calls them.
+class _Matcher {
+  _Matcher(List<Message> messages, this.accounts, this.rates)
+    : messages = messages.toList(),
+      byId = {for (final m in messages) m.id: m} {
+    // mergeSort keeps messages that arrived together in their original order.
+    mergeSort(this.messages, compare: (a, b) => a.receivedAt.compareTo(b.receivedAt));
+  }
+
+  final List<Message> messages;
+  final Map<String, Message> byId;
+  final List<Account> accounts;
+
+  /// Taka for one unit of each currency, corrected as real costs are seen.
+  final Map<String, double> rates;
+  final result = MatchResult();
+
+  List<Entry> get entries => result.entries;
+  List<Question> get questions => result.questions;
+
+  MatchResult run() {
+    for (final message in messages) {
+      switch (read(message.text, message.receivedAt)) {
+        case Understood(:final reading):
+          _add(message, reading);
+        case Ignored(:final why):
+          result.ignored.add(Skipped(message: message.id, why: why, unclear: false));
+        case Unclear(:final why):
+          result.ignored.add(Skipped(message: message.id, why: why, unclear: true));
+      }
+    }
+    for (final e in entries) {
+      if (e.doubts.isNotEmpty) questions.add(CheckReading(entries: [e.id], why: e.doubts.join(' ')));
+    }
+    _pairTransfers();
+    _checkBalances();
+    _findPaybacks();
+    return result;
+  }
+
+  Account? _account(String? id) => accounts.firstWhereOrNull((a) => a.id == id);
+  bool _isMine(String? id) => _account(id) != null;
+
+  /// The account a message is about, or the one on the other side of it.
+  String? _byTail(String? tail, {required bool own}) {
+    if (tail == null) return null;
+    // Three digits are enough for the account a message is about, but not to claim the other side is yours too.
+    if (own || tail.length > 3) {
+      final hit = accounts.firstWhereOrNull((a) => a.tails.any((t) => t.endsWith(tail) || tail.endsWith(t)));
+      if (hit != null) return hit.id;
+    }
+    return 'ext:$tail';
+  }
+
+  String? _byName(String? name) {
+    if (name == null) return null;
+    final lower = name.toLowerCase();
+    return accounts.firstWhereOrNull((a) => a.aliases.any((x) => lower.contains(x.toLowerCase())))?.id;
+  }
+
+  String? _bySender(String sender) {
+    final lower = sender.toLowerCase();
+    return accounts.firstWhereOrNull((a) => a.senders.any((s) => lower.contains(s.toLowerCase())))?.id;
+  }
+
+  // Step 1: make an entry from each message, or join it to the entry that is already there.
+
+  void _add(Message message, Reading reading) {
+    final at = message.receivedAt;
+    final isOut = reading.direction == Direction.moneyOut;
+    var from = _byTail(reading.fromTail, own: isOut);
+    var to = _byTail(reading.toTail, own: !isOut);
+    // Someone else's account can end in the same digits as yours.
+    if (from != null && from == to) {
+      if (isOut) {
+        to = 'ext:${reading.toTail}';
+      } else {
+        from = 'ext:${reading.fromTail}';
+      }
+    }
+    if (isOut) {
+      from ??= _bySender(message.sender);
+    } else {
+      to ??= _bySender(message.sender);
+      from ??= _byName(reading.party);
+    }
+
+    final own = isOut ? from : to;
+    final balance = reading.balance;
+    final entry = Entry(
+      id: message.id,
+      kind: reading.kind,
+      from: from,
+      to: to,
+      amount: reading.amount,
+      at: at,
+      party: reading.party,
+      note: reading.note,
+      messages: [message.id],
+      stated: [if (balance != null && own != null && _isMine(own)) Stated(balance, account: own, at: at)],
+      clocks: [?_printedClock(reading.printedAt)],
+      refs: [?reading.ref],
+      doubts: reading.doubts,
+    );
+
+    final (:twin, :unsure) = _findTwin(entry, message);
+    if (twin != null) {
+      _join(twin, entry);
+    } else {
+      entries.add(entry);
+      if (unsure != null) questions.add(PossibleDuplicate([unsure.id, entry.id]));
+    }
+  }
+
+  /// Looks for an entry about the same payment. [unsure] is one that might be, with nothing to prove it.
+  ({Entry? twin, Entry? unsure}) _findTwin(Entry next, Message message) {
+    Entry? twin;
+    Entry? unsure;
+    final balance = next.stated.firstOrNull;
+    final clock = next.clocks.firstOrNull;
+
+    for (final e in entries.reversed) {
+      final gap = next.at.difference(e.at);
+      if (gap > _lateCopyWindow) break;
+      if (e.amount != next.amount) continue;
+      if (e.from != null && next.from != null && e.from != next.from) continue;
+      if (e.to != null && next.to != null && e.to != next.to) continue;
+      final sharesAnAccount = (next.from != null && e.from == next.from) || (next.to != null && e.to == next.to);
+      if (!sharesAnAccount) continue;
+
+      final theirs = [
+        if (balance != null)
+          for (final s in e.stated)
+            if (s.account == balance.account && s.money.currency == balance.money.currency) s.money.minor,
+      ];
+      final sameBalance = theirs.any((minor) => minor == balance!.money.minor);
+      // A zero balance beside a real one is a blank field, not a reading.
+      final otherBalance = theirs.any((m) => m != balance!.money.minor && m > 0 && balance.money.minor > 0);
+      // A charge that was given back and made again lands on the same balance at a different time.
+      final otherTime =
+          clock != null &&
+          e.clocks.isNotEmpty &&
+          e.clocks.every((c) => c.difference(clock).abs() > const Duration(minutes: 2));
+      if (sameBalance && otherTime) continue;
+      if (sameBalance || next.refs.any(e.refs.contains)) return (twin: e, unsure: unsure);
+      if (otherBalance || gap > _duplicateWindow) continue;
+
+      final sameSender = e.messages.any((id) {
+        final other = byId[id]!;
+        return other.sender == message.sender && other.channel == message.channel;
+      });
+      if (sameSender) {
+        unsure ??= e;
+      } else {
+        twin ??= e;
+      }
+    }
+    return (twin: twin, unsure: unsure);
+  }
+
+  void _join(Entry twin, Entry copy) {
+    twin.messages.addAll(copy.messages);
+    twin.stated.addAll(copy.stated);
+    twin.refs.addAll(copy.refs);
+    twin.clocks.addAll(copy.clocks);
+    twin.doubts = twin.doubts.where(copy.doubts.contains).toList();
+    twin.from ??= copy.from;
+    twin.to ??= copy.to;
+    twin.party ??= copy.party;
+    twin.note ??= copy.note;
+    if ((twin.kind == Kind.transferOut || twin.kind == Kind.spend) && _isMine(twin.to)) twin.kind = Kind.transfer;
+  }
+
+  // Step 2: join the two halves of a move between your own accounts.
+
+  void _pairTransfers() {
+    const leaving = {Kind.transferOut, Kind.transfer, Kind.cardPayment};
+    const arriving = {Kind.transferIn, Kind.moneyIn, Kind.cardPayment};
+
+    for (final out in entries.toList()) {
+      if (!_isMine(out.from) || !leaving.contains(out.kind) || out.arrivedAt != null) continue;
+      if (out.to != null && !_isMine(out.to)) continue;
+      final fits = entries.where((e) {
+        return e != out &&
+            e.from == null &&
+            _isMine(e.to) &&
+            e.to != out.from &&
+            arriving.contains(e.kind) &&
+            e.amount == out.amount &&
+            (out.to == null || out.to == e.to) &&
+            !e.at.isBefore(out.at.subtract(_duplicateWindow)) &&
+            _workingDaysBetween(out.at, e.at) <= _transferWorkingDays;
+      }).toList();
+      if (fits.isEmpty) continue;
+
+      if (out.to != null) {
+        final arrival = fits.first;
+        out.arrivedAt = arrival.at;
+        out.messages.addAll(arrival.messages);
+        out.stated.addAll(arrival.stated);
+        out.kind = Kind.transfer;
+        entries.remove(arrival);
+      } else {
+        questions.add(PossibleTransfer([out.id, for (final f in fits) f.id]));
+      }
+    }
+    for (final e in entries) {
+      if (_isMine(e.from) && _isMine(e.to)) e.kind = Kind.transfer;
+    }
+  }
+
+  // Step 3: compare every balance a bank printed with the one the entries add up to.
+
+  void _checkBalances() {
+    final pools = <(String, String)>{
+      for (final e in entries)
+        for (final s in e.stated) (s.account, s.money.currency),
+    };
+    for (final (account, currency) in pools) {
+      _BalanceCheck(this, account, currency).run();
+    }
+  }
+
+  // Step 4: money from someone else that looks like their share of something you paid for. Always asked, never assumed.
+
+  void _findPaybacks() {
+    final uses = <String, int>{};
+    for (final e in entries) {
+      if (e.note == null) continue;
+      for (final word in _words(e)) {
+        uses[word] = (uses[word] ?? 0) + 1;
+      }
+    }
+    // A word on many remarks is the bank's own wording, not a reason someone typed.
+    List<String> telling(Entry e) => _words(e).where((w) => (uses[w] ?? 0) < 4).toList();
+
+    for (final e in entries) {
+      if (!_isMine(e.to) || _isMine(e.from) || !{Kind.transferIn, Kind.moneyIn}.contains(e.kind)) continue;
+      final before = entries.where((p) {
+        return (p.kind == Kind.spend || p.kind == Kind.transferOut) &&
+            _isMine(p.from) &&
+            !p.maybeReversed &&
+            p.amount.currency == e.amount.currency &&
+            p.at.isBefore(e.at) &&
+            e.at.difference(p.at) <= _paybackWindow;
+      }).toList();
+      final reason = telling(e);
+      final mentioned = before.where((p) => telling(p).any((a) => reason.any((b) => _alike(a, b)))).toList();
+      final sameAmount = before.where((p) {
+        return p.amount.minor == e.amount.minor && e.at.difference(p.at) <= const Duration(days: 2);
+      }).toList();
+      final fits = mentioned.isNotEmpty ? mentioned : sameAmount;
+      if (_total(fits) >= e.amount.minor) {
+        questions.add(PossiblePayback(entry: e.id, purchases: [for (final p in fits) p.id]));
+      }
+    }
+  }
+}
+
+/// One entry seen from one account: money in is +1, money out is -1.
+class _Leg {
+  _Leg(this.entry, this.sign, this.at, this.stated, {required this.statedElsewhere});
+
+  final Entry entry;
+  final int sign;
+  final DateTime at;
+
+  /// The balance printed for this account and currency, if any.
+  final int? stated;
+
+  /// The bank printed a balance in another currency, so this one did not move.
+  final bool statedElsewhere;
+}
+
+class _Gap {
+  _Gap(this.minor, this.after, this.before);
+
+  final int minor;
+  final DateTime after;
+  final DateTime before;
+  bool open = false;
+}
+
+/// Walks through one account in one currency and explains, or asks about, each gap.
+class _BalanceCheck {
+  _BalanceCheck(this.matcher, this.account, this.currency);
+
+  final _Matcher matcher;
+  final String account;
+  final String currency;
+  final gaps = <_Gap>[];
+  late final List<_Leg> legs = _findLegs();
+
+  Map<String, double> get rates => matcher.rates;
+
+  List<_Leg> _findLegs() {
+    final found = <_Leg>[];
+    for (final e in matcher.entries) {
+      if (e.from != account && e.to != account) continue;
+      final arriving = e.to == account;
+      final here = e.stated.where((s) => s.account == account);
+      found.add(
+        _Leg(
+          e,
+          arriving ? 1 : -1,
+          arriving ? e.arrivedAt ?? e.at : e.at,
+          here.firstWhereOrNull((s) => s.money.currency == currency && s.money.minor > 0)?.money.minor,
+          statedElsewhere: here.any((s) => s.money.currency != currency),
+        ),
+      );
+    }
+    mergeSort(found, compare: (a, b) => a.at.compareTo(b.at));
+    return found;
+  }
+
+  void run() {
+    int? expected;
+    late DateTime checkedAt;
+    for (final (index, leg) in legs.indexed) {
+      final amount = leg.entry.amount;
+      final foreign = amount.currency != currency;
+      if (!foreign && expected != null) expected += leg.sign * amount.minor;
+      final stated = leg.stated;
+      if (stated == null) continue;
+      if (expected != null) {
+        var gap = stated - expected;
+        if (foreign && !leg.statedElsewhere && _takeRealCost(leg, gap)) gap = 0;
+        if (gap != 0) gaps.add(_explain(gap, index, checkedAt, leg.at));
+      }
+      expected = stated;
+      checkedAt = leg.at;
+    }
+    _askAboutOpenGaps();
+  }
+
+  /// A foreign purchase costs what left the taka balance, if that is close to the usual rate.
+  bool _takeRealCost(_Leg leg, int gap) {
+    final amount = leg.entry.amount;
+    final rate = gap.abs() / amount.minor;
+    final usual = rates[amount.currency];
+    if (gap.sign != leg.sign || (usual != null && (rate / usual - 1).abs() >= 0.05)) return false;
+    leg.entry.taka = gap.abs();
+    rates[amount.currency] = rate;
+    return true;
+  }
+
+  _Gap _explain(int minor, int index, DateTime after, DateTime before) {
+    final gap = _Gap(minor, after, before);
+    void explained(String why) =>
+        matcher.result.explained.add(Explained(account: account, minor: minor.abs(), why: why));
+
+    final held = gaps.firstWhereOrNull((g) {
+      return g.open && g.minor == -minor && before.difference(g.before) < const Duration(days: 14);
+    });
+    if (held != null) {
+      held.open = false;
+      explained('held and then released');
+      return gap;
+    }
+
+    final earlier = legs.sublist(0, index);
+    // Card networks settle a few days later at a slightly different rate.
+    final settled = earlier.reversed.firstWhereOrNull((l) {
+      final taka = l.entry.taka ?? 0;
+      return l.sign < 0 &&
+          taka != 0 &&
+          l.entry.amount.currency != currency &&
+          before.difference(l.at) < const Duration(days: 5) &&
+          minor.abs() < taka * 0.01;
+    });
+    if (settled != null) {
+      settled.entry.taka = settled.entry.taka! - minor;
+      explained('final exchange rate on a foreign purchase');
+      return gap;
+    }
+
+    if (minor > 0) {
+      final recent = [
+        for (final l in earlier.skip(max(0, index - 5)))
+          if (l.sign < 0 && !l.entry.maybeReversed && before.difference(l.at) < const Duration(days: 2)) l.entry,
+      ];
+      final givenBack = _addUpTo(recent, minor);
+      if (givenBack != null) {
+        for (final e in givenBack) {
+          e.maybeReversed = true;
+        }
+        matcher.questions.add(
+          PossibleReversal(account: account, minor: minor, entries: [for (final e in givenBack) e.id]),
+        );
+        return gap;
+      }
+    } else {
+      final bill = matcher.entries.firstWhereOrNull((e) {
+        final rate = rates[e.amount.currency];
+        return e.to == account &&
+            e.amount.currency != currency &&
+            e.at.isAfter(after) &&
+            !e.at.isAfter(before) &&
+            rate != null &&
+            (-minor / e.amount.minor / rate - 1).abs() < 0.05;
+      });
+      if (bill != null) {
+        bill.taka = -minor;
+        explained('paid the ${bill.amount.currency} bill');
+        return gap;
+      }
+    }
+    gap.open = true;
+    return gap;
+  }
+
+  void _askAboutOpenGaps() {
+    for (final g in gaps.where((g) => g.open)) {
+      final monthly = gaps.any((o) {
+        final apart = o.before.difference(g.before).abs();
+        return o.minor == g.minor && apart > const Duration(days: 20) && apart < const Duration(days: 40);
+      });
+      matcher.questions.add(
+        MissingMoney(
+          account: account,
+          currency: currency,
+          minor: g.minor,
+          after: g.after,
+          before: g.before,
+          hint: monthly ? 'the same amount moved about a month apart' : _roundDollarHint(g.minor),
+        ),
+      );
+    }
+  }
+
+  String? _roundDollarHint(int minor) {
+    if (matcher._account(account)?.type != 'card') return null;
+    final cents = minor.abs() / rates['USD']!;
+    final dollars = (cents / 100).round();
+    if (cents < 100 || (cents - dollars * 100).abs() >= 0.5) return null;
+    return 'exactly USD $dollars at your usual rate';
+  }
+}
+
+DateTime? _printedClock(DateTime? printed) {
+  // A bare date is read as midnight in Dhaka, which says nothing about the time.
+  if (printed == null) return null;
+  final local = printed.add(_dhakaOffset);
+  return local.hour == 0 && local.minute == 0 && local.second == 0 ? null : printed;
+}
+
+/// Friday and Saturday are the weekend in Bangladesh.
+int _workingDaysBetween(DateTime from, DateTime to) {
+  const day = Duration(days: 1);
+  var days = 0;
+  for (var t = from.add(day); !t.isAfter(to); t = t.add(day)) {
+    final weekday = t.add(_dhakaOffset).weekday;
+    if (weekday != DateTime.friday && weekday != DateTime.saturday) days++;
+  }
+  return days;
+}
+
+const _commonWords = {
+  'app', 'trans', 'transfer', 'payment', 'inward', 'bank', 'ltd', //
+  'from', 'account', 'the', 'shop', 'dhaka', 'bangladesh',
+};
+final _word = RegExp(r'\p{L}{3,}', unicode: true);
+
+Set<String> _words(Entry e) {
+  final text = '${e.party ?? ''} ${e.note ?? ''}'.toLowerCase();
+  return {for (final m in _word.allMatches(text)) m[0]!}.difference(_commonWords);
+}
+
+bool _alike(String a, String b) => a == b || (min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+int _total(List<Entry> entries) => entries.fold(0, (sum, e) => sum + e.amount.minor);
+
+/// The latest few charges that add up exactly to the amount given back, or null.
+List<Entry>? _addUpTo(List<Entry> entries, int target) {
+  final latestFirst = entries.reversed.toList();
+  // Each bit of the mask says whether one charge is in the group.
+  for (var mask = 1; mask < 1 << latestFirst.length; mask++) {
+    final pick = [
+      for (final (i, e) in latestFirst.indexed)
+        if (mask & (1 << i) != 0) e,
+    ];
+    if (_total(pick) == target) return pick.reversed.toList();
+  }
+  return null;
+}

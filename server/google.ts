@@ -1,4 +1,4 @@
-import type { GmailMessage } from '../src/email.ts';
+import type { GmailMessage } from './reader.ts';
 
 export interface GoogleConfig {
   clientId: string;

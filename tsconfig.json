@@ -3,5 +3,5 @@
     "target": "ES2023", "module": "NodeNext", "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"],
     "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "skipLibCheck": true
   },
-  "include": ["src", "server", "test"]
+  "include": ["server", "test"]
 }

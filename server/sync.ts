@@ -1,8 +1,7 @@
-import { emailSender, emailText, maskLongNumbers } from '../src/email.ts';
-import { read } from '../src/read.ts';
 import type { Db } from './db.ts';
 import { ReconnectNeeded, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
+import { readEmail } from './reader.ts';
 
 const FIRST_IMPORT_DAYS = 90;
 const OVERLAP_SECONDS = 600;
@@ -47,12 +46,12 @@ export async function syncUser(db: Db, google: Google, userId: string, now = new
         if (!mail) continue;
         newest = Math.max(newest, Number(mail.internalDate));
         const receivedAt = new Date(Number(mail.internalDate)).toISOString();
-        const body = maskLongNumbers(emailText(mail));
-        if (!isTransaction(body, receivedAt)) continue;
+        const { sender, text } = readEmail(mail, receivedAt);
+        if (!text) continue;
         if (!saved) await db.query('update public.gmail_connections set entries_stale = true where user_id = $1', [userId]);
         await db.query(
           `insert into public.messages (user_id, channel, sender, external_id, received_at, body) values ($1, 'email', $2, $3, $4, $5) on conflict do nothing`,
-          [userId, emailSender(mail), mail.id, receivedAt, body]);
+          [userId, sender, mail.id, receivedAt, text]);
         saved++;
       }
     }
@@ -67,13 +66,4 @@ export async function syncUser(db: Db, google: Google, userId: string, now = new
     await db.query('update public.gmail_connections set busy_until = null, last_error = $2 where user_id = $1', [userId, reason]);
     throw error;
   }
-}
-
-/** Receipts and newsletters mention money too, so a saved email must show an account number or a balance. */
-function isTransaction(text: string, receivedAt: string): boolean {
-  const result = read({ text, receivedAt });
-  if (result.status === 'ignored') return false;
-  if (result.status === 'unclear') return /[*X]{2,}-?\d{3,4}\b/i.test(text);
-  const r = result.reading;
-  return Boolean(r.fromTail || r.toTail || r.balance);
 }

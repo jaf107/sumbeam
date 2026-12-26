@@ -5,7 +5,7 @@ import { PGlite, type Transaction } from '@electric-sql/pglite';
 import type { Db } from '../server/db.ts';
 import { google, SCOPE } from '../server/google.ts';
 import { handle, type Env } from '../server/routes.ts';
-import type { Message } from '../src/types.ts';
+import type { Message } from '../server/reader.ts';
 import { alert, bankToBank, cardPaid, cardPurchase, message } from './samples.ts';
 
 const ANN = '00000000-0000-4000-8000-00000000000a';

@@ -1,6 +1,5 @@
-import { match, type Entry, type Question } from '../src/match.ts';
-import type { Account, Message } from '../src/types.ts';
 import type { Db } from './db.ts';
+import { match, type Account, type Entry, type Message, type Question } from './reader.ts';
 
 /** Rebuilds a person's entries and inbox questions from their saved messages. Safe to run any number of times. */
 export async function rebuild(db: Db, userId: string): Promise<{ entries: number; questions: number }> {
@@ -39,7 +38,7 @@ export async function rebuild(db: Db, userId: string): Promise<{ entries: number
            happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note
          returning id`,
         [userId, e.id, e.kind, own(e.from), own(e.to), outside, e.amount.minor, e.amount.currency, e.taka ?? null,
-          new Date(e.at).toISOString(), e.arrivedAt ? new Date(e.arrivedAt).toISOString() : null, e.party ?? null, e.note ?? null]);
+          e.at, e.arrivedAt ?? null, e.party ?? null, e.note ?? null]);
       ids.push(row!.id);
       await tx.query('delete from public.entry_messages where entry_id = $1 and not (message_id = any($2::uuid[]))', [row!.id, e.messages]);
       await tx.query(

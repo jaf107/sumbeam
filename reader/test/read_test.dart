@@ -1,0 +1,121 @@
+import 'package:sumbeam_reader/sumbeam_reader.dart';
+import 'package:test/test.dart';
+
+import 'samples.dart';
+
+const at = '2026-12-10T10:00:00Z';
+final arrived = DateTime.parse(at);
+
+Reading ok(String text) => (read(text, arrived) as Understood).reading;
+
+String skipped(String text) => switch (read(text, arrived)) {
+  Ignored(:final why) => why,
+  Unclear() => 'unclear',
+  Understood() => 'read',
+};
+
+void main() {
+  test('amounts keep every poisha and accept lakh commas', () {
+    expect(toMinor('1,52,215.52'), 15221552);
+    expect(toMinor('1,00000.00'), 10000000);
+    expect(toMinor('430.4'), 43040);
+    expect(toMinor('80'), 8000);
+  });
+
+  test('the date order closest to the arrival time wins', () {
+    final shortlyAfter = DateTime.parse('2026-12-03T10:08:55Z');
+    final printed = DateTime.parse('2026-12-03T10:08:53Z');
+    expect(findDate('on 03/12/26, 04:08:53 PM', shortlyAfter), printed);
+    expect(findDate('12/3/2026 4:08:53 PM', shortlyAfter), printed);
+    expect(findDate('26-12-03 16:08:53', shortlyAfter), printed);
+    expect(
+      findDate('20-Dec-26 12:11:49 AM', DateTime.parse('2026-12-19T18:12:00Z')),
+      DateTime.parse('2026-12-19T18:11:49Z'),
+    );
+  });
+
+  test('card purchase in a table', () {
+    final r = ok(cardPurchase(at, 'SAMPLE CAFE', '1,380', '10/12/26, 04:00:00 PM', '98,620.50').text);
+    expect(r.kind, Kind.spend);
+    expect(r.amount.minor, 138000);
+    expect(r.balance?.minor, 9862050);
+    expect(r.fromTail, '3333');
+    expect(r.party, 'SAMPLE CAFE');
+  });
+
+  test('foreign purchase keeps its currency while the balance stays in taka', () {
+    final r = ok(cardPurchase(at, 'SOFTWARE CO', '20', '10/12/26, 04:00:00 PM', '98,620.50', 'USD').text);
+    expect(r.amount, Money(2000, 'USD'));
+    expect(r.balance, Money(9862050, 'BDT'));
+  });
+
+  test('a card bill payment is never spending', () {
+    expect(ok(cardPaid(at, '4,000', '2026-12-10 04:00:00 PM', '99,000').text).kind, Kind.cardPayment);
+    final out = ok(bankToCard(at, '4,000.00', '60,000.00').text);
+    expect(out.kind, Kind.cardPayment);
+    expect(out.direction, Direction.moneyOut);
+    expect((out.fromTail, out.toTail), ('1111', '3333'));
+    final foreign = ok(
+      'CARDS: Payment of USD430.40 credited to Card 500000**4444 on 10-Dec-26 03:11:49 PM. Thank You.',
+    );
+    expect(foreign.kind, Kind.cardPayment);
+  });
+
+  test('security words in a footer do not hide a real transaction, but login codes are dropped', () {
+    expect(ok(appTransfer(at, '44', '26-12-10 16:00:00', '9000000000001', '10000001').text).kind, Kind.transferOut);
+    expect(skipped('Use OTP: 123456 for transaction of BDT 506.18 at shop using Card#**3333.'), 'code');
+    expect(skipped('Your One-Time Password (OTP) is 123456. Never share OTP, PIN or CVV.'), 'code');
+  });
+
+  test('declines, bills, offers and messages without money are ignored', () {
+    expect(skipped('Transaction declined for credit card ***3333. Limit of USD 300 exceeded.'), 'declined');
+    expect(skipped('Credit card 00000000, Dec 26 bill - Total BDT 5,000. Minimum due BDT 500.'), 'bill');
+    expect(skipped('Get up to Tk 500 cashback this weekend!'), 'promotion');
+    expect(
+      skipped('Your request for Payment Update has been placed as per sl no: 202600000000. Help line: 00000'),
+      'no_amount',
+    );
+  });
+
+  test('an "ATM Cash" label is a withdrawal only when money leaves', () {
+    Kind kind(String side, String remarks) =>
+        ok(alert(at, 'ATM Cash', '1,000.00', side, '10/12/2026', remarks).text).kind;
+    expect(kind('Credit', 'NPSB IBFT / 12345'), Kind.transferIn);
+    expect(kind('Debit', 'SAMPLE ATM'), Kind.cashWithdrawal);
+  });
+
+  test('paying a shop by QR is spending even when the bank calls it a transfer', () {
+    const remarks = 'APP Trans, BQR TO: A/C:9000000000000000001 , SAMPLE PHARMACY, 10000001';
+    final r = ok(alert(at, 'TRANSFER', '460.00', 'Debit', '10/12/2026', remarks).text);
+    expect(r.kind, Kind.spend);
+    expect(r.note, contains('SAMPLE PHARMACY'));
+    expect(r.note, isNot(matches(RegExp(r'\d{5}'))));
+  });
+
+  test('wallet SMS', () {
+    final pay = ok(
+      'Payment of Tk 30.00 to Sample Charity-1-RM00000 is successful. Balance Tk 303.27. TrxID AAA1BBB2CC at 10/12/2026 16:00',
+    );
+    expect((pay.kind, pay.amount.minor, pay.balance?.minor, pay.ref), (Kind.spend, 3000, 30327, 'AAA1BBB2CC'));
+    final got = ok(
+      'You have received Tk 1,495.00 from 01700000000. Fee Tk 0.00. Balance Tk 1,514.32. TrxID AAA1BBB2CD at 10/12/2026 14:56',
+    );
+    expect((got.kind, got.direction, got.amount.minor), (Kind.moneyIn, Direction.moneyIn, 149500));
+    expect(got.fee, isNull);
+  });
+
+  test('a layout never seen before still reads', () {
+    final r = ok('Dear Sir, you spent ৳২,৫০০ at Notun Dokan on 10-12-2026. A/C XX9876 bal ৳১০,০০০');
+    expect((r.kind, r.amount.minor, r.balance?.minor, r.fromTail), (Kind.spend, 250000, 1000000, '9876'));
+  });
+
+  test('money with no direction is reported as unclear, not guessed', () {
+    expect(skipped('Notice regarding Tk 500 on A/C XX9876.'), 'unclear');
+  });
+
+  test('a shop receipt with no account number is not saved', () {
+    expect(isWorthSaving('Thanks for your order! Total paid: Tk 450. Your payment was received.', arrived), isFalse);
+    expect(isWorthSaving(bankToCard(at, '4,000.00', '60,000.00').text, arrived), isTrue);
+    expect(isWorthSaving('Notice regarding Tk 500 on A/C XX9876.', arrived), isTrue);
+  });
+}

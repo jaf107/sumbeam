@@ -2,15 +2,25 @@
 
 Reads bank, card and wallet messages and turns them into one entry per real event. No bank-specific templates.
 
-- `src/read.ts`: one message in, one reading out. Anything uncertain is listed in `doubts`.
-- `src/match.ts`: merges duplicate messages, pairs your own transfers, checks balances and raises inbox questions.
-- `src/totals.ts`: what each purchase really cost after charges given back and money friends returned.
-- `src/email.ts`: turns an email into plain text and hides long numbers before anything is saved.
+- `reader/`: the message reader, in Dart. The phone and the server both use it, so they always agree.
+  - `lib/src/read.dart`: one message in, one reading out. Anything uncertain is listed in `doubts`.
+  - `lib/src/match.dart`: merges duplicate messages, pairs your own transfers, checks balances and raises inbox questions.
+  - `lib/src/totals.dart`: what each purchase really cost after charges given back and money friends returned.
+  - `lib/src/email.dart`: turns an email into plain text and hides long numbers before anything is saved.
+  - `web/server.dart`: the door the server uses. `npm run build` compiles it to `server/compiled/reader.js`, which is not committed.
 - `server/`: connects Gmail, fetches new mail and rebuilds the entries. It runs as the `gmail` function on Supabase.
 - `supabase/`: the database tables, locked to each person, the `gmail` function and its five-minute schedule.
-- `test/`: every name, number and amount is invented. Never add real messages here.
+- `test/` and `reader/test/`: every name, number and amount is invented. Never add real messages.
 
-Run `npm install`, then `npm test` and `npm run typecheck` (Node 22.18 or later).
+You need Node 22.18 or later, and Dart 3.9 or later, which comes with Flutter.
+
+| To do this | Run |
+| --- | --- |
+| Set up | `npm install`, then `npm run build` |
+| Test the reader | `cd reader`, then `dart test` |
+| Test the server | `npm test` and `npm run typecheck` |
+
+Run `npm run build` again after changing anything in `reader/`, and before putting the function on Supabase.
 
 ## Gmail
 
