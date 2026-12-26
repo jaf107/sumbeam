@@ -83,6 +83,7 @@ void main() {
   testWidgets('a theme is chosen, and Undo brings the old one back', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Theme')));
     await tap(tester, RegExp('^Theme'));
     await tap(tester, RegExp('^Bold'));
     expect(words('Bold is on'), findsOneWidget);
@@ -94,6 +95,7 @@ void main() {
   testWidgets('own colours that look the same can’t be used, until they are fixed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Theme')));
     await tap(tester, RegExp('^Theme'));
     await tap(tester, RegExp('^Pick your own colours'));
     await tap(tester, 'Blue');
@@ -156,6 +158,7 @@ void main() {
   testWidgets('notifications can be turned off, and the time changed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Notifications')));
     await tap(tester, RegExp('^Notifications'));
     await tap(tester, RegExp('^Ask me at'));
     await _press(tester, '9:00 am');
@@ -194,6 +197,7 @@ void main() {
     await _openSettings(tester);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await scrollTo(tester, button(RegExp('^Theme')));
     await tap(tester, RegExp('^Theme'));
     await tap(tester, RegExp('^Pick your own'));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

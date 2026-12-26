@@ -1,10 +1,13 @@
 import 'package:flutter/widgets.dart';
 
 import '../inbox/inbox_screen.dart';
+import '../coming_up/coming_up_page.dart';
+import '../coming_up/salary_day_page.dart';
 import '../look/icons.dart';
 import '../look/looks.dart';
 import '../money/days.dart';
 import '../money/investment.dart';
+import '../money/coming_up.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
@@ -67,6 +70,20 @@ class SettingsScreen extends StatelessWidget {
         ListCard(
           children: [
             const CardHeading('Your money'),
+            _row(
+              context,
+              AppIcon.calendar,
+              'Salary day',
+              money.salary?.date == null ? 'Not fixed' : 'Day ${money.salary!.date} of the month',
+              const SalaryDayPage(),
+            ),
+            _row(
+              context,
+              AppIcon.bill,
+              'Monthly bills',
+              money.bills.length == 1 ? '1 bill' : '${money.bills.length} bills',
+              const ComingUpPage(),
+            ),
             SwitchRow(
               icon: AppIcon.cash,
               name: 'Ask about cash once a week',

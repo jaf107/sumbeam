@@ -15,7 +15,7 @@ import 'package:sumbeam/look/icons.dart';
 HomeNumbers _numbers([HomeChoice choice = const HomeChoice()]) => HomeNumbers(december, choice);
 
 MyMoney _with(List<Entry> entries, {DateTime? today}) =>
-    MyMoney(today: today ?? day(2026, 12, 25), accounts: const [], entries: entries, comingUp: const []);
+    MyMoney(today: today ?? day(2026, 12, 25), accounts: const [], entries: entries);
 
 Entry _spent(DateTime day, int amount, {String name = 'Shop', String category = 'Food'}) => Entry(
   id: '$day$name',

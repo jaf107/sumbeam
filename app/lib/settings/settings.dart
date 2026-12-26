@@ -54,6 +54,8 @@ class Settings {
     this.asksAt = '8:00 pm',
     this.signIns = const {},
     this.interestIs,
+    this.notMonthly = const {},
+    this.hasSaidSalary = false,
   });
 
   final LookName look;
@@ -73,6 +75,12 @@ class Settings {
   /// Null until the person chooses. Interest counts as income for now.
   final InterestIs? interestIs;
 
+  /// Payments the person said are no monthly bill, by name. Sumbeam doesn't ask about them again.
+  final Set<String> notMonthly;
+
+  /// The person said when their salary comes, or that it isn't fixed.
+  final bool hasSaidSalary;
+
   Settings copyWith({
     LookName? look,
     LightOrDark? lightOrDark,
@@ -84,6 +92,8 @@ class Settings {
     String? asksAt,
     Map<SignIn, String>? signIns,
     InterestIs? interestIs,
+    Set<String>? notMonthly,
+    bool? hasSaidSalary,
   }) => Settings(
     look: look ?? this.look,
     lightOrDark: lightOrDark ?? this.lightOrDark,
@@ -95,5 +105,7 @@ class Settings {
     asksAt: asksAt ?? this.asksAt,
     signIns: signIns ?? this.signIns,
     interestIs: interestIs ?? this.interestIs,
+    notMonthly: notMonthly ?? this.notMonthly,
+    hasSaidSalary: hasSaidSalary ?? this.hasSaidSalary,
   );
 }

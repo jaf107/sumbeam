@@ -1,5 +1,8 @@
 import '../look/icons.dart';
 import 'entry.dart';
+import 'expected.dart';
+import 'investment.dart';
+import 'monthly_bill.dart';
 import 'taka.dart';
 
 /// Something Sumbeam couldn't be sure about. It asks here instead of guessing.
@@ -74,7 +77,14 @@ enum Needs { nothing, category, amount }
 
 /// An answer, and what it does to the entries. It is plain data, so the server can send it.
 class Answer {
-  const Answer(this.name, {this.done = '', this.adds = const [], this.change, this.needs = Needs.nothing});
+  const Answer(
+    this.name, {
+    this.done = '',
+    this.adds = const [],
+    this.change,
+    this.needs = Needs.nothing,
+    this.settles,
+  });
 
   final String name;
 
@@ -84,17 +94,22 @@ class Answer {
   final EntryChange? change;
   final Needs needs;
 
+  /// The bill or the expected money this answer says is here, by name.
+  final String? settles;
+
   Answer withCategory(String category) => Answer(
     name,
     done: change == null ? 'Counted as $category' : '$category, from now on',
     adds: [for (final entry in adds) entry.copyWith(category: category)],
     change: change == null ? null : EntryChange(change!.entryId, category: category),
+    settles: settles,
   );
 
   Answer withAmount(int amount) => Answer(
     name,
     done: '${showTaka(amount)} added',
     adds: [for (final entry in adds) entry.copyWith(amount: amount)],
+    settles: settles,
   );
 }
 
@@ -109,10 +124,15 @@ class EntryChange {
 
 /// The answer the person gave, with what is needed to take it back.
 class GivenAnswer {
-  const GivenAnswer(this.answer, {this.before});
+  const GivenAnswer(this.answer, {this.before, this.bills, this.expected, this.investments});
 
   final Answer answer;
 
   /// The changed entry as it was.
   final Entry? before;
+
+  /// What was still to come as it was, when the answer settled something.
+  final List<MonthlyBill>? bills;
+  final List<Expected>? expected;
+  final List<Investment>? investments;
 }

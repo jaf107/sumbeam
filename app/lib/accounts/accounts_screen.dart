@@ -27,6 +27,7 @@ class AccountsScreen extends StatelessWidget {
     final money = MoneyScope.of(context).now;
     final own = _largestFirst(money.accounts.where((a) => !a.isCard));
     final cards = _largestFirst(money.accounts.where((a) => a.isCard));
+    final running = [...money.investments.where((i) => !i.isFinished)];
     final buttons = PageButtons(data: money);
     return ScrollPage(
       title: showTaka(money.have),
@@ -59,10 +60,7 @@ class AccountsScreen extends StatelessWidget {
                   ),
                 ),
               ],
-              if (money.investments.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                InvestmentsCard(investments: money.investments),
-              ],
+              if (running.isNotEmpty) ...[const SizedBox(height: 12), InvestmentsCard(investments: running)],
               const SizedBox(height: 12),
               ListCard(
                 children: [

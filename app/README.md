@@ -21,6 +21,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/home/` | Home. `home_numbers.dart` works out the numbers and the other files draw them |
 | `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days |
 | `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change |
+| `lib/coming_up/` | Bills, salary and other money still to come. `lib/money/coming_up.dart` works the list out |
 | `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
 | `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a list and as cards to swipe |
 | `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it |

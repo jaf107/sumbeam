@@ -8,7 +8,8 @@ import 'package:sumbeam/look/words.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/account.dart';
-import 'package:sumbeam/money/coming_up.dart';
+import 'package:sumbeam/money/expected.dart';
+import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
@@ -110,7 +111,7 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-final empty = MyMoney(today: december.today, accounts: const [], entries: const [], comingUp: const []);
+final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
@@ -137,21 +138,16 @@ final crowded = MyMoney(
     Account(name: 'bKash', kind: AccountKind.mobileWallet, amount: taka(50)),
     Account(name: 'Cash', kind: AccountKind.cash, amount: taka(1)),
   ],
-  comingUp: [
-    ComingUp(
+  bills: [
+    MonthlyBill(
       name: 'Apartment service charge and parking',
-      kind: ComingKind.bill,
-      day: day(2027, 2, 1),
       amount: taka(987654321),
-      icon: iconForCategory('Bills'),
+      date: 1,
+      doneUntil: day(2027, 1, 31),
     ),
-    ComingUp(
-      name: 'Salary',
-      kind: ComingKind.income,
-      day: day(2027, 2, 5),
-      amount: taka(95000),
-      icon: iconForCategory('Bills'),
-    ),
+  ],
+  expected: [
+    Expected(name: 'Salary', amount: taka(95000), when: When(day(2027, 2, 5)), everyMonth: true, into: 'bKash'),
   ],
   entries: [
     for (var i = 1; i <= 31; i++)

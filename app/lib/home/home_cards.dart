@@ -1,14 +1,17 @@
 import 'package:flutter/widgets.dart';
 
+import '../coming_up/coming_up_page.dart';
+import '../coming_up/open_coming.dart';
+import '../coming_up/salary_day_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/coming_up.dart';
 import '../money/days.dart';
+import '../money/found_monthly.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/entry_row.dart';
-import '../shared/not_built_yet.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
@@ -21,14 +24,21 @@ class ComingUpCard extends StatelessWidget {
 
   final MyMoney data;
 
+  /// Until the person says when their salary comes, or that it isn't fixed.
+  static bool asksSalary(MyMoney data) => data.salary == null && !data.settings.hasSaidSalary;
+
+  /// Someone new, with no entries yet, isn't asked anything here.
+  static bool hasAnything(MyMoney data) => data.comingUp.isNotEmpty || (asksSalary(data) && data.entries.isNotEmpty);
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final short = shortBeforeIncome(data.comingUp, data.have);
+    final comingUp = data.comingUp;
+    final short = shortBeforeIncome(comingUp, data.have);
     return ListCard(
       children: [
         TapArea(
-          onTap: () => openPage(context, const NotBuiltYet('Coming up')),
+          onTap: () => openPage(context, const ComingUpPage()),
           label: 'Coming up. See all',
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
@@ -51,20 +61,16 @@ class ComingUpCard extends StatelessWidget {
               ],
             ),
           ),
-        for (final (i, coming) in nextThree(data.comingUp).indexed)
+        for (final (i, coming) in nextThree(comingUp).indexed)
+          ComingRow(coming, detail: coming.late ?? coming.day.longName, hasLine: i > 0),
+        if (asksSalary(data))
           ListRow(
-            icon: coming.icon,
-            name: coming.name,
-            detail: coming.day.longName,
-            amount: showChange(coming.kind == ComingKind.income ? coming.amount : -coming.amount),
-            amountColor: switch (coming.kind) {
-              ComingKind.income => look.incomeText,
-              ComingKind.bill => look.spendingText,
-              // Money put aside is still the person's own, so it isn't red.
-              ComingKind.investing => look.ink,
-            },
-            hasLine: i > 0,
-            onTap: () => openPage(context, NotBuiltYet(coming.name)),
+            icon: AppIcon.calendar,
+            name: 'Add your salary day and bills',
+            detail: data.foundSalary == null ? 'So Home can warn you in time' : 'Sumbeam found some to confirm',
+            hasLine: comingUp.isNotEmpty,
+            hasArrow: true,
+            onTap: () => openPage(context, const SalaryDayPage(isFirstTime: true)),
           ),
       ],
     );

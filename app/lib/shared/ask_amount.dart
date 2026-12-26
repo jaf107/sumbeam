@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/taka.dart';
+import 'link_button.dart';
 import 'number_keys.dart';
 import 'typing_page.dart';
 
@@ -15,6 +16,7 @@ class AskAmount extends StatefulWidget {
     this.start,
     this.mayBeZero = false,
     this.most,
+    this.onUnsure,
     required this.onSave,
   });
 
@@ -27,6 +29,9 @@ class AskAmount extends StatefulWidget {
 
   /// More than this can't be saved. [help] then says why.
   final int? most;
+
+  /// Shows "I'm not sure". Called after this page has closed.
+  final VoidCallback? onUnsure;
 
   /// Called after this page has closed.
   final ValueChanged<int> onSave;
@@ -44,6 +49,11 @@ class _AskAmountState extends State<AskAmount> {
     widget.onSave(amount);
   }
 
+  void _unsure() {
+    Navigator.pop(context);
+    widget.onUnsure!();
+  }
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
@@ -56,6 +66,7 @@ class _AskAmountState extends State<AskAmount> {
         saveName: 'Save',
         onSave: canSave ? _save : null,
         bottom: keys,
+        below: widget.onUnsure == null ? null : LinkButton('I’m not sure', onTap: _unsure),
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

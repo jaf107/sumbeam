@@ -2,6 +2,7 @@ import 'account.dart';
 import 'entry.dart';
 import 'investment.dart';
 import 'my_money.dart';
+import 'plan_changes.dart';
 import 'question.dart';
 import 'source.dart';
 
@@ -37,14 +38,22 @@ extension Changes on MyMoney {
       next = next.copyWith(entries: [for (final e in next.entries) e.id == before.id ? after : e]);
       if (change.category case final category?) next = next.remembering(before.name, category);
     }
-    return next._answering(questionId, GivenAnswer(answer, before: before));
+    if (answer.settles case final name?) {
+      next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
+    }
+    final given = GivenAnswer(answer, before: before, bills: bills, expected: expected, investments: investments);
+    return next._answering(questionId, given);
   }
 
   MyMoney withoutAnswer(String questionId) {
     final given = questions.firstWhere((q) => q.id == questionId).given!;
     final before = given.before;
     final added = {for (final entry in given.answer.adds) entry.id};
+    final hasSettled = given.answer.settles != null;
     return copyWith(
+      bills: hasSettled ? given.bills : null,
+      expected: hasSettled ? given.expected : null,
+      investments: hasSettled ? given.investments : null,
       entries: [
         for (final e in entries)
           if (!added.contains(e.id)) e.id == before?.id ? before! : e,
@@ -135,11 +144,11 @@ extension Changes on MyMoney {
     entries: alsoItsEntries ? [...entries.where((e) => e.account != name || e.kind == EntryKind.moved)] : entries,
   );
 
+  /// Adds it, or swaps the one with the same name.
   MyMoney withInvestment(Investment investment) => copyWith(
     investments: [
-      for (final old in investments)
-        if (old.name != investment.name) old,
-      investment,
+      for (final old in investments) old.name == investment.name ? investment : old,
+      if (!investments.any((i) => i.name == investment.name)) investment,
     ],
   );
 

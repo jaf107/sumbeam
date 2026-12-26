@@ -9,12 +9,22 @@ import 'tap_area.dart';
 
 /// A page for typing one thing in: a cross at the top, the main button at the bottom, no tabs.
 class TypingPage extends StatelessWidget {
-  const TypingPage({super.key, required this.children, this.bottom, required this.saveName, required this.onSave});
+  const TypingPage({
+    super.key,
+    required this.children,
+    this.bottom,
+    this.below,
+    required this.saveName,
+    required this.onSave,
+  });
 
   final List<Widget> children;
 
   /// Stays just above the button, such as the number keys.
   final Widget? bottom;
+
+  /// Under the button, such as "I'm not sure".
+  final Widget? below;
   final String saveName;
 
   /// Null while there is nothing to save yet.
@@ -58,6 +68,7 @@ class TypingPage extends StatelessWidget {
             ?bottom,
             const SizedBox(height: 12),
             BigButton(saveName, onTap: onSave),
+            ?below,
           ],
         ),
       ),

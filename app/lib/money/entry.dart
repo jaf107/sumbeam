@@ -26,6 +26,7 @@ class Entry {
     this.paidBack = 0,
     this.note = '',
     this.source = EntrySource.typed,
+    this.wasExpected = false,
   }) : wholeAmount = amount;
 
   final String id;
@@ -52,6 +53,9 @@ class Entry {
   final String? toAccount;
   final String note;
   final EntrySource source;
+
+  /// Money the person was waiting for. Coming up lists it under "Arrived this month".
+  final bool wasExpected;
 
   bool get wasTyped => source == EntrySource.typed;
 
@@ -91,6 +95,7 @@ class Entry {
     toAccount: toAccount ?? this.toAccount,
     note: note ?? this.note,
     source: source ?? this.source,
+    wasExpected: wasExpected,
   );
 }
 
