@@ -5,7 +5,7 @@ import { PGlite, type Transaction } from '@electric-sql/pglite';
 import type { Db } from '../server/db.ts';
 import { google, SCOPE } from '../server/google.ts';
 import { handle, type Env } from '../server/routes.ts';
-import type { Message } from '../src/types.ts';
+import type { Message } from '../server/reader.ts';
 import { alert, bankToBank, cardPaid, cardPurchase, message } from './samples.ts';
 
 const ANN = '00000000-0000-4000-8000-00000000000a';
@@ -237,4 +237,34 @@ test('saved messages hide long numbers, and disconnecting removes the access but
   await call(ANN, 'POST', '/disconnect');
   assert.deepEqual(fake.revoked, ['refresh-1']);
   assert.deepEqual([await count('public.gmail_connections'), await count('vault.secrets'), await count('public.messages')], [0, 0, 1]);
+});
+
+test('an email the reader can’t handle doesn’t stop the ones after it', async () => {
+  await connect();
+  const good = cardPurchase(recent(1), 'SAMPLE SHOP', '1,200.00', recent(1).slice(0, 10), '48,800.00');
+  fake.mails = [message('bank@bank-a.example', recent(2), `BDT ${'9'.repeat(400)} debited from card ***3333. \u0000`), good];
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 1, more: false } });
+});
+
+test('many unsaved emails in a few minutes don’t hold up the ones after them', async () => {
+  await connect();
+  const start = Date.now() - 86_400_000;
+  const at = (seconds: number) => new Date(start + seconds * 1000).toISOString();
+  fake.mails = Array.from({ length: 150 }, (_, i) => message('shop@shop.example', at(i), `Total paid: Tk ${i + 1}.`));
+  fake.mails.push(cardPurchase(at(200), 'SAMPLE SHOP', '1,200.00', at(0).slice(0, 10), '48,800.00'));
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.more, true);
+  assert.deepEqual((await call(ANN, 'POST', '/sync')).body.result, { saved: 1, more: false });
+});
+
+test('the log never quotes what was being saved', async () => {
+  const logged: string[] = [];
+  const before = console.error;
+  console.error = (line: string) => { logged.push(line); };
+  try {
+    env.db = { ...db, transaction: () => Promise.reject(new Error('invalid input: "BDT 500 at SAMPLE SHOP"')) };
+    assert.equal((await call(ANN, 'POST', '/rebuild')).status, 502);
+  } finally {
+    console.error = before;
+  }
+  assert.doesNotMatch(logged.join(), /SAMPLE/);
 });

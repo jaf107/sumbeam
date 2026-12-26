@@ -1,0 +1,377 @@
+/// Reads one message without any bank-specific template.
+/// Anything uncertain is reported in `doubts` instead of being guessed.
+library;
+
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
+import 'email.dart';
+import 'types.dart';
+
+const _home = 'BDT';
+const _dhakaOffsetMinutes = 6 * 60;
+
+const _currency = r'(?:BDT|TK|Taka|US\$|USD|EUR|GBP|INR|SAR|AED|SGD|MYR|৳|টাকা|\$|€|£)';
+// Up to 15 digits and commas. Anything longer is an account number or nonsense, never an amount.
+const _number = r'(?<!\d)(?<!\d,)\d[\d,]{0,14}(?![\d,]*\d)(?:\.\d+)?';
+const _currencyCodes = {
+  'TK': 'BDT',
+  'TAKA': 'BDT',
+  '৳': 'BDT',
+  'টাকা': 'BDT',
+  r'$': 'USD',
+  r'US$': 'USD',
+  '€': 'EUR',
+  '£': 'GBP',
+};
+
+RegExp _anyCase(String pattern) => RegExp(pattern, caseSensitive: false);
+
+enum _Role { amount, balance, fee, due }
+
+final _roleWords = {
+  _Role.balance: _anyCase(r'balance|available|\bbal\b|\blimit\b|ব্যালেন্স|স্থিতি'),
+  _Role.fee: _anyCase(r'\bfee\b|\bcharges?\b|\bvat\b|\btips\b|ফি'),
+  _Role.due: _anyCase(r'\bdue\b|outstanding|\bbill -|minimum|\bmin\b|statement'),
+};
+
+final _footer = _anyCase(
+  r'\n[^\S\n]*(?:best regards|sincerely|regards,|for any queries|for queries|if you did not|if you have any observation|stay alert|processing time)[\s\S]*$',
+);
+final _label = _anyCase(
+  r'^(?:from |to |transfer |transaction |beneficiary )?[a-z/ &]*(?:amount|currency|number|name|type|status|date & time|date|balance|fee)$',
+);
+
+String _currencyCode(String text) => _currencyCodes[text.toUpperCase()] ?? text.toUpperCase();
+
+/// "1,00,000.50" -> 10000050 without going through a decimal.
+int toMinor(String text) {
+  final parts = text.replaceAll(',', '').split('.');
+  final fraction = '${parts.length > 1 ? parts[1] : ''}00';
+  return int.parse(parts[0]) * 100 + int.parse(fraction.substring(0, 2));
+}
+
+/// Turns tables and "label on one line, value on the next" layouts into "label: value" lines.
+String normalise(String raw) {
+  const bengaliZero = 0x09e6;
+  final text = unorm
+      .nfkc(raw)
+      .replaceAllMapped(RegExp('[০-৯]'), (m) => '${m[0]!.codeUnitAt(0) - bengaliZero}')
+      .replaceAll('&amp;', '&')
+      .replaceAll(_anyCase(r'&[a-z]+;|&#\d+;'), ' ')
+      .replaceAllMapped(RegExp(r'\*(?=[A-Za-z ])([^*\n|]+)\*'), (m) => m[1]!);
+
+  final lines = <String>[];
+  for (final raw in text.split(RegExp(r'\r?\n'))) {
+    final line = _tableRowToLine(raw.trim());
+    if (line.isNotEmpty) lines.add(line);
+  }
+
+  final joined = <String>[];
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final next = i + 1 < lines.length ? lines[i + 1] : null;
+    if (next != null && next.length < 60 && _label.hasMatch(line) && !_label.hasMatch(next)) {
+      joined.add('$line: $next');
+      i++;
+    } else {
+      joined.add(line);
+    }
+  }
+  return joined.join('\n');
+}
+
+String _tableRowToLine(String line) {
+  if (!line.startsWith('|')) return line;
+  final cells = line
+      .split('|')
+      .map((cell) => cell.replaceAll(RegExp(r'^\s*\*?|\*?\s*$'), '').replaceFirst(RegExp(r'[\s:]+$'), '').trim())
+      .where((cell) => cell.isNotEmpty)
+      .toList();
+  if (cells.isEmpty) return '';
+  return cells.length == 1 ? cells.first : '${cells.first}: ${cells.skip(1).join(' ')}';
+}
+
+/// The role word closest to the number decides what the number is.
+_Role _roleOf(String context) {
+  var best = _Role.amount;
+  var at = -1;
+  _roleWords.forEach((role, words) {
+    for (final m in words.allMatches(context)) {
+      if (m.start > at) {
+        best = role;
+        at = m.start;
+      }
+    }
+  });
+  return best;
+}
+
+class _Found {
+  _Found(this.role, this.minor, this.currency);
+
+  final _Role role;
+  final int minor;
+  final String? currency;
+
+  Money get money => Money(minor, currency ?? _home);
+}
+
+final _statedCurrency = _anyCase(r'currency(?: code)?\s*:\s*([A-Z]{3})\b');
+final _moneyRow = RegExp(
+  '^\\s*([A-Za-z][A-Za-z ()/0-9]*?)\\s*:\\s*($_currency)?\\.?\\s*($_number)\\s*(?:\\((?:debit|credit)\\))?\$',
+  caseSensitive: false,
+  multiLine: true,
+);
+final _moneyLabel = _anyCase('amount|balance|fee|limit|due');
+final _moneyInSentence = _anyCase('(?<![A-Za-z])($_currency)\\.?\\s*($_number)|($_number)\\s*($_currency)(?![A-Za-z])');
+final _sentenceEnd = _anyCase(r'(?<=[a-z0-9)])\.\s+|[;!]');
+
+List<_Found> _findMoney(String text, String flat) {
+  final stated = _statedCurrency.firstMatch(text)?[1]?.toUpperCase();
+  final rows = <_Found>[];
+  for (final m in _moneyRow.allMatches(text)) {
+    final label = m[1]!;
+    if (!_moneyLabel.hasMatch(label)) continue;
+    final role = _roleOf(label);
+    final written = m[2];
+    // A bare balance is in home currency even when the purchase was foreign.
+    final currency = written != null
+        ? _currencyCode(written)
+        : role == _Role.balance
+        ? _home
+        : stated;
+    rows.add(_Found(role, toMinor(m[3]!), currency));
+  }
+  if (rows.any((r) => r.role == _Role.amount)) return rows;
+
+  final found = <_Found>[];
+  var last = 0;
+  for (final m in _moneyInSentence.allMatches(flat)) {
+    final sentence = flat.substring(last, m.start).split(_sentenceEnd).last;
+    found.add(_Found(_roleOf(sentence), toMinor((m[2] ?? m[3])!), _currencyCode((m[1] ?? m[4])!)));
+    last = m.end;
+  }
+  return found;
+}
+
+const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const _clock = r'(?:\D{1,4}(\d{1,2}):(\d\d)(?::(\d\d))?\s*([AP]M)?)?';
+final _yearFirst = _anyCase('\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)$_clock');
+final _monthName = _anyCase('\\b(\\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\\d{4}|\\d\\d)\\b$_clock');
+final _numbersOnly = _anyCase('(?<![\\d-/])(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4}|\\d\\d)\\b$_clock');
+
+/// Banks mix day-first, month-first and year-first dates, so the reading closest to the arrival time wins.
+DateTime? findDate(String flat, DateTime receivedAt) {
+  final seen = <DateTime>[];
+
+  // The clock always sits in groups 4 to 7: hour, minute, second and AM or PM.
+  void add(int year, int month, int day, RegExpMatch m) {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return;
+    var hour = int.parse(m[4] ?? '0');
+    final half = m[7]?.toUpperCase();
+    if (half == 'PM' && hour < 12) hour += 12;
+    if (half == 'AM' && hour == 12) hour = 0;
+    final minute = int.parse(m[5] ?? '0') - _dhakaOffsetMinutes;
+    seen.add(DateTime.utc(year < 100 ? 2000 + year : year, month, day, hour, minute, int.parse(m[6] ?? '0')));
+  }
+
+  for (final m in _yearFirst.allMatches(flat)) {
+    add(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), m);
+  }
+  for (final m in _monthName.allMatches(flat)) {
+    add(int.parse(m[3]!), _months.indexOf(m[2]!.toLowerCase()) + 1, int.parse(m[1]!), m);
+  }
+  for (final m in _numbersOnly.allMatches(flat)) {
+    final (a, b, c) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+    add(c, b, a, m);
+    add(c, a, b, m);
+    if (m[1]!.length == 2 && c < 32) add(a, b, c, m);
+  }
+
+  DateTime? closest;
+  for (final date in seen) {
+    if (closest == null || date.difference(receivedAt).abs() < closest.difference(receivedAt).abs()) closest = date;
+  }
+  return closest;
+}
+
+const _maskedNumber = r'[\dXx][\dXx-]*[*X]{2,}[\dXx*-]*?\d{3,4}|[*Xx]{2,}-?\d{3,4}';
+const _fullNumber = r'\d[\d-]{8,}\d';
+final _accountNumber = RegExp('(?<![\\w*])(?:$_maskedNumber|$_fullNumber)(?!\\d)');
+final _accountWordBefore = _anyCase(r'(?:a\/c|account|\bac\b|card)[^.;]{0,34}$');
+final _fromBefore = _anyCase(r'\bfrom\b[^.;]*$');
+final _sideWord = _anyCase(r'\b(from|to|debited|using|your)\b');
+
+/// The last digits of the accounts on each side.
+({String? from, String? to}) _findTails(String flat, Direction direction) {
+  String? from;
+  String? to;
+  // A longer ending says more, so "1111" replaces "111".
+  String longer(String? now, String tail) =>
+      now == null || (tail.length > now.length && tail.endsWith(now)) ? tail : now;
+
+  for (final m in _accountNumber.allMatches(flat)) {
+    final before = flat.substring(m.start > 45 ? m.start - 45 : 0, m.start);
+    final named = _accountWordBefore.hasMatch(before) || _fromBefore.hasMatch(before);
+    if (!named) continue; // a phone number, bill number or reference
+
+    final digits = RegExp(r'\d+$').firstMatch(m[0]!)![0]!;
+    final tail = digits.length > 4 ? digits.substring(digits.length - 4) : digits;
+    final words = [for (final w in _sideWord.allMatches(before)) w[1]!.toLowerCase()];
+    if (words.isNotEmpty && words.last == 'your') words.removeLast();
+    final cue = words.isEmpty ? null : words.last;
+
+    final isFrom = cue == 'from' || (cue != 'to' && direction == Direction.moneyOut);
+    if (isFrom) {
+      from = longer(from, tail);
+    } else {
+      to = longer(to, tail);
+    }
+  }
+  return (from: from, to: to);
+}
+
+final _merchantRow = RegExp(r'^\s*merchant name\s*:\s*(.+)$', caseSensitive: false, multiLine: true);
+final _partyPatterns = [
+  RegExp(r'\bat (?!\d)(.+?) on \d'),
+  RegExp(r'\bfrom (01\d{9})'),
+  RegExp(r'\bfrom (?!your\b|A\/C|any\b|account)([A-Z][^.]+?)(?: PLC)?\.'),
+  RegExp(r'\bto (?!your\b|A\/C|Card\b|avail|account)([A-Z0-9][^.]*?) (?:is\b|successful|on \d)'),
+  RegExp(r'\bat ([A-Z][^.]+?)\.'),
+];
+
+String? _findParty(String text, String flat) {
+  final merchant = _merchantRow.firstMatch(text)?[1]?.trim();
+  if (merchant != null && merchant.isNotEmpty) return merchant;
+  for (final pattern in _partyPatterns) {
+    final hit = pattern.firstMatch(flat)?[1]?.trim();
+    if (hit != null && hit.isNotEmpty) return hit;
+  }
+  return null;
+}
+
+final _noteRow = RegExp(
+  r'^\s*(?:remarks?|narration|note|purpose|reason)\s*:\s*(.+)$',
+  caseSensitive: false,
+  multiLine: true,
+);
+
+String? _findNote(String text) {
+  // Long numbers and ids are other people's accounts or references, which are not worth keeping here.
+  final note = _noteRow
+      .firstMatch(text)?[1]
+      ?.replaceAll(RegExp(r'(?:\b\w+:)?[A-Za-z]{0,3}\d[\d-]{4,}'), ' ')
+      .replaceAllMapped(RegExp(r'\s+([,/])'), (m) => m[1]!)
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .replaceAll(RegExp(r'^[\s,/;:]+|[\s,/;:]+$'), '');
+  return note == null || note.isEmpty ? null : note;
+}
+
+final _qr = _anyCase(r'\b[a-z]?qr\b|scan to pay');
+final _creditWord = _anyCase(r'\bcredit(?:ed)?\b(?! ?card)|\breceived\b|\bdeposit(?:ed)?\b|\badd money\b|জমা');
+final _debitWord = _anyCase(
+  r'\bdebit(?:ed)?\b(?! ?card)|transacted|purchase|\bspent\b|\bpaid\b|charged|used at|payment|transaction was made|transferred|transfer|cash ?out|withdraw|\bsent\b|send money|পেমেন্ট|খরচ|উত্তোলন',
+);
+final _exactDebitWord = _anyCase(r'\bdebit(?:ed)?\b(?! ?card)');
+final _toCard = _anyCase(
+  r'credited to (?:your [\w ]*credit )?card|payment was made for your credit card|transaction type: payment\b',
+);
+final _cashWord = _anyCase(r'\batm\b|cash ?out|withdraw|উত্তোলন');
+final _transferWord = _anyCase(r'transfer|\beft\b|beftn|npsb|send money|\bsent\b|ibanking|trust money');
+
+(Kind, Direction)? _classify(String flat) {
+  if (_anyCase('revers|refund').hasMatch(flat)) return (Kind.refund, Direction.moneyIn);
+  if (_toCard.hasMatch(flat)) {
+    final leftABank = _anyCase(r'\bdebited\b').hasMatch(flat);
+    return (Kind.cardPayment, leftABank ? Direction.moneyOut : Direction.moneyIn);
+  }
+
+  final credit = flat.indexOf(_creditWord);
+  final debit = flat.indexOf(_debitWord);
+  if (credit < 0 && debit < 0) return null;
+
+  // "Payment received" and "TRANSFER Txn ... CREDIT" are both money in, so an explicit credit word beats a generic one.
+  final exactDebit = flat.indexOf(_exactDebitWord);
+  final isIn = credit >= 0 && (exactDebit < 0 || credit < exactDebit);
+  final isTransfer = _transferWord.hasMatch(flat);
+  if (isIn) return (isTransfer ? Kind.transferIn : Kind.moneyIn, Direction.moneyIn);
+
+  if (_cashWord.hasMatch(flat)) return (Kind.cashWithdrawal, Direction.moneyOut);
+  // Paying a shop by QR is spending, even though banks file it under transfers.
+  if (_qr.hasMatch(flat)) return (Kind.spend, Direction.moneyOut);
+  return (isTransfer ? Kind.transferOut : Kind.spend, Direction.moneyOut);
+}
+
+final _loginCode = _anyCase(r'\b(?:otp|pin|password|code)\b\W{0,3}(?:is|:)?\W{0,3}\d{4,8}\b|\b\d{4,8} is your\b');
+final _declined = _anyCase(r'declined|\bfailed\b|unsuccessful|insufficient');
+final _billWords = _anyCase(r'\bbill - total|minimum due');
+final _offerWords = _anyCase(r'cashback|\boffer\b|discount|\bup to\b|\bwin\b');
+final _maskedAccount = _anyCase(r'[*X]{2,}-?\d{3,4}\b');
+final _merchantLine = RegExp(r'^\s*merchant', caseSensitive: false, multiLine: true);
+final _reference = _anyCase(r'(?:TrxID|Txn ?ID|TrnUniqueId|Ref(?:erence)?(?: (?:No|Number))?)\W+([A-Z0-9]{6,})');
+
+ReadResult read(String wholeMessage, DateTime receivedAt) {
+  final message = cleanText(wholeMessage);
+  final full = normalise(message);
+  // Bank footers mention OTPs and phone numbers, so they are cut before anything is judged.
+  final text = normalise(message.replaceFirst(_footer, ''));
+  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  if (_loginCode.hasMatch(full)) return const Ignored('code');
+  if (_declined.hasMatch(flat)) return const Ignored('declined');
+
+  final money = _findMoney(text, flat);
+  _Found? first(_Role role) => money.where((m) => m.role == role).firstOrNull;
+  final amount = first(_Role.amount);
+  final balance = first(_Role.balance);
+  if (first(_Role.due) != null || _billWords.hasMatch(flat)) return const Ignored('bill');
+  if (amount == null) return const Ignored('no_amount');
+  if (amount.minor == 0) {
+    // A shop checking a card charges 0. If the message holds another amount too, a person should look.
+    final others = money.any((m) => m.role == _Role.amount && m.minor > 0);
+    return others ? const Unclear('The first amount is zero, but there is another.') : const Ignored('no_amount');
+  }
+  if (_offerWords.hasMatch(flat) && !_maskedAccount.hasMatch(flat) && balance == null) {
+    return const Ignored('promotion');
+  }
+
+  final type = _classify(flat);
+  if (type == null) return const Unclear('No word says whether money came in or went out.');
+  var (kind, direction) = type;
+
+  final tails = _findTails(flat, direction);
+  // Money that goes from one account to another is a transfer, even if the message never says so.
+  final twoAccounts = tails.from != null && tails.to != null;
+  if (kind == Kind.spend && twoAccounts && !_qr.hasMatch(flat) && !_merchantLine.hasMatch(text)) {
+    kind = Kind.transferOut;
+  }
+
+  final party = _findParty(text, flat);
+  final note = _findNote(text);
+  return Understood(
+    Reading(
+      kind: kind,
+      direction: direction,
+      amount: amount.money,
+      balance: balance?.money,
+      fee: money.where((m) => m.role == _Role.fee && m.minor > 0).firstOrNull?.money,
+      fromTail: tails.from,
+      toTail: tails.to,
+      party: party,
+      note: note,
+      printedAt: findDate(flat, receivedAt),
+      ref: _reference.firstMatch(flat)?[1],
+      doubts: [
+        if (amount.currency == null) 'No currency was stated.',
+        if (kind == Kind.spend && party == null && note == null) 'No shop or person was named.',
+      ],
+    ),
+  );
+}
+
+/// Receipts and newsletters mention money too, so a saved message must show an account number or a balance.
+bool isWorthSaving(String text, DateTime receivedAt) => switch (read(text, receivedAt)) {
+  Ignored() => false,
+  Unclear() => _maskedAccount.hasMatch(text),
+  Understood(:final reading) => reading.fromTail != null || reading.toTail != null || reading.balance != null,
+};

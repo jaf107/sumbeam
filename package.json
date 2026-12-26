@@ -8,6 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "cd reader && dart pub get && dart compile js -O2 --no-source-maps -o ../server/compiled/reader.js web/server.dart",
     "test": "node --test",
     "typecheck": "tsc"
   },

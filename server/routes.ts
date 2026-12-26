@@ -1,5 +1,5 @@
 import type { Db } from './db.ts';
-import { ReconnectNeeded, SCOPE, type Google } from './google.ts';
+import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
 import { syncUser } from './sync.ts';
 
@@ -18,16 +18,18 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
  * start -> Google -> callback -> app -> finish.
  * The app finishes the connection while signed in, so a link sent by someone else can't attach your Gmail to their account.
  */
-export async function handle(req: Request, env: Env): Promise<Response> {
-  const route = `${req.method} ${new URL(req.url).pathname.replace(/^.*\/gmail(?=\/|$)/, '') || '/'}`;
+export const handle = (req: Request, env: Env): Promise<Response> => guarded(() => route(req, env));
 
-  if (route === 'GET /callback') return callback(new URL(req.url), env.appUrl);
-  if (route === 'POST /cron') return await cron(req, env);
+async function route(req: Request, env: Env): Promise<Response> {
+  const path = `${req.method} ${new URL(req.url).pathname.replace(/^.*\/gmail(?=\/|$)/, '') || '/'}`;
+
+  if (path === 'GET /callback') return callback(new URL(req.url), env.appUrl);
+  if (path === 'POST /cron') return await cron(req, env);
 
   const userId = await env.user(req);
   if (!userId) return json({ error: 'sign_in' }, 401);
 
-  switch (route) {
+  switch (path) {
     case 'POST /start': {
       const state = crypto.randomUUID() + crypto.randomUUID();
       await env.db.query("delete from public.gmail_states where expires_at < now()");
@@ -41,7 +43,7 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     case 'POST /finish':
       return await finish(req, env, userId);
     case 'POST /sync':
-      return await guarded(async () => json({ result: await syncUser(env.db, env.google, userId) }));
+      return json({ result: await syncUser(env.db, env.google, userId) });
     case 'POST /rebuild': // after an account is added or changed
       return json(await rebuild(env.db, userId));
     case 'POST /disconnect':
@@ -65,20 +67,18 @@ async function finish(req: Request, env: Env, userId: string): Promise<Response>
   const [valid] = await env.db.query('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning 1 as ok', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
 
-  return await guarded(async () => {
-    const tokens = await env.google.exchangeCode(code);
-    if (!tokens.scope?.split(' ').includes(SCOPE) || !tokens.refresh_token) return json({ error: 'permission_missing' }, 400);
-    const email = await env.google.email(tokens.access_token);
-    await env.db.transaction(async (tx) => {
-      const [secret] = await tx.query<{ id: string }>('select vault.create_secret($1) as id', [tokens.refresh_token]);
-      await tx.query(
-        `insert into public.gmail_connections (user_id, email, token_secret_id) values ($1, $2, $3)
-         on conflict (user_id) do update set token_secret_id = excluded.token_secret_id, last_error = null, busy_until = null,
-           synced_to = case when gmail_connections.email = excluded.email then gmail_connections.synced_to end, email = excluded.email`,
-        [userId, email, secret!.id]);
-    });
-    return json({ email });
+  const tokens = await env.google.exchangeCode(code);
+  if (!tokens.scope?.split(' ').includes(SCOPE) || !tokens.refresh_token) return json({ error: 'permission_missing' }, 400);
+  const email = await env.google.email(tokens.access_token);
+  await env.db.transaction(async (tx) => {
+    const [secret] = await tx.query<{ id: string }>('select vault.create_secret($1) as id', [tokens.refresh_token]);
+    await tx.query(
+      `insert into public.gmail_connections (user_id, email, token_secret_id) values ($1, $2, $3)
+       on conflict (user_id) do update set token_secret_id = excluded.token_secret_id, last_error = null, busy_until = null,
+         synced_to = case when gmail_connections.email = excluded.email then gmail_connections.synced_to end, email = excluded.email`,
+      [userId, email, secret!.id]);
   });
+  return json({ email });
 }
 
 async function disconnect(env: Env, userId: string): Promise<Response> {
@@ -98,7 +98,7 @@ async function cron(req: Request, env: Env): Promise<Response> {
   if (!ok) return json({ error: 'forbidden' }, 403);
   const due = await env.db.query<{ user_id: string }>(
     `select user_id from public.gmail_connections where last_error is distinct from 'reconnect' and (busy_until is null or busy_until < now())
-     order by synced_to nulls first limit 5`);
+     order by checked_at nulls first limit 5`);
   let failed = 0;
   for (const { user_id } of due) await syncUser(env.db, env.google, user_id).catch(() => failed++);
   return json({ checked: due.length, failed });
@@ -109,7 +109,8 @@ async function guarded(work: () => Promise<Response>): Promise<Response> {
     return await work();
   } catch (error) {
     if (error instanceof ReconnectNeeded) return json({ error: 'reconnect' }, 409);
-    console.error(error instanceof Error ? error.message : 'unknown error');
+    // Other errors can quote what was being read or saved, so only their kind is logged.
+    console.error(error instanceof GoogleProblem ? error.message : error instanceof Error ? error.name : 'unknown error');
     return json({ error: 'try_again' }, 502);
   }
 }

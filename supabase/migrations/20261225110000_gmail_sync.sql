@@ -8,6 +8,8 @@ alter table public.gmail_connections drop column history_id;
 alter table public.gmail_connections rename column last_synced_at to synced_to;
 alter table public.gmail_connections
   add column busy_until timestamptz,
+  -- When the last check began. The person waiting longest goes first, even if their checks keep failing.
+  add column checked_at timestamptz,
   -- Set while saved messages have not reached the entries yet, so a run that stops halfway is repaired by the next one.
   add column entries_stale boolean not null default false;
 

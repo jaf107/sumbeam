@@ -1,0 +1,72 @@
+/**
+ * The bridge to the message reader. The reader is written in Dart (see `reader/`) so the phone and the server read
+ * every message the same way. `npm run build` turns it into the JavaScript file loaded here.
+ */
+import './reader-globals.ts';
+import './compiled/reader.js';
+
+export interface Account {
+  id: string;
+  name: string;
+  type: string;
+  tails: string[];
+  senders?: string[];
+  aliases?: string[];
+}
+
+export interface Message {
+  id: string;
+  channel: string;
+  sender: string;
+  /** ISO time the message arrived. */
+  receivedAt: string;
+  text: string;
+}
+
+export interface Entry {
+  id: string;
+  kind: string;
+  /** An account id, or 'ext:' and the last digits of an account that isn't the person's. */
+  from?: string;
+  to?: string;
+  /** Whole minor units (poisha, cents), never decimals. */
+  amount: { minor: number; currency: string };
+  taka?: number;
+  /** ISO times. */
+  at: string;
+  arrivedAt?: string;
+  party?: string;
+  note?: string;
+  messages: string[];
+}
+
+export type Question =
+  | { type: 'missing_money'; account: string; currency: string; minor: number; after: number; before: number }
+  | { type: 'possible_payback'; entry: string; purchases: string[] }
+  | { type: 'possible_duplicate' | 'possible_reversal' | 'possible_transfer' | 'check_reading'; entries: string[] };
+
+export interface MatchResult {
+  entries: Entry[];
+  questions: Question[];
+  ignored: { message: string; why: string; unclear?: boolean }[];
+}
+
+/** One email as Gmail returns it. Only the parts the server itself uses are listed. */
+export interface GmailMessage {
+  id: string;
+  internalDate: string;
+}
+
+const dart = (globalThis as unknown as {
+  sumbeamReader: { email(mail: string, receivedAt: string): string; match(messages: string, accounts: string): string };
+}).sumbeamReader;
+
+/** Turns an email into plain text with long numbers hidden. `text` is missing when nothing should be saved. */
+export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; text?: string } {
+  return JSON.parse(dart.email(JSON.stringify(mail), receivedAt));
+}
+
+/** Turns a person's messages into entries and inbox questions. */
+export function match(messages: Message[], accounts: Account[]): MatchResult {
+  return JSON.parse(dart.match(JSON.stringify(messages), JSON.stringify(accounts)));
+}

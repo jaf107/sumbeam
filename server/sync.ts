@@ -1,11 +1,10 @@
-import { emailSender, emailText, maskLongNumbers } from '../src/email.ts';
-import { read } from '../src/read.ts';
 import type { Db } from './db.ts';
 import { ReconnectNeeded, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
+import { readEmail, type GmailMessage } from './reader.ts';
 
 const FIRST_IMPORT_DAYS = 90;
-const OVERLAP_SECONDS = 600;
+const OVERLAP_SECONDS = 600; // mail can arrive a little late
 const BATCH = 100;
 const PARALLEL = 10;
 const LEASE = '3 minutes';
@@ -19,7 +18,7 @@ export interface SyncResult {
 /** Fetches new money emails for one person, saves the real transactions and rebuilds the entries. */
 export async function syncUser(db: Db, google: Google, userId: string, now = new Date()): Promise<SyncResult | 'busy' | 'not_connected'> {
   const [connection] = await db.query<{ synced_to: Date | string | null; token_secret_id: string; entries_stale: boolean }>(
-    `update public.gmail_connections set busy_until = now() + interval '${LEASE}'
+    `update public.gmail_connections set checked_at = now(), busy_until = now() + interval '${LEASE}'
      where user_id = $1 and (busy_until is null or busy_until < now()) returning synced_to, token_secret_id, entries_stale`, [userId]);
   if (!connection) {
     const [row] = await db.query('select 1 from public.gmail_connections where user_id = $1', [userId]);
@@ -47,18 +46,19 @@ export async function syncUser(db: Db, google: Google, userId: string, now = new
         if (!mail) continue;
         newest = Math.max(newest, Number(mail.internalDate));
         const receivedAt = new Date(Number(mail.internalDate)).toISOString();
-        const body = maskLongNumbers(emailText(mail));
-        if (!isTransaction(body, receivedAt)) continue;
+        const { sender, text } = readOne(mail, receivedAt);
+        if (!text) continue;
         if (!saved) await db.query('update public.gmail_connections set entries_stale = true where user_id = $1', [userId]);
         await db.query(
           `insert into public.messages (user_id, channel, sender, external_id, received_at, body) values ($1, 'email', $2, $3, $4, $5) on conflict do nothing`,
-          [userId, emailSender(mail), mail.id, receivedAt, body]);
+          [userId, sender, mail.id, receivedAt, text]);
         saved++;
       }
     }
     const more = waiting.length > batch.length;
     if (saved || connection.entries_stale) await rebuild(db, userId);
-    const syncedTo = more ? new Date(newest || from * 1000) : now;
+    // The next run starts a second before the end of this batch. Starting earlier could find the same unsaved mail for ever.
+    const syncedTo = more ? new Date(Math.max(newest, from * 1000) + (OVERLAP_SECONDS - 1) * 1000) : now;
     await db.query('update public.gmail_connections set busy_until = null, entries_stale = false, synced_to = $2, last_error = null where user_id = $1', [userId, syncedTo.toISOString()]);
     return { saved, more };
   } catch (error) {
@@ -69,11 +69,12 @@ export async function syncUser(db: Db, google: Google, userId: string, now = new
   }
 }
 
-/** Receipts and newsletters mention money too, so a saved email must show an account number or a balance. */
-function isTransaction(text: string, receivedAt: string): boolean {
-  const result = read({ text, receivedAt });
-  if (result.status === 'ignored') return false;
-  if (result.status === 'unclear') return /[*X]{2,}-?\d{3,4}\b/i.test(text);
-  const r = result.reading;
-  return Boolean(r.fromTail || r.toTail || r.balance);
+/** One email the reader trips over must not keep every later one from arriving. */
+function readOne(mail: GmailMessage, receivedAt: string): ReturnType<typeof readEmail> {
+  try {
+    return readEmail(mail, receivedAt);
+  } catch {
+    console.error('An email could not be read and was skipped.');
+    return { sender: '' };
+  }
 }

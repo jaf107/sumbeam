@@ -1,4 +1,4 @@
-import type { GmailMessage } from '../src/email.ts';
+import type { GmailMessage } from './reader.ts';
 
 export interface GoogleConfig {
   clientId: string;
@@ -12,6 +12,9 @@ export const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 
 /** Access was removed or expired, so the person has to connect again. */
 export class ReconnectNeeded extends Error {}
+
+/** Google gave an answer we can't use. The text is ours and safe to log. */
+export class GoogleProblem extends Error {}
 
 /**
  * Any message that mentions an amount of money and a transaction word. No bank is named, so a new bank works
@@ -31,7 +34,7 @@ export function google(config: GoogleConfig) {
     });
     const body = await res.json() as { access_token?: string; refresh_token?: string; scope?: string; error?: string };
     if (body.error === 'invalid_grant') throw new ReconnectNeeded('Google access has ended.');
-    if (!res.ok || !body.access_token) throw new Error(`Google sign-in failed (${res.status} ${body.error ?? ''}).`);
+    if (!res.ok || !body.access_token) throw new GoogleProblem(`Google sign-in failed (${res.status} ${body.error ?? ''}).`);
     return body as { access_token: string; refresh_token?: string; scope?: string };
   }
 
@@ -42,7 +45,7 @@ export function google(config: GoogleConfig) {
       await res.body?.cancel();
       if (res.status === 404) return undefined; // deleted since it was listed
       if (res.status === 401) throw new ReconnectNeeded('Google refused the access token.');
-      if ((res.status !== 429 && res.status < 500) || attempt === 3) throw new Error(`Gmail answered ${res.status}.`);
+      if ((res.status !== 429 && res.status < 500) || attempt === 3) throw new GoogleProblem(`Gmail answered ${res.status}.`);
       await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
     }
   }
@@ -62,7 +65,7 @@ export function google(config: GoogleConfig) {
     },
     async email(accessToken: string) {
       const profile = await get<{ emailAddress: string }>(accessToken, 'profile');
-      if (!profile) throw new Error('Gmail returned no profile.');
+      if (!profile) throw new GoogleProblem('Gmail returned no profile.');
       return profile.emailAddress;
     },
     /** Newest first, as Gmail returns them. */
