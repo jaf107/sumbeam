@@ -29,7 +29,12 @@ fake.mails = Array.from({ length: 150 }, (_, i): Sample => {
   return cardPurchase(at, `SHOP ${i % 7}`, `${100 + i}.00`, at.slice(0, 10), `${limit}.00`);
 });
 
-const signIn = { access_token: 'short', refresh_token: 'long', expires_in: 3600 };
+/** Two sign-ins: the one asking, and a Mac from last week. */
+const thisOne = '00000000-0000-4000-8000-0000000000a1';
+await db.query(`insert into auth.sessions (id, user_id, user_agent, created_at) values
+  ('${thisOne}', '${ANN}', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', now()),
+  ('00000000-0000-4000-8000-0000000000a2', '${ANN}', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', now() - interval '7 days')`);
+const signIn = { access_token: `made.${Buffer.from(JSON.stringify({ session_id: thisOne })).toString('base64url')}.up`, refresh_token: 'long', expires_in: 3600 };
 const person = { id: ANN, identities: [{ provider: 'email', identity_data: { email: 'ann@example.com' } }] };
 const user = async (req: Request) => (req.headers.get('authorization') === `Bearer ${signIn.access_token}` ? ANN : undefined);
 const env = {

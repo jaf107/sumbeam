@@ -9,6 +9,7 @@ import '../money/my_money.dart';
 import '../money/source.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
+import '../settings/signed_in_phone.dart';
 import 'email_sign_in.dart';
 import 'google_page.dart';
 import 'server.dart';
@@ -59,6 +60,20 @@ class RealServer implements Server {
 
   @override
   Future<SignedIn> signInWith(SignIn way) async => throw const ServerProblem('That way doesn’t work yet.');
+
+  @override
+  Future<List<SignedInPhone>> phones() async => [
+    for (final row in (await _calls.get('/functions/v1/account/phones') as List).cast<Row>())
+      SignedInPhone(
+        id: row['id']! as String,
+        name: row['name']! as String,
+        lastUsed: dhakaDay(DateTime.parse(row['lastUsed']! as String)),
+        isThis: row['isThis']! as bool,
+      ),
+  ];
+
+  @override
+  Future<void> signOutPhone(String id) => _calls.post('/functions/v1/account/sign-out', {'id': id});
 
   @override
   Future<void> signOut({bool evenIfUnsaved = false}) async {

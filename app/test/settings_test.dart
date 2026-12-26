@@ -80,6 +80,20 @@ void main() {
     expect(later.worthToCheck, isEmpty);
   });
 
+  testWidgets('a lost phone can be signed out, but not the one in use', (tester) async {
+    await openApp(tester);
+    await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Phones signed in')));
+    await tap(tester, RegExp('^Phones signed in'));
+    expect(find.text('This one, in use now'), findsOneWidget);
+    await tap(tester, RegExp('^iPhone'));
+    expect(button('Sign it out'), findsNothing);
+    await tap(tester, RegExp('^Mac'));
+    await tap(tester, 'Sign it out');
+    expect(words('Mac is signed out'), findsOneWidget);
+    expect(button(RegExp('^Mac,')), findsNothing);
+  });
+
   testWidgets('a theme is chosen, and Undo brings the old one back', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
@@ -173,7 +187,14 @@ void main() {
         testWidgets('${look.name}, ${size.width.round()} wide, text $scale times as large', (tester) async {
           await openApp(tester, look: look, size: size, textScale: scale);
           await _openSettings(tester);
-          for (final row in ['Gmail', 'Categories', 'Theme', 'Notifications', 'What Sumbeam keeps']) {
+          for (final row in [
+            'Gmail',
+            'Categories',
+            'Theme',
+            'Notifications',
+            'What Sumbeam keeps',
+            'Phones signed in',
+          ]) {
             await scrollTo(tester, button(RegExp('^$row')));
             await tap(tester, RegExp('^$row'));
             if (row == 'Theme') {

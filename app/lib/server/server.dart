@@ -2,6 +2,7 @@ import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../settings/settings.dart';
+import '../settings/signed_in_phone.dart';
 
 /// Everything the app asks of our server. The screens only know this list, never how it is done,
 /// so tests and the made-up app can answer in the server's place.
@@ -50,6 +51,12 @@ abstract interface class Server {
 
   /// Shows what arrived while Sumbeam was closed. Call it whenever the tabs are opened or come back.
   Future<void> catchUp();
+
+  /// Where this account is open, the latest first.
+  Future<List<SignedInPhone>> phones();
+
+  /// Signs out another phone, such as a lost one.
+  Future<void> signOutPhone(String id);
 
   /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that.
   Future<void> signOut({bool evenIfUnsaved = false});

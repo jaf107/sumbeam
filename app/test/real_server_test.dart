@@ -315,6 +315,14 @@ void main() {
     expect(signedOutBecause, isNotNull);
   });
 
+  test('a lost phone can be signed out', () async {
+    await signIn();
+    final phones = await server.phones();
+    expect(phones.map((phone) => (phone.name, phone.isThis)), [('iPhone', true), ('Mac', false)]);
+    await server.signOutPhone(phones.last.id);
+    expect((await server.phones()).map((phone) => phone.name), ['iPhone']);
+  });
+
   test('deleting the account leaves nothing', () async {
     await signIn();
     await connectGmail();
