@@ -39,7 +39,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 
 `test/privacy.test.ts` checks that one person can't reach another's rows. A new table fails it until you add a sample row there.
 
-`dev/small_supabase.ts` runs the real tables on your own machine, with nothing online. `app/test/whole_trip_test.dart` uses it to save every kind of change, load it again and check that the person sees the same thing. Run `npm ci` once before the app's tests.
+`dev/small_supabase.ts` runs the real tables on your own machine, with nothing online. `app/test/whole_trip_test.dart` uses it to save every kind of change, load it again and check that the person sees the same thing. Run `npm ci` and `npm run build` once before the app's tests.
 
 ## Gmail
 

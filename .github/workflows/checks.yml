@@ -40,6 +40,9 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git
           echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      # The same tests also need the message reader that the server runs.
+      - run: npm run build
+        working-directory: .
       - run: flutter pub get --enforce-lockfile
       - run: dart format --page-width 120 --output none --set-exit-if-changed .
       - run: flutter analyze
