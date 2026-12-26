@@ -3,6 +3,7 @@ import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts'
 import { rebuild } from './ledger.ts';
 import type { Seal } from './seal.ts';
 import { syncUser } from './sync.ts';
+import { json } from './web.ts';
 
 export interface Env {
   db: Db;
@@ -13,8 +14,6 @@ export interface Env {
   /** Where Google's answer is handed back to the app. */
   appUrl: string;
 }
-
-const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 /**
  * start -> Google -> callback -> app -> finish.
@@ -55,7 +54,8 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ text: row.body && await env.seal.open(row.body, userId) });
     }
     case 'POST /disconnect':
-      return await disconnect(env, userId);
+      await endGmail(env, userId);
+      return json({ ok: true });
   }
   return json({ error: 'not_found' }, 404);
 }
@@ -89,14 +89,14 @@ async function finish(req: Request, env: Env, userId: string): Promise<Response>
   return json({ email });
 }
 
-async function disconnect(env: Env, userId: string): Promise<Response> {
+/** Gives Google's access back and forgets it. */
+export async function endGmail(env: Pick<Env, 'db' | 'google'>, userId: string): Promise<void> {
   const [row] = await env.db.query<{ token: string | null }>(
     `select s.decrypted_secret as token from public.gmail_connections c
      left join vault.decrypted_secrets s on s.id = c.token_secret_id where c.user_id = $1`, [userId]);
-  if (!row) return json({ ok: true });
+  if (!row) return;
   if (row.token) await env.google.revoke(row.token).catch(() => undefined); // our copy is deleted either way
   await env.db.query('delete from public.gmail_connections where user_id = $1', [userId]);
-  return json({ ok: true });
 }
 
 /** Called every few minutes by the database, with a secret only the two of them know. */

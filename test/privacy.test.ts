@@ -35,10 +35,11 @@ const rows = (who: string): Record<string, string> => ({
   settings: `(user_id) values ('${who}')`,
   devices: `(user_id, name, platform, session_id) values ('${who}', 'Phone', 'iphone', '${id(who, 7)}')`,
   gmail_connections: `(user_id, email, token_secret_id) values ('${who}', 'a@example.com', '${id(who, 8)}')`,
+  sms_keys: `(user_id, fingerprint) values ('${who}', '${who}')`,
   gmail_states: `(user_id, state, expires_at) values ('${who}', '${who}', now())`,
 });
 
-const serverOnly = ['gmail_connections', 'gmail_states'];
+const serverOnly = ['gmail_connections', 'gmail_states', 'sms_keys'];
 
 /** Runs one statement as the app would for this person, and undoes it. */
 async function as(who: string | null, sql: string): Promise<{ rows: any[]; changed: number } | 'refused'> {

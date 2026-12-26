@@ -3,3 +3,11 @@ project_id = "hldhyjcbtkscaoucfsmf"
 [functions.gmail]
 # The function checks the person itself, because Google's callback arrives without a sign-in.
 verify_jwt = false
+
+[functions.sms]
+# The iPhone Shortcut has a key of its own instead of a sign-in.
+verify_jwt = false
+
+[functions.account]
+# Checked inside, where a sign-in that has ended is refused too. It also lets a browser ask first what it may send.
+verify_jwt = false
