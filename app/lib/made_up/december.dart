@@ -1,0 +1,111 @@
+import '../home/home_data.dart';
+import '../look/icons.dart';
+import '../money/account.dart';
+import '../money/coming_up.dart';
+import '../money/days.dart';
+import '../money/entry.dart';
+import '../money/taka.dart';
+
+/// An invented person's December, the same one the prototype shows. Nothing here is real.
+final december = HomeData(
+  today: _dec(25),
+  waitingInInbox: 5,
+  invested: taka(232400),
+  accounts: [
+    Account(name: 'BRAC Bank', kind: AccountKind.bank, amount: taka(86400)),
+    Account(name: 'Trust Bank', kind: AccountKind.bank, amount: taka(31750)),
+    Account(name: 'Cash', kind: AccountKind.cash, amount: taka(4200)),
+    Account(name: 'bKash', kind: AccountKind.mobileWallet, amount: taka(3150)),
+    Account(name: 'BRAC card', kind: AccountKind.card, amount: taka(18640)),
+    Account(name: 'EBL card', kind: AccountKind.card, amount: taka(9360)),
+  ],
+  comingUp: [
+    _coming('House rent', ComingKind.bill, day(2027, 1, 1), 18000, AppIcon.home),
+    _coming('IDLC mutual fund', ComingKind.investing, day(2027, 1, 1), 5000, AppIcon.chart),
+    _coming('Internet', ComingKind.bill, day(2027, 1, 3), 1500, AppIcon.bill),
+    _coming('BRAC card bill', ComingKind.bill, day(2027, 1, 5), 15400, AppIcon.card),
+    _coming('Salary', ComingKind.income, day(2027, 1, 5), 95000, AppIcon.plus),
+    _coming('EBL card bill', ComingKind.bill, day(2027, 1, 12), 8200, AppIcon.card),
+    _coming('iHarvst', ComingKind.income, day(2027, 2, 15), 46000, AppIcon.calendar),
+  ],
+  entries: [
+    for (final (i, (date, name, category, amount)) in _spent.indexed)
+      Entry(id: 'spent$i', kind: EntryKind.spent, day: date, name: name, category: category, amount: taka(amount)),
+    _other('interest', EntryKind.income, 1, 'Bank interest', 210),
+    _other('salary', EntryKind.income, 5, 'Salary', 95000),
+    _other('invested', EntryKind.moved, 1, 'IDLC mutual fund', 5000),
+    _other('topup', EntryKind.moved, 10, 'bKash top-up', 3000),
+    _other('withdrawal', EntryKind.moved, 16, 'Cash withdrawal', 5000),
+    _other('cardbill', EntryKind.moved, 23, 'BRAC card bill', 12000),
+  ],
+);
+
+DateTime _nov(int date) => day(2026, 11, date);
+DateTime _dec(int date) => day(2026, 12, date);
+
+ComingUp _coming(String name, ComingKind kind, DateTime day, int amount, AppIcon icon) =>
+    ComingUp(name: name, kind: kind, day: day, amount: taka(amount), icon: icon);
+
+Entry _other(String id, EntryKind kind, int date, String name, int amount) => Entry(
+  id: id,
+  kind: kind,
+  day: _dec(date),
+  name: name,
+  category: kind == EntryKind.income ? 'Income' : 'Transfer',
+  amount: taka(amount),
+);
+
+final _spent = [
+  (_nov(3), 'Shwapno', 'Food', 14900),
+  (_nov(6), 'Aarong', 'Shopping', 11050),
+  (_nov(9), 'Gas and service charge', 'Bills', 8000),
+  (_nov(12), 'Walton', 'Household', 5450),
+  (_nov(17), 'Pathao', 'Transport', 3900),
+  (_nov(20), 'Birthday gift', 'Gifts', 1200),
+  (_nov(24), 'Lazz Pharma', 'Health', 900),
+  (_nov(26), 'Shwapno', 'Food', 1400),
+  (_nov(27), 'Walton', 'Household', 8200),
+  (_nov(28), 'Uber', 'Transport', 640),
+  (_nov(29), 'Star Cineplex', 'Fun', 900),
+  (_nov(29), 'Star Kabab', 'Food', 900),
+  (_nov(30), 'Wedding gift', 'Gifts', 2400),
+  (_dec(1), 'Meena Bazar', 'Food', 620),
+  (_dec(1), 'Pathao', 'Transport', 330),
+  (_dec(2), 'Chaldal', 'Food', 1000),
+  (_dec(2), 'Pathao', 'Transport', 240),
+  (_dec(3), 'Internet', 'Bills', 1500),
+  (_dec(3), 'Star Kabab', 'Food', 1100),
+  (_dec(4), 'Uber', 'Transport', 480),
+  (_dec(5), 'Electricity', 'Bills', 2000),
+  (_dec(5), 'Bata', 'Shopping', 1900),
+  (_dec(6), 'North End', 'Food', 420),
+  (_dec(6), 'Pathao', 'Transport', 300),
+  (_dec(7), 'Chaldal', 'Food', 1100),
+  (_dec(8), 'Lazz Pharma', 'Health', 640),
+  (_dec(9), 'Shwapno', 'Food', 1280),
+  (_dec(9), 'Pathao', 'Transport', 220),
+  (_dec(10), 'Daraz', 'Shopping', 2250),
+  (_dec(11), 'Pathao', 'Transport', 380),
+  (_dec(12), 'Gas and service charge', 'Bills', 4000),
+  (_dec(12), 'Aarong', 'Shopping', 3200),
+  (_dec(13), 'Star Kabab', 'Food', 900),
+  (_dec(14), 'Shwapno', 'Food', 1130),
+  (_dec(14), 'Uber', 'Transport', 220),
+  (_dec(15), 'Foodpanda', 'Food', 760),
+  (_dec(16), 'Lazz Pharma', 'Health', 780),
+  (_dec(16), 'Sultan’s Dine', 'Food', 1200),
+  (_dec(17), 'Pathao', 'Transport', 560),
+  (_dec(18), 'Daraz', 'Shopping', 1900),
+  (_dec(18), 'Foodpanda', 'Food', 800),
+  (_dec(19), 'Phone and data', 'Bills', 500),
+  (_dec(19), 'Chaldal', 'Food', 990),
+  (_dec(20), 'North End', 'Food', 460),
+  (_dec(20), 'Uber', 'Transport', 380),
+  (_dec(21), 'Foodpanda', 'Food', 1170),
+  (_dec(22), 'Shwapno', 'Food', 1660),
+  (_dec(23), 'Aarong', 'Shopping', 2890),
+  (_dec(24), 'Chaldal', 'Food', 960),
+  (_dec(24), 'M S Enterprise', 'Not sorted', 1250),
+  (_dec(25), 'Shwapno', 'Food', 1860),
+  (_dec(25), 'Pathao', 'Transport', 220),
+];
