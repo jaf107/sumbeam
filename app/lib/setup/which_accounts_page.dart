@@ -15,8 +15,9 @@ import 'setup_page.dart';
 
 /// The accounts found in the emails, each with a switch. Without emails, the person adds them here.
 class WhichAccountsPage extends StatefulWidget {
-  const WhichAccountsPage({super.key, required this.onContinue});
+  const WhichAccountsPage({super.key, required this.onBack, required this.onContinue});
 
+  final VoidCallback onBack;
   final VoidCallback onContinue;
 
   @override
@@ -43,6 +44,7 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
     final wereFound = accounts.any((a) => a.isFromMessages);
     return SetupPage(
       part: 2,
+      onBack: widget.onBack,
       title: wereFound ? 'Which of these are yours?' : 'Add your accounts',
       text: wereFound
           ? 'Found in your emails, plus cash. Turn off any that belong to someone else, such as a parent’s card.'
