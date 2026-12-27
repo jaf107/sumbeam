@@ -261,13 +261,16 @@ void main() {
     await openSetup(tester, device: DeviceKind.iphoneBrowser);
     await tap(tester, 'Get started');
     expect(find.text('Add Sumbeam to your Home Screen'), findsOneWidget);
+    expect(find.textContaining('Safari'), findsNothing, reason: 'it may be Chrome');
+    await tap(tester, 'Carry on in this browser');
+    expect(find.text('Add Sumbeam to your Home Screen'), findsNothing);
   });
 
   testWidgets('every page fits every window', (tester) async {
     for (final (size, textScale) in [...windows, (const Size(1024, 768), 1.0)]) {
       await openSetup(tester, size: size, textScale: textScale, device: DeviceKind.iphoneBrowser);
       await tap(tester, 'Get started');
-      await tap(tester, 'Carry on in Safari');
+      await tap(tester, 'Carry on in this browser');
       await _useEmail(tester, 'new@example.com');
       await tap(tester, 'My bank emails go somewhere else');
       await tap(tester, 'Connect a Gmail');
