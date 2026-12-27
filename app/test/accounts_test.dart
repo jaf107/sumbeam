@@ -75,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(words('Paid in full'), findsOneWidget);
     expect(words('৳3,240'), findsWidgets);
-    await scrollTo(tester, words('BRAC card bill').first);
+    await scrollTo(tester, button(RegExp('^BRAC card bill.*৳15,400')));
   });
 
   testWidgets('sliding a row shows Remove, which asks about the entries', (tester) async {
