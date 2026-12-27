@@ -8,6 +8,9 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 27 Dec | Each answer has an icon and a colour for the total it changes. Related payments are suggested with a reason, and linked only by a tap. | Bland buttons were hard to understand |
+| 27 Dec | The person picks the kind of money in, and can add their own kinds and labels. | There was no way to enter it |
+| 27 Dec | A rise on a card is never income. The app asks if it was a refund or a paid bill. | |
 | 27 Dec | Inbox questions become a to-do list with icons. The account comes first, and the history opens on a tap. | The first drawing had too much text |
 | 27 Dec | Nothing on a page may jump when a choice changes. | Bad to use |
 | 27 Dec | Check Gmail every three hours, and whenever the app opens. | Replaces every five minutes |
@@ -49,7 +52,8 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 - **Built:** refunds are always asked about, even when only one purchase fits.
 - **Built:** the app icon.
 - **Built:** on Months, "What changed" stands after the totals.
-- **Not built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid.
-- **Not built:** one screen that sorts past spending by shop, biggest first.
+- **Built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid. `~৳` marks such an amount.
+- **Built:** one screen that sorts past spending by shop, biggest first. The Inbox offers it when more than five shops wait.
+- **Built:** a count stands beside the Inbox's name, in place of the Swipe button.
 - **Not built:** sign out on a computer after 15 minutes away.
 - **Not built:** version 2 comes out in three parts. See [versions.md](product/versions.md).

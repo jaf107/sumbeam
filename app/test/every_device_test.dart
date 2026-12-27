@@ -146,6 +146,13 @@ void main() {
             await tester.pumpAndSettle();
             await _fits(tester, '$tab');
           }
+          await tap(tester, RegExp('^Inbox'));
+          await _tapAndLook(tester, RegExp('^Where did it go'));
+          await _tapAndLook(tester, 'Before and after');
+          await tester.pumpWidget(const SizedBox());
+          await openApp(tester, size: size);
+          if (size != whole) tester.view.padding = FakeViewPadding.zero;
+          await tester.pumpAndSettle();
           await _tapAndLook(tester, 'Add an entry');
           for (final digit in ['4', '5', '0']) {
             await tester.ensureVisible(button(digit));

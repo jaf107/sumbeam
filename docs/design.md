@@ -1,6 +1,6 @@
 # Design
 
-**The bigger and stronger the shade, the more money it was.** Green is money in or money you have. Red is money that went out or is owed. Those two rules cover every bar, tile and badge.
+**The bigger and stronger the shade, the more money it was.** Green is money in or money you have. Red is money that went out or is owed. Those two rules cover every bar, tile and badge. In the Inbox, blue is money that only moved or comes off spending, and grey changes nothing.
 
 The exact colours, sizes and fonts are in `app/lib/look/`. Run the app to see them: it opens with an invented December.
 
