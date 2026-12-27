@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 
@@ -15,17 +16,20 @@ class _BrokenServer extends MadeUpServer {
   bool refusesGmail;
   bool isOffline;
 
+  /// How far back each try asked to read.
+  final starts = <StartChoice?>[];
+
   @override
   Future<void> sendCode(String email, {bool forThisAccount = false}) async {
     if (isOffline) throw ServerProblem.noInternet;
   }
 
   @override
-  Future<GmailAnswer> connectGmail() async => isOffline
-      ? throw ServerProblem.noInternet
-      : refusesGmail
-      ? GmailAnswer.refused
-      : GmailAnswer.allowed;
+  Future<GmailAnswer> connectGmail({StartChoice? start}) async {
+    if (isOffline) throw ServerProblem.noInternet;
+    starts.add(start);
+    return refusesGmail ? GmailAnswer.refused : GmailAnswer.allowed;
+  }
 
   @override
   Future<Account?> firstSms() async => null;
@@ -230,6 +234,21 @@ void main() {
     server.isOffline = false;
     await tap(tester, 'Send the code');
     expect(find.text('Enter the code'), findsOneWidget);
+  });
+
+  testWidgets('the start date can be changed before connecting Gmail, and is still there after a no', (tester) async {
+    final server = _BrokenServer(refusesGmail: true);
+    await openSetup(tester, server: server);
+    await _signUp(tester);
+    expect(find.textContaining(', 90 days back.'), findsOneWidget);
+    await tap(tester, 'Change the start date');
+    await tap(tester, RegExp('^The last year'));
+    await tap(tester, 'Use this');
+    expect(find.textContaining(', a year back.'), findsOneWidget);
+    await tap(tester, 'Connect Gmail');
+    server.refusesGmail = false;
+    await tap(tester, 'Try again');
+    expect(server.starts, [StartChoice.year, StartChoice.year]);
   });
 
   testWidgets('Gmail refused, then it works', (tester) async {
