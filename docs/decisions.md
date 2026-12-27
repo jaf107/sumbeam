@@ -14,7 +14,8 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 | 27 Dec | Inbox questions become a to-do list with icons. The account comes first, and the history opens on a tap. | The first drawing had too much text |
 | 27 Dec | Nothing on a page may jump when a choice changes. | Bad to use |
 | 27 Dec | Check Gmail every three hours, and whenever the app opens. | Replaces every five minutes |
-| 27 Dec | An account or entry shows why it was read that way. | There was no way to check it |
+| 27 Dec | An account or entry shows why it was read that way: the message, with the words that were used marked. Once the text is deleted, only those words stay, encrypted. | There was no way to check it |
+| 27 Dec | An account can be renamed, changed between bank and credit card, and merged. Merged ones can be separated at any time. | Names and kinds read from emails are often wrong |
 | 27 Dec | A merged account keeps every ID a bank uses for it. Later messages about any of them go there. | Merges must survive a sync |
 | 27 Dec | Never merge accounts only because the bank is the same. | They can be a debit account and a card |
 | 27 Dec | Setup questions stay apart from the daily Inbox. The Inbox has filters. Setup is shorter. | The first reading raised dozens of questions at once |

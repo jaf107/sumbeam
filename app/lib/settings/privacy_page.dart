@@ -18,7 +18,7 @@ class PrivacyPage extends StatelessWidget {
           ListRow(
             icon: AppIcon.message,
             name: 'The text of bank messages',
-            detail: '90 days, then it’s deleted. The entry stays.',
+            detail: '90 days, then it’s deleted. The entry and the words it was read from stay.',
           ),
           ListRow(
             icon: AppIcon.cloud,

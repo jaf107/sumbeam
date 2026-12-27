@@ -11,10 +11,13 @@ import '../money/taka.dart';
 import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/link_button.dart';
+import '../shared/open_page.dart';
+import '../shared/same_height.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../shared/text_box.dart';
 import '../shared/typing_page.dart';
+import '../why/why_page.dart';
 
 /// Changes an account's name or kind, or merges it into another one when the same account is there twice.
 class EditAccount extends StatefulWidget {
@@ -101,17 +104,20 @@ class _EditAccountState extends State<EditAccount> {
     return rank(a) - rank(b);
   }
 
-  String get _aboutName {
+  static const _chosenName = 'New messages won’t change the name you chose.';
+  static const _takenName = 'You already have an account with this name.';
+
+  /// Where the name it has now comes from.
+  String get _aboutOldName {
     final found = _account.found;
-    final isFirstName = _account.firstName.isEmpty && _name.text.trim() == _account.name;
-    if (found.text.isEmpty || !isFirstName) return 'New messages won’t change the name you chose.';
+    if (found.text.isEmpty || _account.firstName.isNotEmpty) return _chosenName;
     final from = found.emails > 0 ? 'the address its emails come from' : 'who sends its SMS';
     return 'We took this from $from. If you change it, new messages won’t change it back.';
   }
 
-  String get _aboutKind {
+  String _aboutKind(AccountKind kind) {
     final amount = _account.amount;
-    final hasFlipped = _account.isCard != (_kind == AccountKind.card);
+    final hasFlipped = _account.isCard != (kind == AccountKind.card);
     if (hasFlipped && amount != null && amount > 0) {
       final next = _account.allFound.text.isEmpty
           ? 'Add its amount after this.'
@@ -120,7 +126,7 @@ class _EditAccountState extends State<EditAccount> {
           ? 'It moves to “You have”, and ${showTaka(amount)} is no longer owed. $next'
           : 'It moves to “You owe”, and ${showTaka(amount)} is no longer yours. $next';
     }
-    return switch (_kind) {
+    return switch (kind) {
       AccountKind.bank => 'Money in it counts as yours. A debit card spends from here too.',
       AccountKind.card => 'What you spend on it counts as money you owe. If it’s a debit card, pick Bank.',
       AccountKind.mobileWallet => 'For bKash, Nagad and others like them. Money in it counts as yours.',
@@ -162,7 +168,14 @@ class _EditAccountState extends State<EditAccount> {
               hint: 'For example, City Bank savings',
               onChanged: () => setState(() {}),
             ),
-            caption(isTaken ? 'You already have an account with this name.' : _aboutName),
+            SameHeight(
+              index: isTaken
+                  ? 0
+                  : name == _account.name
+                  ? 1
+                  : 2,
+              children: [caption(_takenName), caption(_aboutOldName), caption(_chosenName)],
+            ),
           ],
         ),
         Column(
@@ -179,7 +192,14 @@ class _EditAccountState extends State<EditAccount> {
                   ),
               ],
             ),
-            Semantics(liveRegion: true, child: caption(_aboutKind)),
+            // Room for the longest, so another choice moves nothing.
+            Semantics(
+              liveRegion: true,
+              child: SameHeight(
+                index: _kind.index,
+                children: [for (final kind in AccountKind.values) caption(_aboutKind(kind))],
+              ),
+            ),
           ],
         ),
         if (others.isNotEmpty)
@@ -212,6 +232,7 @@ class _FoundCard extends StatelessWidget {
     if (account.merged.isEmpty) {
       final found = account.found.text;
       final isSms = account.found.sms > 0 && account.found.emails == 0;
+      final see = _seeing(context, account);
       return ListCard(
         children: [
           found.isEmpty
@@ -224,7 +245,12 @@ class _FoundCard extends StatelessWidget {
               : ListRow(
                   icon: isSms ? AppIcon.message : AppIcon.mail,
                   name: 'Found in $found',
-                  detail: account.endingText.isEmpty ? 'They show no number' : account.endingText,
+                  detail: [
+                    if (account.endingText.isNotEmpty) account.endingText,
+                    if (see != null) 'See the ${isSms ? 'SMS' : 'email'} behind it',
+                  ].join('. '),
+                  hasArrow: see != null,
+                  onTap: see,
                   hasLine: false,
                 ),
         ],
@@ -243,6 +269,10 @@ class _FoundCard extends StatelessWidget {
     );
   }
 
+  /// Null when there is no message to show.
+  VoidCallback? _seeing(BuildContext context, Account part) =>
+      part.found.messages.isEmpty ? null : () => openFullPage(context, WhyPage.account(account, part));
+
   Widget _row(BuildContext context, Account part, {required bool isFirst}) {
     final found = part.found.text;
     final digits = part.endings.isEmpty ? part.name : 'Ending ${part.endings.join(' and ')}';
@@ -259,6 +289,8 @@ class _FoundCard extends StatelessWidget {
         found.isEmpty ? 'No messages yet' : found,
       ].join(', '),
       hasLine: false,
+      hasArrow: part.found.messages.isNotEmpty,
+      onTap: _seeing(context, part),
     );
     if (isFirst) return row;
     final look = Look.of(context);

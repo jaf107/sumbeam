@@ -66,6 +66,7 @@ class Entry {
     this.paidBack = 0,
     this.note = '',
     this.source = EntrySource.typed,
+    this.messages = const [],
     this.wasExpected = false,
     this.interest,
     this.fee,
@@ -99,6 +100,9 @@ class Entry {
   final String note;
   final EntrySource source;
 
+  /// Ids of the messages it was read from, the latest first.
+  final List<String> messages;
+
   /// Money the person was waiting for. Coming up lists it under "Arrived this month".
   final bool wasExpected;
 
@@ -131,6 +135,7 @@ class Entry {
     account: account,
     note: note,
     source: source,
+    messages: messages,
     interest: Interest.givenAway,
     labels: labels,
     foreign: foreign,
@@ -148,6 +153,7 @@ class Entry {
     account: account,
     note: note,
     source: source,
+    messages: messages,
     labels: labels,
     foreign: foreign,
     isRough: isRough,
@@ -184,6 +190,7 @@ class Entry {
     toAccount: toAccount ?? this.toAccount,
     note: note ?? this.note,
     source: source ?? this.source,
+    messages: messages,
     wasExpected: wasExpected,
     interest: interest ?? this.interest,
     fee: fee,

@@ -260,6 +260,24 @@ void main() {
     expect(find.text('You already have an account with this name.'), findsOneWidget);
   });
 
+  _onEveryWindow('another kind or name for an account moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await _bring(tester, _area(RegExp('^BRAC card,')));
+    await _press(tester, RegExp('^BRAC card,'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await _press(tester, RegExp('^Edit this account'));
+    await tester.pumpAndSettle();
+    final parts = {'the kinds': _area('MFS'), 'the merge row': _area(RegExp('^Merge with another account'))};
+    for (final kind in ['Bank', 'MFS', 'Cash']) {
+      await _staysPut(tester, kind, () => _press(tester, kind), parts);
+    }
+    for (final name in ['BRAC Bank', 'Another name']) {
+      await _staysPut(tester, name, () => tester.enterText(find.byType(TextBox), name), parts);
+    }
+  });
+
   _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');

@@ -13,7 +13,8 @@ class ReadEntries {
     for (final row in _tables['shops']) {
       if (_categories[row['category_id']] case final category?) _shops[row.text('name')] = category;
     }
-    for (final row in _tables['entry_messages']) {
+    for (final row in [..._tables['entry_messages']]..sort(latestMessageFirst)) {
+      _messages.putIfAbsent(row.text('entry_id'), () => []).add(row.text('message_id'));
       _channels.putIfAbsent(row.text('entry_id'), () => {}).add((row['messages']! as Row).text('channel'));
     }
     final investments = {for (final row in _tables['investments']) row.text('id'): row.text('name')};
@@ -33,6 +34,7 @@ class ReadEntries {
   final _categoryOf = <String, String?>{};
   final _shops = <String, String>{};
   final _channels = <String, Set<String>>{};
+  final _messages = <String, List<String>>{};
   final _investmentOf = <String, (String, {bool isIn})>{};
 
   /// The category of each shop the person has sorted, under the shop's name as the entries write it.
@@ -79,6 +81,7 @@ class ReadEntries {
       foreign: row['currency'] == 'BDT' ? null : Foreign(row.text('currency'), row.amount('amount_minor')!),
       isRough: row.yes('taka_is_rough'),
       source: _sourceOf(row),
+      messages: _messages[id] ?? const [],
       wasExpected: row.yes('was_expected'),
       interest: switch (label) {
         'interest' || 'halal_profit' => Interest.added,

@@ -97,7 +97,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | No. | The app must | Status |
 | --- | --- | --- |
 | S7 | Cut account, card and phone numbers to the last four digits before saving a message. | Decided |
-| S24 | Keep the text of a bank message for 90 days, then delete it. The entry stays. | Decided |
+| S24 | Keep the text of a bank message for 90 days, then delete it. The entry stays, and so do the few words that were used, encrypted. | Decided |
 | S8 | Lock every row to its owner inside the database. Check this automatically before each release. | Decided |
 | S9 | Encrypt everything while it travels and while it is stored. Keep the Gmail key in a separate vault. | Required |
 | S10 | Never sell data, use it for ads or train AI on it. | Required |
@@ -196,7 +196,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C22 | Let the person undo any answer. | Decided |
 | C23 | Remember answers, so the same question about the same shop or account isn’t asked again. The confirmations in C10 and E6 still happen each time. | Decided |
 | C24 | Never overwrite something the person corrected. | Decided |
-| C25 | Show which messages an entry came from, while their text is kept. | Decided |
+| C25 | Show which message an account or entry came from, with the words that were used and what each one decided. Once the text is deleted, show those words. | Decided |
 | C26 | When an entry was added by hand and a message about it arrives later, join them. | Decided |
 
 ### How good it must be
