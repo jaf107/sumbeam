@@ -2,9 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/tone.dart';
 import '../look/words.dart';
 import '../shared/account_badge.dart';
+import '../shared/account_icon.dart';
 import '../shared/same_height.dart';
 import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
@@ -15,6 +17,7 @@ class TodoCard extends StatelessWidget {
   const TodoCard({
     super.key,
     required this.icon,
+    this.logo,
     this.tone = Tone.nothing,
     required this.title,
     this.account,
@@ -30,6 +33,9 @@ class TodoCard extends StatelessWidget {
   });
 
   final AppIcon icon;
+
+  /// In the place of [icon], when the card is about one service.
+  final ServiceLogo? logo;
 
   /// The colour of [icon] and [amount].
   final Tone tone;
@@ -83,7 +89,10 @@ class TodoCard extends StatelessWidget {
             child: Row(
               spacing: 10,
               children: [
-                RoundIcon(icon, tone.soft(look)),
+                if (logo case final logo?)
+                  ServiceTile(logo, size: 40, isRound: true)
+                else
+                  RoundIcon(icon, tone.soft(look)),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

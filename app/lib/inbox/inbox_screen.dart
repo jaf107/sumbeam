@@ -9,13 +9,14 @@ import '../coming_up/expected_page.dart';
 import '../entries/ask.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/tone.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
+import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
-import '../money/coming_up.dart';
 import '../money/expected.dart';
 import '../money/investment.dart';
 import '../money/money_store.dart';
@@ -212,6 +213,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final isGmail = source.kind == SourceKind.gmail;
     return TodoCard(
       icon: isGmail ? AppIcon.mail : AppIcon.message,
+      logo: isGmail ? ServiceLogo.gmail : null,
       title: source.problem,
       detail: 'New entries don’t arrive',
       isOpen: Beside.isOpen(context, SourcePage(source.kind)),

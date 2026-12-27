@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../money/account.dart';
 import '../money/money_store.dart';
 import '../settings/settings.dart';
@@ -42,6 +43,31 @@ class IconTile extends StatelessWidget {
       alignment: Alignment.center,
       decoration: look.box(fill.color, outlineWidth: 1.5),
       child: LineIcon(icon, size: 20, color: fill.text),
+    );
+  }
+}
+
+/// A service's real icon, such as Gmail's. It is always on white, as Google asks, in the dark too.
+class ServiceTile extends StatelessWidget {
+  const ServiceTile(this.logo, {super.key, this.size = 38, this.isRound = false});
+
+  final ServiceLogo logo;
+  final double size;
+  final bool isRound;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xffffffff),
+        borderRadius: BorderRadius.circular(isRound ? size / 2 : look.corner),
+        border: Border.all(color: look.line, strokeAlign: BorderSide.strokeAlignOutside),
+      ),
+      child: ServiceIcon(logo, size: size * 0.56),
     );
   }
 }

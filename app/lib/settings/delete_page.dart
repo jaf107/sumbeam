@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
+import '../look/service_logo.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/small_parts.dart';
@@ -24,7 +26,7 @@ class DeletePage extends StatelessWidget {
             detail: 'Removed from our servers',
             hasLine: false,
           ),
-          ListRow(icon: AppIcon.mail, name: 'Gmail access', detail: 'Ended straight away'),
+          ListRow(picture: ServiceTile(ServiceLogo.gmail), name: 'Gmail access', detail: 'Ended straight away'),
           ListRow(icon: AppIcon.bank, name: 'Your bank accounts', detail: 'Not touched. Sumbeam only reads alerts.'),
         ],
       ),

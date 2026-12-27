@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../lock/choose_passcode.dart';
 import '../look/icons.dart';
+import '../look/service_logo.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
@@ -367,7 +368,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
               const FactRow(
                 'Google will ask for your whole Gmail',
                 'It has no smaller permission. Sumbeam can’t send or delete anything, and you can disconnect any time.',
-                icon: AppIcon.help,
+                logo: ServiceLogo.gmail,
               ),
             ],
           ),
