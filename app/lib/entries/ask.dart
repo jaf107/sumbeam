@@ -46,6 +46,7 @@ void askAccount(
         SheetChoice(
           name: account.name,
           icon: account.kind.icon,
+          account: account,
           isChosen: account.name == chosen,
           onTap: () => onChoose(account.name),
         ),

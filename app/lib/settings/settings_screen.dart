@@ -15,6 +15,7 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/switch_row.dart';
+import 'account_icons_page.dart';
 import 'categories_page.dart';
 import 'delete_page.dart';
 import 'halal_page.dart';
@@ -117,6 +118,7 @@ class SettingsScreen extends StatelessWidget {
               detail: 'Asked when you open Sumbeam. Face ID comes with the iPhone app',
             ),
             _row(context, AppIcon.paint, 'Theme', _theme(settings), const ThemePage()),
+            _row(context, AppIcon.bank, 'Account icons', settings.logoColours.inWords, const AccountIconsPage()),
             _row(
               context,
               AppIcon.bell,

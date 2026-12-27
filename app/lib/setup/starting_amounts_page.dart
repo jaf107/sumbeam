@@ -4,6 +4,7 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/money_store.dart';
 import '../money/setup_left.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/small_parts.dart';
@@ -135,8 +136,9 @@ class _StartingAmountsPageState extends State<StartingAmountsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
+                AccountIcon(account),
                 Expanded(child: name),
-                SizedBox(width: 150, child: box),
+                SizedBox(width: 140, child: box),
               ],
             ),
     );

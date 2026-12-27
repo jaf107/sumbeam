@@ -13,6 +13,7 @@ import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/detail_page.dart';
@@ -41,6 +42,7 @@ class AccountPage extends StatelessWidget implements AboutOne {
     if (account == null) return const DetailPage(title: 'This account was removed');
     final amount = account.amount;
     return DetailPage(
+      picture: account.logo == null ? null : AccountIcon(account, size: 56),
       title: account.isCard && amount != null ? 'You owe on $name' : name,
       amount: amount == null ? null : showTaka(amount),
       subtitle: _subtitle(account, money.today),

@@ -10,6 +10,7 @@ import '../money/taka.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
@@ -303,7 +304,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
             ListCard(
               children: [
                 ListRow(
-                  icon: account.kind.icon,
+                  picture: AccountIcon(account),
                   name: account.name,
                   detail: 'From your latest SMS',
                   amount: account.amount == null ? '' : showTaka(account.amount!),

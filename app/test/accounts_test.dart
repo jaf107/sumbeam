@@ -75,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(words('Paid in full'), findsOneWidget);
     expect(words('৳3,240'), findsWidgets);
-    expect(words('BRAC card bill'), findsWidgets);
+    await scrollTo(tester, words('BRAC card bill').first);
   });
 
   testWidgets('sliding a row shows Remove, which asks about the entries', (tester) async {

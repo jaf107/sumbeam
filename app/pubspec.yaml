@@ -26,6 +26,8 @@ flutter:
     - fonts/Manrope-licence.txt
     - fonts/Outfit-licence.txt
     - fonts/NotoSansBengali-licence.txt
+    # See logos/README.md before anyone new gets the app.
+    - logos/
   fonts:
     - family: Manrope
       fonts:

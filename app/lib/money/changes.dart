@@ -128,6 +128,10 @@ extension Changes on MyMoney {
   }
 
   /// The amount the person read in their bank's app, or counted.
+  /// Changes how an account looks in every list.
+  MyMoney withIcon(String name, {bool? isPlain, int? colour}) =>
+      _changing(name, (a) => a.copyWith(hasPlainIcon: isPlain, iconColour: colour));
+
   MyMoney withAmount(String name, int amount) => _changing(
     name,
     (account) => account.kind == AccountKind.cash
