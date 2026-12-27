@@ -40,6 +40,9 @@ class _WhyPageState extends State<WhyPage> {
   WhyMessage? _message;
   String? _problem;
 
+  /// The last message stays until the next one is here, so nothing jumps.
+  bool _isLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,12 +51,17 @@ class _WhyPageState extends State<WhyPage> {
 
   Future<void> _load() async {
     final at = _at;
-    setState(() => _message = _problem = null);
+    setState(() {
+      _isLoading = true;
+      _problem = null;
+    });
     try {
       final message = await ServerScope.of(context).why(_ids[at]);
-      if (mounted && at == _at) setState(() => _message = message);
+      if (mounted) setState(() => _message = message);
     } on ServerProblem catch (problem) {
-      if (mounted && at == _at) setState(() => _problem = problem.message);
+      if (mounted) setState(() => _problem = problem.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -82,7 +90,7 @@ class _WhyPageState extends State<WhyPage> {
           BigButton(
             message?.isSms ?? false ? 'See another SMS' : 'See another email',
             isMain: false,
-            onTap: message == null ? null : _next,
+            onTap: _isLoading ? null : _next,
           ),
       ],
     );
