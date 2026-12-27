@@ -2,6 +2,7 @@ import 'account.dart';
 import 'entry.dart';
 import 'halal.dart';
 import 'investment.dart';
+import 'make_id.dart';
 import 'my_money.dart';
 import 'plan_changes.dart';
 import 'question.dart';
@@ -172,7 +173,96 @@ extension Changes on MyMoney {
 
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
 
-  MyMoney withAccount(Account account) => copyWith(accounts: [...accounts, account]);
+  MyMoney withAccount(Account account) => copyWith(
+    accounts: [
+      ...accounts,
+      account.key.isEmpty ? account.copyWith(key: makeId()) : account,
+    ],
+  );
+
+  /// Gives an account another name or kind. Everything that names it follows.
+  MyMoney withEdited(Account account, {required String name, required AccountKind kind}) => copyWith(
+    accounts: [
+      for (final a in accounts)
+        if (a.name != account.name)
+          a
+        else
+          a
+              .ofKind(kind)
+              .copyWith(
+                name: name,
+                key: a.mark,
+                firstName: name != a.name && a.firstName.isEmpty ? a.name : a.firstName,
+              ),
+    ],
+  )._calling(account.name, name);
+
+  /// The two were one account all along. [into] keeps its name and kind, and gets the entries of [from].
+  MyMoney withMerged(Account from, {required Account into}) {
+    final isSameSort = from.isCard == into.isCard;
+    final whole = into.copyWith(
+      amount: into.amount ?? (isSameSort ? from.amount : null),
+      updatedBy: into.isFromMessages ? into.updatedBy : from.updatedBy,
+      merged: [...into.merged, from.asPart, ...from.merged],
+      bill: into.bill ?? from.bill,
+    );
+    return copyWith(
+      accounts: [
+        for (final a in accounts)
+          if (a.name != from.name)
+            a.name != into.name
+                ? a
+                : into.fee == null && from.fee != null && into.isCard
+                ? whole.withFee(from.fee)
+                : whole,
+      ],
+    )._calling(from.name, into.name);
+  }
+
+  /// [part] is an account of its own again. Which entries are its own is worked out from its messages by the server.
+  MyMoney withSeparated(Account whole, Account part) {
+    final taken = {for (final a in accounts) a.name.toLowerCase()};
+    final base = [part.name, ...part.endings].join(' ');
+    var name = taken.contains(part.name.toLowerCase()) ? base : part.name;
+    for (var i = 2; taken.contains(name.toLowerCase()); i++) {
+      name = '$base $i';
+    }
+    return copyWith(
+      accounts: [
+        for (final a in accounts)
+          if (a.name == whole.name) a.copyWith(merged: [...a.merged.where((m) => m.mark != part.mark)]) else a,
+        part.copyWith(name: name),
+      ],
+    );
+  }
+
+  /// Everything that names the account [old] now names [name].
+  MyMoney _calling(String old, String name) => old == name
+      ? this
+      : copyWith(
+          accounts: [
+            for (final a in accounts)
+              if (a.fee case final fee? when fee.alsoCards.contains(old))
+                a.withFee(
+                  fee.copyWith(
+                    alsoCards: {
+                      for (final card in fee.alsoCards)
+                        if (card != old) card else if (a.name != name) name,
+                    },
+                  ),
+                )
+              else
+                a,
+          ],
+          entries: [for (final e in entries) e.calling(old, name)],
+          expected: [for (final e in expected) e.into == old ? e.copyWith(into: name) : e],
+          investments: [for (final i in investments) i.fromAccount == old ? i.payingInto(name) : i],
+          // An answer that was given holds the old name too, so it can't be taken back any more.
+          questions: [
+            for (final q in questions)
+              if (!q.isAnswered) q.calling(old, name),
+          ],
+        );
 
   /// Moves stay even when the entries go, because the other account still needs them. Interest given away has none.
   MyMoney withoutAccount(String name, {bool alsoItsEntries = false}) => copyWith(

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/look/logos.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/changes.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/shared/account_icon.dart';
 
@@ -84,6 +85,18 @@ void main() {
     expect(store().now.accountCalled('bKash')!.iconColour, 6);
     await tap(tester, 'Done');
     expect(store().now.accountCalled('BRAC Bank')!.iconColour, december.accountCalled('BRAC Bank')!.iconColour);
+  });
+
+  test('an account keeps its logo and colour under another name and kind', () {
+    final bkash = december.accountCalled('bKash')!.copyWith(iconColour: 6);
+    final money = december.copyWith(accounts: [bkash]);
+    final renamed = money.withEdited(bkash, name: 'Pocket money', kind: AccountKind.bank).accounts.single;
+    expect((renamed.ownLogo, renamed.iconColour), (Logo.bkash, 6));
+    final again = money.withEdited(bkash, name: 'Pocket money', kind: bkash.kind);
+    expect(
+      again.withEdited(again.accounts.single, name: 'Trust', kind: bkash.kind).accounts.single.ownLogo,
+      Logo.trust,
+    );
   });
 
   testWidgets('large text fits on a small phone', (tester) async {

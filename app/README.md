@@ -20,7 +20,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | --- | --- |
 | `lib/home/` | Home. `home_numbers.dart` works out the numbers and the other files draw them |
 | `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days |
-| `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change |
+| `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change. `edit_account.dart` renames and merges |
 | `lib/coming_up/` | Bills, salary and other money still to come. `lib/money/coming_up.dart` works the list out |
 | `lib/months/` | Looking back at other months: what changed and what was kept |
 | `lib/halal/` | Interest kept apart until it is given away. The rules are in `lib/money/halal.dart` |

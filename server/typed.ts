@@ -33,6 +33,13 @@ export async function joinTyped(tx: Db, userId: string): Promise<void> {
        (select min(m.created_at) from public.entry_messages em join public.messages m on m.id = em.message_id where em.entry_id = e.id) as known_at
      from public.shown_entries e where e.user_id = $1 and e.source = 'message' and e.deleted_at is null and (e.currency = 'BDT' or e.taka_minor is not null)`, [userId]);
 
+  // What was typed on an account before it was merged still names the old one.
+  const finalId = finalAccount(await tx.query<{ id: string; merged_into: string | null }>('select id, merged_into from public.accounts where user_id = $1', [userId]));
+  for (const row of [...typed, ...read]) {
+    row.from_account = row.from_account && finalId(row.from_account);
+    row.to_account = row.to_account && finalId(row.to_account);
+  }
+
   const free = new Set(read);
   for (const mine of typed) {
     const [theirs] = [...free].filter((e) => isSamePayment(mine, e))
@@ -66,4 +73,17 @@ function isSamePayment(mine: Row, theirs: Row): boolean {
   if (sameFrom && sameTo) return true;
   const isMove = mine.from_account !== null && mine.to_account !== null;
   return isMove && ((sameFrom && theirs.to_account === null) || (sameTo && theirs.from_account === null));
+}
+
+/** Follows merged accounts to the one that is still in the list. */
+export function finalAccount(rows: { id: string; merged_into: string | null }[]): (id: string) => string {
+  const next = new Map(rows.map((r) => [r.id, r.merged_into]));
+  return (id) => {
+    const seen = new Set<string>();
+    while (next.get(id) && !seen.has(id)) {
+      seen.add(id);
+      id = next.get(id)!;
+    }
+    return id;
+  };
 }

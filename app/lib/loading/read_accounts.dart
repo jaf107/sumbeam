@@ -5,36 +5,64 @@ import 'rows.dart';
 /// Turns the account tables into the accounts the screens show.
 class ReadAccounts {
   ReadAccounts(this._tables)
-    : names = {for (final row in _tables['accounts']) row.text('id'): row.text('name')},
+    : _rows = {for (final row in _tables['accounts']) row.text('id'): row},
       _amounts = {for (final row in _tables['account_amounts']) row.text('account_id'): row};
 
   final Tables _tables;
+  final Map<String, Row> _rows;
   final Map<String, Row> _amounts;
 
   /// Removed accounts too, because their old entries still say where the money was.
-  final Map<String, String> names;
+  /// One that was merged goes by the name of the account it went into.
+  late final names = {for (final id in _rows.keys) id: _rows[_whole(id)]!.text('name')};
+
+  /// The account that [id] was merged into, or itself.
+  String _whole(String id) {
+    var whole = id;
+    // As many steps as there are accounts, so that it always ends.
+    for (var i = 0; i < _rows.length; i++) {
+      whole = _rows[whole]?.textOrNull('merged_into') ?? whole;
+    }
+    return whole;
+  }
+
+  /// An account's own row, and those that were merged into it.
+  List<Row> _parts(String account) => [
+    _rows[account]!,
+    for (final MapEntry(key: id, value: row) in _rows.entries)
+      if (id != account && _whole(id) == account) row,
+  ];
 
   List<Account> get all => [
     for (final row in _tables['accounts'])
       if (row.text('status') == 'open') _account(row),
   ];
 
+  static AccountKind _kindOf(Row row) => switch (row.text('type')) {
+    'card' => AccountKind.card,
+    'wallet' => AccountKind.mobileWallet,
+    'cash' => AccountKind.cash,
+    _ => AccountKind.bank,
+  };
+
   Account _account(Row row) {
     final id = row.text('id');
     final amount = _amounts[id];
-    final kind = switch (row.text('type')) {
-      'card' => AccountKind.card,
-      'wallet' => AccountKind.mobileWallet,
-      'cash' => AccountKind.cash,
-      _ => AccountKind.bank,
-    };
+    final kind = _kindOf(row);
+    final [own, ...merged] = _parts(id);
+    final messages = _messagesAbout(id);
     final bill = _latestBill(id);
     final isWaiting = bill != null && bill.amount('amount_minor') == null;
     return Account(
       name: row.text('name'),
+      key: id,
+      firstName: row.textOrNull('first_name') ?? '',
+      endings: own.list('tails'),
+      merged: [for (final part in merged) _merged(part, messages)],
+      found: _found(own, messages, isWhole: true),
       kind: kind,
       amount: amount?.amount('amount_minor'),
-      updatedBy: _updatedBy(id),
+      updatedBy: _updatedBy(messages),
       countedOn: kind == AccountKind.cash ? amount?.dayOf('typed_at') : null,
       wasCorrected: amount?.yes('was_corrected') ?? false,
       isIslamic: row.yes('islamic'),
@@ -47,16 +75,61 @@ class ReadAccounts {
     );
   }
 
-  /// Whichever told us about this account last.
-  UpdatedBy _updatedBy(String account) {
+  bool _isOn(String account, Object? id) => id is String && _whole(id) == account;
+
+  /// One that is part of another account now.
+  Account _merged(Row row, List<Row> messages) {
+    final found = _found(row, messages);
+    return Account(
+      name: row.text('name'),
+      key: row.text('id'),
+      firstName: row.textOrNull('first_name') ?? '',
+      endings: row.list('tails'),
+      found: found,
+      kind: _kindOf(row),
+      amount: null,
+      updatedBy: found.emails > 0
+          ? UpdatedBy.email
+          : found.sms > 0
+          ? UpdatedBy.sms
+          : UpdatedBy.you,
+      isIslamic: row.yes('islamic'),
+      hasPlainIcon: row.yes('plain_icon'),
+      iconColour: row['icon_colour'] as int?,
+    );
+  }
+
+  /// Rows of entry_messages for the entries on this account.
+  List<Row> _messagesAbout(String account) {
     final entries = {
       for (final e in _tables['shown_entries'])
-        if (e['from_account'] == account || e['to_account'] == account) e.text('id'),
+        if (_isOn(account, e['from_account']) || _isOn(account, e['to_account'])) e.text('id'),
     };
-    final messages = [
+    return [
       for (final row in _tables['entry_messages'])
-        if (entries.contains(row['entry_id'])) row['messages']! as Row,
-    ]..sort((a, b) => a.text('received_at').compareTo(b.text('received_at')));
+        if (entries.contains(row['entry_id'])) row,
+    ];
+  }
+
+  /// Which of [messages] show the digits of this [part]. The rest, such as those without digits, count for the one the
+  /// others were merged into.
+  Found _found(Row part, List<Row> messages, {bool isWhole = false}) {
+    bool shows(Row account, Row message) => account
+        .list('tails')
+        .any((own) => message.list('tails').any((seen) => seen.endsWith(own) || own.endsWith(seen)));
+    final others = isWhole ? _parts(part.text('id')).skip(1) : const <Row>[];
+    final about = [
+      for (final row in messages)
+        if (shows(part, row) || (isWhole && !others.any((other) => shows(other, row)))) row['messages']! as Row,
+    ];
+    final sms = about.where((m) => m.text('channel') == 'sms').length;
+    return Found(emails: about.length - sms, sms: sms);
+  }
+
+  /// Whichever told us about this account last.
+  static UpdatedBy _updatedBy(List<Row> about) {
+    final messages = [for (final row in about) row['messages']! as Row]
+      ..sort((a, b) => a.text('received_at').compareTo(b.text('received_at')));
     return messages.isEmpty
         ? UpdatedBy.you
         : messages.last.text('channel') == 'sms'
@@ -66,7 +139,7 @@ class ReadAccounts {
 
   /// The newest comes first in the table.
   Row? _latestBill(String card) =>
-      _tables['card_bills'].where((b) => b['card_id'] == card && b['currency'] == 'BDT').firstOrNull;
+      _tables['card_bills'].where((b) => _isOn(card, b['card_id']) && b['currency'] == 'BDT').firstOrNull;
 
   CardBill _bill(String card, Row row) {
     final arrivedOn = row.date('billed_on')!;
@@ -77,7 +150,7 @@ class ReadAccounts {
       dueOn: row.date('due_on') ?? arrivedOn,
       paid: [
         for (final e in _tables['shown_entries'])
-          if (e['to_account'] == card && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
+          if (_isOn(card, e['to_account']) && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
       ].fold(0, (sum, paid) => sum + paid),
       from: switch (row.text('came_by')) {
         'locked_file' => BillFrom.lockedFile,

@@ -131,7 +131,7 @@ async function rows(table: string, query: URLSearchParams) {
   }
   const select = query.get('select')!;
   const columns = select.includes('(')
-    ? "t.entry_id, (select jsonb_build_object('channel', m.channel, 'received_at', m.received_at) from public.messages m where m.id = t.message_id) as messages"
+    ? "t.entry_id, t.tails, (select jsonb_build_object('channel', m.channel, 'received_at', m.received_at) from public.messages m where m.id = t.message_id) as messages"
     : select.split(',').map((c) => (c === '*' ? 't.*' : `t.${name(c)}`)).join(', ');
   // The database writes the JSON itself, so days and times look the way Supabase sends them.
   const found = await asAnn<{ row: unknown }>(

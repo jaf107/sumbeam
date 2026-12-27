@@ -165,7 +165,7 @@ class _AccountsCard extends StatelessWidget {
             child: ListRow(
               picture: AccountIcon(account, shade: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null),
               name: account.name,
-              detail: note(account) ?? account.detail(money.today),
+              detail: note(account) ?? account.line(money.today),
               needsAnswer: account.amount == null || note(account) != null,
               amount: account.amount == null ? 'Add' : showTaka(account.amount!),
               hasLine: i > 0,
