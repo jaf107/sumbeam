@@ -31,6 +31,15 @@ class _BrokenServer extends MadeUpServer {
   Future<Account?> firstSms() async => null;
 }
 
+class _CountsSignOuts extends MadeUpServer {
+  _CountsSignOuts() : super(speed: Duration.zero);
+
+  int signOuts = 0;
+
+  @override
+  Future<void> signOut({bool evenIfUnsaved = false}) async => signOuts++;
+}
+
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(EditableText), text);
   await tester.pumpAndSettle();
@@ -264,6 +273,73 @@ void main() {
     expect(find.textContaining('Safari'), findsNothing, reason: 'it may be Chrome');
     await tap(tester, 'Carry on in this browser');
     expect(find.text('Add Sumbeam to your Home Screen'), findsNothing);
+  });
+
+  group('Back', () {
+    String typed(WidgetTester tester) => tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+
+    testWidgets('is on every step, and what was answered stays', (tester) async {
+      await openSetup(tester, device: DeviceKind.iphoneBrowser);
+      expect(button('Back'), findsNothing, reason: 'the first page has nothing before it');
+      await tap(tester, 'Get started');
+      await tap(tester, 'Carry on in this browser');
+      await _useEmail(tester, 'new@example.com');
+      await tap(tester, 'Connect Gmail');
+      await tap(tester, 'Choose a passcode');
+
+      await tap(tester, 'Back');
+      expect(find.text('Lock Sumbeam'), findsOneWidget);
+      await tap(tester, 'Back');
+      expect(find.text('Gmail is connected'), findsOneWidget);
+      await tap(tester, 'Back');
+      expect(typed(tester), 'new@example.com', reason: 'a code works once, so that page is skipped');
+      await tap(tester, 'Back');
+      await tap(tester, 'Back');
+      await tap(tester, 'Back');
+      expect(button('Back'), findsNothing);
+
+      await tap(tester, 'Get started');
+      await tap(tester, 'Carry on in this browser');
+      await tap(tester, 'Use my email');
+      await tap(tester, 'Send the code');
+      expect(find.text('Gmail is connected'), findsOneWidget, reason: 'the same address needs no new code');
+      await tap(tester, 'Continue');
+      await _toHome(tester);
+      expect(button(RegExp('^Finish setting up')), findsOneWidget);
+    });
+
+    testWidgets('and another address signs the first one out', (tester) async {
+      final server = _CountsSignOuts();
+      await openSetup(tester, server: server);
+      await _signUp(tester);
+      await tap(tester, 'Connect Gmail');
+      await tap(tester, 'Back');
+      await tap(tester, 'Back');
+      await _type(tester, 'other@example.com');
+      await tap(tester, 'Send the code');
+      expect(server.signOuts, 1);
+      await _type(tester, '123456');
+      await tap(tester, 'Continue');
+      expect(find.text('Connect your email'), findsOneWidget, reason: 'this one has no Gmail yet');
+    });
+
+    testWidgets('works for accounts added by hand, and for someone who is back', (tester) async {
+      await openSetup(tester);
+      await _signUp(tester);
+      await tap(tester, 'My bank emails go somewhere else');
+      await tap(tester, 'Back');
+      expect(find.text('Connect your email'), findsOneWidget);
+      await tap(tester, 'Back');
+      await tap(tester, 'Back');
+      await tap(tester, 'Back');
+      await tap(tester, 'I’ve used Sumbeam before');
+      await _useEmail(tester, 'back@example.com');
+      expect(find.text('Everything is back'), findsOneWidget);
+      await tap(tester, 'Back');
+      expect(typed(tester), 'back@example.com');
+      await tap(tester, 'Send the code');
+      expect(find.text('Everything is back'), findsOneWidget);
+    });
   });
 
   testWidgets('typed text is large enough, so an iPhone doesn’t zoom in', (tester) async {
