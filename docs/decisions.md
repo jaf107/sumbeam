@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 27 Dec | On tablets and computers, "Add an entry" stands at the top of the side menu. | |
 | 27 Dec | A receipt paid in cash, such as a ride, is asked about in the Inbox. | No bank writes about it, so it was missed |
 | 27 Dec | One first page for everyone: the app moving on top, "Continue with Google" and "Continue with email" right below, no "Get started". After signing in, Sumbeam checks whether the account is new. One that exists opens Home, a new one is offered the setup. Drawing: [first-page.png](pictures/first-page.png). | Two pages before signing in had no value |
 | 27 Dec | A new person can choose "Look around first" and set up later, or "Use another account". On a phone, a small link says how to add Sumbeam to the Home Screen. | |

@@ -9,7 +9,7 @@ import 'room.dart';
 import 'small_parts.dart';
 import 'tap_area.dart';
 
-/// Takes the place of the bottom bar where there is room: every part of the app, and the Add button.
+/// Takes the place of the bottom bar where there is room: the Add button, and every part of the app.
 class SideMenu extends StatelessWidget {
   const SideMenu({super.key, required this.current, required this.onTab, required this.onAdd});
 
@@ -45,6 +45,8 @@ class SideMenu extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
                 child: Words('Sumbeam', size: WordSize.sheet, heavy: true),
               ),
+            _add(look, hasName: hasNames),
+            const SizedBox(height: 16),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
@@ -57,8 +59,6 @@ class SideMenu extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            _add(look, hasName: hasNames),
           ],
         ),
       ),

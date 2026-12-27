@@ -72,6 +72,15 @@ void main() {
     }
   });
 
+  testWidgets('adding stands at the top of the menu, above Home', (tester) async {
+    for (final size in const [_computer, Size(820, 1180)]) {
+      await _openOnComputer(tester, size: size);
+      Finder inMenu(String name) => find.descendant(of: find.byType(SideMenu), matching: button(name));
+      expect(tester.getBottomLeft(inMenu('Add an entry')).dy, lessThan(tester.getTopLeft(inMenu('Home')).dy));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a phone keeps its bottom bar, also when it lies on its side', (tester) async {
     for (final size in const [Size(390, 844), Size(932, 430)]) {
       await openApp(tester, size: size);
