@@ -46,6 +46,13 @@ Four ideas explain most of the code:
 - **`MoneyStore` holds the money.** Screens read it, and every change goes through it. That is also why Undo works everywhere.
 - **Numbers are worked out apart from the drawing.** That is why `test/home_numbers_test.dart` can check them without a screen.
 
+## Nothing jumps
+
+A tap may change what a part of the screen says, but not where the parts around it are. `test/nothing_moves_test.dart` checks this on seven screen sizes.
+
+- When the words can change, `lib/shared/same_height.dart` keeps room for the longest of them.
+- A list whose length depends on a choice stands at the end of its page.
+
 ## Tablets and computers
 
 `lib/shared/room.dart` decides from the window's size whether the app is laid out for a phone, a tablet or a computer. Phones are the only ones with the bottom bar.

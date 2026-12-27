@@ -92,6 +92,7 @@ void main() {
     await tap(tester, 'Nov');
     expect(find.text('You spent ৳59,840 in November'), findsOneWidget);
     await tap(tester, 'Dec');
+    await scrollTo(tester, button(RegExp('^Household,')));
     await tap(tester, RegExp('^Household,'));
     expect(find.text('Household'), findsWidgets);
   });

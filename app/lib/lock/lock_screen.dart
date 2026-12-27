@@ -49,6 +49,7 @@ class _LockScreenState extends State<LockScreen> {
       title: 'Sumbeam is locked',
       text: 'Your money stays hidden until you type your passcode.',
       problem: _soFar.problem,
+      mayFail: true,
       hasNumberKeys: true,
       buttons: [NumberPad(onDigit: _onDigit, onErase: _onErase)],
       children: [PasscodeMarks(_soFar.typed.length)],

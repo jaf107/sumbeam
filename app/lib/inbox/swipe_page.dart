@@ -6,6 +6,7 @@ import '../money/money_store.dart';
 import '../money/question.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
+import '../shared/same_height.dart';
 import '../shared/small_button.dart';
 import 'give_answer.dart';
 import 'question_card.dart';
@@ -65,12 +66,24 @@ class _SwipePageState extends State<SwipePage> {
     return DetailPage(
       title: '${at + 1} of ${all.length}',
       subtitle: canSwipe ? 'Swipe the card, or tap an answer.' : 'Tap an answer for this one.',
+      otherHeadings: const [('', 'Swipe the card, or tap an answer.')],
       children: [
         Stack(
           children: [
             if (at + 1 < all.length) const _CardBehind(),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+            // Room for the longest question, so the answers stay under the thumb from card to card.
+            Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SameHeight(index: 0, children: [for (final question in all) _Card(question, distance: 0)]),
+              ),
+            ),
+            Positioned.fill(
+              bottom: 10,
               child: SwipeCard(
                 key: _cardOf(now),
                 canSwipe: canSwipe,

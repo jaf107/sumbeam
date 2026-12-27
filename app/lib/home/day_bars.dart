@@ -51,7 +51,11 @@ class DayBars extends StatelessWidget {
               spacing: 6,
               children: [
                 _bars(context, heights),
-                _isWeek ? _weekdays(context, heights) : _labels(context, heights, size.maxWidth),
+                SizedBox(
+                  // The same under a week, where the names shrink to fit, and under a month.
+                  height: MediaQuery.textScalerOf(context).scale(18).ceilToDouble(),
+                  child: _isWeek ? _weekdays(context, heights) : _labels(context, heights, size.maxWidth),
+                ),
               ],
             ),
           ),
@@ -82,9 +86,10 @@ class DayBars extends StatelessWidget {
   Widget _bars(BuildContext context, BarHeights heights) {
     final look = Look.of(context);
     final hasAmounts = _isWeek && !numbers.isBoth;
-    final room = hasAmounts ? MediaQuery.textScalerOf(context).scale(18).ceil() + 5.0 : 22.0;
+    // For the amounts above the bars, also where there are none.
+    final room = MediaQuery.textScalerOf(context).scale(18).ceil() + 5.0;
     return SizedBox(
-      // The same for every view, so nothing below it moves.
+      // The same for every view and period, so nothing below it moves.
       height: max(heights.alone + room, heights.incomeAboveLine + heights.spentBelowLine + 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,

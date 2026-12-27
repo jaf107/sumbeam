@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../look/look.dart';
 import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/investment.dart';
@@ -9,6 +8,7 @@ import '../shared/ask_amount.dart';
 import '../shared/open_page.dart';
 import '../shared/segments.dart';
 import '../shared/text_box.dart';
+import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
 
 /// Asks for a new investment's kind and name, then how much was put in.
@@ -61,9 +61,12 @@ class _AddInvestmentState extends State<AddInvestment> {
           header: true,
           child: const ShrinkToFit(child: Words('Add an investment', size: WordSize.title, heavy: true)),
         ),
-        Paragraph(
+        SteadyText(
           isTaken ? 'You already have an investment with this name.' : _kind.help,
-          color: Look.of(context).quietInk,
+          others: [
+            'You already have an investment with this name.',
+            for (final kind in InvestmentKind.values) kind.help,
+          ],
         ),
         Segments(
           options: [for (final kind in InvestmentKind.values) Segment(kind, kind.name)],

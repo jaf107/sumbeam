@@ -91,7 +91,11 @@ class _AskAmountState extends State<AskAmount> {
                   ),
                 ),
               ),
-              Paragraph(widget.help(amount), color: look.quietInk),
+              ConstrainedBox(
+                // Room for two lines, so nothing jumps while typing.
+                constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(42)),
+                child: Paragraph(widget.help(amount), color: look.quietInk),
+              ),
             ],
           ),
         ],

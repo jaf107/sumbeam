@@ -61,6 +61,9 @@ class _InboxScreenState extends State<InboxScreen> {
   late final Set<String> _old;
   ChosenFilter _filter = ChosenFilter.all;
 
+  /// Mostly the longest it gets, because it is shorter with each answer.
+  String? _firstSubtitle;
+
   @override
   void initState() {
     super.initState();
@@ -96,9 +99,11 @@ class _InboxScreenState extends State<InboxScreen> {
       for (final card in found)
         if (card.question case final question? when !question.isAnswered) question.id,
     ];
+    final subtitle = _subtitle(money, hasAnswered: shown.isNotEmpty);
     return DetailPage(
       title: 'Inbox',
-      subtitle: _subtitle(money, hasAnswered: shown.isNotEmpty),
+      subtitle: subtitle,
+      otherHeadings: [('Inbox', _firstSubtitle ??= subtitle)],
       // With one or two, tapping is just as quick.
       corner: toSwipe.length > 2
           ? SmallButton('Swipe', icon: AppIcon.swipe, onTap: () => openPage(context, SwipePage(toSwipe)))
@@ -168,16 +173,15 @@ class _InboxScreenState extends State<InboxScreen> {
     isOpen: Beside.isOpen(context, SeenPage(question.id)),
     openLabel: 'See the messages',
     onOpen: () => showSeen(context, question),
-    buttons: question.isAnswered
-        ? [SmallButton('Undo', onTap: () => takeBack(context, question))]
-        : [
-            for (final (i, answer) in question.answers.indexed)
-              SmallButton(
-                answer.name,
-                isMain: question.isLikely && i == 0,
-                onTap: () => giveAnswer(context, question, answer),
-              ),
-          ],
+    onUndo: () => takeBack(context, question),
+    buttons: [
+      for (final (i, answer) in question.answers.indexed)
+        SmallButton(
+          answer.name,
+          isMain: question.isLikely && i == 0,
+          onTap: () => giveAnswer(context, question, answer),
+        ),
+    ],
   );
 
   Widget _sourceCard(BuildContext context, Source source) {
