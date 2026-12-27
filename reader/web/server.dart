@@ -10,10 +10,19 @@ import 'package:sumbeam_reader/sumbeam_reader.dart';
 external set _reader(JSObject functions);
 
 extension type _Functions._(JSObject _) implements JSObject {
-  external factory _Functions({int version, JSFunction read, JSFunction email, JSFunction sms, JSFunction match});
+  external factory _Functions({
+    int version,
+    JSFunction read,
+    JSFunction explain,
+    JSFunction email,
+    JSFunction sms,
+    JSFunction match,
+  });
 }
 
 String _read(String text, String receivedAt) => jsonEncode(read(text, DateTime.parse(receivedAt).toUtc()));
+
+String _explain(String text, String receivedAt) => jsonEncode(explain(text, DateTime.parse(receivedAt).toUtc()));
 
 /// Turns one Gmail message into what may be saved. `text` and `result` are missing when nothing should be kept.
 String _email(String gmailMessage, String receivedAt) {
@@ -50,6 +59,7 @@ void main() {
   _reader = _Functions(
     version: readerVersion,
     read: _toJs(_read),
+    explain: _toJs(_explain),
     email: _toJs(_email),
     sms: _toJs(_sms),
     match: _toJs(_match),

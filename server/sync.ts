@@ -3,6 +3,7 @@ import { GoogleLimit, ReconnectNeeded, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
 import { readEmail, readerVersion, type GmailMessage } from './reader.ts';
 import type { Seal } from './seal.ts';
+import { keptPieces } from './why.ts';
 
 const KEEP_TEXT_DAYS = 90; // as in private.clean_up
 const OVERLAP_SECONDS = 600; // mail can arrive a little late
@@ -90,8 +91,8 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
         `with saved as (
            insert into public.messages (user_id, channel, sender, external_id, received_at, body)
            values ($1, 'email', $2, $3, $4, $5) on conflict do nothing returning id)
-         insert into public.readings (message_id, user_id, result, reader_version) select id, $1, $6::text::jsonb, $7 from saved`,
-        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion]);
+         insert into public.readings (message_id, user_id, result, reader_version, pieces) select id, $1, $6::text::jsonb, $7, $8 from saved`,
+        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt)]);
       return true;
     };
 

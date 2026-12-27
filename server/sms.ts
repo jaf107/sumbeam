@@ -3,6 +3,7 @@ import { rebuild } from './ledger.ts';
 import { readerVersion, readSms } from './reader.ts';
 import { toHex, type Seal } from './seal.ts';
 import { json } from './web.ts';
+import { keptPieces } from './why.ts';
 
 export interface SmsEnv {
   db: Db;
@@ -102,9 +103,10 @@ async function save(env: SmsEnv, userId: string, sms: { text: string; sender: st
     `with saved as (
        insert into public.messages (user_id, channel, sender, external_id, received_at, body)
        values ($1, 'sms', $2, $3, $4, $5) on conflict do nothing returning id)
-     insert into public.readings (message_id, user_id, result, reader_version) select id, $1, $6::text::jsonb, $7 from saved
+     insert into public.readings (message_id, user_id, result, reader_version, pieces) select id, $1, $6::text::jsonb, $7, $8 from saved
      returning message_id as id`,
-    [userId, sms.sender, `${await env.seal.mark(sms.text, userId)}:${copy}`, now, await env.seal.close(text, userId), JSON.stringify(result), readerVersion]);
+    [userId, sms.sender, `${await env.seal.mark(sms.text, userId)}:${copy}`, now, await env.seal.close(text, userId), JSON.stringify(result), readerVersion,
+      await keptPieces(env.seal, userId, text, now)]);
   if (saved) await rebuild(env.db, env.seal, userId);
   return saved?.id;
 }
