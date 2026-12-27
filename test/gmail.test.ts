@@ -8,7 +8,7 @@ import { read, readerVersion } from '../server/reader.ts';
 import { seal } from '../server/seal.ts';
 import { ANN, BEN, database } from './database.ts';
 import { FakeGoogle } from './fake_google.ts';
-import { alert, bankToBank, cardPaid, cardPurchase, message, type Sample } from './samples.ts';
+import { alert, bankToBank, bankToCard, cardPaid, cardPurchase, message, type Sample } from './samples.ts';
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 
@@ -177,6 +177,41 @@ test('an account that is not set up is asked about once, then its entries appear
   await call(ANN, 'POST', '/rebuild');
   assert.equal(await count('public.entries'), 3);
   assert.equal((await db.query("select 1 from public.questions where type = 'new_account'")).length, 0);
+});
+
+test('a bank account is not called a card because the email of the card it paid came first', async () => {
+  await connect();
+  await db.query('delete from public.accounts');
+  const at = Date.now() - 2 * 86_400_000;
+  const [first, second] = [0, 1000].map((later) => new Date(at + later).toISOString()) as [string, string];
+  fake.mails = [cardPaid(first, '4,000.00', first.slice(0, 10), '96,000.00'), bankToCard(second, '4,000.00', '60,000.00')];
+  await call(ANN, 'POST', '/sync');
+  const asked = await db.query<any>("select detail from public.questions where type = 'new_account'");
+  const bank = asked.find((q) => q.detail.tail === '1111');
+  assert.deepEqual([bank.detail.isCard, bank.detail.name], [false, 'Bank-a']);
+});
+
+test('people who paid their share are asked about together, and a later one is asked about alone', async () => {
+  await connect();
+  const day = (n: number) => recent(n).slice(0, 10).split('-').reverse().join('/');
+  const share = (n: number, id: string) => alert(recent(n), 'TRANSFER', '1,000.00', 'Credit', day(n), `APP : ${id};1000000${n} / TrnUniqueId:${id}0000000000`);
+  fake.mails = [cardPurchase(recent(6), 'SAMPLE GRILL', '4,000.00', recent(6).slice(0, 10), '96,000.00'), share(5, 'AB1'), share(4, 'AB2')];
+  await call(ANN, 'POST', '/sync');
+  const asked = () => db.query<any>('select id, type, detail from public.questions where answer is null');
+  const [together] = await asked();
+  assert.deepEqual([together.type, together.detail.parts.length], ['shared_payment', 2]);
+  await db.query(`update public.questions set answer = '{"chose":"Yes"}', answered_at = now() where id = $1`, [together.id]);
+  fake.mails.push(share(0, 'AB3'));
+  await call(ANN, 'POST', '/sync');
+  const [alone, ...none] = await asked();
+  assert.deepEqual([alone.type, alone.detail.purchases, none], ['possible_payback', [together.detail.purchase], []]);
+});
+
+test('a purchase in dollars without a taka balance has about a cost', async () => {
+  await connect();
+  fake.mails = [cardPurchase(recent(3), 'SOFTWARE CO', '20.00', recent(3).slice(0, 10), '50,000.00', 'USD')];
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual(await db.query('select taka_minor::int as taka, taka_is_rough from public.shown_entries'), [{ taka: 250000, taka_is_rough: true }]);
 });
 
 /** What the app sends for a tap on "Merge", and for its Undo. */

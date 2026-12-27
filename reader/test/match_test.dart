@@ -89,8 +89,24 @@ void main() {
 
   test('an odd foreign amount is not forced onto a purchase', () {
     final r = run([buy('10:00:00', '100', '50,000'), buy('11:00:00', '20', '40,000', 'SOFTWARE CO', 'USD')]);
-    expect(r.entries[1].taka, isNull);
-    expect(asked(r), ['missing_money']);
+    // Counted at about the usual rate. Only what is too much is asked about.
+    expect((r.entries[1].taka, r.entries[1].isRough), (250000, true));
+    expect((r.questions.single as MissingMoney).minor, -750000);
+  });
+
+  test('a currency seen for the first time does not hide a missed purchase', () {
+    final fits = run([buy('10:00:00', '100', '50,000'), buy('11:00:00', '20', '48,060', 'HOTEL', 'SGD')]);
+    expect((fits.entries[1].taka, fits.entries[1].isRough), (194000, false));
+    expect(fits.questions, isEmpty);
+    final hides = run([buy('10:00:00', '100', '50,000'), buy('11:00:00', '20', '45,080', 'HOTEL', 'SGD')]);
+    expect((hides.entries[1].taka, hides.entries[1].isRough), (192000, true));
+    expect((hides.questions.single as MissingMoney).minor, -300000);
+  });
+
+  test('the first message about a card can be in dollars', () {
+    final r = run([buy('10:00:00', '20', '50,000', 'SOFTWARE CO', 'USD')]);
+    expect((r.entries.single.taka, r.entries.single.isRough), (250000, true));
+    expect(r.questions, isEmpty);
   });
 
   test('a small change after a foreign purchase corrects its cost', () {
@@ -111,6 +127,50 @@ void main() {
     ]);
     expect(r.entries[1].taka, 5000000);
     expect(r.questions, isEmpty);
+  });
+
+  test('a purchase on a separate dollar limit counts at about the last rate, and exactly once the bill is paid', () {
+    final spent = [
+      dualCard('2026-12-08T09:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 3:00:00 PM', '200000'),
+      dualCard('2026-12-08T10:00:00Z', 'PURCHASE', '120', 'USD', '12/8/2026 4:00:00 PM', 'USD 880.00'),
+    ];
+    final before = run(spent).entries[1];
+    expect((before.taka, before.isRough), (1500000, true));
+
+    final r = run([
+      ...spent,
+      dualCard('2026-12-20T11:00:00Z', 'PAYMENT', '120', 'USD', '12/20/2026 5:00:00 PM', 'USD 1000.00'),
+      dualCard('2026-12-20T12:00:00Z', 'PURCHASE', '80', 'BDT', '12/20/2026 6:00:00 PM', '184800'),
+      dualCard('2026-12-21T10:00:00Z', 'PURCHASE', '10', 'USD', '12/21/2026 4:00:00 PM', 'USD 990.00'),
+    ]);
+    expect((r.entries[2].taka, r.entries[2].isRough), (1512000, false)); // the bill, at 126 taka
+    expect((r.entries[1].taka, r.entries[1].isRough), (1512000, false));
+    expect((r.entries[4].taka, r.entries[4].isRough), (126000, true)); // not on a paid bill yet
+    expect(r.questions, isEmpty);
+  });
+
+  test('one email that comes late does not make three false questions', () {
+    // Bought at 10:30, but its email came after the one about 11:00.
+    final late = cardPurchase('2026-12-08T11:20:00Z', 'SLOW SHOP', '500', '08/12/26, 04:30:00 PM', '49,500');
+    final r = run([
+      buy('10:00:00', '100', '50,000'),
+      buy('11:00:00', '200', '49,300'),
+      late,
+      buy('12:00:00', '300', '49,000'),
+    ]);
+    expect(r.entries, hasLength(4));
+    expect(r.questions, isEmpty);
+  });
+
+  test('a card that rose by what left the bank points at that payment', () {
+    final r = run([
+      buy('10:00:00', '100', '50,000'),
+      alert('2026-12-08T10:20:00Z', 'TRANSFER', '3,000.00', 'Debit', '08/12/2026', 'BILL CENTRE'),
+      buy('11:00:00', '100', '52,900'),
+    ]);
+    final missing = r.questions.whereType<MissingMoney>().single;
+    expect((missing.account, missing.minor), ('card', 300000));
+    expect(missing.related, [r.entries[1].id]);
   });
 
   test('a bill paid from your own bank is one transfer', () {
@@ -214,6 +274,7 @@ void main() {
     final missing = r.questions.cast<MissingMoney>();
     expect([for (final q in missing) q.minor], [5000000, 5000000]);
     expect([for (final q in missing) q.hint], everyElement('the same amount moved about a month apart'));
+    expect([for (final q in missing) q.monthAgo], [null, missing.first.before]);
   });
 
   test('a detail in the second message settles a doubt from the first', () {
