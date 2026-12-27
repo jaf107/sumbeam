@@ -19,9 +19,9 @@ import 'money/my_money.dart';
 import 'months/months_page.dart';
 import 'server/server.dart';
 import 'server/server_scope.dart';
+import 'settings/account_page.dart';
 import 'settings/settings.dart';
 import 'settings/settings_screen.dart';
-import 'settings/sign_in_page.dart';
 import 'setup/device_kind.dart';
 import 'setup/opening_page.dart';
 import 'setup/setup_flow.dart';
@@ -298,7 +298,7 @@ class _TabsState extends State<_Tabs> {
           child: switch (tab) {
             AppTab.home || AppTab.months => screen,
             AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
-            AppTab.settings => SplitPage(list: screen, first: (_) => const SignInPage()),
+            AppTab.settings => SplitPage(list: screen, first: (_) => const AccountSettingsPage()),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },

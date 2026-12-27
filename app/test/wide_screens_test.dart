@@ -12,8 +12,8 @@ import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/activity/activity_screen.dart';
 import 'package:sumbeam/settings/settings_screen.dart';
-import 'package:sumbeam/settings/sign_in_page.dart';
-import 'package:sumbeam/settings/theme_page.dart';
+import 'package:sumbeam/settings/account_page.dart';
+import 'package:sumbeam/settings/appearance_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/setup/finish_setup_page.dart';
 import 'package:sumbeam/setup/starting_amounts_page.dart';
@@ -166,15 +166,15 @@ void main() {
   testWidgets('Settings opens each setting beside the list', (tester) async {
     await _openOnComputer(tester);
     await _menu(tester, 'Settings');
-    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(AccountSettingsPage), findsOneWidget);
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(button(RegExp('^Inbox, ')), findsOneWidget, reason: 'only the menu has it');
-    await tap(tester, RegExp('^Theme, .*same as computer'));
-    expect(find.byType(SignInPage), findsNothing);
+    await tap(tester, RegExp('^Appearance'));
+    expect(find.byType(AccountSettingsPage), findsNothing);
     expect(button('Back'), findsNothing);
-    await tap(tester, RegExp('^Pick your own colours'));
+    await tap(tester, RegExp('^Your own colours'));
     await tap(tester, 'Back');
-    expect(find.byType(ThemePage), findsOneWidget);
+    expect(find.byType(AppearancePage), findsOneWidget);
   });
 
   testWidgets('Months has two columns, and the entries behind a number open in Activity', (tester) async {

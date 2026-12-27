@@ -442,6 +442,7 @@ Home answers “what do I have, and where did it go?” at a glance. The prototy
 | N7 | Show Activity by day, with each day’s total standing out. | Decided |
 | N8 | Offer a Months page with the full picture of a month. | Open |
 | N9 | Make a selected option obvious. | Decided |
+| N23 | Open Settings with a few groups that fit on one screen. Everything else is one tap further. | Decided |
 
 ### Look
 

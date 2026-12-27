@@ -11,12 +11,13 @@ import '../shared/room.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
+import 'account_icons_page.dart';
 import 'own_colours_page.dart';
 import 'settings.dart';
 
-/// Light or dark, and which theme.
-class ThemePage extends StatelessWidget {
-  const ThemePage({super.key});
+/// Light or dark, the theme, and how accounts look.
+class AppearancePage extends StatelessWidget {
+  const AppearancePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,7 @@ class ThemePage extends StatelessWidget {
       ),
     );
     return DetailPage(
-      title: 'Theme',
+      title: 'Appearance',
       children: [
         Segments(
           options: [
@@ -55,14 +56,22 @@ class ThemePage extends StatelessWidget {
           ),
         ListCard(
           children: [
-            const CardHeading('Your own colours'),
             ListRow(
               icon: AppIcon.paint,
-              name: 'Pick your own colours',
+              name: 'Your own colours',
               detail: 'For $name: income, spending and buttons',
+              hasLine: false,
               hasArrow: true,
               onTap: () => openPage(context, const OwnColoursPage()),
             ),
+            ListRow(
+              icon: AppIcon.bank,
+              name: 'Account icons',
+              detail: settings.logoColours.inWords,
+              hasArrow: true,
+              onTap: () => openPage(context, const AccountIconsPage()),
+            ),
+            // Last, because it isn't always there.
             if (settings.ownColours.containsKey(settings.look))
               ListRow(
                 icon: AppIcon.back,

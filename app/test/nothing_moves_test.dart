@@ -278,10 +278,28 @@ void main() {
     }
   });
 
+  _onEveryWindow('switches in Settings move nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    for (final (page, switches, last) in [
+      ('Your money, ', ['Cash. ', 'Investment values. '], 'Investment values. '),
+      ('Notifications, ', ['Entries to answer. ', 'Card bill. '], 'Your week in one line. '),
+    ]) {
+      await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+      await _bring(tester, _area(RegExp(page)));
+      await _press(tester, RegExp(page));
+      await tester.pumpAndSettle();
+      await _bring(tester, _area(RegExp(last)));
+      for (final name in [...switches, ...switches]) {
+        await _staysPut(tester, name, () => _press(tester, RegExp(name)), {'the last switch': _area(RegExp(last))});
+      }
+      await tap(tester, 'Home');
+    }
+  });
+
   _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
-    for (final page in ['Theme, ', 'Pick your own colours']) {
+    for (final page in ['Appearance, ', 'Your own colours']) {
       await _bring(tester, _area(RegExp(page)));
       await _press(tester, RegExp(page));
       await tester.pumpAndSettle();

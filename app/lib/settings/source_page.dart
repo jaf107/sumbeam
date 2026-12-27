@@ -3,14 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
-import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/setup_left.dart';
 import '../money/source.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
-import '../setup/paste_page.dart';
 import '../setup/sms_setup.dart';
 import '../setup/this_device.dart';
 import '../shared/big_button.dart';
@@ -19,7 +17,7 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
-import 'email_start_row.dart';
+import 'sms_arrived.dart';
 
 /// Whether Gmail or SMS works, what it found, and how to turn it off.
 class SourcePage extends StatelessWidget implements AboutOne {
@@ -64,7 +62,8 @@ class SourcePage extends StatelessWidget implements AboutOne {
             (false, true) => 'Set it up again',
             (false, false) => 'Set it up',
           }, onTap: () => isGmail ? _connectGmail(context) : _setUpSms(context)),
-        if (!isGmail)
+        // Once it works, this is on the page before.
+        if (!isGmail && !source.isWorking)
           ListCard(
             children: [
               ListRow(
@@ -73,7 +72,7 @@ class SourcePage extends StatelessWidget implements AboutOne {
                 detail: 'For one that didn’t arrive by itself',
                 hasLine: false,
                 hasArrow: true,
-                onTap: () => _pasteSms(context),
+                onTap: () => pasteSms(context),
               ),
               if (money.setupLeft.contains(SetupTask.sms))
                 ListRow(
@@ -86,7 +85,6 @@ class SourcePage extends StatelessWidget implements AboutOne {
             ],
           ),
         if (!isGmail && source.state == SourceState.stopped) const _ShortcutChecks(),
-        if (isGmail && source.isWorking) const ListCard(children: [CardHeading('How far back'), EmailStartRow()]),
         if (source.found.isNotEmpty)
           ListCard(
             children: [
@@ -142,28 +140,10 @@ class SourcePage extends StatelessWidget implements AboutOne {
         canPassSms: thisDevice.isIphone,
         onBack: () => Navigator.pop(page),
         onLater: () => Navigator.pop(page),
-        onDone: (account) => _smsWorks(page, account, '${account.name} is connected'),
+        onDone: (account) => smsArrived(page, account, '${account.name} is connected'),
       ),
     ),
   );
-
-  void _pasteSms(BuildContext context) => openFullPage(
-    context,
-    Builder(
-      builder: (page) => PastePage(
-        title: 'Paste an SMS',
-        onBack: () => Navigator.pop(page),
-        onRead: (account) => _smsWorks(page, account, 'Read. It’s in ${account.name}'),
-      ),
-    ),
-  );
-
-  void _smsWorks(BuildContext page, Account account, String notice) {
-    final store = MoneyScope.read(page);
-    Navigator.pop(page);
-    store.change(store.now.withSmsFrom(account));
-    store.say(notice);
-  }
 
   void _askToStop(BuildContext context) {
     final isGmail = kind == SourceKind.gmail;

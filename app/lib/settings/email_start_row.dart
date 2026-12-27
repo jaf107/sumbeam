@@ -51,7 +51,6 @@ class _EmailStartRowState extends State<EmailStartRow> {
     icon: AppIcon.calendar,
     name: 'Read emails from',
     detail: _start?.words(MoneyScope.of(context).now.today) ?? '',
-    hasLine: false,
     hasArrow: true,
     onTap: _open,
   );

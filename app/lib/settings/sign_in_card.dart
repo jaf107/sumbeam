@@ -1,81 +1,51 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
-import '../look/look.dart';
-import '../look/words.dart';
 import '../money/money_store.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
-import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
-import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import 'add_email.dart';
 import 'settings.dart';
 
 /// Connects or removes a way to sign in. The email stays, so the account can't be lost.
-class SignInPage extends StatefulWidget {
-  const SignInPage({super.key});
+class SignInCard extends StatefulWidget {
+  const SignInCard(this.ways, {super.key});
+
+  /// The ways that work today. One that is connected is always shown.
+  final Set<SignIn> ways;
 
   @override
-  State<SignInPage> createState() => _SignInPageState();
+  State<SignInCard> createState() => _SignInCardState();
 }
 
-class _SignInPageState extends State<SignInPage> {
-  /// The ways that work today. One that is connected is always shown.
-  Set<SignIn> _ways = const {SignIn.email};
+class _SignInCardState extends State<SignInCard> {
   bool _isBusy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _findWays();
-  }
-
-  Future<void> _findWays() async {
-    final ways = await ServerScope.of(context).waysIn();
-    if (mounted) setState(() => _ways = ways);
-  }
 
   @override
   Widget build(BuildContext context) {
     final signIns = MoneyScope.of(context).now.settings.signIns;
     final shown = [
       for (final way in SignIn.values)
-        if (_ways.contains(way) || signIns.containsKey(way)) way,
+        if (widget.ways.contains(way) || signIns.containsKey(way)) way,
     ];
-    return DetailPage(
-      title: 'How you sign in',
-      subtitle: 'Each of these opens this same account.',
+    return ListCard(
       children: [
-        ListCard(
-          children: [
-            for (final way in shown)
-              ListRow(
-                icon: way == SignIn.email ? AppIcon.mail : AppIcon.person,
-                picture: switch (way.logo) {
-                  final logo? => ServiceTile(logo),
-                  null => null,
-                },
-                name: way.name,
-                detail: switch (signIns[way]) {
-                  null => 'Not connected',
-                  '' => 'Connected',
-                  final address => address,
-                },
-                amount: signIns.containsKey(way) ? '' : 'Connect',
-                hasLine: way != shown.first,
-                hasArrow: true,
-                onTap: () => signIns.containsKey(way) ? _askToRemove(context, way) : _askToConnect(context, way),
-              ),
-          ],
-        ),
-        if (shown.contains(SignIn.google))
-          Paragraph(
-            'Signing in with Google doesn’t let Sumbeam read your Gmail. That’s a separate choice, under Gmail in '
-            'Settings.',
-            color: Look.of(context).quietInk,
+        const CardHeading('Sign in with'),
+        for (final way in shown)
+          ListRow(
+            icon: way == SignIn.email ? AppIcon.mail : AppIcon.person,
+            name: way.name,
+            detail: switch (signIns[way]) {
+              null => 'Not connected',
+              '' => 'Connected',
+              final address => address,
+            },
+            amount: signIns.containsKey(way) ? '' : 'Connect',
+            hasArrow: true,
+            onTap: () => signIns.containsKey(way) ? _askToRemove(context, way) : _askToConnect(context, way),
           ),
       ],
     );
