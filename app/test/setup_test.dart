@@ -266,6 +266,14 @@ void main() {
     expect(find.text('Add Sumbeam to your Home Screen'), findsNothing);
   });
 
+  testWidgets('typed text is large enough, so an iPhone doesn’t zoom in', (tester) async {
+    await openSetup(tester);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Use my email');
+    final box = tester.widget<EditableText>(find.byType(EditableText));
+    expect(box.style.fontSize, greaterThanOrEqualTo(16));
+  });
+
   testWidgets('every page fits every window', (tester) async {
     for (final (size, textScale) in [...windows, (const Size(1024, 768), 1.0)]) {
       await openSetup(tester, size: size, textScale: textScale, device: DeviceKind.iphoneBrowser);

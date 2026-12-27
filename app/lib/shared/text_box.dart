@@ -24,6 +24,9 @@ class TextBox extends StatelessWidget {
     this.onDone,
   });
 
+  /// An iPhone zooms the whole page in when typed text is smaller than this, and doesn't zoom out again.
+  static const _size = 16.0;
+
   /// Holds the text. The screen owns it, so it can read and clear it.
   final TextEditingController controller;
   final String label;
@@ -57,6 +60,7 @@ class TextBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final style = wordsStyle(context, WordSize.body, heavy: isRight).copyWith(fontSize: _size);
     return Container(
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.only(left: 14),
@@ -91,7 +95,7 @@ class TextBox extends StatelessWidget {
                       ? TextInputAction.search
                       : TextInputAction.done,
                   onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-                  style: wordsStyle(context, WordSize.body, heavy: isRight),
+                  style: style,
                   cursorColor: look.ink,
                   keyboardAppearance: look.isDark ? Brightness.dark : Brightness.light,
                   decoration: InputDecoration(
@@ -99,7 +103,7 @@ class TextBox extends StatelessWidget {
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     hintText: hint,
-                    hintStyle: wordsStyle(context, WordSize.body, color: look.quietInk),
+                    hintStyle: style.copyWith(color: look.quietInk, fontWeight: FontWeight.w500),
                   ),
                 ),
               ),
