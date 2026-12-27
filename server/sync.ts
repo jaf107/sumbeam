@@ -6,7 +6,9 @@ import { readEmail, readerVersion, type GmailMessage } from './reader.ts';
 import type { Seal } from './seal.ts';
 import { keptPieces } from './why.ts';
 
+const DAY = 86_400_000;
 const KEEP_TEXT_DAYS = 90; // as in private.clean_up
+const ASK_ABOUT_CASH_DAYS = 14; // nobody remembers what they paid in cash long ago
 const OVERLAP_SECONDS = 600; // mail can arrive a little late
 const BATCH = 100;
 const PARALLEL = 10;
@@ -86,8 +88,10 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
       const receivedAt = new Date(Number(mail.internalDate)).toISOString();
       const { sender, senderName, text, result } = readOne(mail, receivedAt);
       if (!text) return false;
+      const age = now.getTime() - Number(mail.internalDate);
+      if (result?.reading?.isCash && age > ASK_ABOUT_CASH_DAYS * DAY) return false;
       if (!saved) await db.query('update public.gmail_connections set entries_stale = true where user_id = $1', [userId]);
-      const isOld = Number(mail.internalDate) < now.getTime() - KEEP_TEXT_DAYS * 86_400_000;
+      const isOld = age > KEEP_TEXT_DAYS * DAY;
       await db.query(
         `with saved as (
            insert into public.messages (user_id, channel, sender, external_id, received_at, body, sender_name)

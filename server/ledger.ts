@@ -22,7 +22,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
       `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
        where m.user_id = $1`, [userId]);
-    const messages: Message[] = rows.map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: new Date(r.received_at).toISOString(), result: r.result }));
+    const messages: Message[] = rows.map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: new Date(r.received_at).toISOString(), result: withShop(r.result, r.sender, banks) }));
 
     const result = match(messages, accounts);
     const known = new Set(accounts.map((a) => a.id));
@@ -90,7 +90,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key));
     const questions = [
       ...stillShared(result.questions, await answeredParts(tx, userId)).filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
-      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered, banks),
+      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e) && !results.get(e.id)?.reading?.isCash), messages, answered, banks),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
     await tx.query(
@@ -101,6 +101,12 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     await tx.query('delete from public.questions where user_id = $1 and answer is null and not (key = any($2::text[]))', [userId, questions.map((q) => q.key)]);
     return { entries: entries.length, questions: questions.length };
   });
+}
+
+/** A receipt paid in cash comes from the shop itself, so its sender says who was paid. */
+function withShop(result: ReadResult, sender: string, banks: BankNames): ReadResult {
+  if (!result.reading?.isCash || result.reading.party || !sender) return result;
+  return { ...result, reading: { ...result.reading, party: nameFor(sender, false, banks) } };
 }
 
 /** The last digits of every account the message shows, the person's own or not. */

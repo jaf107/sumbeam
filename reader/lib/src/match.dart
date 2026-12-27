@@ -316,6 +316,7 @@ class _Matcher {
   }
 
   Account? _account(String? id) => accounts.firstWhereOrNull((a) => a.id == id);
+  String? get _cash => accounts.firstWhereOrNull((a) => a.type == 'cash')?.id;
   bool _isMine(String? id) => _account(id) != null;
 
   /// The account a message is about, or the one on the other side of it.
@@ -355,14 +356,16 @@ class _Matcher {
         from = 'ext:${reading.fromTail}';
       }
     }
-    if (isOut) {
+    if (reading.isCash) {
+      from = _cash;
+    } else if (isOut) {
       from ??= _bySender(message.sender);
     } else {
       to ??= _bySender(message.sender);
       from ??= _byName(reading.party);
     }
 
-    if (reading.kind == Kind.cashWithdrawal) to ??= accounts.firstWhereOrNull((a) => a.type == 'cash')?.id;
+    if (reading.kind == Kind.cashWithdrawal) to ??= _cash;
 
     final own = isOut ? from : to;
     final balance = reading.balance;

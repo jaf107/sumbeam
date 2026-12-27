@@ -193,6 +193,35 @@ void main() {
     expect((typed.amount, typed.account, typed.day), (7000, 'Bank', day(2026, 12, 22)));
   });
 
+  test('a receipt paid in cash counts once the person says yes, sorted by what the shop sells', () {
+    final money = readMoney(
+      Tables({
+        'accounts': [
+          {'id': 'cash', 'name': 'Pocket', 'type': 'cash', 'status': 'open'},
+        ],
+        'shown_entries': [
+          _entry('a', 'spend', from: 'cash', more: {'party': 'Sample Parking'}),
+        ],
+        'questions': [
+          {
+            'id': 'q',
+            'key': 'k',
+            'type': 'check_reading',
+            'detail': {
+              'entries': ['key-a'],
+            },
+          },
+        ],
+      }),
+      today: day(2026, 12, 25),
+    );
+    expect(money.entries, isEmpty);
+    expect(money.questions.single.title, 'Did you pay this in cash?');
+    final paid = _answer(money, 0).entries.single;
+    expect((paid.account, paid.category, paid.amount), ('Pocket', 'Transport', 50000));
+    expect(_answer(money, 1).entries, isEmpty);
+  });
+
   test('a question about an entry the app can’t show waits', () {
     final foreign = _entry('b', 'spend', from: 'card', more: {'currency': 'USD'});
     final money = _ask(

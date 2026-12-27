@@ -7,6 +7,7 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'email.dart';
 import 'names.dart';
 import 'pieces.dart';
+import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
@@ -15,9 +16,9 @@ const readerVersion = 6;
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
 
-const _currency = r'(?:BDT|TK|Taka|US\$|USD|EUR|GBP|INR|SAR|AED|SGD|MYR|৳|টাকা|\$|€|£)';
+const currencyWord = r'(?:BDT|TK|Taka|US\$|USD|EUR|GBP|INR|SAR|AED|SGD|MYR|৳|টাকা|\$|€|£)';
 // Up to 15 digits and commas. Anything longer is an account number or nonsense, never an amount.
-const _number = r'(?<!\d)(?<!\d,)\d[\d,]{0,14}(?![\d,]*\d)(?:\.\d+)?';
+const numberWord = r'(?<!\d)(?<!\d,)\d[\d,]{0,14}(?![\d,]*\d)(?:\.\d+)?';
 const _currencyCodes = {
   'TK': 'BDT',
   'TAKA': 'BDT',
@@ -49,7 +50,7 @@ final _label = _anyCase(
   r'^(?:from |to |transfer |transaction |beneficiary )?[a-z/ &]*(?:amount|currency|number|name|type|status|date & time|date|balance|fee)$',
 );
 
-String _currencyCode(String text) => _currencyCodes[text.toUpperCase()] ?? text.toUpperCase();
+String currencyCode(String text) => _currencyCodes[text.toUpperCase()] ?? text.toUpperCase();
 
 /// "1,00,000.50" -> 10000050 without going through a decimal.
 int toMinor(String text) {
@@ -127,12 +128,14 @@ class _Found {
 
 final _statedCurrency = _anyCase(r'currency(?: code)?\s*:\s*([A-Z]{3})\b');
 final _moneyRow = RegExp(
-  '^\\s*([A-Za-z][A-Za-z ()/0-9]*?)\\s*:\\s*($_currency)?\\.?\\s*($_number)\\s*(?:\\((?:debit|credit)\\))?\$',
+  '^\\s*([A-Za-z][A-Za-z ()/0-9]*?)\\s*:\\s*($currencyWord)?\\.?\\s*($numberWord)\\s*(?:\\((?:debit|credit)\\))?\$',
   caseSensitive: false,
   multiLine: true,
 );
 final _moneyLabel = _anyCase('amount|balance|fee|limit|due');
-final _moneyInSentence = _anyCase('(?<![A-Za-z])($_currency)\\.?\\s*($_number)|($_number)\\s*($_currency)(?![A-Za-z])');
+final _moneyInSentence = _anyCase(
+  '(?<![A-Za-z])($currencyWord)\\.?\\s*($numberWord)|($numberWord)\\s*($currencyWord)(?![A-Za-z])',
+);
 final _sentenceEnd = _anyCase(r'(?<=[a-z0-9)])\.\s+|[;!]');
 
 List<_Found> _findMoney(String text, Flat flatText) {
@@ -146,7 +149,7 @@ List<_Found> _findMoney(String text, Flat flatText) {
     final written = m[2];
     // A bare balance is in home currency even when the purchase was foreign.
     final currency = written != null
-        ? _currencyCode(written)
+        ? currencyCode(written)
         : role == _Role.balance
         ? _home
         : stated;
@@ -162,7 +165,7 @@ List<_Found> _findMoney(String text, Flat flatText) {
       _Found(
         _roleOf(sentence),
         toMinor((m[2] ?? m[3])!),
-        _currencyCode((m[1] ?? m[4])!),
+        currencyCode((m[1] ?? m[4])!),
         flatText.place(m.start, m.end),
       ),
     );
@@ -390,6 +393,11 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   if (_loginCode.hasMatch(full)) return const Ignored('code');
   if (_declined.hasMatch(flat)) return const Ignored('declined');
 
+  // A message about an account or card comes from a bank, and is read as that. A shop's phone number is no account.
+  if (_findTails(flat, Direction.moneyOut).found.isEmpty) {
+    if (cashReceipt(text) case final receipt?) return _readCash(receipt, receivedAt, use);
+  }
+
   final money = _findMoney(text, flatText);
   _Found? first(_Role role) => money.where((m) => m.role == role).firstOrNull;
   final amount = first(_Role.amount);
@@ -452,14 +460,39 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   );
 }
 
+/// The person checks every one, because a receipt can be wrong about how it was paid.
+Understood _readCash(CashReceipt receipt, DateTime receivedAt, Use use) {
+  use(PieceKind.amount, receipt.amount);
+  use(PieceKind.kind, receipt.word, says: Kind.spend);
+  final lines = Flat(receipt.lines).words;
+  return Understood(
+    Reading(
+      kind: Kind.spend,
+      direction: Direction.moneyOut,
+      amount: Money(receipt.minor, receipt.currency),
+      printedAt: _findDate(lines, receivedAt)?.$1,
+      isCash: true,
+      doubts: const ['The receipt says it was paid in cash.'],
+    ),
+  );
+}
+
+/// What may be saved of a message. A receipt keeps only its lines about money.
+String partToKeep(String text, ReadResult result) => switch (result) {
+  Understood(:final reading) when reading.isCash => cashReceipt(normalise(text.replaceFirst(_footer, '')))!.lines,
+  _ => text,
+};
+
 /// Paying a card's bill names the card too, so the card's digits must be those of the account the message is about.
 RegExpMatch? _cardWord(String flat, String? own) => own == null
     ? null
     : _creditCard.allMatches(flat).where((m) => m[1]!.endsWith(own) || own.endsWith(m[1]!)).firstOrNull;
 
-/// Receipts and newsletters mention money too, so a saved email must show an account number or a balance.
+/// Receipts and newsletters mention money too, so a saved email must show an account number or a balance, or say that it
+/// was paid in cash.
 bool isWorthSaving(String text, ReadResult result) => switch (result) {
   Ignored() => false,
   Unclear() => _maskedAccount.hasMatch(text),
-  Understood(:final reading) => reading.fromTail != null || reading.toTail != null || reading.balance != null,
+  Understood(:final reading) =>
+    reading.isCash || reading.fromTail != null || reading.toTail != null || reading.balance != null,
 };

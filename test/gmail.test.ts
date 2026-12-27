@@ -537,3 +537,31 @@ test('a shop keeps its category when its name gets better', async () => {
   assert.deepEqual(await db.query('select party from public.entries'), [{ party: 'SAMPLE SHOP' }]);
   assert.deepEqual(await db.query("select c.name from public.shops s join public.categories c on c.id = s.category_id where s.name = 'SAMPLE SHOP'"), [{ name: 'Food' }]);
 });
+
+const ride = (days: number, payment: string) => message('noreply@rides.example', recent(days),
+  `Total: BDT 310.50\nYour payment\n${payment}: BDT 310.50\n1 Sample Road, Sample Town\nYou rode with SAMPLE DRIVER`);
+
+test('a receipt paid in cash is asked about, and one paid by card is left to the bank', async () => {
+  await connect();
+  await db.query(`insert into public.accounts (user_id, name, type) values ('${ANN}', 'Cash', 'cash')`);
+  fake.names = { 'noreply@rides.example': 'Sample Rides Receipts' };
+  fake.mails = [ride(2, 'Cash'), ride(3, 'Visa ••••3333'), cardPurchase(recent(3), 'SAMPLE RIDES', '310.50', recent(3).slice(0, 10), '48,689.50')];
+  await call(ANN, 'POST', '/sync');
+  const entries = await db.query<any>('select a.name as account, e.party, e.amount_minor::int as amount from public.entries e join public.accounts a on a.id = e.from_account order by e.happened_at');
+  assert.deepEqual(entries, [{ account: 'Card A', party: 'SAMPLE RIDES', amount: 31050 }, { account: 'Cash', party: 'Sample Rides', amount: 31050 }]);
+  assert.deepEqual((await db.query<{ type: string }>('select type from public.questions')).map((q) => q.type), ['check_reading']);
+
+  // The addresses and the driver's name are not kept.
+  const [saved] = await db.query<{ body: string }>("select body from public.messages where sender = 'noreply@rides.example'");
+  assert.equal(await env.seal.open(saved!.body, ANN), 'Total: BDT 310.50\nCash: BDT 310.50');
+});
+
+test('old receipts paid in cash are not asked about, and nobody without Cash gets a new account for one', async () => {
+  await connect();
+  fake.mails = [ride(20, 'Cash')];
+  await call(ANN, 'POST', '/sync');
+  assert.equal(await count('public.messages'), 0);
+  fake.mails.push(ride(0, 'Cash'));
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual([await count('public.messages'), await count('public.entries'), await count('public.questions')], [1, 0, 0]);
+});
