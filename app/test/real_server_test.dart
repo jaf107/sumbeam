@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:sumbeam/kept/phone_copy_kind.dart';
@@ -12,6 +14,7 @@ import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
+import 'package:sumbeam/settings/settings.dart';
 
 import 'small_supabase.dart';
 
@@ -42,16 +45,27 @@ void main() {
   late RealServer server;
   String? signedOutBecause;
 
+  /// The outside pages Sumbeam left for.
+  final opened = <Uri>[];
+
+  /// Whether the person really leaves, instead of coming straight back.
+  var leaves = false;
+
   const sms = 'Payment Tk 500.00 to SAMPLE SHOP is successful. Fee Tk 0.00. Balance Tk 1,500.00. TrxID AAA1BBB2CC';
 
   /// Like opening Sumbeam again: only what the phone keeps is still there.
-  void open({Map<String, String> fromGoogle = const {}}) {
+  void open({Map<String, String> fromOutside = const {}}) {
     store = MoneyStore(MyMoney.forNewPerson(DateTime.utc(2026)));
     server = RealServer(
       supabase.calls(kept: kept, client: internet),
       copy: copy,
+      kept: kept,
+      openPage: (address) {
+        opened.add(address);
+        return leaves ? Completer<void>().future : Future.value();
+      },
       pause: const Duration(milliseconds: 20),
-      fromGoogle: fromGoogle,
+      fromOutside: fromOutside,
     )..follow(store, onSignInEnded: (because) => signedOutBecause = because);
   }
 
@@ -64,7 +78,7 @@ void main() {
   Future<void> connectGmail() async {
     final answer = await supabase.calls().post('/functions/v1/gmail/start') as Map;
     final state = Uri.parse(answer['url'] as String).queryParameters['state']!;
-    open(fromGoogle: {'code': 'good-code', 'state': state});
+    open(fromOutside: {'code': 'good-code', 'state': state});
     expect(await server.finishGmail(), GmailAnswer.allowed);
   }
 
@@ -87,6 +101,7 @@ void main() {
     kept = KeptWhileOpen();
     copy = CopyWhileOpen();
     signedOutBecause = null;
+    leaves = false;
     open();
   });
   tearDown(() => supabase.stop());
@@ -104,6 +119,40 @@ void main() {
     open();
     expect(server.isSignedIn, isTrue);
     expect((await server.loadMoney()).accounts.map((a) => a.name), ['Cash', 'Bank']);
+  });
+
+  test('signing in with Google, connecting it and taking it away', () async {
+    /// Goes to the page Sumbeam opened, and gives back what stands behind our address afterwards.
+    Future<Map<String, String>> throughGoogle() async {
+      final request = http.Request('GET', opened.removeLast())..followRedirects = false;
+      final answer = await http.Client().send(request);
+      return Uri.parse(answer.headers['location']!).queryParameters;
+    }
+
+    // The phone keeps the secret only while the person is away, so this stops before they are "back".
+    leaves = true;
+    expect(await server.waysIn(), {SignIn.google, SignIn.email});
+    unawaited(server.signInWith(SignIn.google));
+    await pumpEventQueue();
+    open(fromOutside: await throughGoogle());
+    expect((server.isBackFromSignIn, server.isSignedIn), (true, false));
+    expect(await server.finishGmail(), isNull);
+    expect((await server.finishSignIn())!.isNew, isTrue);
+    store.show(await server.loadMoney());
+    expect(store.now.settings.signIns.keys, {SignIn.google, SignIn.email});
+
+    await server.disconnect(SignIn.google);
+    expect((await server.loadMoney()).settings.signIns, {SignIn.email: 'ann@example.com'});
+
+    unawaited(server.connect(SignIn.google));
+    while (opened.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    open(fromOutside: await throughGoogle());
+    expect(server.isBackFromSignIn, isFalse);
+    expect(await server.finishConnecting(), (way: SignIn.google, problem: null));
+    expect(await server.finishGmail(), isNull);
+    expect((await server.loadMoney()).settings.signIns.keys, contains(SignIn.google));
   });
 
   test('Gmail fills in the accounts and entries while the person goes on', () async {
@@ -179,10 +228,10 @@ void main() {
 
   test('coming back from Google without permission, or twice, connects nothing', () async {
     await signIn();
-    open(fromGoogle: {'error': 'access_denied', 'state': 'any'});
+    open(fromOutside: {'error': 'access_denied', 'state': 'any'});
     expect(await server.finishGmail(), GmailAnswer.refused);
     expect(await server.finishGmail(), isNull);
-    open(fromGoogle: {'code': 'good-code', 'state': 'made up by someone else'});
+    open(fromOutside: {'code': 'good-code', 'state': 'made up by someone else'});
     expect(await server.finishGmail(), GmailAnswer.refused);
     expect(await supabase.sql('select 1 as one from public.gmail_connections'), isEmpty);
   });

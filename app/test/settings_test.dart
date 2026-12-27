@@ -141,18 +141,19 @@ void main() {
     expect(button('Pets'), findsOneWidget);
   });
 
-  testWidgets('the last way to sign in can’t be removed', (tester) async {
+  testWidgets('Google can be connected and disconnected, and the email always stays', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
     await tap(tester, RegExp('^How you sign in'));
-    await tap(tester, RegExp('^Email'));
-    expect(find.text('This is your only way in'), findsOneWidget);
-    await _press(tester, 'OK');
-    await tap(tester, RegExp('^Google'));
+    await tap(tester, RegExp('^Google, Not connected'));
     await _press(tester, 'Continue to Google');
+    expect(words('Google is connected'), findsOneWidget);
     await tap(tester, RegExp('^Email'));
-    await _press(tester, 'Remove');
-    expect(button(RegExp('^Email, Not connected')), findsOneWidget);
+    expect(find.text('Your email always works'), findsOneWidget);
+    await _press(tester, 'OK');
+    await tap(tester, RegExp('^Google, Connected'));
+    await _press(tester, 'Disconnect');
+    expect(button(RegExp('^Google, Not connected')), findsOneWidget);
   });
 
   testWidgets('Gmail that stopped shows on Home and in the Inbox, until it is connected again', (tester) async {

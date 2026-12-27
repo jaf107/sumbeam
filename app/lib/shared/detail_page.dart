@@ -15,6 +15,7 @@ class DetailPage extends StatelessWidget {
     super.key,
     required this.title,
     this.titleMayWrap = false,
+    this.picture,
     this.amount,
     this.subtitle,
     this.corner,
@@ -26,6 +27,9 @@ class DetailPage extends StatelessWidget {
 
   /// For a title that is a whole sentence. A short one shrinks to fit one line.
   final bool titleMayWrap;
+
+  /// Above the title, such as an account's logo.
+  final Widget? picture;
 
   /// Shown large. The title is then a small line above it.
   final String? amount;
@@ -63,6 +67,11 @@ class DetailPage extends StatelessWidget {
                 pageBottom(context),
               ),
               children: [
+                if (picture case final picture?)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(padding: const EdgeInsets.only(bottom: 12), child: picture),
+                  ),
                 if (amount case final amount?) ...[
                   Semantics(header: true, child: Paragraph(title, color: look.quietInk)),
                   ShrinkToFit(child: Words(amount, size: WordSize.huge, heavy: true)),

@@ -22,6 +22,12 @@ class SaveAccounts {
       if (_before.accountCalled(account.name) case final old?) ...[
         if (old.isIslamic != account.isIslamic)
           Change.put('accounts', {'id': _saved.account(account.name), 'islamic': account.isIslamic}),
+        if (old.hasPlainIcon != account.hasPlainIcon || old.iconColour != account.iconColour)
+          Change.put('accounts', {
+            'id': _saved.account(account.name),
+            'plain_icon': account.hasPlainIcon,
+            'icon_colour': account.iconColour,
+          }),
       ] else
         Change.put('accounts', {
           'id': _saved.account(account.name),

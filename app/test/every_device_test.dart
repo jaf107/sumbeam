@@ -94,7 +94,7 @@ Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) asyn
   await _fits(tester, 'Welcome');
   await _tapAndLook(tester, 'Get started');
   if (device == DeviceKind.iphoneBrowser) await _tapAndLook(tester, 'Carry on in this browser');
-  await _tapAndLook(tester, 'Use my email');
+  await _tapAndLook(tester, 'Sign up with email');
   await _typeWithKeyboard(tester, 'new@example.com');
   await _tapAndLook(tester, 'Send the code');
   await _typeWithKeyboard(tester, '123456');

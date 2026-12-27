@@ -11,6 +11,7 @@ import '../server/email_start.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
@@ -80,7 +81,9 @@ class SetupFlow extends StatefulWidget {
 
 class _SetupFlowState extends State<SetupFlow> with Busy {
   late SetupStep _step = widget.start;
-  final _before = <SetupStep>[];
+
+  /// Someone back from Google's page starts on a sign-in page, and can still go back to the first one.
+  late final _before = <SetupStep>[if (_isSigningIn && widget.reason == null) SetupStep.welcome];
 
   /// The address that was typed. After signing in it is the account that is open.
   late String _email = _signedInEmail ?? '';
@@ -97,6 +100,8 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   };
   SignIn? _justConnected;
   String _smsAccount = '';
+
+  bool get _isSigningIn => _step == SetupStep.signUp || _step == SetupStep.signIn;
 
   Server get _server => ServerScope.of(context);
   bool get _isIphone => widget.device.isIphone;
@@ -149,7 +154,11 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   Future<void> _signedIn(SignedIn who) async {
     final money = await _server.loadMoney();
     if (!mounted) return;
-    if (who.isNew) return _firstStep(_before.contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
+    // Google tells the address, which nobody typed here.
+    if (_isSigningIn) _email = money.settings.signIns[SignIn.email] ?? '';
+    if (who.isNew) {
+      return _firstStep([..._before, _step].contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
+    }
     MoneyScope.read(context).show(money);
     _isBack = true;
     _gmailWorks = who.hasGmail;
@@ -173,6 +182,8 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       _gmailWorks = false;
       _justConnected = null;
     });
+    // Signing out forgot the step, but Google's page leads back to it.
+    widget.onStep(_step, isBack: false);
   }
 
   void _connectGmail() => ask(() async {
@@ -283,7 +294,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onBack: _back,
         icon: AppIcon.search,
         title: 'We can’t find your account',
-        text: 'There’s nothing under this one. You may have used Apple, Google or your email last time.',
+        text: 'There’s nothing under this one. You may have signed in another way last time.',
         buttons: [
           BigButton('Try another sign-in', onTap: () => _go(SetupStep.signIn)),
           BigButton('Start a new account', isMain: false, onTap: () => _go(SetupStep.gmail)),
@@ -415,7 +426,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
             ListCard(
               children: [
                 ListRow(
-                  icon: account.kind.icon,
+                  picture: AccountIcon(account),
                   name: account.name,
                   detail: 'From your latest SMS',
                   amount: account.amount == null ? '' : showTaka(account.amount!),
