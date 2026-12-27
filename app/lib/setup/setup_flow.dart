@@ -158,19 +158,21 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       SetupStep.addToHomeScreen => SetupPage(
         onBack: _back,
         title: 'Add Sumbeam to your Home Screen',
-        text: 'It then opens full screen like any other app, and it can send you notifications.',
-        buttons: [
-          BigButton('I opened it from the icon', onTap: () => _go(SetupStep.signUp)),
-          LinkButton('Carry on in Safari', onTap: () => _go(SetupStep.signUp)),
-        ],
+        text: 'It then opens full screen like any other app. You can also do this later.',
+        buttons: [BigButton('Carry on in this browser', isMain: false, onTap: () => _go(SetupStep.signUp))],
+        // Safari, Chrome and other browsers all work, so none is named.
         children: const [
           ListCard(
             children: [
-              FactRow('Tap Share in Safari', 'The square with an arrow pointing up.', number: 1),
-              FactRow('Choose Add to Home Screen', 'Leave Open as Web App switched on.', number: 2),
+              FactRow(
+                'Tap Share',
+                'The square with an arrow pointing up. In some browsers it’s inside the ••• menu.',
+                number: 1,
+              ),
+              FactRow('Choose Add to Home Screen', 'If it asks, leave Open as Web App switched on.', number: 2),
               FactRow(
                 'Open Sumbeam from its new icon',
-                'You sign in there. Safari and the icon don’t share a sign-in, so do this first.',
+                'You sign in there. The icon and this browser don’t share a sign-in.',
                 number: 3,
               ),
             ],
