@@ -99,7 +99,7 @@ export async function endGmail(env: Pick<Env, 'db' | 'google'>, userId: string):
   await env.db.query('delete from public.gmail_connections where user_id = $1', [userId]);
 }
 
-/** Called every few minutes by the database, with a secret only the two of them know. */
+/** Called every few hours by the database, with a secret only the two of them know. */
 async function cron(req: Request, env: Env): Promise<Response> {
   const [ok] = await env.db.query(
     "select 1 as ok from vault.decrypted_secrets where name = 'gmail_cron' and decrypted_secret = $1", [req.headers.get('x-cron-secret') ?? '']);
