@@ -44,6 +44,7 @@ class _ChoosePasscodeState extends State<ChoosePasscode> {
         title: isSecond ? 'Enter it once more' : 'Choose a passcode',
         text: isSecond ? 'So you know you typed it right' : 'Six digits, different from your card PINs',
         problem: _soFar.problem,
+        mayFail: true,
         hasNumberKeys: true,
         buttons: [NumberPad(onDigit: _onDigit, onErase: _onErase)],
         children: [PasscodeMarks(_soFar.typed.length)],

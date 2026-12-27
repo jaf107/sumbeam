@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../look/look.dart';
 import '../look/words.dart';
 import 'text_box.dart';
+import 'same_height.dart';
 import 'typing_page.dart';
 
 /// Asks for one line of words, such as a note or a new name.
@@ -64,7 +64,10 @@ class _AskWordsState extends State<AskWords> {
           header: true,
           child: ShrinkToFit(child: Words(widget.title, size: WordSize.title, heavy: true)),
         ),
-        Paragraph(isTaken ? 'You already have this one.' : widget.help, color: Look.of(context).quietInk),
+        SteadyText(
+          isTaken ? 'You already have this one.' : widget.help,
+          others: ['You already have this one.', widget.help],
+        ),
         TextBox(
           controller: _typed,
           label: widget.title,

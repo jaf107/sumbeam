@@ -9,6 +9,8 @@ import '../shared/choice_sheet.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
+import '../shared/small_button.dart';
+import '../shared/same_height.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import '../shared/tap_area.dart';
@@ -24,6 +26,7 @@ class QuestionCard extends StatelessWidget {
     required this.openLabel,
     required this.onOpen,
     required this.buttons,
+    this.onUndo,
   });
 
   final String title;
@@ -39,6 +42,9 @@ class QuestionCard extends StatelessWidget {
   final String openLabel;
   final VoidCallback onOpen;
   final List<Widget> buttons;
+
+  /// Takes the place of [buttons] once it is [done].
+  final VoidCallback? onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -63,21 +69,20 @@ class QuestionCard extends StatelessWidget {
                       spacing: 2,
                       children: [
                         Text(title, style: wordsStyle(context, WordSize.body, heavy: true)),
-                        if (done == null)
-                          Text(detail, style: wordsStyle(context, WordSize.small, color: look.quietInk))
-                        else
-                          Row(
-                            spacing: 4,
-                            children: [
-                              LineIcon(AppIcon.check, size: 16, color: look.ink, thickness: 2.4),
-                              Expanded(
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: Text(done, style: wordsStyle(context, WordSize.small, heavy: true)),
-                                ),
+                        SameHeight(
+                          index: done == null ? 0 : 1,
+                          children: [
+                            SmallText(detail, color: look.quietInk),
+                            if (done != null)
+                              Row(
+                                spacing: 4,
+                                children: [
+                                  LineIcon(AppIcon.check, size: 16, color: look.ink, thickness: 2.4),
+                                  Expanded(child: Semantics(liveRegion: true, child: SmallText(done, heavy: true))),
+                                ],
                               ),
-                            ],
-                          ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -88,7 +93,13 @@ class QuestionCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 5),
-        Wrap(spacing: 8, children: buttons),
+        SameHeight(
+          index: done == null ? 0 : 1,
+          children: [
+            Wrap(spacing: 8, children: buttons),
+            if (done != null) Wrap(children: [SmallButton('Undo', onTap: onUndo!)]),
+          ],
+        ),
         const SizedBox(height: 3),
       ],
     );

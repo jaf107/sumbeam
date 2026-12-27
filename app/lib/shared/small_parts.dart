@@ -226,9 +226,7 @@ class ListRow extends StatelessWidget {
                     spacing: 6,
                     children: [
                       if (needsAnswer) const AlertDot(),
-                      Expanded(
-                        child: Text(detail, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
-                      ),
+                      Expanded(child: SmallText(detail, color: look.quietInk)),
                     ],
                   ),
                 if (isBelow) amountWords,

@@ -126,20 +126,24 @@ class _ActivityScreenState extends State<ActivityScreen> {
             Segment(EntryKind.moved, 'Moved'),
           ],
         ),
-        if (choice.isSearching && days.isNotEmpty)
+        // Always there, or the cards would move down with the first letter.
+        if (days.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             // Read out as it changes, since the cards below are out of a screen reader's sight.
-            child: Semantics(liveRegion: true, child: Paragraph(_found(days), color: quiet)),
+            child: Semantics(
+              liveRegion: choice.isSearching,
+              child: Words(_found(days, isSearching: choice.isSearching), color: quiet),
+            ),
           ),
       ],
     );
   }
 
-  String _found(List<ActivityDay> days) {
+  String _found(List<ActivityDay> days, {required bool isSearching}) {
     final count = days.fold(0, (sum, day) => sum + day.entries.length);
     final spent = days.fold(0, (sum, day) => sum + day.spent);
-    return '$count ${count == 1 ? 'entry' : 'entries'}${spent > 0 ? ', ${showTaka(spent)} spent' : ''}';
+    return '$count ${count == 1 ? 'entry' : 'entries'}${isSearching && spent > 0 ? ', ${showTaka(spent)} spent' : ''}';
   }
 
   Widget _nothing(MyMoney money, ActivityChoice choice) {

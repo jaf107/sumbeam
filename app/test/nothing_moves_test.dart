@@ -1,0 +1,258 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/home/category_tiles.dart';
+import 'package:sumbeam/home/day_bars.dart';
+import 'package:sumbeam/home/home_cards.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/lock/lock.dart';
+import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/days.dart';
+import 'package:sumbeam/money/entry.dart';
+import 'package:sumbeam/money/taka.dart';
+import 'package:sumbeam/months/kept_bars.dart';
+import 'package:sumbeam/shared/big_button.dart';
+import 'package:sumbeam/shared/number_keys.dart';
+import 'package:sumbeam/shared/segments.dart';
+import 'package:sumbeam/shared/tap_area.dart';
+import 'package:sumbeam/shared/text_box.dart';
+
+import 'support.dart';
+
+/// Phones, one with larger text, a tablet and a computer.
+const _windows = [
+  (Size(440, 956), 1.0),
+  (Size(390, 844), 1.0),
+  (Size(320, 568), 1.0),
+  (Size(390, 844), 1.35),
+  (Size(390, 844), 2.0),
+  (Size(820, 1180), 1.0),
+  (Size(1280, 800), 1.0),
+];
+
+final _segments = find.byWidgetPredicate((w) => w is Segments);
+
+Finder _area(Pattern label) => find.byWidgetPredicate(
+  (w) => w is TapArea && (label is RegExp ? label.matchAsPrefix(w.label) != null : w.label == label),
+  skipOffstage: false,
+);
+
+/// Does what a tap does, without scrolling there first, since scrolling would hide what moved.
+Future<void> _press(WidgetTester tester, Pattern label) async {
+  // Not returned, or a tap that opens a sheet would only be done once the sheet is closed.
+  tester.widget<TapArea>(_area(label).first).onTap();
+}
+
+/// Scrolls the page until it is there, since a long page only builds what is near.
+Future<void> _bring(WidgetTester tester, Finder finder) async {
+  final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+  for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(page, const Offset(0, -150), warnIfMissed: false);
+    await tester.pump();
+  }
+  await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.4);
+  await tester.pumpAndSettle();
+}
+
+/// Does something, and fails when one of [finders] is then in another place.
+Future<void> _staysPut(
+  WidgetTester tester,
+  String what,
+  Future<void> Function() act,
+  Map<String, Finder> finders,
+) async {
+  Map<String, Offset> places() => {
+    for (final MapEntry(:key, :value) in finders.entries) key: tester.getTopLeft(value.first),
+  };
+  final before = places();
+  await act();
+  await tester.pumpAndSettle();
+  final after = places();
+  for (final name in finders.keys) {
+    expect((after[name]! - before[name]!).distance, lessThan(0.01), reason: '$name moved after $what');
+  }
+}
+
+void _onEveryWindow(String description, Future<void> Function(WidgetTester tester, Size size, double text) body) {
+  for (final (size, text) in _windows) {
+    testWidgets('$description, ${size.width.round()} wide, text $text times as large', (t) => body(t, size, text));
+  }
+}
+
+/// Four months that differ in everything: how much, how many categories, and what they are compared with.
+final _months = december.copyWith(
+  entries: [
+    for (final (month, income, spent, count) in const [
+      (9, 90000, 80000, 1),
+      (10, 239179, 1112179, 2),
+      (11, 206337, 151337, 9),
+      (12, 220000, 98765, 4),
+    ]) ...[
+      Entry(
+        id: 'income $month',
+        kind: EntryKind.income,
+        day: day(2026, month, 1),
+        name: 'Salary',
+        category: 'Income',
+        account: 'Cash',
+        amount: taka(income),
+      ),
+      for (var i = 0; i < count; i++)
+        Entry(
+          id: 'spent $month $i',
+          kind: EntryKind.spent,
+          day: day(2026, month, 2 + i),
+          name: 'Shop $i',
+          category: 'Category $i',
+          account: 'Cash',
+          amount: taka(spent ~/ count + i),
+        ),
+    ],
+  ],
+);
+
+Future<void> _openMonths(WidgetTester tester, Size size) async {
+  if (size.width >= 600) return tap(tester, 'Months');
+  await tap(tester, 'Activity');
+  await tap(tester, 'Look back at other months');
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  _onEveryWindow('choosing a month moves nothing', (tester, size, text) async {
+    await openApp(tester, data: _months, size: size, textScale: text);
+    await _openMonths(tester, size);
+    for (final month in ['Nov', 'Oct', 'Sep', 'Dec', 'Sep', 'Nov']) {
+      await _staysPut(tester, month, () => _press(tester, month), {
+        'the row of months': _segments,
+        'the chart': words('Day by day'),
+      });
+    }
+    // The bars choose a month too, and the page may be scrolled then.
+    await _bring(tester, find.byType(KeptBars));
+    for (final month in ['December', 'September', 'October', 'November']) {
+      await _staysPut(tester, month, () => _press(tester, RegExp('$month, (kept|overspent)')), {
+        'the bars': find.byType(KeptBars),
+        'the total': find.textContaining('Income minus spending'),
+        'the card below': find.textContaining('in total', skipOffstage: false),
+      });
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  _onEveryWindow('choosing what Home shows moves nothing', (tester, size, text) async {
+    for (final data in [december, _months]) {
+      await openApp(tester, data: data, size: size, textScale: text);
+      final all = {
+        for (final part in [DayBars, CategoryTiles, ComingUpCard]) '$part': find.byType(part, skipOffstage: false),
+      };
+      for (final view in ['Income', 'Both', 'Spent']) {
+        await _staysPut(tester, view, () => _press(tester, view), all);
+      }
+      final bars = tester.widget<DayBars>(find.byType(DayBars, skipOffstage: false));
+      for (final date in [1, 5, 12]) {
+        await _staysPut(tester, 'day $date', () async => bars.onPick(day(2026, 12, date)), all);
+      }
+      await _staysPut(tester, 'Back', () => _press(tester, 'Show everything'), all);
+      await _staysPut(tester, 'a tile', () => _press(tester, RegExp('.* percent')), all);
+      await _staysPut(tester, 'Back', () => _press(tester, 'Show everything'), all);
+      for (final period in ['7 days', '30 days', 'This month']) {
+        if (size.width < 600) {
+          await _press(tester, RegExp('.*change the period'));
+          await tester.pumpAndSettle();
+        }
+        await _staysPut(tester, period, () => _press(tester, RegExp('(Last )?$period')), all);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  _onEveryWindow('searching in Activity leaves the list where it is', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    final list = {'the first card': words('Today'), 'the kinds': _segments};
+    await _staysPut(tester, 'a search', () => tester.enterText(find.byType(TextBox).first, 'food'), list);
+    await _staysPut(tester, 'no search', () => tester.enterText(find.byType(TextBox).first, ''), list);
+  });
+
+  _onEveryWindow('answering in the Inbox leaves the next question where it is', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    for (final (answer, next) in [('Food', RegExp('^৳460 twice')), ('Just one', RegExp('^Did you move'))]) {
+      await _bring(tester, _area(answer));
+      final below = {'the next question': _area(next)};
+      await _staysPut(tester, answer, () => _press(tester, answer), below);
+      await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
+      await _press(tester, answer);
+      await tester.pumpAndSettle();
+    }
+  });
+
+  _onEveryWindow('answers stay under the thumb from card to card', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    await tap(tester, 'Swipe');
+    await _bring(tester, _area('Not sure'));
+    for (var i = 0; i < 2; i++) {
+      await _staysPut(tester, 'Not sure', () => _press(tester, 'Not sure'), {'the buttons': find.byType(BigButton)});
+    }
+  });
+
+  _onEveryWindow('a wrong passcode moves nothing', (tester, size, text) async {
+    final lock = Lock(KeptWhileOpen(), rounds: 1);
+    await lock.choose('274910');
+    lock.close();
+    await openApp(tester, lock: lock, size: size, textScale: text);
+    await _staysPut(tester, 'a wrong passcode', () async {
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(button('1').last);
+        await tester.pump();
+      }
+    }, {'the title': find.text('Sumbeam is locked'), 'the keys': find.byType(NumberPad)});
+    expect(find.textContaining('That isn’t it'), findsOneWidget);
+  });
+
+  _onEveryWindow('a problem with an email address moves nothing', (tester, size, text) async {
+    await openSetup(tester, size: size, textScale: text);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Sign up with email');
+    await _staysPut(tester, 'half an address', () => tester.tap(button('Send the code')), {
+      'the box': find.byType(TextBox),
+      'the button': button('Send the code'),
+    });
+    expect(find.text('Type your whole email address.'), findsOneWidget);
+  });
+
+  _onEveryWindow('a name that is taken moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await _bring(tester, _area(RegExp('Add an account')));
+    await _press(tester, RegExp('Add an account'));
+    await tester.pumpAndSettle();
+    await _staysPut(tester, 'a taken name', () => tester.enterText(find.byType(TextBox), 'bKash'), {
+      'the box': find.byType(TextBox),
+      'the kinds': _segments,
+    });
+    expect(find.text('You already have an account with this name.'), findsOneWidget);
+  });
+
+  _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    for (final page in ['Theme, ', 'Pick your own colours']) {
+      await _bring(tester, _area(RegExp(page)));
+      await _press(tester, RegExp(page));
+      await tester.pumpAndSettle();
+    }
+    await _bring(tester, words('Sumbeam sets how dark each shade is, so text stays easy to read.'));
+    for (final colour in ['Red', 'Blue', 'Green', 'Orange']) {
+      await _staysPut(tester, colour, () => _press(tester, colour), {
+        'the colours': _area('Red'),
+        'the main button': find.byWidgetPredicate(
+          (w) => w is BigButton && RegExp('^(Use these|Pick the)').hasMatch(w.name),
+          skipOffstage: false,
+        ),
+      });
+    }
+  });
+}

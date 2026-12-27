@@ -112,8 +112,8 @@ class LatestCard extends StatelessWidget {
     final count = entries.length;
     final title = numbers.choice.filters.isEmpty ? 'Latest' : (count == 1 ? '1 entry' : '$count entries');
     return ConstrainedBox(
-      // Keeps the page from jumping while days are picked.
-      constraints: const BoxConstraints(minHeight: 236),
+      // As high as with three entries and the button, so the page doesn't jump while days are picked.
+      constraints: const BoxConstraints(minHeight: 250),
       child: ListCard(
         children: [
           Semantics(header: true, child: Words(title, size: WordSize.heading, heavy: true)),

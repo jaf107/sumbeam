@@ -67,6 +67,12 @@ class _PhonesPageState extends State<PhonesPage> {
     return DetailPage(
       title: RoomScope.deviceName(context) == 'phone' ? 'Phones signed in' : 'Signed in on',
       children: [
+        // Above the list, which is only there once the server has answered.
+        Paragraph(
+          'Lost a phone? Tap it to sign it out. It stops getting anything new within an hour, and your passcode keeps '
+          'what is on it closed.',
+          color: Look.of(context).quietInk,
+        ),
         if (_phones case final phones?)
           ListCard(
             children: [
@@ -84,11 +90,6 @@ class _PhonesPageState extends State<PhonesPage> {
         else if (_problem == null)
           const Paragraph('Looking…'),
         if (_problem case final problem?) ...[Paragraph(problem), LinkButton('Try again', onTap: _load)],
-        Paragraph(
-          'Lost a phone? Tap it to sign it out. It stops getting anything new within an hour, and your passcode keeps '
-          'what is on it closed.',
-          color: Look.of(context).quietInk,
-        ),
       ],
     );
   }
