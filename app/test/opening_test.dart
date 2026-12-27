@@ -70,6 +70,12 @@ void main() {
   testWidgets('back from Google during the setup, only the passcode is left', (tester) async {
     await _open(tester, _SignedIn(gmail: GmailAnswer.allowed), step: 'gmail');
     expect(find.text('Lock Sumbeam'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(find.text('Gmail is connected'), findsOneWidget, reason: 'also when Sumbeam was loaded again in between');
+    await tap(tester, 'Back');
+    expect(find.text('What’s your email?'), findsOneWidget);
+    await tap(tester, 'Send the code');
+    expect(find.text('Gmail is connected'), findsOneWidget);
   });
 
   testWidgets('without the permission, it says so', (tester) async {
