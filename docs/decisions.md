@@ -8,6 +8,9 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 27 Dec | One first page for everyone: the app moving on top, "Continue with Google" and "Continue with email" right below, no "Get started". After signing in, Sumbeam checks whether the account is new. One that exists opens Home, a new one is offered the setup. Drawing: [first-page.png](pictures/first-page.png). | Two pages before signing in had no value |
+| 27 Dec | A new person can choose "Look around first" and set up later, or "Use another account". On a phone, a small link says how to add Sumbeam to the Home Screen. | |
+| 27 Dec | A real service always shows its real icon, such as Google's and Gmail's, by that service's own rules. | |
 | 27 Dec | Each answer has an icon and a colour for the total it changes. Related payments are suggested with a reason, and linked only by a tap. | Bland buttons were hard to understand |
 | 27 Dec | The person picks the kind of money in, and can add their own kinds and labels. | There was no way to enter it |
 | 27 Dec | A rise on a card is never income. The app asks if it was a refund or a paid bill. | |

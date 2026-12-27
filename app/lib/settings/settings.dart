@@ -1,5 +1,6 @@
 import '../look/icons.dart';
 import '../look/looks.dart';
+import '../look/service_logo.dart';
 
 enum LightOrDark {
   phone('Same as phone', 'same as phone'),
@@ -24,6 +25,9 @@ enum SignIn {
   const SignIn(this.name);
 
   final String name;
+
+  /// Its own icon. Null for email, which belongs to no company, and for Apple until the iPhone app has it.
+  ServiceLogo? get logo => this == google ? ServiceLogo.google : null;
 
   /// What our server calls it, such as "google".
   String get key => EnumName(this).name;

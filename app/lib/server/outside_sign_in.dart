@@ -180,8 +180,10 @@ class OutsideSignIn {
   static ServerProblem _problem(SignIn way, String why) => ServerProblem(switch (why) {
     'identity_already_exists' => 'That ${way.name} already opens another Sumbeam account, so it wasn’t connected.',
     'single_identity_not_deletable' => 'You made this account with ${way.name}, so it can’t be disconnected.',
-    'provider_disabled' ||
-    'manual_linking_disabled' => '${way.name} isn’t switched on in Sumbeam yet. Use your email for now.',
+    'provider_disabled' => '${way.name} isn’t switched on in Sumbeam yet. Use your email for now.',
+    'manual_linking_disabled' =>
+      'Sumbeam’s server doesn’t allow connecting ${way.name} to an account yet. Nothing is wrong on your side, and '
+          'your email still works.',
     _ => '${way.name} didn’t finish. Nothing has changed. Try again.',
   });
 }

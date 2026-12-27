@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/words.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
@@ -100,10 +101,15 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
             maintainSize: true,
             maintainAnimation: true,
             maintainState: true,
-            child: BigButton('Continue with ${SignIn.google.name}', onTap: null),
+            child: BigButton('Continue with ${SignIn.google.name}', service: SignIn.google.logo, onTap: null),
           ),
         for (final (i, way) in others.indexed)
-          BigButton('Continue with ${way.name}', isMain: i == 0, onTap: isBusy ? null : () => _signInWith(way)),
+          BigButton(
+            'Continue with ${way.name}',
+            isMain: i == 0,
+            service: way.logo,
+            onTap: isBusy ? null : () => _signInWith(way),
+          ),
         BigButton(
           widget.isNew ? 'Sign up with email' : 'Sign in with email',
           isMain: others.isEmpty,
@@ -305,12 +311,12 @@ class EverythingIsBackPage extends StatelessWidget {
             icon: AppIcon.list,
           ),
           if (gmailWorks)
-            const FactRow('Gmail is still connected', 'Nothing to do', icon: AppIcon.mail)
+            const FactRow('Gmail is still connected', 'Nothing to do', logo: ServiceLogo.gmail)
           else
             const FactRow(
               'Gmail needs connecting again',
               'Google ended the permission. New bank emails wait until you reconnect.',
-              icon: AppIcon.mail,
+              logo: ServiceLogo.gmail,
               needsAnswer: true,
             ),
           if (needsSms)

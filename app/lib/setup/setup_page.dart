@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/words.dart';
 import '../shared/above_buttons.dart';
+import '../shared/account_icon.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/notice_bar.dart';
 import '../shared/page_frame.dart';
@@ -157,11 +159,14 @@ class ProblemLine extends StatelessWidget {
 
 /// A line in a card that tells one thing, with an icon or a number in front.
 class FactRow extends StatelessWidget {
-  const FactRow(this.name, this.detail, {super.key, this.icon, this.number, this.needsAnswer = false});
+  const FactRow(this.name, this.detail, {super.key, this.icon, this.logo, this.number, this.needsAnswer = false});
 
   final String name;
   final String detail;
   final AppIcon? icon;
+
+  /// In the place of [icon], for a row about one service.
+  final ServiceLogo? logo;
 
   /// For steps to follow in order.
   final int? number;
@@ -177,15 +182,18 @@ class FactRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: look.box(look.tint, outlineWidth: 1.5),
-              child: number == null
-                  ? LineIcon(icon!, size: 20, color: look.ink)
-                  : ShrinkToFit(child: Words('$number', heavy: true)),
-            ),
+            if (logo case final logo?)
+              ServiceTile(logo, size: 34)
+            else
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: look.box(look.tint, outlineWidth: 1.5),
+                child: number == null
+                    ? LineIcon(icon!, size: 20, color: look.ink)
+                    : ShrinkToFit(child: Words('$number', heavy: true)),
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

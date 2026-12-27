@@ -6,6 +6,7 @@ import '../look/words.dart';
 import '../money/money_store.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
+import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
@@ -53,6 +54,10 @@ class _SignInPageState extends State<SignInPage> {
             for (final way in shown)
               ListRow(
                 icon: way == SignIn.email ? AppIcon.mail : AppIcon.person,
+                picture: switch (way.logo) {
+                  final logo? => ServiceTile(logo),
+                  null => null,
+                },
                 name: way.name,
                 detail: switch (signIns[way]) {
                   null => 'Not connected',

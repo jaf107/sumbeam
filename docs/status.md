@@ -16,6 +16,7 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 
 ## Decided, not finished
 
+- The one first page with sign-in on it, and the check for a new account. See [decisions.md](decisions.md).
 - Asking whether two similar cards are one card or two.
 
 ## Known faults

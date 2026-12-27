@@ -144,6 +144,11 @@ void main() {
       expect(opened, isEmpty);
     });
 
+    test('when the server doesn’t allow connecting, it says that and not that Google is off', () async {
+      server.answers['authorize'] = (404, {'error_code': 'manual_linking_disabled'});
+      await expectLater(signIn().start(SignIn.google, forThisAccount: true), says('doesn’t allow connecting Google'));
+    });
+
     test('disconnecting removes only Google, and says why when it can’t', () async {
       server.answers['g-1'] = (200, {});
       await signIn().disconnect(SignIn.google);

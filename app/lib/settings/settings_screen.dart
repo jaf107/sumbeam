@@ -1,16 +1,18 @@
 import 'package:flutter/widgets.dart';
 
-import '../inbox/inbox_screen.dart';
 import '../coming_up/coming_up_page.dart';
 import '../coming_up/salary_day_page.dart';
+import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../look/looks.dart';
+import '../look/service_logo.dart';
+import '../money/coming_up.dart';
 import '../money/days.dart';
 import '../money/investment.dart';
-import '../money/coming_up.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../shared/account_icon.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/room.dart';
@@ -20,11 +22,11 @@ import '../shared/switch_row.dart';
 import 'account_icons_page.dart';
 import 'categories_page.dart';
 import 'delete_page.dart';
+import 'download_entries.dart';
 import 'halal_page.dart';
 import 'notices_page.dart';
 import 'phones_page.dart';
 import 'privacy_page.dart';
-import 'download_entries.dart';
 import 'settings.dart';
 import 'sign_in_page.dart';
 import 'sign_out.dart';
@@ -177,6 +179,7 @@ class SettingsScreen extends StatelessWidget {
     },
     SourcePage(source.kind),
     needsAnswer: source.state.needsPerson || source.state == SourceState.notSetUp,
+    logo: source.kind == SourceKind.gmail ? ServiceLogo.gmail : null,
   );
 
   Widget _row(
@@ -187,8 +190,10 @@ class SettingsScreen extends StatelessWidget {
     Widget page, {
     bool needsAnswer = false,
     bool hasLine = true,
+    ServiceLogo? logo,
   }) => ListRow(
     icon: icon,
+    picture: logo == null ? null : ServiceTile(logo),
     name: name,
     detail: detail,
     needsAnswer: needsAnswer,
