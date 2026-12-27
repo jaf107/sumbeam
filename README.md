@@ -89,4 +89,14 @@ Resend sends it from `sumbeam.app`, because the sender built into Supabase is on
 
 - Emails: `supabase/emails/code.html` is the text for "Confirm sign up", "Magic link or OTP" and "Change email address". It holds a code and no link, since a link in an email is easy to fake.
 - Sign In / Providers, Email: codes have 6 digits and end after 600 seconds, and an email address has to be confirmed.
-- URL Configuration: the Site URL is `https://sumbeam.app`.
+- URL Configuration: the Site URL is `https://sumbeam.app`. Google's page sends the person back there.
+
+### Signing in with Google
+
+The app asks Supabase which ways to sign in are switched on and shows only those, so nothing has to be put online again.
+
+1. In Google Cloud, use a project of its own, not the one for Gmail. That one is in Personal mode and lets in one person only. Set the audience to External and publish it. Signing in asks only for the name and email address, which Google allows without a review.
+2. Make a client for a web application. Its redirect address is `https://<project>.supabase.co/auth/v1/callback`.
+3. In Supabase, under Authentication, Sign In / Providers: enter the client's ID and secret under Google and switch it on. Also switch on "Allow manual linking", so that people can connect Google to the account they have.
+
+Someone who signs in with Google and has an account with the same confirmed email gets that account. This is why emails have to be confirmed. Apple works the same way once it is switched on. It needs Apple's paid membership.

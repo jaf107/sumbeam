@@ -23,6 +23,9 @@ enum SignIn {
   const SignIn(this.name);
 
   final String name;
+
+  /// What our server calls it, such as "google".
+  String get key => EnumName(this).name;
 }
 
 /// What the Inbox can be narrowed down to. Each person chooses which of these stand at its top.

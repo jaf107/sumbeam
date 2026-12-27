@@ -41,18 +41,45 @@ class SignInChoicePage extends StatefulWidget {
 }
 
 class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
+  /// Just back from Google's page, for example. Then the person doesn't have to choose again.
+  late bool _isFinishing = ServerScope.of(context).isBackFromSignIn;
+  Set<SignIn> _ways = const {SignIn.email};
+
+  @override
+  void initState() {
+    super.initState();
+    _findWays();
+    if (_isFinishing) _finish();
+  }
+
+  Future<void> _findWays() async {
+    final ways = await ServerScope.of(context).waysIn();
+    if (mounted) setState(() => _ways = ways);
+  }
+
+  Future<void> _finish() async {
+    await ask(() async => _go(await ServerScope.of(context).finishSignIn()));
+    if (mounted) setState(() => _isFinishing = false);
+  }
+
   void _signInWith(SignIn way) => ask(() async {
     final server = ServerScope.of(context);
     await widget.onStart();
-    final who = await server.signInWith(way);
-    if (mounted) await widget.onSignedIn(who);
+    await _go(await server.signInWith(way));
   });
+
+  Future<void> _go(SignedIn? who) async {
+    if (who != null && mounted) await widget.onSignedIn(who);
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isFinishing) {
+      return const SetupPage(icon: AppIcon.clock, title: 'Signing you in', text: 'This takes a moment.', buttons: []);
+    }
     final others = [
-      for (final way in [SignIn.apple, SignIn.google])
-        if (ServerScope.of(context).waysIn.contains(way)) way,
+      for (final way in SignIn.values)
+        if (way != SignIn.email && _ways.contains(way)) way,
     ];
     return SetupPage(
       onBack: widget.onBack,
@@ -69,10 +96,11 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
       buttons: [
         for (final (i, way) in others.indexed)
           BigButton('Continue with ${way.name}', isMain: i == 0, onTap: isBusy ? null : () => _signInWith(way)),
-        if (others.isEmpty)
-          BigButton('Use my email', onTap: widget.onEmail)
-        else
-          LinkButton('Use my email', onTap: widget.onEmail),
+        BigButton(
+          widget.isNew ? 'Sign up with email' : 'Sign in with email',
+          isMain: others.isEmpty,
+          onTap: isBusy ? null : widget.onEmail,
+        ),
       ],
     );
   }
@@ -152,7 +180,10 @@ class _TypeEmailPageState extends State<TypeEmailPage> with Busy {
         onChanged: () => setState(() => problem = null),
         onDone: _send,
       ),
-      Paragraph('You can connect Apple or Google later and keep the same account.', color: Look.of(context).quietInk),
+      Paragraph(
+        'You can add another way to sign in later and keep the same account.',
+        color: Look.of(context).quietInk,
+      ),
     ],
   );
 }
