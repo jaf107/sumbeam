@@ -69,5 +69,3 @@ The setup stays one page at a time on every device.
 
 - `web/open_offline.js` keeps the app's own files in the browser, so Sumbeam opens without internet. It never keeps entries.
 - `web/_headers` holds the rules the browser must follow, such as only talking to our own server. Cloudflare sends them along.
-
-The app icon is still Flutter's own, because Sumbeam has no logo yet.

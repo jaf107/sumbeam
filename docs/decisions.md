@@ -1,0 +1,55 @@
+# Decisions
+
+What was decided and why, so nobody has to ask twice. Mahin decides about the product. A suggestion becomes a decision only when Mahin says so.
+
+Add new rows at the top. When a decision changes, add a new row and leave the old one, marked as replaced.
+
+## Decided by Mahin
+
+| Date (2026) | Decision | Why |
+| --- | --- | --- |
+| 27 Dec | Inbox questions become a to-do list with icons. The account comes first, and the history opens on a tap. | The first drawing had too much text |
+| 27 Dec | Nothing on a page may jump when a choice changes. | Bad to use |
+| 27 Dec | Check Gmail every three hours, and whenever the app opens. | Replaces every five minutes |
+| 27 Dec | An account or entry shows why it was read that way. | There was no way to check it |
+| 27 Dec | A merged account keeps every ID a bank uses for it. Later messages about any of them go there. | Merges must survive a sync |
+| 27 Dec | Never merge accounts only because the bank is the same. | They can be a debit account and a card |
+| 27 Dec | Setup questions stay apart from the daily Inbox. The Inbox has filters. Setup is shorter. | The first reading raised dozens of questions at once |
+| 27 Dec | The person picks from which day emails are read. | |
+| 27 Dec | Real logos for banks, cards and wallets, in their own colours, the theme's or the person's. | |
+| 27 Dec | New screens go into the prototype first, and are coded after a yes. | |
+| 27 Dec | Google sign-in now, Apple with the iPhone app, Facebook later. | Apple's membership costs $99 a year |
+| 26 Dec | Claude may merge its own pull requests for Mahin, once every check passes. | Mahin reads the code afterwards |
+| 26 Dec | The live database holds Mahin's real data for now. | Replaces the rule for two projects until others join |
+| 26 Dec | Web app first, installed on the iPhone. The iPhone app follows. All versions share one database and work the same. | |
+| 26 Dec | Sign in by email with a 6-digit code and no password. Google or Apple can be linked later. | |
+| 26 Dec | Build with Flutter. | Mahin wants to learn it, so the code stays easy to follow |
+| 26 Dec | The server is Supabase only, with a few small functions. The reader is written once, in Dart. | One reader always gives one answer |
+| 26 Dec | Version 1 uses no AI to read messages. What can't be read is asked. | Privacy |
+| 26 Dec | Message text is kept for 90 days. | |
+| 26 Dec | Matches for salary, bills and moves between own accounts are confirmed by the person. Only card bill payments come off by themselves. | Confirming is preferred to automatic marking |
+| 26 Dec | Without internet, people see saved entries and can add new ones. Other changes wait. | |
+| 26 Dec | Halal basics in version 1, Zakat in version 2. | |
+| 26 Dec | Everything first planned for version 3 moves to version 2. Version 3 keeps card EMI, savings goals and who owes whom. | |
+| 26 Dec | "Safe to spend" is not the centre of version 2. | Not found useful |
+| 25 Dec | Each person chooses cloud sync or phone only. Phone only comes before anyone else uses the app. | |
+| 25 Dec | Themes and own colours are in version 1. | |
+| 25 Dec | "Coming up", expected money and simple investments are in version 1. | |
+| 25 Dec | Home shows the money you have, split into Banks, MFS and Cash, without what you owe. | |
+| 25 Dec | Three tabs. Inbox is at the top right, only when something waits. | It crowded the bar |
+| 25 Dec | Yearly card fee rules work for any card, and the person's own rule always wins. | Employer deals differ |
+| 25 Dec | What friends pay back comes off the purchase, after asking. | |
+| 25 Dec | Read email first and SMS too, with no code for one bank, and show everything in taka. | |
+| 25 Dec | The name is Sumbeam, at sumbeam.app. | "Sum" and "sunbeam". The .com belongs to someone else |
+
+## Suggested, not decided
+
+These are Claude's ideas. Some are built already, so they can be tried. Any of them can still be cut.
+
+- **Built:** refunds are always asked about, even when only one purchase fits.
+- **Built:** the app icon.
+- **Built:** on Months, "What changed" stands after the totals.
+- **Not built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid.
+- **Not built:** one screen that sorts past spending by shop, biggest first.
+- **Not built:** sign out on a computer after 15 minutes away.
+- **Not built:** version 2 comes out in three parts. See [versions.md](product/versions.md).
