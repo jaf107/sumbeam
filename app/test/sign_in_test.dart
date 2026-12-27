@@ -27,12 +27,16 @@ class FakeServer {
     'expires_in': seconds,
   };
 
+  /// Runs when a request arrives, before it is answered.
+  void Function(http.Request request) onAsked = (_) {};
+
   late final calls = ServerCalls(
     address: 'https://example.supabase.co',
     publicKey: 'public',
     kept: kept,
     client: MockClient((request) async {
       asked.add(request);
+      onAsked(request);
       final (status, body) = answers[request.url.pathSegments.last]!;
       return http.Response(body == null ? '' : jsonEncode(body), status);
     }),
@@ -117,6 +121,58 @@ void main() {
     await expectLater(server.calls.get('/rest/v1/accounts'), throwsA(isA<ServerProblem>()));
     expect(server.calls.isSignedIn, isTrue);
     server.answers['token'] = (400, {'error_code': 'refresh_token_not_found'});
+    await expectLater(server.calls.get('/rest/v1/accounts'), throwsA(isA<SignInEnded>()));
+    expect(server.calls.isSignedIn, isFalse);
+  });
+
+  test('one refused request renews the sign-in and is sent again', () async {
+    await server.signIn.checkCode('a@example.com', '123456');
+    server.answers['accounts'] = (401, {'error': 'sign_in'});
+    server.onAsked = (request) {
+      if (request.url.path.endsWith('token')) server.answers['accounts'] = (200, <Object>[]);
+    };
+    expect(await server.calls.get('/rest/v1/accounts'), isEmpty);
+    expect(server.kept.read('sign-in'), 'long-2');
+  });
+
+  test('a request that stays refused fails, but the person stays signed in', () async {
+    await server.signIn.checkCode('a@example.com', '123456');
+    server.asked.clear();
+    server.answers['accounts'] = (401, {'error': 'sign_in'});
+    await expectLater(server.calls.get('/rest/v1/accounts'), throwsA(isA<ServerSaidNo>()));
+    expect(server.askedFor('accounts'), hasLength(2));
+    expect(server.calls.isSignedIn, isTrue);
+  });
+
+  test('a sign-in removed from another phone ends at the next request', () async {
+    await server.signIn.checkCode('a@example.com', '123456');
+    server.answers['accounts'] = (401, {'error': 'sign_in'});
+    server.answers['token'] = (400, {'error_code': 'refresh_token_not_found'});
+    await expectLater(server.calls.get('/rest/v1/accounts'), throwsA(isA<SignInEnded>()));
+    expect(server.calls.isSignedIn, isFalse);
+  });
+
+  test('when another tab renewed first, its newer key is used', () async {
+    server.kept.write('sign-in', 'long-1');
+    server.answers['token'] = (400, {'error_code': 'refresh_token_already_used'});
+    server.onAsked = (request) {
+      if (!request.url.path.endsWith('token')) return;
+      if (request.body.contains('long-1')) {
+        server.kept.write('sign-in', 'long-from-the-other-tab');
+      } else {
+        server.answers['token'] = (200, FakeServer.keys('short-2', 'long-2'));
+      }
+    };
+    await server.calls.get('/rest/v1/accounts');
+    expect(server.askedFor('token').last.body, contains('long-from-the-other-tab'));
+    expect(server.kept.read('sign-in'), 'long-2');
+  });
+
+  test('signing out while the sign-in is being renewed stays signed out', () async {
+    server.kept.write('sign-in', 'long-1');
+    server.onAsked = (request) {
+      if (request.url.path.endsWith('token')) server.kept.remove('sign-in');
+    };
     await expectLater(server.calls.get('/rest/v1/accounts'), throwsA(isA<SignInEnded>()));
     expect(server.calls.isSignedIn, isFalse);
   });
