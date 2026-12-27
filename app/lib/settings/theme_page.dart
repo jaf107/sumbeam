@@ -7,6 +7,7 @@ import '../look/words.dart';
 import '../money/money_store.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
+import '../shared/room.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
@@ -24,6 +25,7 @@ class ThemePage extends StatelessWidget {
     void save(Settings changed, {String? notice}) =>
         store.change(store.now.copyWith(settings: changed), notice: notice);
     final name = themeName(settings.look);
+    final device = RoomScope.deviceName(context);
     Widget theme(LookName look) => Expanded(
       child: _ThemeButton(
         look: look,
@@ -36,7 +38,9 @@ class ThemePage extends StatelessWidget {
       title: 'Theme',
       children: [
         Segments(
-          options: [for (final choice in LightOrDark.values) Segment(choice, choice.name)],
+          options: [
+            for (final choice in LightOrDark.values) Segment(choice, choice.name.replaceFirst('phone', device)),
+          ],
           current: settings.lightOrDark,
           onChoose: (choice) => save(settings.copyWith(lightOrDark: choice)),
         ),

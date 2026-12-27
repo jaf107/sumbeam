@@ -13,7 +13,9 @@ import '../money/my_money.dart';
 import '../money/source.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
+import '../shared/room.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import '../shared/switch_row.dart';
 import 'categories_page.dart';
 import 'delete_page.dart';
@@ -37,6 +39,7 @@ class SettingsScreen extends StatelessWidget {
     final money = store.now;
     final settings = money.settings;
     final waiting = money.waitingInInbox;
+    final device = RoomScope.deviceName(context);
     void save(Settings changed) => store.change(money.copyWith(settings: changed));
     return DetailPage(
       title: 'Settings',
@@ -52,14 +55,16 @@ class SettingsScreen extends StatelessWidget {
               hasLine: false,
             ),
             const ListRow(icon: AppIcon.cloud, name: 'Cloud sync', detail: 'On. The web app always uses it'),
-            _row(
-              context,
-              AppIcon.inbox,
-              'Inbox',
-              waiting == 0 ? 'Nothing is waiting' : '$waiting waiting for your answer',
-              const InboxScreen(),
-              needsAnswer: waiting > 0,
-            ),
+            // On a wide screen the menu has it.
+            if (!Room.of(context).isWide)
+              _row(
+                context,
+                AppIcon.inbox,
+                'Inbox',
+                waiting == 0 ? 'Nothing is waiting' : '$waiting waiting for your answer',
+                const InboxScreen(),
+                needsAnswer: waiting > 0,
+              ),
           ],
         ),
         ListCard(
@@ -110,13 +115,13 @@ class SettingsScreen extends StatelessWidget {
         ),
         ListCard(
           children: [
-            const CardHeading('This phone'),
+            CardHeading('This $device'),
             const ListRow(
               icon: AppIcon.lock,
               name: 'Passcode',
               detail: 'Asked when you open Sumbeam. Face ID comes with the iPhone app',
             ),
-            _row(context, AppIcon.paint, 'Theme', _theme(settings), const ThemePage()),
+            _row(context, AppIcon.paint, 'Theme', _theme(settings, device), const ThemePage()),
             _row(
               context,
               AppIcon.bell,
@@ -137,7 +142,13 @@ class SettingsScreen extends StatelessWidget {
               hasArrow: true,
               onTap: () => downloadEntries(context),
             ),
-            _row(context, AppIcon.phone, 'Phones signed in', 'Sign out a lost one', const PhonesPage()),
+            _row(
+              context,
+              AppIcon.phone,
+              device == 'phone' ? 'Phones signed in' : 'Signed in on',
+              'Sign out a lost phone',
+              const PhonesPage(),
+            ),
             ListRow(
               icon: AppIcon.back,
               name: 'Sign out',
@@ -181,6 +192,7 @@ class SettingsScreen extends StatelessWidget {
     needsAnswer: needsAnswer,
     hasLine: hasLine,
     hasArrow: true,
+    isOpen: Beside.isOpen(context, page),
     onTap: () => openPage(context, page),
   );
 
@@ -195,8 +207,8 @@ class SettingsScreen extends StatelessWidget {
     return next.isAfter(money.today) ? 'Next on ${next.longName}' : 'Waiting in your Inbox';
   }
 
-  String _theme(Settings settings) {
+  String _theme(Settings settings, String device) {
     final own = settings.ownColours.containsKey(settings.look) ? ', your colours' : '';
-    return '${themeName(settings.look)}$own, ${settings.lightOrDark.inSentence}';
+    return '${themeName(settings.look)}$own, ${settings.lightOrDark.inSentence.replaceFirst('phone', device)}';
   }
 }

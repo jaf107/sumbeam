@@ -18,13 +18,17 @@ import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import 'email_start_row.dart';
 
 /// Whether Gmail or SMS works, what it found, and how to turn it off.
-class SourcePage extends StatelessWidget {
+class SourcePage extends StatelessWidget implements AboutOne {
   const SourcePage(this.kind, {super.key});
 
   final SourceKind kind;
+
+  @override
+  Object get one => kind;
 
   @override
   Widget build(BuildContext context) {

@@ -41,6 +41,13 @@ class RoomScope extends InheritedWidget {
     return scope != null && scope.isComputer && scope.room.isWide;
   }
 
+  /// "computer", "tablet" or "phone", for a sentence such as "Your entries leave this computer".
+  static String deviceName(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<RoomScope>();
+    if (scope == null) return 'phone';
+    return scope.isComputer ? 'computer' : (scope.room.isWide ? 'tablet' : 'phone');
+  }
+
   @override
   bool updateShouldNotify(RoomScope old) => old.room != room || old.isComputer != isComputer;
 }
