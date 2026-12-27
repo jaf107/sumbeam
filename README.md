@@ -10,7 +10,7 @@ Reads bank, card and wallet messages and turns them into one entry per real even
   - `lib/src/email.dart`: turns an email into plain text and hides long numbers before anything is saved.
   - `web/server.dart`: the door the server uses. `npm run build` compiles it to `server/compiled/reader.js`, which is not committed.
 - `server/`: connects Gmail, takes in SMS and rebuilds the entries. On Supabase it runs as three functions: `gmail`, `sms` and `account`.
-- `supabase/`: the database tables, locked to each person, the three functions and the schedule that checks mail every three hours.
+- `supabase/`: the database tables, locked to each person, the three functions and the schedule that checks mail every three hours, and every minute while mail is still waiting to be read.
 - `online/`: the two programs that put Sumbeam online, and how Cloudflare serves the web app.
 - `test/` and `reader/test/`: every name, number and amount is invented. Never add real messages.
 

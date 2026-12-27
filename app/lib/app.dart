@@ -217,6 +217,8 @@ class _SumbeamAppState extends State<SumbeamApp> {
             start: _start.step,
             isBack: _start.isBack,
             isReading: _setup.isReadingFirstEmails,
+            emailStart: _setup.emailStart,
+            onEmailStart: (start) => _setup.emailStart = start,
             onStep: _setup.remember,
             reason: _signedOutBecause,
             onPasscode: _lock.choose,

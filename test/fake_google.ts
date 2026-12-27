@@ -39,13 +39,14 @@ export class FakeGoogle {
     }
     const query = url.searchParams.get('q')!;
     const after = Number(/after:(\d+)/.exec(query)![1]) * 1000;
+    const before = Number(/before:(\d+)/.exec(query)?.[1] ?? Infinity) * 1000;
     // Words in braces: an email needs at least one whole word of each group, as in Gmail.
     const groups = [...query.matchAll(/\{(.+?)\}/g)].map((g) => g[1]!.toLowerCase().split(' '));
     const found = (m: Sample) => {
       const words = new Set(m.text.toLowerCase().match(/৳|[a-z]+/g));
       return groups.every((group) => group.some((word) => words.has(word)));
     };
-    const hits = this.mails.filter((m) => Date.parse(m.receivedAt) > after && found(m)).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+    const hits = this.mails.filter((m) => Date.parse(m.receivedAt) > after && Date.parse(m.receivedAt) < before && found(m)).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
     const start = Number(url.searchParams.get('pageToken') ?? 0);
     return Response.json({ messages: hits.slice(start, start + 60).map(({ id }) => ({ id })), ...(hits.length > start + 60 && { nextPageToken: String(start + 60) }) });
   }) as typeof fetch;

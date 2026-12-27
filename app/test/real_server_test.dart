@@ -9,6 +9,7 @@ import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/setup_left.dart';
 import 'package:sumbeam/money/source.dart';
+import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
 
@@ -124,6 +125,27 @@ void main() {
     // The app shows them right away the next time.
     open();
     expect((await server.loadMoney()).entries, hasLength(150));
+  });
+
+  test('going further back reads the older emails once, and keeps the ones that are there', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
+    final year = StartChoice.year.from(store.now.today)!;
+    expect((await server.emailStart())!.choice, StartChoice.quarter);
+    expect(await server.olderEmails(StartChoice.year, year), 0);
+    // Someone who had started with this month only.
+    await supabase.sql("update public.gmail_connections set covered_from = now() - interval '10 days'");
+    await supabase.sql("delete from public.messages where received_at < now() - interval '10 days'");
+    final older = await server.olderEmails(StartChoice.year, year);
+    expect(older, greaterThan(100));
+    final start = await server.readEmailsFrom(StartChoice.year, year);
+    expect((start.total, start.left, start.day), (older, older, year));
+    expect(await server.catchUp(), isTrue);
+    expect(store.now.entries, hasLength(150));
+    final done = (await server.emailStart())!;
+    expect((done.left, done.isReading), (0, false));
   });
 
   test('an amount typed while the emails are read is kept', () async {

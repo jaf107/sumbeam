@@ -7,6 +7,7 @@ import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
+import '../server/email_start.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
@@ -15,6 +16,7 @@ import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
 import 'busy.dart';
 import 'device_kind.dart';
+import 'email_start_step.dart';
 import 'setup_page.dart';
 import 'setup_step.dart';
 import 'sign_in_pages.dart';
@@ -34,6 +36,8 @@ class SetupFlow extends StatefulWidget {
     this.isBack = false,
     this.isReading = false,
     this.reason,
+    this.emailStart = StartChoice.quarter,
+    required this.onEmailStart,
     required this.onStep,
     required this.onPasscode,
     required this.onGmailConnected,
@@ -51,6 +55,10 @@ class SetupFlow extends StatefulWidget {
 
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
+
+  /// How far back emails are read, and what remembers another choice.
+  final StartChoice emailStart;
+  final ValueChanged<StartChoice> onEmailStart;
 
   /// Called with each new step, so that the setup can go on after Sumbeam was closed.
   final void Function(SetupStep step, {required bool isBack}) onStep;
@@ -71,6 +79,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   final _before = <SetupStep>[];
 
   String _email = '';
+  late StartChoice _emailStart = widget.emailStart;
 
   late bool _isBack = widget.isBack;
   late bool _gmailWorks = widget.isBack && MoneyScope.read(context).now.sourceOf(SourceKind.gmail).isWorking;
@@ -107,7 +116,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   }
 
   void _connectGmail() => ask(() async {
-    final answer = await _server.connectGmail();
+    final answer = await _server.connectGmail(start: _isBack ? null : _emailStart);
     if (!mounted) return;
     if (answer == GmailAnswer.refused) return _go(SetupStep.gmailRefused);
     if (!_isBack) {
@@ -135,6 +144,15 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     final store = MoneyScope.read(context);
     store.change(store.now.withSource(SourceKind.sms, SourceState.notSetUp));
     _go(SetupStep.lock);
+  }
+
+  String _startWords(DateTime today) {
+    final day = startDay(_emailStart.from(today)!, today);
+    return switch (_emailStart) {
+      StartChoice.quarter => '$day, 90 days back',
+      StartChoice.year => '$day, a year back',
+      StartChoice.month || StartChoice.day => day,
+    };
   }
 
   @override
@@ -225,27 +243,41 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           BigButton('My bank emails go somewhere else', isMain: false, onTap: () => _go(SetupStep.otherMailbox)),
           LinkButton('Not now', onTap: () => _go(SetupStep.whichAccounts)),
         ],
-        children: const [
+        children: [
           ListCard(
             children: [
               FactRow(
                 'Only bank emails are saved',
-                'It starts with the last 90 days. Everything else is skipped, login codes included.',
+                'It starts from ${_startWords(money.today)}. Everything else is skipped, login codes included.',
                 icon: AppIcon.mail,
               ),
-              FactRow(
+              const FactRow(
                 'Email text is deleted after 90 days',
                 'Until then it’s on our server in India. Your entry is kept.',
                 icon: AppIcon.clock,
               ),
-              FactRow(
+              const FactRow(
                 'Google will ask for your whole Gmail',
                 'It has no smaller permission. Sumbeam can’t send or delete anything, and you can disconnect any time.',
                 icon: AppIcon.help,
               ),
             ],
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton('Change the start date', onTap: () => _go(SetupStep.emailStart)),
+          ),
         ],
+      ),
+      SetupStep.emailStart => EmailStartStep(
+        today: money.today,
+        chosen: _emailStart,
+        onBack: _back,
+        onUse: (start) {
+          widget.onEmailStart(start);
+          _emailStart = start;
+          _back();
+        },
       ),
       SetupStep.gmailRefused => SetupPage(
         part: 2,
