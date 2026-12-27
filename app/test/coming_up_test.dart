@@ -267,7 +267,7 @@ void main() {
     await openApp(tester, data: _on(day(2027, 1, 7)));
     await tap(tester, RegExp('^Inbox'));
     await scrollTo(tester, find.text('Has your salary come?'));
-    await tap(tester, 'Something changed');
+    await tap(tester, 'It changed');
     await tap(tester, 'There’s a new date');
     await tap(tester, 'January');
     await tap(tester, '10 January');

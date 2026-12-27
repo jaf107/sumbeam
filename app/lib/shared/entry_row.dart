@@ -6,7 +6,6 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
-import '../money/taka.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
 import 'split_page.dart';
@@ -29,12 +28,13 @@ class EntryRow extends StatelessWidget {
     final look = Look.of(context);
     final money = MoneyScope.of(context).now;
     return ListRow(
-      icon: iconForEntry(entry),
+      icon: money.iconFor(entry),
       name: entry.name,
       detail:
           detail ??
-          '${money.interestNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}',
-      amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',
+          '${money.interestNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}'
+              '${entry.foreign == null ? '' : ', ${entry.foreign!.text}'}',
+      amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
       amountColor: switch (entry.kind) {
         EntryKind.spent => look.ink,
         // Interest to give away isn't the person's income, so it isn't green.

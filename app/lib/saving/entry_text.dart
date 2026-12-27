@@ -16,6 +16,7 @@ extension EntryText on Entry {
     'wasExpected': wasExpected,
     'interest': interest?.name,
     'fee': fee?.name,
+    'labels': labels,
   };
 
   static Entry fromKept(Map<String, Object?> kept) => Entry(
@@ -32,5 +33,6 @@ extension EntryText on Entry {
     wasExpected: kept['wasExpected']! as bool,
     interest: Interest.values.asNameMap()[kept['interest']],
     fee: Fee.values.asNameMap()[kept['fee']],
+    labels: [...?(kept['labels'] as List?)?.cast<String>()],
   );
 }

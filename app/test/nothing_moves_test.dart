@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
+import 'package:sumbeam/inbox/answer_tiles.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/made_up/questions.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/taka.dart';
@@ -178,7 +180,7 @@ void main() {
   _onEveryWindow('answering in the Inbox leaves the next question where it is', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));
-    for (final (answer, next) in [('Food', RegExp('^৳460 twice')), ('Just one', RegExp('^Did you move'))]) {
+    for (final (answer, next) in [('Food', RegExp('^Paid twice')), ('Just one', RegExp('^Moved to yourself'))]) {
       await _bring(tester, _area(answer));
       final below = {'the next question': _area(next)};
       await _staysPut(tester, answer, () => _press(tester, answer), below);
@@ -188,14 +190,36 @@ void main() {
     }
   });
 
-  _onEveryWindow('answers stay under the thumb from card to card', (tester, size, text) async {
+  _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));
-    await tap(tester, 'Swipe');
-    await _bring(tester, _area('Not sure'));
-    for (var i = 0; i < 2; i++) {
-      await _staysPut(tester, 'Not sure', () => _press(tester, 'Not sure'), {'the buttons': find.byType(BigButton)});
+    if (size.width < 600 && (size.height < 800 || text > 1.4)) return; // there the page scrolls
+    await _bring(tester, _area(RegExp('^Moved to yourself')));
+    await tap(tester, RegExp('^Moved to yourself'));
+    double lowest() => tester.getBottomLeft(find.byType(AnswerTiles)).dy;
+    final first = lowest();
+    for (var i = 0; i < 4; i++) {
+      await _staysPut(tester, 'Later', () => _press(tester, 'Later'), {'Later': _area('Later')});
+      expect(lowest(), closeTo(first, 0.01));
     }
+    await _staysPut(tester, 'an answer', () => _press(tester, RegExp('^Yes')), {'Later': _area('Later')});
+    expect(lowest(), closeTo(first, 0.01));
+  });
+
+  _onEveryWindow('leaving someone out of a shared bill moves nothing', (tester, size, text) async {
+    final dinner = december.entries.firstWhere((e) => e.name == 'Sultan’s Dine').id;
+    await openApp(
+      tester,
+      data: december.copyWith(questions: [sharedDinner(dinner)]),
+      size: size,
+      textScale: text,
+    );
+    await tap(tester, RegExp('^Inbox'));
+    await tap(tester, RegExp('^Shared'));
+    await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Colleague 3')), {
+      'the first person': _area(RegExp('^Colleague 1')),
+      'the answers': find.byType(AnswerTiles),
+    });
   });
 
   _onEveryWindow('a wrong passcode moves nothing', (tester, size, text) async {

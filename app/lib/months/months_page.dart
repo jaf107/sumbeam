@@ -133,7 +133,7 @@ class _MonthsPageState extends State<MonthsPage> {
         const CardHeading('What changed'),
         for (final change in numbers.changes)
           ListRow(
-            icon: iconForCategory(change.category),
+            icon: MoneyScope.of(context).now.iconOf(change.category),
             name: change.category,
             detail: change.detail,
             amount: change.difference == 0 ? 'Same' : moreOrLess(change.difference),
@@ -155,7 +155,7 @@ class _MonthsPageState extends State<MonthsPage> {
         const CardHeading('Where it went'),
         for (final (i, (category, amount)) in numbers.categories.indexed)
           ListRow(
-            icon: iconForCategory(category),
+            icon: MoneyScope.of(context).now.iconOf(category),
             iconFill: ShareBar.shadeAt(i, shades),
             name: category,
             detail: '${(amount / numbers.total.spent * 100).round()}% of the month',

@@ -227,11 +227,11 @@ void main() {
     testWidgets('is typed in from Inbox', (tester) async {
       await openApp(tester, data: _withCard('EBL card', (c) => c.withLockedBill(_today)));
       await tap(tester, RegExp('^Inbox'));
-      expect(find.text('Your EBL card bill is here. How much is it?'), findsOneWidget);
+      expect(words('How much is the bill?'), findsOneWidget);
       await tap(tester, RegExp('See why'));
       expect(find.text('Your full card number or PIN'), findsOneWidget);
       await tap(tester, 'Close');
-      await tap(tester, 'Type the amount');
+      await tap(tester, 'Type it');
       await _type(tester, '8000');
       await tester.tap(button('Day 12'));
       await tester.pumpAndSettle();

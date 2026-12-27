@@ -21,6 +21,14 @@ class SplitPage extends StatefulWidget {
   /// What is open before the person chooses. Null when there is nothing in the list.
   final Widget? Function(MyMoney money) first;
 
+  /// Whether [context] belongs to the page on the right.
+  static bool isBeside(BuildContext context) =>
+      context.findAncestorStateOfType<_SplitPageState>() != null && Room.of(context).isWide;
+
+  /// Lets the page on the right make place for the next one, whose row then stands out.
+  static void openNext(BuildContext context, Widget page) =>
+      context.findAncestorStateOfType<_SplitPageState>()!._open(page);
+
   @override
   State<SplitPage> createState() => _SplitPageState();
 }

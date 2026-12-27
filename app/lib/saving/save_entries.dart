@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../money/account.dart';
 import '../money/entry.dart';
 import '../money/make_id.dart';
@@ -122,11 +124,12 @@ class SaveEntries {
         // It explains money the amount had already lost or gained.
         'already_counted': !entry.wasTyped,
       }),
-      if (entry.wasExpected || entry.paidBack > 0)
+      if (entry.wasExpected || entry.paidBack > 0 || entry.labels.isNotEmpty)
         Change.put('corrections', {
           'entry_id': id,
           'was_expected': entry.wasExpected,
           'paid_back_minor': entry.paidBack,
+          'tags': entry.labels,
         }),
       ..._category(entry),
     ];
@@ -147,6 +150,14 @@ class SaveEntries {
       // A friend's share may be money in again, and then that label has to go.
       if (_label(known) != _label(entry) || _wereHeld.contains(entry.id)) 'label': _label(entry),
     };
+    // The shop's own row says so already, for this entry and every other one from there.
+    final isSortedByShop = known.category == 'Not sorted' && _after.learned[entry.name] == entry.category;
+    if (isSortedByShop &&
+        changed.isEmpty &&
+        known.paidBack == entry.paidBack &&
+        listEquals(known.labels, entry.labels)) {
+      return const [];
+    }
     return [
       Change.put('corrections', {
         'entry_id': _saved.entry(entry.id),
@@ -154,6 +165,7 @@ class SaveEntries {
         'changed': changed.keys.toList(),
         'paid_back_minor': entry.paidBack,
         'was_expected': entry.wasExpected,
+        'tags': entry.labels,
         'deleted_at': null,
       }),
       if (known.category != entry.category || known.kind != entry.kind) ..._category(entry),

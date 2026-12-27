@@ -1,18 +1,26 @@
 import '../look/icons.dart';
+import '../look/tone.dart';
 import '../money/account.dart';
+import '../money/categories.dart';
+import '../money/changes.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/question.dart';
 import '../money/taka.dart';
+import 'ask_about_gap.dart';
 import 'rows.dart';
+import 'shop_answers.dart';
 
 /// Turns what the server isn't sure about into questions for the Inbox.
 class ReadQuestions {
   ReadQuestions(this._tables, List<Entry> entries, this._names, this._accounts) : _entries = entries {
     final byId = {for (final entry in entries) entry.id: entry};
     for (final row in _tables['shown_entries']) {
-      if ((row.textOrNull('key'), byId[row['id']]) case (final key?, final entry?)) _byKey[key] = entry;
-      if (row['kind'] == 'refund') _refunds.add(row.text('id'));
+      final entry = byId[row['id']];
+      if (entry == null) continue;
+      if (row.textOrNull('key') case final key?) _byKey[key] = entry;
+      if (row['kind'] == 'refund') _refunds.add(entry.id);
+      _momentOf[entry.id] = DateTime.parse(row.text('happened_at'));
     }
   }
 
@@ -42,6 +50,9 @@ class ReadQuestions {
   /// The server's questions name an entry by its first message, because that never changes.
   final _byKey = <String, Entry>{};
 
+  /// When each entry happened, by its id. The entries themselves only know the day.
+  final _momentOf = <String, DateTime>{};
+
   /// Ids of the entries that are a shop giving money back.
   final _refunds = <String>{};
 
@@ -66,6 +77,7 @@ class ReadQuestions {
       'possible_reversal' when isWhole => _reversal(id, about),
       'check_reading' when isWhole => _check(id, about.single),
       'possible_payback' => _payback(id, detail),
+      'shared_payment' => _shared(id, detail),
       'missing_money' when detail['currency'] == 'BDT' => _missing(id, detail),
       'unclear' => _unclear(id, detail),
       'new_account' => _newAccount(id, detail),
@@ -75,17 +87,29 @@ class ReadQuestions {
 
   Question _duplicate(String id, List<Entry> twice) {
     final second = twice.last;
-    final amount = showTaka(second.amount);
     return Question(
       id: id,
-      title: '$amount twice at ${second.name}',
-      detail: '${second.account}, ${second.day.longName}, with no balance to check',
+      title: 'Did you pay ${second.name} twice?',
+      short: 'Paid twice?',
+      icon: AppIcon.list,
+      tone: Tone.spending,
+      amount: showChange(-second.amount),
+      when: second.day.shortName,
+      facts: [_time(second), (_iconOf(second), second.name)],
+      account: second.account,
       waiting: second.amount,
       holds: [second],
       seen: [...twice.map(_seen)],
       answers: [
-        Answer('Two payments', done: 'Kept as two entries', adds: [second]),
-        const Answer('Just one', done: 'Merged into one'),
+        Answer(
+          'Two payments',
+          icon: AppIcon.list,
+          tone: Tone.spending,
+          effect: Effect.moreSpending,
+          done: 'Kept as two entries',
+          adds: [second],
+        ),
+        const Answer('Just one', icon: AppIcon.check, effect: Effect.none, done: 'Merged into one'),
       ],
     );
   }
@@ -95,15 +119,25 @@ class ReadQuestions {
     final others = arrivals.sublist(1);
     return Question(
       id: id,
-      title: 'Did you move ${showTaka(out.amount)} to yourself?',
-      detail: '${out.account} to ${into.account}, ${out.day.longName}',
+      title: 'Did you move this to yourself?',
+      short: 'Moved to yourself?',
+      icon: AppIcon.swap,
+      tone: Tone.moved,
+      amount: showTaka(out.amount),
+      when: out.day.shortName,
+      facts: [_time(out), (AppIcon.swap, 'To ${into.account}')],
+      account: out.account,
       isLikely: others.isEmpty,
       waiting: out.amount,
       holds: [out, ...arrivals],
+      why: 'Same amount',
+      related: [...arrivals.map(_seen)],
       seen: [_seen(out), ...arrivals.map(_seen)],
       answers: [
         Answer(
-          'Yes, transfer',
+          'Yes',
+          tone: Tone.moved,
+          effect: Effect.none,
           done: 'Moved, not spent',
           adds: [
             out.copyWith(
@@ -115,7 +149,14 @@ class ReadQuestions {
             ...others,
           ],
         ),
-        Answer('No', adds: [out, ...arrivals], needs: Needs.category),
+        Answer(
+          'No, I paid',
+          icon: AppIcon.close,
+          tone: Tone.spending,
+          effect: Effect.moreSpending,
+          adds: [out, ...arrivals],
+          needs: Needs.category,
+        ),
       ],
     );
   }
@@ -125,127 +166,232 @@ class ReadQuestions {
     final first = charges.first;
     return Question(
       id: id,
-      title: charges.length == 1
-          ? 'Did the ${showTaka(sum)} ${first.name} payment fail?'
-          : 'Did these ${charges.length} payments fail?',
-      detail: 'The money came back to ${first.account}',
+      title: charges.length == 1 ? 'Did this payment fail?' : 'Did these ${charges.length} payments fail?',
+      short: charges.length == 1 ? '${first.name} failed?' : '${charges.length} payments failed?',
+      icon: AppIcon.back,
+      tone: Tone.spending,
+      amount: showChange(-sum),
+      when: first.day.shortName,
+      facts: [_time(first), (AppIcon.back, 'The money came back')],
+      account: first.account,
       isLikely: true,
       waiting: sum,
       holds: charges,
       seen: [...charges.map(_seen)],
       answers: [
-        const Answer('Yes, remove', done: 'Removed, not spending'),
-        Answer('No, I paid', done: 'Counted as spending', adds: charges),
+        const Answer(
+          'Yes, it failed',
+          icon: AppIcon.back,
+          tone: Tone.moved,
+          effect: Effect.none,
+          done: 'Removed, not spending',
+        ),
+        Answer(
+          'No, I paid',
+          icon: AppIcon.close,
+          tone: Tone.spending,
+          effect: Effect.moreSpending,
+          done: 'Counted as spending',
+          adds: charges,
+        ),
       ],
     );
   }
 
-  Question _check(String id, Entry entry) => Question(
-    id: id,
-    title: 'Is this right?',
-    detail: '${showTaka(entry.amount)} on ${entry.account}, ${entry.day.longName}. The message wasn’t clear.',
-    waiting: entry.amount,
-    holds: [entry],
-    seen: [_seen(entry)],
-    answers: [
-      Answer('Yes', done: 'Added', adds: [entry]),
-      const Answer('Not a payment', done: 'Ignored'),
-    ],
-  );
+  Question _check(String id, Entry entry) {
+    final isIncome = entry.kind == EntryKind.income;
+    return Question(
+      id: id,
+      title: 'Is this right?',
+      short: entry.name,
+      icon: AppIcon.help,
+      tone: _toneOf(entry),
+      amount: _signed(entry),
+      when: entry.day.shortName,
+      facts: [_time(entry), (_iconOf(entry), entry.name)],
+      account: entry.account,
+      waiting: entry.amount,
+      holds: [entry],
+      seen: [_seen(entry)],
+      answers: [
+        Answer(
+          'Yes',
+          tone: _toneOf(entry),
+          effect: switch (entry.kind) {
+            EntryKind.moved => Effect.none,
+            _ => isIncome ? Effect.moreIncome : Effect.moreSpending,
+          },
+          done: 'Added',
+          adds: [entry],
+        ),
+        const Answer('Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
+      ],
+    );
+  }
 
+  /// Someone sent money, or a shop gave some back. It may belong to something the person paid before.
   Question? _payback(String id, Row detail) {
     final share = _byKey[detail['entry']];
     // Two fit beside "No". The likeliest purchase is the latest.
     final purchases = [for (final key in detail.list('purchases')) ?_byKey[key]].reversed.take(2);
     if (share == null || purchases.isEmpty) return null;
-    final only = purchases.length == 1;
+    final only = purchases.length == 1 ? purchases.first : null;
     final isRefund = _refunds.contains(share.id);
-    final (what, yes) = isRefund ? ('A refund for', 'Yes, take it off') : ('Their share of', 'Yes, their share');
+    final isWhole = purchases.any((p) => p.amount == share.amount);
+    Answer takeOff(Entry purchase, String name, AppIcon icon) => Answer(
+      name,
+      icon: icon,
+      tone: Tone.moved,
+      effect: Effect.lessSpending,
+      done: '${purchase.name}, now ${showTaka((purchase.amount - share.amount).clamp(0, purchase.amount))}',
+      change: EntryChange(purchase.id, paidBack: share.amount),
+    );
     return Question(
       id: id,
-      title: isRefund ? '${showTaka(share.amount)} was refunded' : 'Someone sent ${showTaka(share.amount)}',
-      detail: only ? '$what ${purchases.first.name}, ${purchases.first.day.longName}?' : '$what which one?',
-      isLikely: isRefund && only,
+      title: switch ((isRefund, only)) {
+        (true, final one?) => 'Did ${one.name} give this back?',
+        (true, null) => 'Which one came back?',
+        (false, final one?) => isWhole ? 'Did they pay for ${one.name}?' : 'Is this their share of ${one.name}?',
+        (false, null) => 'What did they pay you back for?',
+      },
+      short: only == null ? 'What is it for?' : 'For ${only.name}?',
+      icon: isRefund ? AppIcon.back : (only == null ? AppIcon.person : _iconOf(only)),
+      tone: Tone.income,
+      amount: showChange(share.amount),
+      when: share.day.shortName,
+      facts: [_time(share), (isRefund ? AppIcon.shopping : AppIcon.person, _isNamed(share) ? share.name : 'Someone')],
+      account: share.account,
+      isLikely: isRefund && only != null,
       waiting: share.amount,
       holds: [share],
-      seen: [_seen(share), ...purchases.map(_seen)],
+      why: isWhole ? 'Same amount' : 'Just before it',
+      related: [...purchases.map(_seen)],
+      seen: [...purchases.toList().reversed.map(_seen), _seen(share)],
       answers: [
         for (final purchase in purchases)
-          Answer(
-            only ? yes : purchase.name,
-            done: 'Taken off ${purchase.name}',
-            change: EntryChange(purchase.id, paidBack: share.amount),
-          ),
-        Answer('No, money in', done: 'Counted as money in', adds: [share]),
+          only == null ? takeOff(purchase, purchase.name, _iconOf(purchase)) : takeOff(purchase, 'Yes', AppIcon.check),
+        Answer(
+          'No',
+          icon: AppIcon.close,
+          tone: Tone.income,
+          effect: Effect.moreIncome,
+          done: 'Money in, ${showChange(share.amount)}',
+          adds: [share],
+        ),
       ],
     );
   }
 
-  Question? _missing(String id, Row detail) {
-    final account = _names[detail['account']];
-    if (account == null) return null;
-    final change = detail.amount('minor')!;
-    final amount = change.abs();
-    final [after, before] = [
-      for (final end in ['after', 'before'])
-        dhakaDay(DateTime.fromMillisecondsSinceEpoch(detail.amount(end)!, isUtc: true)),
-    ];
-    Entry found(EntryKind kind) => Entry(
-      id: 'answer-$id',
-      kind: kind,
-      day: before,
-      name: kind == EntryKind.income ? 'Money in' : '$account payment',
-      category: kind == EntryKind.income ? 'Income' : 'Other',
-      amount: amount,
-      account: account,
-      source: EntrySource.noMessage,
-    );
-    final isOut = change < 0;
-    final spent = [found(EntryKind.spent)];
+  /// Several people sent money that adds up to a part of one bill.
+  Question? _shared(String id, Row detail) {
+    final purchase = _byKey[detail['purchase']];
+    final parts = [for (final key in detail.list('parts')) ?_byKey[key]];
+    if (purchase == null || parts.length < 2) return null;
+    final sum = parts.fold(0, (sum, part) => sum + part.amount);
+    final (first, last) = (parts.first.day, parts.last.day);
+    final days = first == last ? last.shortName : '${first.day}–${last.shortName}';
     return Question(
       id: id,
-      title: '${showTaka(amount)} ${isOut ? 'left' : 'came into'} $account',
-      detail: after == before
-          ? 'No message, ${before.longName}'
-          : 'No message, ${after.longName} to ${before.longName}',
-      waiting: amount,
-      account: account,
-      accountNote: '${showTaka(amount)} not explained yet',
-      seen: [
-        Seen(
-          AppIcon.wallet,
-          account,
-          'The balance ${isOut ? 'dropped' : 'rose'} with nothing to explain it',
-          showTaka(amount),
+      title: 'Is this their share?',
+      short: 'Shared ${purchase.name}?',
+      icon: AppIcon.people,
+      tone: Tone.income,
+      amount: showChange(sum),
+      when: last.shortName,
+      facts: [
+        (AppIcon.calendar, first.month == last.month ? days : '${first.shortName} to ${last.shortName}'),
+        (AppIcon.people, '${parts.length} payments'),
+      ],
+      account: parts.last.account,
+      waiting: sum,
+      holds: parts,
+      why: 'Adds up',
+      related: [_seen(purchase)],
+      parts: parts,
+      partsOf: purchase.amount,
+      seen: [_seen(purchase), ...parts.map(_seen)],
+      answers: [
+        Answer(
+          'Yes',
+          tone: Tone.moved,
+          effect: Effect.lessSpending,
+          done: '${purchase.name}, now ${showTaka((purchase.amount - sum).clamp(0, purchase.amount))}',
+          change: EntryChange(purchase.id, paidBack: sum),
+        ),
+        Answer(
+          'No',
+          icon: AppIcon.close,
+          tone: Tone.income,
+          effect: Effect.moreIncome,
+          done: 'Money in, ${showChange(sum)}',
+          adds: parts,
         ),
       ],
-      answers: isOut
-          ? [
-              Answer('Shopping', adds: spent).withCategory('Shopping'),
-              Answer('Food', adds: spent).withCategory('Food'),
-              Answer('Other', adds: spent, needs: Needs.category),
-            ]
-          : [
-              Answer('Money in', done: 'Counted as money in', adds: [found(EntryKind.income)]),
-              const Answer('Leave it out', done: 'Not counted as income'),
-            ],
     );
+  }
+
+  /// A balance changed and no message says why.
+  Question? _missing(String id, Row detail) {
+    final account = _accounts.where((a) => a.name == _names[detail['account']]).firstOrNull;
+    if (account == null) return null;
+    final gap = Gap(
+      id: id,
+      account: account,
+      change: detail.amount('minor')!,
+      after: _moment(detail, 'after'),
+      before: _moment(detail, 'before'),
+    );
+    final related = [for (final key in detail.list('related')) ?_byKey[key]].firstOrNull;
+    return AskAboutGap(
+      gap,
+      accounts: _accounts,
+      entries: _entries,
+      iconOf: _iconOf,
+      seen: _seen,
+      related: related,
+      around: _around(account.name, gap.after, gap.before),
+    ).question;
+  }
+
+  static DateTime _moment(Row row, String column) =>
+      DateTime.fromMillisecondsSinceEpoch(row.amount(column)!, isUtc: true);
+
+  /// The entries on this account just before and just after, which help the person remember.
+  (Entry?, Entry?) _around(String account, DateTime after, DateTime before) {
+    const nearly = Duration(minutes: 2);
+    final own = [
+      for (final e in _entries)
+        if ((e.account == account || e.toAccount == account) && _momentOf.containsKey(e.id)) e,
+    ]..sort((a, b) => _momentOf[a.id]!.compareTo(_momentOf[b.id]!));
+    final earlier = own.where((e) => _momentOf[e.id]!.isBefore(after.add(nearly))).lastOrNull;
+    final later = own.where((e) => e != earlier && _momentOf[e.id]!.isAfter(before.subtract(nearly))).firstOrNull;
+    return (earlier, later);
   }
 
   Question _unclear(String id, Row detail) {
     final isSms = detail['channel'] == 'sms';
-    final from = _names[detail['account']] ?? detail.text('sender');
     final account = _names[detail['account']];
+    final from = account ?? detail.text('sender');
     final on = detail.dayOf('at')!;
     return Question(
       id: id,
       title: 'How much was this payment?',
+      short: 'How much was it?',
+      icon: isSms ? AppIcon.message : AppIcon.mail,
+      when: on.shortName,
+      facts: [
+        (AppIcon.calendar, on.shortName),
+        (isSms ? AppIcon.message : AppIcon.mail, isSms ? 'SMS, not clear' : 'Email, not clear'),
+      ],
       detail: '$from ${isSms ? 'SMS' : 'email'}, ${on.longName}. Not clear.',
+      account: from,
       waiting: null,
-      seen: [Seen(isSms ? AppIcon.message : AppIcon.mail, from, on.longName, 'Unclear')],
       answers: [
         Answer(
-          'Type the amount',
+          'Type it',
+          icon: AppIcon.note,
+          tone: Tone.spending,
+          effect: Effect.moreSpending,
           needs: Needs.amount,
           adds: [
             Entry(
@@ -261,7 +407,7 @@ class ReadQuestions {
             ),
           ],
         ),
-        const Answer('Not a payment', done: 'Ignored'),
+        const Answer('Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
       ],
     );
   }
@@ -329,24 +475,73 @@ class ReadQuestions {
     for (final entry in unsorted) {
       byShop.putIfAbsent(entry.name.toUpperCase(), () => entry);
     }
-    return [
-      for (final entry in byShop.values.take(_mostShops))
-        Question(
-          id: 'shop:${entry.name.toUpperCase()}',
-          title: 'What is ${entry.name}?',
-          detail: '${showTaka(entry.amount)} on your ${entry.account}, already counted',
-          seen: [_seen(entry)],
-          answers: [
-            for (final category in ['Food', 'Shopping'])
-              Answer(category, change: EntryChange(entry.id)).withCategory(category),
-            Answer('Other', change: EntryChange(entry.id), needs: Needs.category),
-          ],
-        ),
-    ];
+    return [for (final entry in byShop.values.take(_mostShops)) _unknownShop(entry)];
   }
 
-  Seen _seen(Entry entry) {
-    final icon = entry.source == EntrySource.sms ? AppIcon.message : AppIcon.mail;
-    return Seen(icon, entry.name, '${entry.account}, ${entry.day.longName}', showTaka(entry.amount));
-  }
+  Question _unknownShop(Entry entry) => Question(
+    id: shopQuestion(entry.name),
+    title: 'What was ${entry.name}?',
+    short: entry.name,
+    icon: entry.toAccount == null ? AppIcon.shopping : AppIcon.swap,
+    tone: Tone.spending,
+    amount: showChange(-entry.amount),
+    when: entry.day.shortName,
+    facts: [
+      _time(entry),
+      if (entry.foreign case final foreign?) (AppIcon.cash, '${foreign.text}${entry.isRough ? ', about' : ''}'),
+    ],
+    account: entry.account,
+    seenName: entry.foreign == null ? 'What happened' : 'How it was worked out',
+    seen: entry.foreign == null
+        ? const []
+        : [
+            Seen(AppIcon.cash, 'Paid', entry.day.shortName, entry.foreign!.text),
+            Seen(
+              AppIcon.wallet,
+              'Cost you',
+              entry.isRough ? 'Final after the bill' : 'Final',
+              '${entry.isRough ? 'About ' : ''}${showTaka(entry.amount)}',
+              Tone.spending,
+              entry.id,
+            ),
+          ],
+    answers: shopAnswers(entry.id, guessed: guessCategory(entry.name)),
+  );
+
+  Seen _seen(Entry entry) => Seen(
+    _iconOf(entry),
+    entry.name,
+    [entry.day.shortName, ?_clock(entry)].join(', '),
+    _signed(entry),
+    _toneOf(entry),
+    entry.id,
+  );
+
+  (AppIcon, String) _time(Entry entry) => (AppIcon.calendar, [entry.day.shortName, ?_clock(entry)].join(', '));
+
+  String? _clock(Entry entry) => switch (_momentOf[entry.id]) {
+    final moment? => dhakaClock(moment),
+    null => null,
+  };
+
+  /// A message that names nobody leaves an entry called "Money in".
+  static bool _isNamed(Entry entry) => !const {'Money in', 'Refund'}.contains(entry.name);
+
+  static AppIcon _iconOf(Entry entry) => switch (entry.kind) {
+    EntryKind.spent => entry.category == 'Not sorted' ? AppIcon.shopping : iconForCategory(entry.category),
+    EntryKind.income => incomeKinds[entry.name] ?? AppIcon.person,
+    EntryKind.moved => AppIcon.swap,
+  };
+
+  static Tone _toneOf(Entry entry) => switch (entry.kind) {
+    EntryKind.spent => Tone.spending,
+    EntryKind.income => Tone.income,
+    EntryKind.moved => Tone.moved,
+  };
+
+  static String _signed(Entry entry) => switch (entry.kind) {
+    EntryKind.spent => showChange(-entry.amount),
+    EntryKind.income => showChange(entry.amount),
+    EntryKind.moved => showTaka(entry.amount),
+  };
 }

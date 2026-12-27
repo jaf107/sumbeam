@@ -44,8 +44,8 @@ class EntryPage extends StatelessWidget implements AboutOne {
         : '. ${showTaka(entry.paidBack)} of ${showTaka(entry.wholeAmount)} was paid back.';
     return DetailPage(
       title: entry.name,
-      amount: '${entry.kind == EntryKind.income ? '+' : ''}${showTaka(entry.amount)}',
-      subtitle: '$day, $where$back',
+      amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
+      subtitle: '$day, $where$back${_inOtherMoney(entry)}',
       children: [
         ListCard(children: _parts(context, entry, money.today)),
         ..._aboutInterest(context, entry),
@@ -79,13 +79,20 @@ class EntryPage extends StatelessWidget implements AboutOne {
     );
   }
 
+  /// What it was in dollars, and that the taka amount may still change a little.
+  static String _inOtherMoney(Entry entry) => switch (entry.foreign) {
+    null => '',
+    final foreign when entry.isRough => '. ${foreign.text}, so about this much until the card bill is paid.',
+    final foreign => '. ${foreign.text}.',
+  };
+
   List<Widget> _parts(BuildContext context, Entry entry, DateTime today) {
     void save(Entry changed, String notice) => _save(context, entry, changed, notice);
     final isMoved = entry.kind == EntryKind.moved;
     return [
       if (entry.kind == EntryKind.spent)
         ListRow(
-          icon: iconForCategory(entry.category),
+          icon: MoneyScope.of(context).now.iconOf(entry.category),
           name: 'Category',
           detail: entry.category,
           hasLine: false,
@@ -103,11 +110,24 @@ class EntryPage extends StatelessWidget implements AboutOne {
             },
           ),
         ),
+      if (entry.kind == EntryKind.income)
+        ListRow(
+          icon: MoneyScope.of(context).now.iconOfKind(entry.name),
+          name: 'Kind',
+          detail: MoneyScope.of(context).now.incomeKinds.contains(entry.name) ? entry.name : 'Choose',
+          hasLine: false,
+          hasArrow: true,
+          onTap: () => askIncomeKind(
+            context,
+            chosen: entry.name,
+            onChoose: (kind) => save(entry.copyWith(name: kind), 'Now called $kind'),
+          ),
+        ),
       ListRow(
         icon: AppIcon.wallet,
         name: 'Amount',
         detail: showTaka(entry.wholeAmount),
-        hasLine: entry.kind == EntryKind.spent,
+        hasLine: !isMoved,
         hasArrow: true,
         onTap: () => openFullPage(
           context,
@@ -184,6 +204,13 @@ class EntryPage extends StatelessWidget implements AboutOne {
             ),
           ),
         ),
+      ListRow(
+        icon: AppIcon.tag,
+        name: 'Labels',
+        detail: entry.labels.isEmpty ? 'Such as a trip' : entry.labels.join(', '),
+        hasArrow: true,
+        onTap: () => askLabel(context, entry.id),
+      ),
       ListRow(
         icon: AppIcon.note,
         name: 'Note',

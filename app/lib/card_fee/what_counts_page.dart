@@ -96,7 +96,7 @@ class WhatCountsPage extends StatelessWidget {
   Widget _purchase(MoneyStore store, CardFee fee, Entry entry) {
     final counts = !fee.leftOut.contains(entry.id);
     return SwitchRow(
-      icon: iconForEntry(entry),
+      icon: store.now.iconFor(entry),
       name: entry.name,
       detail: '${showTaka(entry.wholeAmount)}, ${entry.day.shortName}',
       isOn: counts,

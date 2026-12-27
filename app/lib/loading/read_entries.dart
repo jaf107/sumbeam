@@ -75,6 +75,9 @@ class ReadEntries {
       account: account ?? 'Another account',
       toAccount: toAccount,
       note: row.text('note'),
+      labels: row.list('tags'),
+      foreign: row['currency'] == 'BDT' ? null : Foreign(row.text('currency'), row.amount('amount_minor')!),
+      isRough: row.yes('taka_is_rough'),
       source: _sourceOf(row),
       wasExpected: row.yes('was_expected'),
       interest: switch (label) {

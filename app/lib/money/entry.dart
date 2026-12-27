@@ -1,4 +1,5 @@
 import '../look/icons.dart';
+import 'taka.dart';
 
 /// What an entry did to the person's money.
 enum EntryKind {
@@ -31,6 +32,26 @@ enum Fee {
   other,
 }
 
+/// What was paid in another currency, such as 60 dollars.
+class Foreign {
+  const Foreign(this.currency, this.minor);
+
+  /// Three letters, such as "USD".
+  final String currency;
+
+  /// In cents, or whatever is a hundredth of it.
+  final int minor;
+
+  static const _signs = {'USD': 'US\$', 'EUR': '€', 'GBP': '£'};
+
+  /// "US$60", "US$59.99" or "SGD 12".
+  String get text {
+    final whole = digits(minor - minor % 100);
+    final cents = minor % 100 == 0 ? '' : '.${'${minor % 100}'.padLeft(2, '0')}';
+    return '${_signs[currency] ?? '$currency '}$whole$cents';
+  }
+}
+
 /// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
@@ -48,6 +69,9 @@ class Entry {
     this.wasExpected = false,
     this.interest,
     this.fee,
+    this.labels = const [],
+    this.foreign,
+    this.isRough = false,
   }) : wholeAmount = amount;
 
   final String id;
@@ -82,6 +106,18 @@ class Entry {
   final Interest? interest;
   final Fee? fee;
 
+  /// Why, across categories, such as "Sylhet trip". The person makes these up.
+  final List<String> labels;
+
+  /// What it cost in the shop's own currency. [amount] is what it cost in taka.
+  final Foreign? foreign;
+
+  /// The taka amount is worked out from the latest rate, until the card's bill in that currency is paid.
+  final bool isRough;
+
+  /// "৳7,500", or "~৳15,000" while it isn't final.
+  String get amountText => '${isRough ? '~' : ''}${showTaka(amount)}';
+
   bool get wasTyped => source == EntrySource.typed;
 
   /// The payment that gave interest away. It left the person's accounts, so there is no second one.
@@ -96,6 +132,9 @@ class Entry {
     note: note,
     source: source,
     interest: Interest.givenAway,
+    labels: labels,
+    foreign: foreign,
+    isRough: isRough,
   );
 
   /// Spending has no second account, so that one is dropped.
@@ -109,6 +148,9 @@ class Entry {
     account: account,
     note: note,
     source: source,
+    labels: labels,
+    foreign: foreign,
+    isRough: isRough,
   );
 
   /// The same entry after its account got another name.
@@ -128,6 +170,8 @@ class Entry {
     String? toAccount,
     String? note,
     EntrySource? source,
+    Interest? interest,
+    List<String>? labels,
   }) => Entry(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -141,8 +185,12 @@ class Entry {
     note: note ?? this.note,
     source: source ?? this.source,
     wasExpected: wasExpected,
-    interest: interest,
+    interest: interest ?? this.interest,
     fee: fee,
+    labels: labels ?? this.labels,
+    foreign: foreign,
+    // An amount the person typed is exact.
+    isRough: isRough && (amount == null || amount == wholeAmount),
   );
 }
 
@@ -156,12 +204,7 @@ List<Entry> latestFirst(Iterable<Entry> entries) {
   return [for (final day in days) ...byDay[day]!];
 }
 
-AppIcon iconForEntry(Entry entry) => switch (entry.kind) {
-  EntryKind.spent => iconForCategory(entry.category),
-  EntryKind.income => AppIcon.plus,
-  EntryKind.moved => entry.interest == Interest.givenAway ? AppIcon.gift : AppIcon.swap,
-};
-
+/// The icon of a built-in category. `iconOf` in my_money.dart also knows those the person added.
 AppIcon iconForCategory(String category) => switch (category) {
   'Food' => AppIcon.food,
   'Shopping' => AppIcon.shopping,

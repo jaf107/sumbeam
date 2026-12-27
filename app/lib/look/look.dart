@@ -30,6 +30,11 @@ class Look {
     required this.spending,
     required this.incomeText,
     required this.spendingText,
+    required this.softIncome,
+    required this.softSpending,
+    required this.softMoved,
+    required this.moved,
+    required this.movedText,
     required this.axis,
     required this.alert,
     required this.alertText,
@@ -68,6 +73,15 @@ class Look {
   final List<Fill> spending;
   final Color incomeText;
   final Color spendingText;
+
+  /// Quiet enough to fill a whole button, with the colour still in its words.
+  final Fill softIncome;
+  final Fill softSpending;
+  final Fill softMoved;
+
+  /// For money that only moved between the person's own accounts.
+  final Fill moved;
+  final Color movedText;
   final Color axis;
 
   /// Only for something that needs an answer.

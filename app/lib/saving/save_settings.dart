@@ -19,6 +19,9 @@ List<Change> saveSettings(MyMoney before, MyMoney after, String now) {
           for (final MapEntry(key: look, value: hues) in settings.ownColours.entries)
             look.name: {'main': hues.main, 'income': hues.income, 'spending': hues.spending},
         },
+        'own_income_kinds': settings.ownIncomeKinds,
+        'own_labels': settings.ownLabels,
+        'own_icons': {for (final MapEntry(:key, :value) in settings.ownIcons.entries) key: value.name},
         'ask_cash_weekly': settings.asksAboutCash,
         'ask_worth_monthly': settings.asksWorth,
         'notices': [for (final notice in settings.notices) notice.name],

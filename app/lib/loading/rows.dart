@@ -52,3 +52,11 @@ DateTime dhakaDay(DateTime moment) {
   final there = moment.toUtc().add(const Duration(hours: 6));
   return day(there.year, there.month, there.day);
 }
+
+/// "6:02 pm" in Dhaka. Null at midnight, which is how a message without a time is kept.
+String? dhakaClock(DateTime moment) {
+  final there = moment.toUtc().add(const Duration(hours: 6));
+  if (there.hour == 0 && there.minute == 0 && there.second == 0) return null;
+  final minute = '${there.minute}'.padLeft(2, '0');
+  return '${(there.hour + 11) % 12 + 1}:$minute ${there.hour < 12 ? 'am' : 'pm'}';
+}

@@ -1,3 +1,4 @@
+import '../look/icons.dart';
 import '../look/looks.dart';
 import '../money/categories.dart' as built_in;
 import '../settings/settings.dart';
@@ -28,6 +29,12 @@ Settings readSettings(Tables tables) {
           {'main': final num main, 'income': final num income, 'spending': final num spending},
         ))
           look: Hues(main: main.toDouble(), income: income.toDouble(), spending: spending.toDouble()),
+    },
+    ownIncomeKinds: row.list('own_income_kinds'),
+    ownLabels: row.list('own_labels'),
+    ownIcons: {
+      for (final MapEntry(:key, :value) in (row['own_icons'] as Row? ?? const {}).entries)
+        key: ?AppIcon.values.asNameMap()[value],
     },
     asksAboutCash: row.yes('ask_cash_weekly'),
     asksWorth: row.yes('ask_worth_monthly'),

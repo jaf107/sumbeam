@@ -6,6 +6,7 @@ import 'package:sumbeam/look/look.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/look/shades.dart';
 import 'package:sumbeam/look/svg_path.dart';
+import 'package:sumbeam/look/tone.dart';
 
 void main() {
   test('worked-out shades are the ones in the design', () {
@@ -29,6 +30,12 @@ void main() {
             'spending on a card': (look.spendingText, look.card),
             'the Add button': (look.main.text, look.main.color),
             'the alert': (look.alertText, look.alert),
+            for (final tone in Tone.values) ...{
+              '${tone.name} words': (tone.text(look), look.card),
+              '${tone.name} words on the page': (tone.text(look), look.page),
+              '${tone.name} button': (tone.soft(look).text, tone.soft(look).color),
+              '${tone.name} spot': (tone.strong(look).text, tone.strong(look).color),
+            },
             for (final (i, fill) in [...look.income, ...look.spending].indexed) 'shade $i': (fill.text, fill.color),
           };
           // 4.5 is what the accessibility guidelines (WCAG AA) ask for small text.

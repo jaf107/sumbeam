@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../inbox/question_card.dart';
+import '../inbox/todo_card.dart';
+import '../look/icons.dart';
+import '../look/tone.dart';
 import '../money/days.dart';
 import '../money/found_monthly.dart';
 import '../money/money_store.dart';
@@ -8,7 +10,6 @@ import '../money/monthly.dart';
 import '../money/plan_changes.dart';
 import '../money/taka.dart';
 import '../shared/choice_sheet.dart';
-import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
 
 /// Asks whether payments that repeat are a monthly bill.
@@ -21,9 +22,12 @@ class FoundBillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = MoneyScope.read(context);
     final name = found.name;
-    return QuestionCard(
-      title: 'Is $name a monthly bill?',
-      detail: 'About ${showTaka(found.amount)} around the ${ordinal(found.date)}, 3 months in a row',
+    return TodoCard(
+      icon: found.bill.icon,
+      tone: Tone.spending,
+      title: 'Is $name monthly?',
+      detail: 'Around the ${ordinal(found.date)}, 3 months in a row',
+      amount: '~${showTaka(found.amount)}',
       openLabel: 'See the payments',
       onOpen: () => showSheet(
         context,
@@ -43,12 +47,17 @@ class FoundBillCard extends StatelessWidget {
         ),
       ),
       buttons: [
-        SmallButton(
+        TodoButton(
           'Yes, add it',
-          isMain: true,
+          icon: AppIcon.check,
+          tone: Tone.moved,
           onTap: () => store.change(store.now.withBill(found.bill), notice: '$name added'),
         ),
-        SmallButton('No', onTap: () => store.change(store.now.notMonthly(name), notice: 'Sumbeam won’t ask again')),
+        TodoButton(
+          'No',
+          icon: AppIcon.close,
+          onTap: () => store.change(store.now.notMonthly(name), notice: 'Sumbeam won’t ask again'),
+        ),
       ],
     );
   }
