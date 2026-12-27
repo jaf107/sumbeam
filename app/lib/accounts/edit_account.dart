@@ -6,6 +6,7 @@ import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
+import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
@@ -54,7 +55,7 @@ class _EditAccountState extends State<EditAccount> {
       children: [
         for (final (i, other) in others.indexed)
           ListRow(
-            icon: other.kind.icon,
+            picture: AccountIcon(other),
             name: other.name,
             detail: other.endingText.isEmpty ? other.kind.name : other.endingText,
             hasLine: i > 0,

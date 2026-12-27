@@ -2,6 +2,8 @@
 -- another. Merging keeps both rows and only points one at the other, so it can be undone and nothing is rewritten.
 alter table public.accounts
   add column merged_into uuid,
+  -- What it was called before the person renamed it. The app still knows its bank by this, such as for the logo.
+  add column first_name text,
   drop constraint accounts_status_check,
   add constraint accounts_status_check check (status in ('open', 'closed', 'removed', 'not_mine', 'merged')),
   add constraint accounts_merged_check check ((status = 'merged') = (merged_into is not null) and merged_into is distinct from id),

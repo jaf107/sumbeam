@@ -21,6 +21,7 @@ import 'server/server.dart';
 import 'server/server_scope.dart';
 import 'settings/settings.dart';
 import 'settings/settings_screen.dart';
+import 'settings/sign_in_page.dart';
 import 'setup/device_kind.dart';
 import 'setup/opening_page.dart';
 import 'setup/setup_flow.dart';
@@ -73,8 +74,8 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late bool _isSignedIn = widget.data != null;
 
   /// Signed in on this phone before, so the money only has to be loaded.
-  late bool _isOpening = widget.data == null && widget.server.isSignedIn;
-  var _start = (step: SetupStep.welcome, isBack: false);
+  late bool _isOpening = widget.data == null && widget.server.isSignedIn && !widget.server.isBackFromSignIn;
+  late var _start = (step: widget.server.isBackFromSignIn ? _setup.signInPage : SetupStep.welcome, isBack: false);
   String? _signedOutBecause;
   DateTime? _leftAt;
 
@@ -106,7 +107,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   }
 
   /// The money of someone who was signed in already is there. Without a passcode, the setup was never finished.
-  void _opened(GmailAnswer? gmail) {
+  void _opened(GmailAnswer? gmail, String? connected) {
     setState(() {
       _isOpening = false;
       _isSignedIn = _lock.hasPasscode;
@@ -117,6 +118,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
     if (gmail == GmailAnswer.allowed && isNew) _gmailConnected();
     if (!_isSignedIn) return;
     unawaited(_catchUp());
+    if (connected != null) _store.say(connected);
     if (gmail == GmailAnswer.allowed) _store.say('Gmail is connected');
     if (gmail == GmailAnswer.refused) _store.say('Gmail isn’t connected. Google didn’t get your permission.');
   }
@@ -135,6 +137,15 @@ class _SumbeamAppState extends State<SumbeamApp> {
   Future<void> _catchUp() async {
     final isFirst = _setup.isReadingFirstEmails;
     if (await widget.server.catchUp(isFirst: isFirst) && isFirst) _setup.readingDone();
+  }
+
+  /// For someone who goes back in the setup to use another account.
+  Future<void> _otherAccount() async {
+    await widget.server.signOut();
+    _store.show(_newMoney);
+    _setup
+      ..forget()
+      ..readingDone();
   }
 
   /// Takes everything off this phone and goes back to the start.
@@ -221,6 +232,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
             reason: _signedOutBecause,
             onPasscode: _lock.choose,
             onGmailConnected: _gmailConnected,
+            onOtherAccount: _otherAccount,
             onDone: _setupDone,
           ),
   );
@@ -281,8 +293,9 @@ class _TabsState extends State<_Tabs> {
         child: PageFrame(
           width: Room.of(context).isWide ? double.infinity : 480,
           child: switch (tab) {
-            AppTab.home || AppTab.months || AppTab.settings => screen,
+            AppTab.home || AppTab.months => screen,
             AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
+            AppTab.settings => SplitPage(list: screen, first: (_) => const SignInPage()),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },

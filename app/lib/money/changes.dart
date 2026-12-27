@@ -129,6 +129,10 @@ extension Changes on MyMoney {
   }
 
   /// The amount the person read in their bank's app, or counted.
+  /// Changes how an account looks in every list.
+  MyMoney withIcon(String name, {bool? isPlain, int? colour}) =>
+      _changing(name, (a) => a.copyWith(hasPlainIcon: isPlain, iconColour: colour));
+
   MyMoney withAmount(String name, int amount) => _changing(
     name,
     (account) => account.kind == AccountKind.cash
@@ -178,7 +182,19 @@ extension Changes on MyMoney {
 
   /// Gives an account another name or kind. Everything that names it follows.
   MyMoney withEdited(Account account, {required String name, required AccountKind kind}) => copyWith(
-    accounts: [for (final a in accounts) a.name == account.name ? a.ofKind(kind).copyWith(name: name, key: a.mark) : a],
+    accounts: [
+      for (final a in accounts)
+        if (a.name != account.name)
+          a
+        else
+          a
+              .ofKind(kind)
+              .copyWith(
+                name: name,
+                key: a.mark,
+                firstName: name != a.name && a.firstName.isEmpty ? a.name : a.firstName,
+              ),
+    ],
   )._calling(account.name, name);
 
   /// The two were one account all along. [into] keeps its name and kind, and gets the entries of [from].

@@ -23,7 +23,10 @@ export async function user(req: Request): Promise<string | undefined> {
   const authorization = req.headers.get('authorization');
   if (!authorization) return undefined;
   const res = await fetch(`${base}/auth/v1/user`, { headers: { authorization, apikey: need('SUPABASE_ANON_KEY') } });
-  return res.ok ? (await res.json() as { id: string }).id : undefined;
+  if (res.ok) return (await res.json() as { id: string }).id;
+  // Only a clear no means signed out. When Supabase is busy, the app is told to try again.
+  if (res.status === 401 || res.status === 403) return undefined;
+  throw new Error('Supabase could not say who this is.');
 }
 
 /** Addresses of our own web app, with a comma between them. No other site may ask from a browser. */

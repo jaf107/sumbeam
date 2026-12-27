@@ -52,6 +52,7 @@ class ReadAccounts {
     return Account(
       name: row.text('name'),
       key: id,
+      firstName: row.textOrNull('first_name') ?? '',
       endings: {for (final part in _parts(id)) ...part.list('tails')}.toList(),
       kind: kind,
       amount: amount?.amount('amount_minor'),
@@ -63,6 +64,8 @@ class ReadAccounts {
       lockedBillOn: isWaiting && !bill.yes('skipped') ? bill.date('billed_on') : null,
       hasSkippedBill: bill?.yes('skipped') ?? false,
       fee: _fee(id),
+      hasPlainIcon: row.yes('plain_icon'),
+      iconColour: row['icon_colour'] as int?,
     );
   }
 

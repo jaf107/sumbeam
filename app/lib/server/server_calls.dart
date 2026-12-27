@@ -35,8 +35,10 @@ class ServerCalls {
   Future<Object?> get(String path) => _callSignedIn('GET', path);
   Future<Object?> post(String path, [Object? body]) => _callSignedIn('POST', path, body ?? const {});
   Future<Object?> put(String path, Object body) => _callSignedIn('PUT', path, body);
+  Future<Object?> delete(String path) => _callSignedIn('DELETE', path);
 
   /// For the few requests someone makes before signing in.
+  Future<Object?> getSignedOut(String path) => _call('GET', path);
   Future<Object?> postSignedOut(String path, Object body) => _call('POST', path, body);
 
   /// Keeps the two keys the server sent.
@@ -61,33 +63,40 @@ class ServerCalls {
   }
 
   Future<Object?> _callSignedIn(String method, String path, [Object? body]) async {
-    if (_shortKey == null || DateTime.now().isAfter(_shortKeyEnds)) {
-      await (_renewing ??= _renew().whenComplete(() => _renewing = null));
-    }
+    if (_shortKey == null || DateTime.now().isAfter(_shortKeyEnds)) await _renewOnce();
+    final used = _shortKey;
     try {
-      return await _call(method, path, body, _shortKey);
+      return await _call(method, path, body, used);
     } on ServerSaidNo catch (no) {
       if (no.status != 401) rethrow;
-      // Removed from another phone, for example.
-      forgetSignIn();
-      throw const SignInEnded();
+      // The short key was refused, which alone doesn't end the sign-in. If it was removed from another phone,
+      // for example, renewing is refused too, and that does.
+      if (_shortKey == used) await _renewOnce();
+      return await _call(method, path, body, _shortKey);
     }
   }
 
+  Future<void> _renewOnce() => _renewing ??= _renew().whenComplete(() => _renewing = null);
+
   Future<void> _renew() async {
-    final long = _kept.read(_longKeyName);
-    if (long == null) throw const SignInEnded();
-    try {
-      final answer = await _call('POST', '/auth/v1/token?grant_type=refresh_token', {'refresh_token': long});
-      // The person may have signed out while this was on its way.
-      if (_kept.read(_longKeyName) != long) throw const SignInEnded();
-      startSignIn(answer);
-    } on ServerSaidNo catch (no) {
-      // Only a clear no ends the sign-in. A server that is busy doesn't.
-      if (no.status != 400 && no.status != 401 && no.status != 403) rethrow;
-      forgetSignIn();
-      throw const SignInEnded();
+    // Another tab of the same browser may renew at the same moment. Then its newer key is used, a few times at most.
+    for (var tries = 0; tries < 3; tries++) {
+      final long = _kept.read(_longKeyName);
+      if (long == null) throw const SignInEnded();
+      try {
+        final answer = await _call('POST', '/auth/v1/token?grant_type=refresh_token', {'refresh_token': long});
+        // Kept only if nothing changed: the person may have signed out while this was on its way.
+        if (_kept.read(_longKeyName) == long) return startSignIn(answer);
+      } on ServerSaidNo catch (no) {
+        // Only a clear no ends the sign-in. A server that is busy doesn't.
+        if (no.status != 400 && no.status != 401 && no.status != 403) rethrow;
+        if (_kept.read(_longKeyName) == long) {
+          forgetSignIn();
+          throw const SignInEnded();
+        }
+      }
     }
+    throw ServerProblem.noInternet;
   }
 
   Future<Object?> _call(String method, String path, [Object? body, String? shortKey]) async {

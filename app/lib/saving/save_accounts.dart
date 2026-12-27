@@ -56,7 +56,12 @@ class SaveAccounts {
     final id = was.name == account.name ? _saved.account(was.name) : _saved.renamed(was.name, account.name);
     final hasFlipped = was.isCard != account.isCard;
     return [
-      Change.put('accounts', {'id': id, 'name': account.name, 'type': _typeOf(account.kind)}),
+      Change.put('accounts', {
+        'id': id,
+        'name': account.name,
+        'type': _typeOf(account.kind),
+        'first_name': account.firstName.isEmpty ? null : account.firstName,
+      }),
       // What was owed isn't what the person has. What the messages say is worked out again by the server.
       if (hasFlipped)
         if (account.amount case final amount? when !account.isFromMessages || account.wasCorrected)
@@ -85,6 +90,12 @@ class SaveAccounts {
       if (_before.accountCalled(account.name) case final old?) ...[
         if (old.isIslamic != account.isIslamic)
           Change.put('accounts', {'id': _saved.account(account.name), 'islamic': account.isIslamic}),
+        if (old.hasPlainIcon != account.hasPlainIcon || old.iconColour != account.iconColour)
+          Change.put('accounts', {
+            'id': _saved.account(account.name),
+            'plain_icon': account.hasPlainIcon,
+            'icon_colour': account.iconColour,
+          }),
       ] else
         Change.put('accounts', {
           'id': _saved.account(account.name, key: account.key),

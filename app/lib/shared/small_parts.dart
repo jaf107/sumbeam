@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import 'account_icon.dart';
 import 'tap_area.dart';
 
 /// The dot that says "this needs an answer". Nothing else uses this colour.
@@ -159,8 +160,9 @@ class CardHeading extends StatelessWidget {
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
-    required this.icon,
+    this.icon,
     this.iconFill,
+    this.picture,
     required this.name,
     this.detail = '',
     this.needsAnswer = false,
@@ -170,12 +172,15 @@ class ListRow extends StatelessWidget {
     this.hasArrow = false,
     this.isOpen = false,
     this.onTap,
-  });
+  }) : assert(icon != null || picture != null);
 
-  final AppIcon icon;
+  final AppIcon? icon;
 
   /// A shade that matches a [ShareBar] above the rows.
   final Fill? iconFill;
+
+  /// Stands in the place of [icon], such as an account's logo.
+  final Widget? picture;
   final String name;
   final String detail;
 
@@ -197,7 +202,6 @@ class ListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final fill = iconFill ?? Fill(look.tint, look.ink);
     final isBelow = hasLargeText(context);
     final amountWords = amount.isEmpty
         ? const SizedBox()
@@ -211,13 +215,7 @@ class ListRow extends StatelessWidget {
       child: Row(
         spacing: 12,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: look.box(fill.color, outlineWidth: 1.5),
-            child: LineIcon(icon, size: 20, color: fill.text),
-          ),
+          picture ?? IconTile(icon!, fill: iconFill),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -7,6 +7,7 @@ import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -15,8 +16,9 @@ import 'setup_page.dart';
 
 /// The accounts found in the emails, each with a switch. Without emails, the person adds them here.
 class WhichAccountsPage extends StatefulWidget {
-  const WhichAccountsPage({super.key, required this.onContinue});
+  const WhichAccountsPage({super.key, required this.onBack, required this.onContinue});
 
+  final VoidCallback onBack;
   final VoidCallback onContinue;
 
   @override
@@ -43,6 +45,7 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
     final wereFound = accounts.any((a) => a.isFromMessages);
     return SetupPage(
       part: 2,
+      onBack: widget.onBack,
       title: wereFound ? 'Which of these are yours?' : 'Add your accounts',
       text: wereFound
           ? 'Found in your emails, plus cash. Turn off any that belong to someone else, such as a parent’s card. '
@@ -54,7 +57,7 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
           children: [
             for (final (i, account) in accounts.indexed)
               SwitchRow(
-                icon: account.kind.icon,
+                picture: AccountIcon(account),
                 name: account.name,
                 detail: _detail(account),
                 isOn: !_notMine.contains(account.mark),

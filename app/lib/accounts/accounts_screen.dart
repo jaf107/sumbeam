@@ -11,6 +11,7 @@ import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
+import '../shared/account_icon.dart';
 import '../shared/open_page.dart';
 import '../shared/scroll_page.dart';
 import '../shared/share_bar.dart';
@@ -162,8 +163,7 @@ class _AccountsCard extends StatelessWidget {
             label: 'Remove ${account.name}',
             onRemove: () => askToRemove(context, account),
             child: ListRow(
-              icon: account.kind.icon,
-              iconFill: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null,
+              picture: AccountIcon(account, shade: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null),
               name: account.name,
               detail: note(account) ?? account.detail(money.today),
               needsAnswer: account.amount == null || note(account) != null,

@@ -1,4 +1,5 @@
 import '../look/icons.dart';
+import '../look/logos.dart';
 import 'card_fee.dart';
 import 'days.dart';
 import 'taka.dart';
@@ -33,8 +34,11 @@ class Account {
     this.hasSkippedBill = false,
     this.messagesSay,
     this.key = '',
+    this.firstName = '',
     this.endings = const [],
     this.merged = const {},
+    this.hasPlainIcon = false,
+    this.iconColour,
   });
 
   final String name;
@@ -78,6 +82,9 @@ class Account {
   /// Only on an account that was just found: how to tell which messages are about it.
   final MessagesSay? messagesSay;
 
+  /// What it was called before the person renamed it. Empty when they never did.
+  final String firstName;
+
   /// Which account this is, whatever it is called now.
   String get mark => key.isEmpty ? name : key;
 
@@ -87,6 +94,18 @@ class Account {
     final whole = [...endings.where((e) => !endings.any((o) => o.length > e.length && o.endsWith(e)))];
     return whole.isEmpty ? '' : 'Ending in ${whole.join(' or ')}';
   }
+
+  /// The person wants the simple icon, even when we have the logo.
+  final bool hasPlainIcon;
+
+  /// The place in `logoColours` of the colour the person picked for the logo.
+  final int? iconColour;
+
+  /// The logo of its bank or MFS, if we have it.
+  Logo? get ownLogo => kind == AccountKind.cash ? null : Logo.of(name) ?? Logo.of(firstName);
+
+  /// The logo to show. Null when it has the simple icon.
+  Logo? get logo => hasPlainIcon ? null : ownLogo;
 
   bool get isCard => kind == AccountKind.card;
 
@@ -110,11 +129,15 @@ class Account {
     bool? isIslamic,
     String? name,
     String? key,
+    String? firstName,
     List<String>? endings,
     Set<String>? merged,
+    bool? hasPlainIcon,
+    int? iconColour,
   }) => Account(
     name: name ?? this.name,
     key: key ?? this.key,
+    firstName: firstName ?? this.firstName,
     endings: endings ?? this.endings,
     merged: merged ?? this.merged,
     kind: kind,
@@ -128,6 +151,8 @@ class Account {
     lockedBillOn: lockedBillOn,
     hasSkippedBill: hasSkippedBill,
     messagesSay: messagesSay,
+    hasPlainIcon: hasPlainIcon ?? this.hasPlainIcon,
+    iconColour: iconColour ?? this.iconColour,
   );
 
   Account withFee(CardFee? fee) =>
@@ -144,6 +169,7 @@ class Account {
       : Account(
           name: name,
           key: key,
+          firstName: firstName,
           endings: endings,
           merged: merged,
           kind: kind,
@@ -151,6 +177,8 @@ class Account {
           updatedBy: updatedBy,
           isIslamic: isIslamic,
           messagesSay: messagesSay,
+          hasPlainIcon: hasPlainIcon,
+          iconColour: iconColour,
         );
 
   /// Only a card has these. What is left out becomes empty.
@@ -158,6 +186,7 @@ class Account {
       Account(
         name: name,
         key: key,
+        firstName: firstName,
         endings: endings,
         merged: merged,
         kind: kind,
@@ -171,6 +200,8 @@ class Account {
         lockedBillOn: lockedBillOn,
         hasSkippedBill: hasSkippedBill,
         messagesSay: messagesSay,
+        hasPlainIcon: hasPlainIcon,
+        iconColour: iconColour,
       );
 
   /// The line under the account's name.

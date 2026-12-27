@@ -20,6 +20,7 @@ class SignInChoicePage extends StatefulWidget {
     required this.isNew,
     this.reason,
     required this.onBack,
+    required this.onStart,
     required this.onEmail,
     required this.onSignedIn,
   });
@@ -29,6 +30,9 @@ class SignInChoicePage extends StatefulWidget {
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
   final VoidCallback? onBack;
+
+  /// Runs before signing in.
+  final Future<void> Function() onStart;
   final VoidCallback onEmail;
   final Future<void> Function(SignedIn who) onSignedIn;
 
@@ -37,16 +41,45 @@ class SignInChoicePage extends StatefulWidget {
 }
 
 class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
+  /// Just back from Google's page, for example. Then the person doesn't have to choose again.
+  late bool _isFinishing = ServerScope.of(context).isBackFromSignIn;
+  Set<SignIn> _ways = const {SignIn.email};
+
+  @override
+  void initState() {
+    super.initState();
+    _findWays();
+    if (_isFinishing) _finish();
+  }
+
+  Future<void> _findWays() async {
+    final ways = await ServerScope.of(context).waysIn();
+    if (mounted) setState(() => _ways = ways);
+  }
+
+  Future<void> _finish() async {
+    await ask(() async => _go(await ServerScope.of(context).finishSignIn()));
+    if (mounted) setState(() => _isFinishing = false);
+  }
+
   void _signInWith(SignIn way) => ask(() async {
-    final who = await ServerScope.of(context).signInWith(way);
-    if (mounted) await widget.onSignedIn(who);
+    final server = ServerScope.of(context);
+    await widget.onStart();
+    await _go(await server.signInWith(way));
   });
+
+  Future<void> _go(SignedIn? who) async {
+    if (who != null && mounted) await widget.onSignedIn(who);
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isFinishing) {
+      return const SetupPage(icon: AppIcon.clock, title: 'Signing you in', text: 'This takes a moment.', buttons: []);
+    }
     final others = [
-      for (final way in [SignIn.apple, SignIn.google])
-        if (ServerScope.of(context).waysIn.contains(way)) way,
+      for (final way in SignIn.values)
+        if (way != SignIn.email && _ways.contains(way)) way,
     ];
     return SetupPage(
       onBack: widget.onBack,
@@ -63,10 +96,11 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
       buttons: [
         for (final (i, way) in others.indexed)
           BigButton('Continue with ${way.name}', isMain: i == 0, onTap: isBusy ? null : () => _signInWith(way)),
-        if (others.isEmpty)
-          BigButton('Use my email', onTap: widget.onEmail)
-        else
-          LinkButton('Use my email', onTap: widget.onEmail),
+        BigButton(
+          widget.isNew ? 'Sign up with email' : 'Sign in with email',
+          isMain: others.isEmpty,
+          onTap: isBusy ? null : widget.onEmail,
+        ),
       ],
     );
   }
@@ -76,12 +110,22 @@ class TypeEmailPage extends StatefulWidget {
   const TypeEmailPage({
     super.key,
     this.start = '',
+    this.signedInAs,
+    this.onStillSignedIn,
+    this.onOtherEmail,
     this.forThisAccount = false,
     required this.onBack,
     required this.onSent,
   });
 
   final String start;
+
+  /// For someone who came back to this page after signing in. The same address again needs no new code.
+  final String? signedInAs;
+  final VoidCallback? onStillSignedIn;
+
+  /// Runs before the code goes to another address.
+  final Future<void> Function()? onOtherEmail;
 
   /// Adds the email to the account that is open, instead of signing in.
   final bool forThisAccount;
@@ -108,8 +152,12 @@ class _TypeEmailPageState extends State<TypeEmailPage> with Busy {
     if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) {
       return setState(() => problem = 'Type your whole email address.');
     }
+    final signedInAs = widget.signedInAs;
+    if (signedInAs != null && email.toLowerCase() == signedInAs.toLowerCase()) return widget.onStillSignedIn!();
     ask(() async {
-      await ServerScope.of(context).sendCode(email, forThisAccount: widget.forThisAccount);
+      final server = ServerScope.of(context);
+      if (signedInAs != null) await widget.onOtherEmail?.call();
+      await server.sendCode(email, forThisAccount: widget.forThisAccount);
       if (mounted) widget.onSent(email);
     });
   }
@@ -132,7 +180,10 @@ class _TypeEmailPageState extends State<TypeEmailPage> with Busy {
         onChanged: () => setState(() => problem = null),
         onDone: _send,
       ),
-      Paragraph('You can connect Apple or Google later and keep the same account.', color: Look.of(context).quietInk),
+      Paragraph(
+        'You can add another way to sign in later and keep the same account.',
+        color: Look.of(context).quietInk,
+      ),
     ],
   );
 }
@@ -210,6 +261,7 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
 class EverythingIsBackPage extends StatelessWidget {
   const EverythingIsBackPage({
     super.key,
+    required this.onBack,
     required this.accounts,
     required this.gmailWorks,
     required this.needsSms,
@@ -219,6 +271,7 @@ class EverythingIsBackPage extends StatelessWidget {
     required this.onLater,
   });
 
+  final VoidCallback onBack;
   final int accounts;
   final bool gmailWorks;
   final bool needsSms;
@@ -233,6 +286,7 @@ class EverythingIsBackPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SetupPage(
+    onBack: onBack,
     title: 'Everything is back',
     text: 'Your accounts, entries and categories came with your account.',
     problem: problem,

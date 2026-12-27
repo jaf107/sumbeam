@@ -34,7 +34,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |
 | `lib/kept/` | The encrypted copy on this phone |
 | `lib/settings/` | Settings and the pages behind it. `settings.dart` holds what the person chose |
-| `lib/look/` | Colours, fonts, text sizes and icons. Screens never name a colour themselves |
+| `lib/look/` | Colours, fonts, text sizes, icons and which bank has which logo (the pictures are in `logos/`). Screens never name a colour themselves |
 | `lib/money/` | What an entry, an account and a bill are, and how amounts and days are written |
 | `lib/shared/` | Parts that more than one screen uses |
 | `lib/made_up/` | The invented person whose money you see, and a server that answers for them |

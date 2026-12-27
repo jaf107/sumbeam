@@ -3,22 +3,27 @@ import 'package:flutter/widgets.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import 'account_icon.dart';
 import 'tap_area.dart';
 
 /// One line of a list with a switch at its end.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
     super.key,
-    required this.icon,
+    this.icon,
+    this.picture,
     required this.name,
     required this.detail,
     required this.isOn,
     this.hasLine = true,
     required this.onChange,
     this.onOpen,
-  });
+  }) : assert(icon != null || picture != null);
 
-  final AppIcon icon;
+  final AppIcon? icon;
+
+  /// Stands in the place of [icon], such as an account's logo.
+  final Widget? picture;
   final String name;
   final String detail;
   final bool isOn;
@@ -87,13 +92,7 @@ class SwitchRow extends StatelessWidget {
   Widget _words(BuildContext context, Look look, {bool canOpen = false}) => Row(
     spacing: 12,
     children: [
-      Container(
-        width: 38,
-        height: 38,
-        alignment: Alignment.center,
-        decoration: look.box(look.tint, outlineWidth: 1.5),
-        child: LineIcon(icon, size: 20, color: look.ink),
-      ),
+      picture ?? IconTile(icon!),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -23,6 +23,9 @@ enum SignIn {
   const SignIn(this.name);
 
   final String name;
+
+  /// What our server calls it, such as "google".
+  String get key => EnumName(this).name;
 }
 
 /// What the Inbox can be narrowed down to. Each person chooses which of these stand at its top.
@@ -37,6 +40,18 @@ enum InboxFilter {
   const InboxFilter(this.name);
 
   final String name;
+}
+
+/// The colours the logos of banks, cards and MFS are shown in.
+enum LogoColours {
+  theirOwn('Their own', 'Logos in their own colours'),
+  theme('My theme', 'Logos in your theme’s colours'),
+  chosen('I choose', 'Logos in colours you chose');
+
+  const LogoColours(this.name, this.inWords);
+
+  final String name;
+  final String inWords;
 }
 
 /// What happens to interest a bank adds.
@@ -71,6 +86,7 @@ class Settings {
     this.notMonthly = const {},
     this.hasSaidSalary = false,
     this.inboxFilters = const {InboxFilter.account, InboxFilter.moneyOut, InboxFilter.moneyIn, InboxFilter.transfers},
+    this.logoColours = LogoColours.theirOwn,
   });
 
   final LookName look;
@@ -96,6 +112,7 @@ class Settings {
   /// The person said when their salary comes, or that it isn't fixed.
   final bool hasSaidSalary;
   final Set<InboxFilter> inboxFilters;
+  final LogoColours logoColours;
 
   bool get isHalal => interestIs == InterestIs.givenAway;
 
@@ -113,6 +130,7 @@ class Settings {
     Set<String>? notMonthly,
     bool? hasSaidSalary,
     Set<InboxFilter>? inboxFilters,
+    LogoColours? logoColours,
   }) => Settings(
     look: look ?? this.look,
     lightOrDark: lightOrDark ?? this.lightOrDark,
@@ -127,5 +145,6 @@ class Settings {
     notMonthly: notMonthly ?? this.notMonthly,
     hasSaidSalary: hasSaidSalary ?? this.hasSaidSalary,
     inboxFilters: inboxFilters ?? this.inboxFilters,
+    logoColours: logoColours ?? this.logoColours,
   );
 }

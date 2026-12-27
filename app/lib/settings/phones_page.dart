@@ -9,6 +9,7 @@ import '../server/server_scope.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/link_button.dart';
+import '../shared/room.dart';
 import '../shared/small_parts.dart';
 import 'signed_in_phone.dart';
 
@@ -64,7 +65,7 @@ class _PhonesPageState extends State<PhonesPage> {
   Widget build(BuildContext context) {
     final today = MoneyScope.of(context).now.today;
     return DetailPage(
-      title: 'Phones signed in',
+      title: RoomScope.deviceName(context) == 'phone' ? 'Phones signed in' : 'Signed in on',
       children: [
         if (_phones case final phones?)
           ListCard(

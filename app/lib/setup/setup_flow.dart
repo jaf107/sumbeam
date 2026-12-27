@@ -10,6 +10,7 @@ import '../money/taka.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
@@ -37,6 +38,7 @@ class SetupFlow extends StatefulWidget {
     required this.onStep,
     required this.onPasscode,
     required this.onGmailConnected,
+    required this.onOtherAccount,
     required this.onDone,
   });
 
@@ -60,6 +62,9 @@ class SetupFlow extends StatefulWidget {
 
   /// Starts reading the emails. The person doesn't wait for it.
   final VoidCallback onGmailConnected;
+
+  /// Signs out and forgets the person, who went back to use another account.
+  final Future<void> Function() onOtherAccount;
   final VoidCallback onDone;
 
   @override
@@ -68,17 +73,30 @@ class SetupFlow extends StatefulWidget {
 
 class _SetupFlowState extends State<SetupFlow> with Busy {
   late SetupStep _step = widget.start;
-  final _before = <SetupStep>[];
 
-  String _email = '';
+  /// Someone back from Google's page starts on a sign-in page, and can still go back to the first one.
+  late final _before = <SetupStep>[if (_isSigningIn && widget.reason == null) SetupStep.welcome];
+
+  /// The address that was typed. After signing in it is the account that is open.
+  late String _email = _signedInEmail ?? '';
 
   late bool _isBack = widget.isBack;
-  late bool _gmailWorks = widget.isBack && MoneyScope.read(context).now.sourceOf(SourceKind.gmail).isWorking;
+  late bool _gmailWorks = widget.isReading || MoneyScope.read(context).now.sourceOf(SourceKind.gmail).isWorking;
+
+  /// What came right after signing in. Null until then.
+  late SetupStep? _afterSignIn = switch (widget.start.index) {
+    _ when widget.isBack => SetupStep.everythingIsBack,
+    final index when index >= SetupStep.gmail.index => SetupStep.gmail,
+    _ => null,
+  };
   SignIn? _justConnected;
   String _smsAccount = '';
 
+  bool get _isSigningIn => _step == SetupStep.signUp || _step == SetupStep.signIn;
+
   Server get _server => ServerScope.of(context);
   bool get _isIphone => widget.device.isIphone;
+  String? get _signedInEmail => MoneyScope.read(context).now.settings.signIns[SignIn.email];
 
   void _go(SetupStep step) {
     MoneyScope.read(context).clearNotice();
@@ -90,31 +108,81 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     widget.onStep(step, isBack: _isBack);
   }
 
-  void _back() => setState(() {
-    _step = _before.removeLast();
-    problem = null;
-  });
+  /// Everything that was answered stays, so going on again is quick.
+  void _back() {
+    var step = _before.isEmpty ? _stepBefore! : _before.removeLast();
+    // A code works only once.
+    if (step == SetupStep.typeCode) step = SetupStep.typeEmail;
+    if (_before.lastOrNull == step) _before.removeLast();
+    MoneyScope.read(context).clearNotice();
+    setState(() {
+      _step = step;
+      problem = null;
+    });
+    widget.onStep(step, isBack: _isBack);
+  }
+
+  /// Where Back goes when Sumbeam was loaded again in between, as it is after Google's page.
+  SetupStep? get _stepBefore => switch (_step) {
+    SetupStep.welcome => null,
+    SetupStep.signIn => widget.reason == null ? SetupStep.welcome : null,
+    SetupStep.addToHomeScreen => SetupStep.welcome,
+    SetupStep.signUp => SetupStep.welcome,
+    SetupStep.typeEmail => _isBack ? SetupStep.signIn : SetupStep.signUp,
+    SetupStep.typeCode || SetupStep.noAccount || SetupStep.everythingIsBack || SetupStep.gmail => SetupStep.typeEmail,
+    SetupStep.gmailRefused || SetupStep.otherMailbox || SetupStep.whichAccounts => SetupStep.gmail,
+    SetupStep.sms => SetupStep.everythingIsBack,
+    SetupStep.smsWorks => SetupStep.sms,
+    SetupStep.lock => _isBack ? SetupStep.everythingIsBack : SetupStep.gmail,
+    SetupStep.choosePasscode => SetupStep.lock,
+  };
+
+  VoidCallback? get _onBack => _before.isEmpty && _stepBefore == null ? null : _back;
 
   Future<void> _signedIn(SignedIn who) async {
     final money = await _server.loadMoney();
     if (!mounted) return;
-    if (who.isNew) return _go(_before.contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
+    // Google tells the address, which nobody typed here.
+    if (_isSigningIn) _email = money.settings.signIns[SignIn.email] ?? '';
+    if (who.isNew) {
+      return _firstStep([..._before, _step].contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
+    }
     MoneyScope.read(context).show(money);
     _isBack = true;
     _gmailWorks = who.hasGmail;
     _justConnected = who.justConnected;
-    _go(SetupStep.everythingIsBack);
+    _firstStep(SetupStep.everythingIsBack);
+  }
+
+  void _firstStep(SetupStep step) {
+    _afterSignIn = step;
+    _go(step);
+  }
+
+  /// Before someone who went back signs in with something else. Nothing of the first account may get into the other.
+  Future<void> _leaveAccount() async {
+    if (_afterSignIn == null) return;
+    await widget.onOtherAccount();
+    if (!mounted) return;
+    setState(() {
+      _afterSignIn = null;
+      _isBack = false;
+      _gmailWorks = false;
+      _justConnected = null;
+    });
+    // Signing out forgot the step, but Google's page leads back to it.
+    widget.onStep(_step, isBack: false);
   }
 
   void _connectGmail() => ask(() async {
     final answer = await _server.connectGmail();
     if (!mounted) return;
     if (answer == GmailAnswer.refused) return _go(SetupStep.gmailRefused);
+    _gmailWorks = true;
     if (!_isBack) {
       widget.onGmailConnected();
       return _go(SetupStep.lock);
     }
-    _gmailWorks = true;
     _afterEverythingIsBack();
   });
 
@@ -140,7 +208,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   @override
   Widget build(BuildContext context) => PopScope(
     // Android's back button goes one step back, like the button on the page.
-    canPop: _before.isEmpty,
+    canPop: _onBack == null,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _back();
     },
@@ -158,19 +226,21 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       SetupStep.addToHomeScreen => SetupPage(
         onBack: _back,
         title: 'Add Sumbeam to your Home Screen',
-        text: 'It then opens full screen like any other app, and it can send you notifications.',
-        buttons: [
-          BigButton('I opened it from the icon', onTap: () => _go(SetupStep.signUp)),
-          LinkButton('Carry on in Safari', onTap: () => _go(SetupStep.signUp)),
-        ],
+        text: 'It then opens full screen like any other app. You can also do this later.',
+        buttons: [BigButton('Carry on in this browser', isMain: false, onTap: () => _go(SetupStep.signUp))],
+        // Safari, Chrome and other browsers all work, so none is named.
         children: const [
           ListCard(
             children: [
-              FactRow('Tap Share in Safari', 'The square with an arrow pointing up.', number: 1),
-              FactRow('Choose Add to Home Screen', 'Leave Open as Web App switched on.', number: 2),
+              FactRow(
+                'Tap Share',
+                'The square with an arrow pointing up. In some browsers it’s inside the ••• menu.',
+                number: 1,
+              ),
+              FactRow('Choose Add to Home Screen', 'If it asks, leave Open as Web App switched on.', number: 2),
               FactRow(
                 'Open Sumbeam from its new icon',
-                'You sign in there. Safari and the icon don’t share a sign-in, so do this first.',
+                'You sign in there. The icon and this browser don’t share a sign-in.',
                 number: 3,
               ),
             ],
@@ -182,12 +252,16 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         key: ValueKey(_step),
         isNew: _step == SetupStep.signUp,
         reason: widget.reason,
-        onBack: _before.isEmpty ? null : _back,
+        onBack: _onBack,
+        onStart: _leaveAccount,
         onEmail: () => _go(SetupStep.typeEmail),
         onSignedIn: _signedIn,
       ),
       SetupStep.typeEmail => TypeEmailPage(
         start: _email,
+        signedInAs: _afterSignIn == null ? null : _email,
+        onStillSignedIn: () => _go(_afterSignIn!),
+        onOtherEmail: _leaveAccount,
         onBack: _back,
         onSent: (email) {
           _email = email;
@@ -196,15 +270,17 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       ),
       SetupStep.typeCode => TypeCodePage(email: _email, onBack: _back, onSignedIn: _signedIn),
       SetupStep.noAccount => SetupPage(
+        onBack: _back,
         icon: AppIcon.search,
         title: 'We can’t find your account',
-        text: 'There’s nothing under this one. You may have used Apple, Google or your email last time.',
+        text: 'There’s nothing under this one. You may have signed in another way last time.',
         buttons: [
           BigButton('Try another sign-in', onTap: () => _go(SetupStep.signIn)),
           BigButton('Start a new account', isMain: false, onTap: () => _go(SetupStep.gmail)),
         ],
       ),
       SetupStep.everythingIsBack => EverythingIsBackPage(
+        onBack: _back,
         accounts: money.accounts.length,
         gmailWorks: _gmailWorks,
         needsSms: _needsSms,
@@ -213,8 +289,17 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onContinue: _gmailWorks ? _afterEverythingIsBack : _connectGmail,
         onLater: _afterEverythingIsBack,
       ),
+      SetupStep.gmail when _gmailWorks => SetupPage(
+        part: 2,
+        onBack: _back,
+        icon: AppIcon.check,
+        title: 'Gmail is connected',
+        text: widget.isReading ? 'Sumbeam is reading your bank emails meanwhile.' : 'New bank emails become entries.',
+        buttons: [BigButton('Continue', onTap: () => _go(SetupStep.lock))],
+      ),
       SetupStep.gmail => SetupPage(
         part: 2,
+        onBack: _back,
         problem: problem,
         title: 'Connect your email',
         text: 'Your banks already email you about most payments. Sumbeam turns those emails into entries.',
@@ -247,6 +332,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       ),
       SetupStep.gmailRefused => SetupPage(
         part: 2,
+        onBack: _back,
         problem: problem,
         icon: AppIcon.mail,
         title: 'Gmail isn’t connected',
@@ -264,6 +350,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       ),
       SetupStep.otherMailbox => SetupPage(
         part: 2,
+        onBack: _back,
         problem: problem,
         title: 'Only Gmail works for now',
         text: 'There are two ways round it.',
@@ -288,10 +375,11 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           ),
         ],
       ),
-      SetupStep.whichAccounts => WhichAccountsPage(onContinue: () => _go(SetupStep.lock)),
+      SetupStep.whichAccounts => WhichAccountsPage(onBack: _back, onContinue: () => _go(SetupStep.lock)),
       SetupStep.sms => SmsSetup(canPassSms: _isIphone, part: 2, onBack: _back, onDone: _smsArrived, onLater: _smsLater),
       SetupStep.smsWorks => SetupPage(
         part: 2,
+        onBack: _back,
         icon: AppIcon.check,
         title: '$_smsAccount is connected',
         text: _isIphone
@@ -303,7 +391,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
             ListCard(
               children: [
                 ListRow(
-                  icon: account.kind.icon,
+                  picture: AccountIcon(account),
                   name: account.name,
                   detail: 'From your latest SMS',
                   amount: account.amount == null ? '' : showTaka(account.amount!),
@@ -315,6 +403,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       ),
       SetupStep.lock => SetupPage(
         part: 3,
+        onBack: _back,
         icon: AppIcon.lock,
         title: 'Lock Sumbeam',
         text:
