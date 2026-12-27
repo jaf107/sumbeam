@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../entries/ask.dart';
-import '../look/look.dart';
 import '../look/words.dart';
 import '../money/expected.dart';
 import '../money/money_store.dart';
@@ -11,6 +10,7 @@ import '../shared/open_page.dart';
 import '../shared/pick_box.dart';
 import '../shared/segments.dart';
 import '../shared/text_box.dart';
+import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
 import '../shared/when_sheet.dart';
 
@@ -80,9 +80,9 @@ class _AddExpectedState extends State<AddExpected> {
           header: true,
           child: const ShrinkToFit(child: Words('Add money you expect', size: WordSize.title, heavy: true)),
         ),
-        Paragraph(
+        SteadyText(
           isTaken ? 'You already have one with this name.' : 'It stays out of your total until it arrives.',
-          color: Look.of(context).quietInk,
+          others: const ['You already have one with this name.', 'It stays out of your total until it arrives.'],
         ),
         Segments(
           options: const [Segment(false, 'Once'), Segment(true, 'Every month')],

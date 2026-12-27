@@ -26,8 +26,7 @@ class Words extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       softWrap: false,
       textAlign: align,
-      // Keeps the line the same height whether or not it holds a taka sign.
-      strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+      strutStyle: evenLines(style),
     );
   }
 }
@@ -47,6 +46,21 @@ TextSpan _span(String text, TextStyle style) => TextSpan(
   ],
 );
 
+/// Small text that may run over several lines, such as the second line of a row.
+class SmallText extends StatelessWidget {
+  const SmallText(this.text, {super.key, this.heavy = false, this.color});
+
+  final String text;
+  final bool heavy;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = wordsStyle(context, WordSize.small, heavy: heavy, color: color);
+    return Text(text, style: style, strutStyle: evenLines(style));
+  }
+}
+
 /// Text that may run over several lines.
 class Paragraph extends StatelessWidget {
   const Paragraph(this.text, {super.key, this.color});
@@ -55,8 +69,14 @@ class Paragraph extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Text.rich(_span(text, wordsStyle(context, WordSize.body, color: color)));
+  Widget build(BuildContext context) {
+    final style = wordsStyle(context, WordSize.body, color: color);
+    return Text.rich(_span(text, style), strutStyle: evenLines(style));
+  }
 }
+
+/// Keeps every line the same height, whether or not it holds a taka sign. That sign comes from a taller font.
+StrutStyle evenLines(TextStyle style) => StrutStyle.fromTextStyle(style, forceStrutHeight: true);
 
 /// Whether the person set their phone's text so large that things side by side should go below each other.
 bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 14;

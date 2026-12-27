@@ -6,6 +6,7 @@ import '../look/words.dart';
 import 'bottom_bar.dart';
 import 'page_frame.dart';
 import 'room.dart';
+import 'same_height.dart';
 import 'split_page.dart';
 import 'tap_area.dart';
 
@@ -18,6 +19,7 @@ class DetailPage extends StatelessWidget {
     this.picture,
     this.amount,
     this.subtitle,
+    this.otherHeadings = const [],
     this.corner,
     this.width = 600,
     this.children = const [],
@@ -34,6 +36,10 @@ class DetailPage extends StatelessWidget {
   /// Shown large. The title is then a small line above it.
   final String? amount;
   final String? subtitle;
+
+  /// What else the title and [subtitle] may say while the page is open. There is room for the longest of them, so a
+  /// change moves nothing below.
+  final List<(String title, String? subtitle)> otherHeadings;
 
   /// A button beside the title.
   final Widget? corner;
@@ -75,25 +81,14 @@ class DetailPage extends StatelessWidget {
                 if (amount case final amount?) ...[
                   Semantics(header: true, child: Paragraph(title, color: look.quietInk)),
                   ShrinkToFit(child: Words(amount, size: WordSize.huge, heavy: true)),
+                  if (subtitle case final subtitle?) _subtitle(look, subtitle),
                 ] else
-                  Row(
-                    spacing: 12,
+                  SameHeight(
+                    index: 0,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: titleMayWrap
-                              ? Text(title, style: wordsStyle(context, WordSize.title, heavy: true))
-                              : ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
-                        ),
-                      ),
-                      ?corner,
+                      for (final (title, subtitle) in [(title, subtitle), ...otherHeadings])
+                        _heading(context, title, subtitle),
                     ],
-                  ),
-                if (subtitle case final subtitle?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Paragraph(subtitle, color: look.quietInk),
                   ),
                 for (final child in children) Padding(padding: const EdgeInsets.only(top: 12), child: child),
               ],
@@ -103,6 +98,35 @@ class DetailPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _heading(BuildContext context, String title, String? subtitle) {
+    final style = wordsStyle(context, WordSize.title, heavy: true);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: titleMayWrap
+                    ? Text(title, style: style, strutStyle: evenLines(style))
+                    : ShrinkToFit(child: Words(title, size: WordSize.title, heavy: true)),
+              ),
+            ),
+            ?corner,
+          ],
+        ),
+        if (subtitle != null) _subtitle(Look.of(context), subtitle),
+      ],
+    );
+  }
+
+  Widget _subtitle(Look look, String subtitle) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Paragraph(subtitle, color: look.quietInk),
+  );
 }
 
 class _BackButton extends StatelessWidget {

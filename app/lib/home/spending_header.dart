@@ -111,45 +111,70 @@ class SpendingTitle extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 20),
                   child: Words(numbers.title, color: look.quietInk),
                 ),
-              SizedBox(
-                width: double.infinity,
-                // Side by side, or below each other when they don't fit.
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 8,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Semantics(
-                        header: true,
-                        child: ShrinkToFit(child: Words(numbers.totalText, size: WordSize.title, heavy: true)),
-                      ),
-                    ),
-                    if (!isFiltered)
-                      TapArea(
-                        onTap: onMonths,
-                        label: '${numbers.comparison}. See other months',
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 8, bottom: 18),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 2,
-                            children: [
-                              Flexible(
-                                child: Words(numbers.comparison, size: WordSize.small, color: look.quietInk),
-                              ),
-                              LineIcon(AppIcon.right, size: 14, color: look.quietInk, thickness: 2),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _numbers(context, isFiltered: isFiltered),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  /// The total and how it compares, always on one line, so a longer amount doesn't push the chart down.
+  /// With large text they stand below each other, and the second keeps its place while it is hidden.
+  Widget _numbers(BuildContext context, {required bool isFiltered}) {
+    final look = Look.of(context);
+    final total = Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        header: true,
+        child: ShrinkToFit(child: Words(numbers.totalText, size: WordSize.title, heavy: true)),
+      ),
+    );
+    final comparison = TapArea(
+      onTap: onMonths,
+      label: '${numbers.comparison}. See other months',
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 18),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            Flexible(
+              child: Words(numbers.comparison, size: WordSize.small, color: look.quietInk),
+            ),
+            LineIcon(AppIcon.right, size: 14, color: look.quietInk, thickness: 2),
+          ],
+        ),
+      ),
+    );
+    if (hasLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          total,
+          Visibility(
+            visible: !isFiltered,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: comparison,
+          ),
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, space) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isFiltered ? space.maxWidth : space.maxWidth * 0.6),
+            child: total,
+          ),
+          if (!isFiltered) Flexible(child: comparison),
+        ],
+      ),
     );
   }
 }

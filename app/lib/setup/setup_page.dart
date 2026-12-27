@@ -22,6 +22,7 @@ class SetupPage extends StatelessWidget {
     required this.title,
     this.text,
     this.problem,
+    this.mayFail = false,
     this.children = const [],
     this.buttons = const [],
     this.hasNumberKeys = false,
@@ -43,6 +44,9 @@ class SetupPage extends StatelessWidget {
 
   /// What went wrong, if anything did.
   final String? problem;
+
+  /// Keeps room for [problem] on a page where one can appear, so nothing moves when it does.
+  final bool mayFail;
   final List<Widget> children;
   final List<Widget> buttons;
 
@@ -99,7 +103,20 @@ class SetupPage extends StatelessWidget {
                             ],
                           ),
                           ...children,
-                          if (problem case final problem?) ProblemLine(problem),
+                          if (mayFail || problem != null)
+                            ConstrainedBox(
+                              // Two lines, which is as long as they get on a phone. A wide window has room for it on one.
+                              constraints: BoxConstraints(
+                                minHeight: mayFail
+                                    ? MediaQuery.textScalerOf(context).scale(AboveButtons.isWide(context) ? 21 : 42)
+                                    : 0,
+                              ),
+                              child: Align(
+                                alignment: Alignment.topLeft,
+                                heightFactor: 1,
+                                child: problem == null ? null : ProblemLine(problem!),
+                              ),
+                            ),
                         ],
                       ),
                     ),

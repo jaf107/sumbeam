@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../look/look.dart';
 import '../look/words.dart';
 import '../money/days.dart';
 import '../money/money_store.dart';
@@ -10,6 +9,7 @@ import '../shared/ask_amount.dart';
 import '../shared/open_page.dart';
 import '../shared/pick_box.dart';
 import '../shared/text_box.dart';
+import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
 import '../shared/when_sheet.dart';
 
@@ -65,9 +65,9 @@ class _AddBillState extends State<AddBill> {
           header: true,
           child: const ShrinkToFit(child: Words('Add a monthly bill', size: WordSize.title, heavy: true)),
         ),
-        Paragraph(
+        SteadyText(
           isTaken ? 'You already have one with this name.' : 'It shows under Coming up on Home.',
-          color: Look.of(context).quietInk,
+          others: const ['You already have one with this name.', 'It shows under Coming up on Home.'],
         ),
         TextBox(
           controller: _name,

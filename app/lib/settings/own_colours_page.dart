@@ -9,6 +9,7 @@ import '../look/words.dart';
 import '../money/money_store.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
+import '../shared/same_height.dart';
 import '../shared/segments.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
@@ -61,7 +62,6 @@ class _OwnColoursPageState extends State<OwnColoursPage> {
   Widget build(BuildContext context) {
     final look = _lookWith(_picked);
     final difference = differenceBetween(look.income[1].color, look.spending[1].color);
-    final isSame = difference == Difference.same;
     return DetailPage(
       title: 'Your own colours',
       children: [
@@ -77,40 +77,51 @@ class _OwnColoursPageState extends State<OwnColoursPage> {
         ),
         _dots(),
         _HueSlider(hue: _picked.hueOf(_part), onChange: _pick),
-        ListCard(
-          children: [
-            switch (difference) {
-              Difference.same => const ListRow(
-                icon: AppIcon.help,
-                name: 'Income and spending look the same',
-                detail: 'Pick two colours that are further apart',
-                needsAnswer: true,
-                hasLine: false,
-              ),
-              Difference.hardForSome => const ListRow(
-                icon: AppIcon.eye,
-                name: 'Hard to tell apart for some people',
-                detail: 'Colour-blind people may mix them up. The plus sign still marks income.',
-                hasLine: false,
-              ),
-              Difference.clear => const ListRow(
-                icon: AppIcon.check,
-                name: 'Easy to tell apart',
-                detail: 'For colour-blind people too',
-                hasLine: false,
-              ),
-            },
-          ],
-        ),
-        if (isSame)
-          BigButton('Pick the opposite ${_part == Part.spending ? 'for income' : 'for spending'}', onTap: _fix)
-        else
-          BigButton('Use these colours', onTap: _use),
-        if (difference == Difference.hardForSome) BigButton('Fix it for me', isMain: false, onTap: _fix),
         Paragraph('Sumbeam sets how dark each shade is, so text stays easy to read.', color: Look.of(context).quietInk),
+        // What it says and the buttons under it change while the slider moves.
+        SameHeight(index: difference.index, children: [for (final one in Difference.values) _verdict(one)]),
+        SameHeight(index: difference.index, children: [for (final one in Difference.values) _buttons(one)]),
       ],
     );
   }
+
+  Widget _verdict(Difference difference) => ListCard(
+    children: [
+      switch (difference) {
+        Difference.same => const ListRow(
+          icon: AppIcon.help,
+          name: 'Income and spending look the same',
+          detail: 'Pick two colours that are further apart',
+          needsAnswer: true,
+          hasLine: false,
+        ),
+        Difference.hardForSome => const ListRow(
+          icon: AppIcon.eye,
+          name: 'Hard to tell apart for some people',
+          detail: 'Colour-blind people may mix them up. The plus sign still marks income.',
+          hasLine: false,
+        ),
+        Difference.clear => const ListRow(
+          icon: AppIcon.check,
+          name: 'Easy to tell apart',
+          detail: 'For colour-blind people too',
+          hasLine: false,
+        ),
+      },
+    ],
+  );
+
+  Widget _buttons(Difference difference) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      if (difference == Difference.same)
+        BigButton('Pick the opposite ${_part == Part.spending ? 'for income' : 'for spending'}', onTap: _fix)
+      else
+        BigButton('Use these colours', onTap: _use),
+      if (difference == Difference.hardForSome) BigButton('Fix it for me', isMain: false, onTap: _fix),
+    ],
+  );
 
   Widget _dots() => Column(
     spacing: 8,

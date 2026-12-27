@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../shared/segments.dart';
 import '../shared/text_box.dart';
+import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
 
 /// Asks for a new account's kind and name. Its amount is asked for on its own page.
@@ -49,9 +49,12 @@ class _AddAccountState extends State<AddAccount> {
           header: true,
           child: const ShrinkToFit(child: Words('Add an account', size: WordSize.title, heavy: true)),
         ),
-        Paragraph(
+        SteadyText(
           isTaken ? 'You already have an account with this name.' : 'Just a name. Leave out account and card numbers.',
-          color: Look.of(context).quietInk,
+          others: const [
+            'You already have an account with this name.',
+            'Just a name. Leave out account and card numbers.',
+          ],
         ),
         Segments(
           options: [for (final kind in AccountKind.values) Segment(kind, kind.name)],

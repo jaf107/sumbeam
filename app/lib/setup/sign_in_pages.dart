@@ -6,6 +6,7 @@ import '../look/words.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
+import '../shared/above_buttons.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
@@ -43,7 +44,9 @@ class SignInChoicePage extends StatefulWidget {
 class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
   /// Just back from Google's page, for example. Then the person doesn't have to choose again.
   late bool _isFinishing = ServerScope.of(context).isBackFromSignIn;
-  Set<SignIn> _ways = const {SignIn.email};
+
+  /// Null until the server has said it.
+  Set<SignIn>? _ways;
 
   @override
   void initState() {
@@ -79,7 +82,7 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
     }
     final others = [
       for (final way in SignIn.values)
-        if (way != SignIn.email && _ways.contains(way)) way,
+        if (way != SignIn.email && (_ways?.contains(way) ?? false)) way,
     ];
     return SetupPage(
       onBack: widget.onBack,
@@ -93,7 +96,18 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
           ? 'This keeps your entries safe if you lose your phone. It doesn’t open your email. You choose that next.'
           : widget.reason ?? 'Use what you used last time.',
       problem: problem,
+      // Next to nothing goes wrong here, and in a wide window the room would push the button away from the text.
+      mayFail: !AboveButtons.isWide(context),
       buttons: [
+        // Keeps a place for Google's button, so the one for email isn't pushed away under a finger.
+        if (_ways == null)
+          Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: BigButton('Continue with ${SignIn.google.name}', onTap: null),
+          ),
         for (final (i, way) in others.indexed)
           BigButton('Continue with ${way.name}', isMain: i == 0, onTap: isBusy ? null : () => _signInWith(way)),
         BigButton(
@@ -168,6 +182,7 @@ class _TypeEmailPageState extends State<TypeEmailPage> with Busy {
     title: 'What’s your email?',
     text: 'We send a 6-digit code to check it’s yours. There’s no password to remember.',
     problem: problem,
+    mayFail: true,
     buttons: [BigButton('Send the code', onTap: isBusy ? null : _send)],
     children: [
       TextBox(
@@ -237,6 +252,7 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
     title: 'Enter the code',
     text: 'We sent it to ${widget.email}. It works for 10 minutes.',
     problem: problem,
+    mayFail: true,
     buttons: [
       BigButton('Continue', onTap: isBusy ? null : _check),
       LinkButton('Send it again', onTap: _sendAgain),

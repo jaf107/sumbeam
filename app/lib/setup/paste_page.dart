@@ -48,6 +48,7 @@ class _PastePageState extends State<PastePage> with Busy {
     title: widget.title,
     text: 'Hold the message in your SMS app, tap Copy, then paste it here.',
     problem: problem,
+    mayFail: true,
     buttons: [BigButton('Read it', onTap: isBusy || _typed.text.trim().isEmpty ? null : _read)],
     children: [
       TextBox(
