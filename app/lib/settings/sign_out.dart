@@ -4,11 +4,13 @@ import '../money/money_store.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../shared/choice_sheet.dart';
+import '../shared/room.dart';
 
 void askToSignOut(BuildContext context) => showQuestion(
   context,
   title: 'Sign out?',
-  text: 'Your entries leave this phone and stay in your account. New emails and SMS keep coming in.',
+  text:
+      'Your entries leave this ${RoomScope.deviceName(context)} and stay in your account. New emails and SMS keep coming in.',
   firstIsMain: true,
   answers: [('Sign out', () => _leaveAfter(context, ServerScope.of(context).signOut)), ('Stay signed in', () {})],
 );

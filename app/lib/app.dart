@@ -21,6 +21,7 @@ import 'server/server.dart';
 import 'server/server_scope.dart';
 import 'settings/settings.dart';
 import 'settings/settings_screen.dart';
+import 'settings/sign_in_page.dart';
 import 'setup/device_kind.dart';
 import 'setup/opening_page.dart';
 import 'setup/setup_flow.dart';
@@ -291,8 +292,9 @@ class _TabsState extends State<_Tabs> {
         child: PageFrame(
           width: Room.of(context).isWide ? double.infinity : 480,
           child: switch (tab) {
-            AppTab.home || AppTab.months || AppTab.settings => screen,
+            AppTab.home || AppTab.months => screen,
             AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
+            AppTab.settings => SplitPage(list: screen, first: (_) => const SignInPage()),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },
