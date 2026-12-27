@@ -79,12 +79,14 @@ export function google(config: GoogleConfig) {
       if (!profile) throw new GoogleProblem('Gmail returned no profile.');
       return profile.emailAddress;
     },
-    /** Newest first, as Gmail returns them. */
-    async list(accessToken: string, afterSeconds: number): Promise<string[]> {
+    /** Newest first, as Gmail returns them. Gmail counts whole seconds, so [before] itself is included. */
+    async list(accessToken: string, after: Date, before?: Date): Promise<string[]> {
+      const seconds = (at: Date) => Math.floor(at.getTime() / 1000);
+      const when = `after:${seconds(after)}${before ? ` before:${seconds(before) + 1}` : ''}`;
       const ids: string[] = [];
       let page: string | undefined;
       do {
-        const q = new URLSearchParams({ q: `${MONEY_MAIL} after:${afterSeconds}`, maxResults: '500', ...(page && { pageToken: page }) });
+        const q = new URLSearchParams({ q: `${MONEY_MAIL} ${when}`, maxResults: '500', ...(page && { pageToken: page }) });
         const res = await get<{ messages?: { id: string }[]; nextPageToken?: string }>(accessToken, `messages?${q}`);
         ids.push(...(res?.messages ?? []).map((m) => m.id));
         page = res?.nextPageToken;

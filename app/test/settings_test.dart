@@ -170,6 +170,47 @@ void main() {
     expect(button('Inbox, 5 waiting'), findsOneWidget);
   });
 
+  testWidgets('going further back says how much it is, reads it, and says what came of it', (tester) async {
+    await openApp(tester);
+    await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Gmail')));
+    await tap(tester, RegExp('^Gmail'));
+    await tap(tester, 'Read emails from, 26 September, the last 90 days');
+    expect(button(RegExp('^Read .* older')), findsNothing);
+    await tap(tester, 'The last year, 25 December 2025');
+    await scrollTo(tester, button('Read 550 older emails'));
+    expect(find.textContaining('roughly 6 minutes'), findsOneWidget);
+    await tap(tester, 'Read 550 older emails');
+    expect(find.textContaining('0 of 550. About 6 minutes left.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('300 of 550. About 3 minutes left.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(button('220 older entries added, 3 questions about them wait in Inbox'), findsOneWidget);
+    await tap(tester, 'This month, 1 December');
+    expect(find.textContaining('Entries you already have stay.'), findsOneWidget);
+    await tap(tester, 'Use this date');
+    await tap(tester, 'Back');
+    expect(button('Read emails from, 1 December, this month'), findsOneWidget);
+  });
+
+  testWidgets('a start day can be picked, up to three years back', (tester) async {
+    await openApp(tester);
+    await _openSettings(tester);
+    await scrollTo(tester, button(RegExp('^Gmail')));
+    await tap(tester, RegExp('^Gmail'));
+    await tap(tester, RegExp('^Read emails from'));
+    await tap(tester, RegExp('^A date you pick'));
+    for (var i = 0; i < 33; i++) {
+      await _press(tester, 'Earlier month');
+    }
+    expect(button('Earlier month'), findsNothing);
+    expect(button('24 December'), findsNothing);
+    await _press(tester, '25 December');
+    expect(button('A date you pick, 25 December 2023'), findsOneWidget);
+  });
+
   testWidgets('notifications can be turned off, and the time changed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
@@ -198,6 +239,15 @@ void main() {
           ]) {
             await scrollTo(tester, button(RegExp('^$row')));
             await tap(tester, RegExp('^$row'));
+            if (row == 'Gmail') {
+              await scrollTo(tester, button(RegExp('^Read emails from')));
+              await tap(tester, RegExp('^Read emails from'));
+              await tap(tester, RegExp('^The last year'));
+              await scrollTo(tester, button(RegExp('^Read .* older')));
+              await tap(tester, RegExp('^Read .* older'));
+              await tester.tap(button('Back'));
+              await tester.pumpAndSettle();
+            }
             if (row == 'Theme') {
               await scrollTo(tester, button(RegExp('^Pick your own')));
               await tap(tester, RegExp('^Pick your own'));
