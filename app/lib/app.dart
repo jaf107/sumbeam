@@ -137,6 +137,15 @@ class _SumbeamAppState extends State<SumbeamApp> {
     if (await widget.server.catchUp(isFirst: isFirst) && isFirst) _setup.readingDone();
   }
 
+  /// For someone who goes back in the setup to use another account.
+  Future<void> _otherAccount() async {
+    await widget.server.signOut();
+    _store.show(_newMoney);
+    _setup
+      ..forget()
+      ..readingDone();
+  }
+
   /// Takes everything off this phone and goes back to the start.
   void _signedOut({String? because}) {
     _pages.currentState?.popUntil((page) => page.isFirst);
@@ -223,6 +232,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
             reason: _signedOutBecause,
             onPasscode: _lock.choose,
             onGmailConnected: _gmailConnected,
+            onOtherAccount: _otherAccount,
             onDone: _setupDone,
           ),
   );

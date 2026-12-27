@@ -24,6 +24,7 @@ class SetupPage extends StatelessWidget {
     this.problem,
     this.children = const [],
     this.buttons = const [],
+    this.hasNumberKeys = false,
   });
 
   /// Which of the three parts this is. Null before and after them.
@@ -45,6 +46,9 @@ class SetupPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> buttons;
 
+  /// Whether the large number keys are the [buttons].
+  final bool hasNumberKeys;
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
@@ -65,6 +69,7 @@ class SetupPage extends StatelessWidget {
             if (onBack != null) Align(alignment: Alignment.centerLeft, child: _Back(onBack)),
             Expanded(
               child: AboveButtons(
+                hasNumberKeys: hasNumberKeys,
                 // On a phone, a short page is as tall as its place, so its middle is the middle of the screen.
                 content: LayoutBuilder(
                   builder: (_, place) => SingleChildScrollView(
