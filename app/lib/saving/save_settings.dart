@@ -25,6 +25,7 @@ List<Change> saveSettings(MyMoney before, MyMoney after, String now) {
         'not_monthly': settings.notMonthly.toList(),
         'salary_answered': settings.hasSaidSalary,
         'inbox_filters': [for (final filter in settings.inboxFilters) EnumName(filter).name],
+        'logo_colours': EnumName(settings.logoColours).name,
         'sms': switch (sms) {
           null => null,
           SourceState.working || SourceState.stopped => 'working',

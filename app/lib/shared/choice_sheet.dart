@@ -3,16 +3,33 @@ import 'package:material_ui/material_ui.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/account.dart';
+import 'account_icon.dart';
 import 'big_button.dart';
 import 'room.dart';
 import 'small_window.dart';
 import 'tap_area.dart';
 
 class SheetChoice {
-  const SheetChoice({required this.name, required this.icon, this.isChosen = false, required this.onTap});
+  const SheetChoice({
+    required this.name,
+    required this.icon,
+    this.account,
+    this.fill,
+    this.isChosen = false,
+    required this.onTap,
+  });
 
   final String name;
-  final AppIcon icon;
+
+  /// Null leaves its place empty.
+  final AppIcon? icon;
+
+  /// Shows this account's logo, if we have it.
+  final Account? account;
+
+  /// The button's own colour, when that is what the choice is about.
+  final Fill? fill;
   final bool isChosen;
   final VoidCallback onTap;
 }
@@ -148,7 +165,10 @@ class _ChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final fill = choice.isChosen ? look.main : Fill(look.tint, look.ink);
+    final fill = choice.fill ?? (choice.isChosen ? look.main : Fill(look.tint, look.ink));
+    final icon = choice.icon == null
+        ? const SizedBox.square(dimension: 20)
+        : LineIcon(choice.icon!, size: 20, color: fill.text);
     return TapArea(
       onTap: onTap,
       label: choice.name,
@@ -160,7 +180,7 @@ class _ChoiceButton extends StatelessWidget {
         child: Row(
           spacing: 10,
           children: [
-            LineIcon(choice.icon, size: 20, color: fill.text),
+            if (choice.account case final account?) AccountIcon(account, size: 26, plain: icon) else icon,
             Expanded(child: Words(choice.name, heavy: true, color: fill.text)),
           ],
         ),

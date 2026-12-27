@@ -11,6 +11,7 @@ import '../money/entry.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
+import '../shared/account_icon.dart';
 import '../shared/ask_amount.dart';
 import '../shared/ask_words.dart';
 import '../shared/big_button.dart';
@@ -136,6 +137,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
       ),
       ListRow(
         icon: AppIcon.wallet,
+        picture: _logo(context, entry.account),
         name: isMoved ? 'From' : 'Account',
         detail: entry.account,
         hasArrow: true,
@@ -149,6 +151,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
       if (isMoved && entry.interest != Interest.givenAway)
         ListRow(
           icon: AppIcon.wallet,
+          picture: _logo(context, entry.toAccount),
           name: 'To',
           detail: entry.toAccount ?? '',
           hasArrow: true,
@@ -199,6 +202,12 @@ class EntryPage extends StatelessWidget implements AboutOne {
         ),
       ),
     ];
+  }
+
+  /// Null for an account that has none or was removed.
+  Widget? _logo(BuildContext context, String? name) {
+    final account = name == null ? null : MoneyScope.of(context).now.accountCalled(name);
+    return account?.logo == null ? null : AccountIcon(account!);
   }
 
   List<Widget> _aboutInterest(BuildContext context, Entry entry) {

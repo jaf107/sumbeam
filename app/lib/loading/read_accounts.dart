@@ -42,6 +42,8 @@ class ReadAccounts {
       lockedBillOn: isWaiting && !bill.yes('skipped') ? bill.date('billed_on') : null,
       hasSkippedBill: bill?.yes('skipped') ?? false,
       fee: _fee(id),
+      hasPlainIcon: row.yes('plain_icon'),
+      iconColour: row['icon_colour'] as int?,
     );
   }
 

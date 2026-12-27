@@ -6,6 +6,7 @@ import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -54,7 +55,7 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
           children: [
             for (final (i, account) in accounts.indexed)
               SwitchRow(
-                icon: account.kind.icon,
+                picture: AccountIcon(account),
                 name: account.name,
                 detail: _detail(account),
                 isOn: !_notMine.contains(account.name),

@@ -1,4 +1,5 @@
 import '../look/icons.dart';
+import '../look/logos.dart';
 import 'card_fee.dart';
 import 'days.dart';
 import 'taka.dart';
@@ -32,6 +33,8 @@ class Account {
     this.lockedBillOn,
     this.hasSkippedBill = false,
     this.messagesSay,
+    this.hasPlainIcon = false,
+    this.iconColour,
   });
 
   final String name;
@@ -65,6 +68,18 @@ class Account {
   /// Only on an account that was just found: how to tell which messages are about it.
   final MessagesSay? messagesSay;
 
+  /// The person wants the simple icon, even when we have the logo.
+  final bool hasPlainIcon;
+
+  /// The place in `logoColours` of the colour the person picked for the logo.
+  final int? iconColour;
+
+  /// The logo of its bank or MFS, if we have it.
+  Logo? get ownLogo => kind == AccountKind.cash ? null : Logo.of(name);
+
+  /// The logo to show. Null when it has the simple icon.
+  Logo? get logo => hasPlainIcon ? null : ownLogo;
+
   bool get isCard => kind == AccountKind.card;
 
   /// Found in the person's emails or SMS, not typed by them.
@@ -85,6 +100,8 @@ class Account {
     bool? wasCorrected,
     CardBill? bill,
     bool? isIslamic,
+    bool? hasPlainIcon,
+    int? iconColour,
   }) => Account(
     name: name,
     kind: kind,
@@ -98,6 +115,8 @@ class Account {
     lockedBillOn: lockedBillOn,
     hasSkippedBill: hasSkippedBill,
     messagesSay: messagesSay,
+    hasPlainIcon: hasPlainIcon ?? this.hasPlainIcon,
+    iconColour: iconColour ?? this.iconColour,
   );
 
   Account withFee(CardFee? fee) =>
@@ -123,6 +142,8 @@ class Account {
         lockedBillOn: lockedBillOn,
         hasSkippedBill: hasSkippedBill,
         messagesSay: messagesSay,
+        hasPlainIcon: hasPlainIcon,
+        iconColour: iconColour,
       );
 
   /// The line under the account's name.

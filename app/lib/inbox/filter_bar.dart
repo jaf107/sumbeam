@@ -99,6 +99,7 @@ class FilterBar extends StatelessWidget {
           SheetChoice(
             name: name,
             icon: money.accountCalled(name)?.kind.icon ?? AppIcon.wallet,
+            account: money.accountCalled(name),
             isChosen: chosen.account == name,
             onTap: () => onChoose(ChosenFilter(InboxFilter.account, name)),
           ),

@@ -149,6 +149,7 @@ void main() {
               interestIs: InterestIs.givenAway,
               asksWorth: false,
               inboxFilters: {InboxFilter.large},
+              logoColours: LogoColours.chosen,
             ),
           )
           .withSource(SourceKind.sms, SourceState.notSetUp)
@@ -161,10 +162,27 @@ void main() {
     expect((settings.look, settings.lightOrDark, settings.isHalal), (LookName.bold, LightOrDark.dark, true));
     expect((settings.ownColours[LookName.bold]!.spending, settings.asksWorth), (30, false));
     expect((settings.notices.single, settings.notMonthly.single), (NoticeAbout.week, 'Gym'));
-    expect(settings.inboxFilters, {InboxFilter.large});
+    expect((settings.inboxFilters.single, settings.logoColours), (InboxFilter.large, LogoColours.chosen));
     expect(settings.ownCategories, ['Pets']);
     expect(money.learned, {'Shop': 'Pets'});
     expect(money.sourceOf(SourceKind.sms).state, SourceState.notSetUp);
+  });
+
+  test('how an account looks comes back, and Undo too', () async {
+    final before = money;
+    await change(money.withIcon('Bank', colour: 3).withIcon('Card', isPlain: true));
+    await load();
+    expect(money.accountCalled('Bank')!.iconColour, 3);
+    expect(
+      [
+        for (final a in money.accounts)
+          if (a.hasPlainIcon) a.name,
+      ],
+      ['Card'],
+    );
+    await change(before);
+    await load();
+    expect(money.accounts.any((a) => a.iconColour != null || a.hasPlainIcon), isFalse);
   });
 
   test('bills, a salary that arrives and "not yet" come back', () async {

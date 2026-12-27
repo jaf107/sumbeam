@@ -43,6 +43,7 @@ Settings readSettings(Tables tables) {
     inboxFilters: row['inbox_filters'] == null
         ? usual.inboxFilters
         : {for (final name in row.list('inbox_filters')) ?InboxFilter.values.asNameMap()[name]},
+    logoColours: LogoColours.values.asNameMap()[row.textOrNull('logo_colours')] ?? LogoColours.theirOwn,
   );
 }
 
