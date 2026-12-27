@@ -5,6 +5,7 @@ import type { Seal } from './seal.ts';
 import { chooseStart, countOlder, readStart, startStatus } from './start_day.ts';
 import { syncUser } from './sync.ts';
 import { json } from './web.ts';
+import { whyMessage } from './why.ts';
 
 export interface Env {
   db: Db;
@@ -65,11 +66,9 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ result: await syncUser(env.db, env.google, env.seal, userId) });
     case 'POST /rebuild': // after an account is added or changed
       return json(await rebuild(env.db, env.seal, userId));
-    case 'GET /message': { // the text behind an entry, while it is kept
-      const id = new URL(req.url).searchParams.get('id');
-      const [row] = await env.db.query<{ body: string | null }>('select body from public.messages where user_id = $1 and id::text = $2', [userId, id]);
-      if (!row) return json({ error: 'not_found' }, 404);
-      return json({ text: row.body && await env.seal.open(row.body, userId) });
+    case 'GET /message': { // why an entry or account is there
+      const why = await whyMessage(env.db, env.seal, userId, new URL(req.url).searchParams.get('id'));
+      return why ? json(why) : json({ error: 'not_found' }, 404);
     }
     case 'POST /disconnect':
       await endGmail(env, userId);

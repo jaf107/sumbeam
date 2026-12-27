@@ -342,7 +342,7 @@ test('after 90 days the text is gone and the entry stays', async () => {
   await cleanUp();
   const [saved] = await db.query<{ id: string; body: string | null }>('select id, body from public.messages');
   assert.equal(saved!.body, null);
-  assert.deepEqual((await call(ANN, 'GET', `/message?id=${saved!.id}`)).body, { text: null });
+  assert.equal((await call(ANN, 'GET', `/message?id=${saved!.id}`)).body.text, null);
   await call(ANN, 'POST', '/rebuild');
   assert.equal(await count('public.entries'), 1);
 });
