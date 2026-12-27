@@ -100,7 +100,7 @@ void main() {
   testWidgets('a lost phone can be signed out, but not the one in use', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await tap(tester, RegExp('^Account'));
+    await tap(tester, RegExp('^Account, '));
     expect(find.text('This one, in use now'), findsOneWidget);
     await tap(tester, RegExp('^iPhone'));
     expect(button('Sign it out'), findsNothing);
@@ -170,7 +170,7 @@ void main() {
   testWidgets('Google can be connected and disconnected, and the email always stays', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await tap(tester, RegExp('^Account'));
+    await tap(tester, RegExp('^Account, '));
     await tap(tester, RegExp('^Google, Not connected'));
     await _press(tester, 'Continue to Google');
     expect(words('Google is connected'), findsOneWidget);
@@ -255,7 +255,7 @@ void main() {
           await openApp(tester, look: look, size: size, textScale: scale);
           await _openSettings(tester);
           for (final MapEntry(key: group, value: rows) in _groups.entries) {
-            await tap(tester, RegExp('^$group'));
+            await tap(tester, RegExp('^$group, '));
             for (final row in rows) {
               await scrollTo(tester, button(RegExp('^$row')));
               await tap(tester, RegExp('^$row'));

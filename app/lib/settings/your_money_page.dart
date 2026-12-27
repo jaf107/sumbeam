@@ -4,10 +4,8 @@ import '../coming_up/coming_up_page.dart';
 import '../coming_up/salary_day_page.dart';
 import '../look/icons.dart';
 import '../money/coming_up.dart';
-import '../money/days.dart';
 import '../money/investment.dart';
 import '../money/money_store.dart';
-import '../money/my_money.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -65,7 +63,7 @@ class YourMoneyPage extends StatelessWidget {
             SwitchRow(
               icon: AppIcon.cash,
               name: 'Cash',
-              detail: _nextCount(money),
+              detail: 'Once a week',
               isOn: settings.asksAboutCash,
               onChange: (isOn) => save(settings.copyWith(asksAboutCash: isOn)),
             ),
@@ -85,11 +83,4 @@ class YourMoneyPage extends StatelessWidget {
 
   Widget _row(BuildContext context, AppIcon icon, String name, String detail, Widget page) =>
       ListRow(icon: icon, name: name, detail: detail, hasArrow: true, onTap: () => openPage(context, page));
-
-  String _nextCount(MyMoney money) {
-    final counted = money.accounts.map((a) => a.countedOn).nonNulls.firstOrNull;
-    if (!money.settings.asksAboutCash || counted == null) return 'Once a week';
-    final next = counted.add(const Duration(days: 7));
-    return next.isAfter(money.today) ? 'Once a week, next on ${next.longName}' : 'Once a week, waiting in your Inbox';
-  }
 }
