@@ -1,0 +1,52 @@
+# The live system
+
+> [!WARNING]
+> The live database holds Mahin's real money data. Nobody opens entries or messages there, tests there or changes it without Mahin's yes. Everything can be built and tested on your own machine.
+
+| Part | Where | Holds |
+| --- | --- | --- |
+| Web app | Cloudflare, `sumbeam.app` | Only the app's files |
+| Data, sign-in and functions | Supabase, Mumbai, project `finance-app` | Everything of the person |
+| Sign-in emails | Resend, from `sumbeam.app` | Nothing we need |
+| Reading Gmail | A Google Cloud project in "Personal" mode | Lets in only the account that made it |
+| Domain | Cloudflare | Paid until 26 December 2027 |
+
+The main README lists the [secrets](../README.md#putting-it-online) and settings. Only Mahin has the accounts behind them.
+
+## Putting a change online
+
+The order matters, because the server and the app expect the database to be ready:
+
+1. **Database first.** Mahin approves the migration, and it is run on the live project.
+2. **Server second.** In GitHub Actions, run "Put online" and pick the server.
+3. **Web app last.** Run it again and pick the web app.
+
+Don't merge code into `main` that needs a migration before that migration is live, because the next person to put `main` online would break it. If it has to be merged first, say so clearly in the pull request.
+
+## Traps we have met
+
+- **Never run `supabase db push` on the live project.** Its list of migrations has other numbers and names than the files here, and some files were run together as one. The command would try to run them again. Compare what is in the database, not the list.
+- **Gmail has a limit.** It allows about 100 full emails a minute for each person. The server then answers `limited`, and the app waits.
+- **Supabase's email templates** can take about ten minutes to change.
+- **Some keys end.** The Supabase token in GitHub ends about 26 March 2027. The Cloudflare token may end around the same time.
+- **The free Supabase plan** makes no backups and pauses after a week without use.
+- **Losing `MESSAGE_KEY`** makes the saved message text unreadable for good.
+
+## Before anyone but Mahin uses the app
+
+- [ ] Split Supabase in two: one project for real data, one for testing (G5, J1).
+- [ ] Move to Supabase's paid plan, for daily backups (J2).
+- [ ] Register a second Google project for Gmail and pass Google's review and yearly security check. Personal mode can't be opened to others.
+- [ ] Have an outside expert test the security (G10).
+- [ ] Get each bank's permission for its logo, or take the logos out (`app/logos/README.md`).
+- [ ] Have a Bangladeshi lawyer check the privacy side, and a scholar check Halal.
+- [ ] Search the trademark. "Sunbeam" is a known appliance brand.
+- [ ] Build the phone-only choice.
+
+## Before anyone else gets into this repository
+
+On a private repository owned by a person, [GitHub gives every collaborator write access](https://docs.github.com/en/enterprise-server@3.19/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository), and [anyone with write access can get at the secrets in Actions](https://docs.github.com/en/actions/reference/security/secure-use). With those, a collaborator could put anything on `sumbeam.app` or replace the functions that read the real data.
+
+- [ ] Split Supabase in two first, as above.
+- [ ] Keep the keys out of a collaborator's reach. One way is an [environment that only `main` can use](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), with `main` protected so that Mahin approves each change. On a private repository this needs GitHub Pro.
+- [ ] Turn on two-step sign-in for GitHub, Supabase, Cloudflare, Google and Resend (G7).

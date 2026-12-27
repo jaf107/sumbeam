@@ -1,0 +1,55 @@
+# How Sumbeam works
+
+Banks already tell people about every payment by email or SMS. Sumbeam reads those messages and turns them into one entry per real payment. When it isn't sure, it asks in the Inbox and never guesses.
+
+## From a message to an entry
+
+1. **A message arrives.** `server/sync.ts` fetches it from Gmail, or `server/sms.ts` takes in an SMS.
+2. **It is cleaned.** `reader/lib/src/email.dart` makes plain text of an email and hides long numbers.
+3. **It is read.** `reader/lib/src/read.dart` finds the amount, direction, shop, date, balance and account ending. Login codes, offers and personal messages are dropped here and never saved. Anything uncertain is listed in `doubts`.
+4. **It is saved.** The text goes into `messages`, encrypted by `server/seal.ts`. What was read goes into `readings`.
+5. **Everything is matched again.** `server/ledger.ts` gives all of the person's readings to `reader/lib/src/match.dart`. That merges alerts about one payment, pairs moves between the person's own accounts, compares balances and raises questions.
+6. **The result is saved.** `entries`, `balances` and `questions` are rebuilt. What the person changed is in `corrections`, which a rebuild never touches.
+7. **The app loads it.** `app/lib/loading/` turns the rows into what the screens show. `app/lib/saving/` sends back what a tap changed.
+
+Step 5 can run any number of times with the same result. That is why a better reader also improves old entries, for as long as their text is kept (90 days).
+
+## Rules that must never break
+
+- **No code for one bank.** The reader has to work on a message from a bank it has never seen.
+- **Moves aren't spending.** Card bill payments and moves between own accounts are neither spending nor income.
+- **A card's limit is not money.** The "available balance" in a card's message is its limit.
+- **Merge only on strong evidence.** Otherwise ask.
+- **The person's changes win.** No sync, rebuild or merge may undo a correction, a new name or a merge.
+- **Each person is alone.** The database itself refuses to show one person's rows to another.
+
+## Which file to open
+
+| To change | Open | Test it in |
+| --- | --- | --- |
+| How a message is understood | `reader/lib/src/read.dart` | `reader/test/read_test.dart` |
+| Duplicates, transfers, balances, questions | `reader/lib/src/match.dart` | `reader/test/match_test.dart` |
+| What refunds and paybacks do to a purchase | `reader/lib/src/totals.dart` | `reader/test/totals_test.dart` |
+| Fetching from Gmail | `server/sync.ts`, `server/google.ts` | `test/gmail.test.ts` |
+| Rebuilding and naming accounts | `server/ledger.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
+| SMS | `server/sms.ts` | `test/sms.test.ts` |
+| Tables and who may read them | a new file in `supabase/migrations/` | `test/privacy.test.ts` |
+| A screen | its folder in `app/lib/` | the test with the same name in `app/test/` |
+| Saving and loading as a whole | `app/lib/saving/`, `app/lib/loading/` | `app/test/whole_trip_test.dart` |
+
+After improving the reader, raise `readerVersion`. Saved messages are then read again the next time entries are matched.
+
+## Words we use
+
+| Word | Meaning |
+| --- | --- |
+| Entry | One real payment, whatever number of messages told about it |
+| Reading | What the reader found in one message |
+| Tail, or ending | The last digits of an account or card, the only part we keep |
+| Taka cost | What a foreign purchase really took from the balance |
+| Payback | A friend returning their share of a bill |
+| Coming up | Bills and money that are expected but haven't happened |
+| You have | Money in banks, wallets and cash, without limits, investments or expected money |
+| MFS | A mobile wallet, such as bKash or Nagad |
+| DPS, FDR | A monthly savings plan and a fixed deposit |
+| Poisha | A hundredth of a taka. All money is stored in whole poisha (`amount_minor`) |
