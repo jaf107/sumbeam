@@ -212,6 +212,13 @@ const _calmDark = [(0.86, 0.1), (0.7, 0.13), (0.46, 0.1), (0.37, 0.075), (0.29, 
 const _boldLight = [(0.66, 0.2), (0.74, 0.17), (0.81, 0.12), (0.88, 0.075), (0.94, 0.035)];
 const _boldDark = [(0.72, 0.18), (0.62, 0.18), (0.5, 0.13), (0.41, 0.1), (0.33, 0.07)];
 
+/// Blue, or purple or teal when income or spending is close to blue already.
+double _movedHue(Hues hues) {
+  bool isFarFrom(double hue, double other) => (((hue - other) % 360 + 540) % 360 - 180).abs() >= 45;
+  const choices = [255.0, 305.0, 195.0];
+  return choices.firstWhere((hue) => isFarFrom(hue, hues.income) && isFarFrom(hue, hues.spending), orElse: () => 255);
+}
+
 Look _build(_Recipe recipe, bool dark, Hues hues) {
   final paper = dark ? recipe.dark : recipe.light;
   final picked = dark ? recipe.darkShades : recipe.lightShades;
@@ -228,6 +235,8 @@ Look _build(_Recipe recipe, bool dark, Hues hues) {
   // Shades picked by hand only fit the theme's own hue.
   final income = fills((hues.income == recipe.hues.income ? picked?.income : null) ?? shades(hues.income));
   final spending = fills((hues.spending == recipe.hues.spending ? picked?.spending : null) ?? shades(hues.spending));
+  final moved = fills(shades(_movedHue(hues)));
+  Fill soft(List<Fill> shades) => Fill(shades.last.color, bold ? shades.last.text : shades.first.color);
   final main =
       (hues.main == recipe.hues.main ? picked?.main : null) ??
       (bold
@@ -261,6 +270,11 @@ Look _build(_Recipe recipe, bool dark, Hues hues) {
         : dark
         ? shade(0.74, 0.13, hues.spending)
         : spending[1].color,
+    softIncome: soft(income),
+    softSpending: soft(spending),
+    softMoved: soft(moved),
+    moved: moved.first,
+    movedText: bold ? shade(dark ? 0.78 : 0.48, 0.19, _movedHue(hues)) : moved[dark ? 0 : 1].color,
     axis: dark ? const Color(0xff5b6a66) : const Color(0xffa9b8b1),
     alert: bold ? const Color(0xffff7ac2) : const Color(0xffffb02e),
     alertText: night,

@@ -31,7 +31,15 @@ class ActivityChoice {
   bool _hasWords(Entry entry) {
     final words = search.trim().toLowerCase();
     final amount = digits(entry.amount);
-    final texts = [entry.name, entry.category, entry.account, ?entry.toAccount, amount, amount.replaceAll(',', '')];
+    final texts = [
+      entry.name,
+      entry.category,
+      entry.account,
+      ?entry.toAccount,
+      ...entry.labels,
+      amount,
+      amount.replaceAll(',', ''),
+    ];
     return texts.any((text) => text.toLowerCase().contains(words)) ||
         // From its start, or "5 December" would also find the 15th and the 25th.
         entry.day.longName.toLowerCase().startsWith(words);

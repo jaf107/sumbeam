@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/loading/load_tables.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
+import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/card_fee.dart';
@@ -83,7 +84,7 @@ void main() {
     final shown = money;
     String line(Entry e) => [
       e.id, e.kind, e.day, e.name, e.category, e.wholeAmount, e.paidBack, e.account, e.toAccount, e.note, //
-      e.source, e.interest, e.fee, e.wasExpected,
+      e.source, e.interest, e.fee, e.wasExpected, e.labels, e.foreign?.text, e.isRough,
     ].join(' | ');
     final (before, known) = (amounts(), saved);
     await load();
@@ -148,6 +149,9 @@ void main() {
               lightOrDark: LightOrDark.dark,
               ownColours: {LookName.bold: const Hues(main: 10, income: 20, spending: 30)},
               ownCategories: ['Pets'],
+              ownIncomeKinds: ['Tuition'],
+              ownLabels: ['Trip'],
+              ownIcons: {'Pets': AppIcon.shopping, 'Trip': AppIcon.pin},
               notices: {NoticeAbout.week},
               interestIs: InterestIs.givenAway,
               asksWorth: false,
@@ -167,6 +171,8 @@ void main() {
     expect((settings.notices.single, settings.notMonthly.single), (NoticeAbout.week, 'Gym'));
     expect((settings.inboxFilters.single, settings.logoColours), (InboxFilter.large, LogoColours.chosen));
     expect(settings.ownCategories, ['Pets']);
+    expect((settings.ownIncomeKinds.single, settings.ownLabels.single), ('Tuition', 'Trip'));
+    expect(settings.ownIcons, {'Pets': AppIcon.shopping, 'Trip': AppIcon.pin});
     expect(money.learned, {'Shop': 'Pets'});
     expect(money.sourceOf(SourceKind.sms).state, SourceState.notSetUp);
   });
@@ -340,6 +346,31 @@ void main() {
     expect(money.accountCalled('Bank')!.isIslamic, isTrue);
   });
 
+  test('labels on an entry come back, and so does taking them off', () async {
+    await change(money.withEntry(entry('Shop')));
+    await change(money.withLabels(money.entries.single, ['Trip', 'Work']));
+    expect((await expectSameAfterLoading()).entries.single.labels, ['Trip', 'Work']);
+    await change(money.withLabels(money.entries.single, []));
+    expect((await expectSameAfterLoading()).entries.single.labels, isEmpty);
+  });
+
+  test('sorting a whole shop comes back for each of its entries, and Undo too', () async {
+    await supabase.sql(
+      "insert into public.entries (user_id, kind, from_account, amount_minor, happened_at, party) "
+      "select user_id, 'spend', id, n * 1000, '2026-12-10T06:00:00Z', 'Corner shop' "
+      "from public.accounts, generate_series(1, 3) n where name = 'Bank'",
+    );
+    await load();
+    final question = money.questions.single;
+    final answer = question.answers.firstWhere((a) => a.change?.isForShop ?? false).withCategory('Food');
+    await change(money.withAnswer(question.id, answer));
+    final sorted = await expectSameAfterLoading();
+    expect(sorted.entries.map((e) => e.category), ['Food', 'Food', 'Food']);
+    expect(sorted.questions, isEmpty);
+    await change(money.withoutAnswer(question.id));
+    expect((await expectSameAfterLoading()).entries.map((e) => e.category).toSet(), {'Not sorted'});
+  });
+
   group('an answer', () {
     /// Two entries from messages, and a question about them.
     Future<void> ask(String type, {required bool arrives}) async {
@@ -389,6 +420,29 @@ void main() {
       expect((money.entries.single.wholeAmount, money.entries.single.paidBack), (40000, 20000));
       expect(amounts(), before);
     });
+  });
+
+  test('a bank payment that was the card’s bill comes back as a move, and Undo makes it spending', () async {
+    await supabase.sql("""
+      insert into public.entries (user_id, key, kind, from_account, amount_minor, happened_at, party)
+        select user_id, '00000000-0000-4000-8000-0000000000f1', 'spend', id, 50000, '2026-12-09T06:00:00Z', 'Paid'
+        from public.accounts where name = 'Bank';
+    """);
+    await supabase.sql("""
+      insert into public.questions (user_id, type, key, detail)
+        select user_id, 'missing_money', 'k', jsonb_build_object('account', id, 'currency', 'BDT', 'minor', 50000,
+          'after', 1796688000000, 'before', 1796860800000, 'related', '["00000000-0000-4000-8000-0000000000f1"]'::jsonb)
+        from public.accounts where name = 'Card';
+    """);
+    await supabase.sql("insert into public.shops (user_id, name) select user_id, 'PAID' from public.accounts limit 1");
+    await load();
+    final question = money.questions.single;
+    await change(money.withAnswer(question.id, question.answers.first));
+    final paid = (await expectSameAfterLoading()).entries.single;
+    expect((paid.kind, paid.account, paid.toAccount), (EntryKind.moved, 'Bank', 'Card'));
+    await change(money.withoutAnswer(question.id));
+    final back = await expectSameAfterLoading();
+    expect((back.entries.single.kind, back.questions.length), (EntryKind.spent, 1));
   });
 
   test('an entry changed twice keeps both changes', () async {

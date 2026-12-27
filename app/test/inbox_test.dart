@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/inbox/about.dart';
 import 'package:sumbeam/look/looks.dart';
@@ -62,7 +63,7 @@ void main() {
       final shop = december.entries.firstWhere((e) => e.name == 'M S Enterprise');
       final open = december.withoutEntry(dinner).withoutEntry(shop).openQuestions;
       expect(open.map((q) => q.id), isNot(contains('shop')));
-      expect(open.firstWhere((q) => q.id == 'friend').answers.single.name, 'No, money in');
+      expect(open.firstWhere((q) => q.id == 'friend').answers.single.name, 'No');
     });
   });
 
@@ -75,35 +76,44 @@ void main() {
   testWidgets('answers stay in sight with Undo, and are gone on the next visit', (tester) async {
     await openApp(tester);
     await _openInbox(tester);
-    expect(words('5 to confirm. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
+    expect(button('5 to answer'), findsOneWidget);
     await tester.tap(button('Shopping').first);
     await tester.pumpAndSettle();
-    expect(find.text('Counted as Shopping'), findsOneWidget);
-    expect(words('4 to confirm. ৳21,060 isn’t in your totals yet.'), findsOneWidget);
+    expect(find.text('Shopping, −৳640'), findsOneWidget);
+    expect(button('4 to answer'), findsOneWidget);
     await tap(tester, 'Undo');
-    expect(words('5 to confirm. ৳21,700 isn’t in your totals yet.'), findsOneWidget);
+    expect(button('5 to answer'), findsOneWidget);
     await tap(tester, 'Two payments');
     await tap(tester, 'Accounts');
     await _openInbox(tester);
-    expect(find.text('৳460 twice at North End'), findsNothing);
+    expect(words('Paid twice?'), findsNothing);
   });
 
-  testWidgets('“Other” asks for a category', (tester) async {
+  testWidgets('“No, I paid” asks for a category', (tester) async {
     await openApp(tester);
     await _openInbox(tester);
-    await tap(tester, 'No');
+    await tap(tester, 'No, I paid');
     await tester.tap(button('Family'));
     await tester.pumpAndSettle();
-    expect(find.text('Counted as Family'), findsOneWidget);
+    expect(find.text('Family, −৳20,000'), findsOneWidget);
   });
 
-  testWidgets('shows the messages behind a question', (tester) async {
+  testWidgets('a label can go on what was just answered', (tester) async {
     await openApp(tester);
     await _openInbox(tester);
-    await tap(tester, RegExp('^৳460 twice'));
-    expect(button('Email from BRAC Bank, 8:41:05 pm, ৳460'), findsOneWidget);
-    await tester.tap(button('Close'));
+    await tester.tap(button('Shopping').first);
     await tester.pumpAndSettle();
+    await tap(tester, 'Add a label');
+    await tester.enterText(find.byType(EditableText), 'Sylhet trip');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Icon: pin');
+    await tap(tester, 'Add');
+    await tap(tester, 'Add a label');
+    expect(tester.getSemantics(button('Sylhet trip')), isSemantics(isSelected: true, label: 'Sylhet trip'));
+    await tester.tap(button('Sylhet trip'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add a label');
+    expect(tester.getSemantics(button('Sylhet trip')), isSemantics(isSelected: false, label: 'Sylhet trip'));
   });
 
   testWidgets('an account says what waits, until it is answered', (tester) async {
@@ -120,7 +130,7 @@ void main() {
   testWidgets('an unclear amount is typed', (tester) async {
     await openApp(tester, data: _with(questions: rareQuestions));
     await _openInbox(tester);
-    await tap(tester, 'Type the amount');
+    await tap(tester, 'Type it');
     await tester.tap(button('7'));
     await tester.tap(button('00'));
     await tester.pumpAndSettle();
@@ -132,29 +142,29 @@ void main() {
   testWidgets('asks for what no message tells', (tester) async {
     await openApp(tester, data: _with(today: DateTime.utc(2027, 1, 2)));
     await _openInbox(tester);
-    expect(words('2 to confirm.'), findsOneWidget);
-    await tap(tester, 'Yes, ৳4,200');
+    expect(button('2 to answer'), findsOneWidget);
+    await tap(tester, 'Yes');
     await tap(tester, 'Still the same');
     expect(words('Nothing to confirm'), findsOneWidget);
   });
 
   group('filters', () {
-    testWidgets('narrow the list down, one at a time, and swiping follows', (tester) async {
+    testWidgets('narrow the list down, one at a time', (tester) async {
       await openApp(tester);
       await _openInbox(tester);
       await tap(tester, 'Money out, 3');
-      expect(find.text('Did you move ৳20,000 to yourself?'), findsNothing);
-      expect(find.text('৳460 twice at North End'), findsOneWidget);
-      await tap(tester, 'Swipe');
-      expect(words('1 of 3'), findsOneWidget);
+      expect(words('Moved to yourself?'), findsNothing);
+      expect(words('Paid twice?'), findsOneWidget);
+      await tap(tester, RegExp('^Paid twice'));
+      expect(button('0 of 3 answered'), findsOneWidget, reason: 'the page goes through the same ones');
       await tap(tester, 'Back');
       await tap(tester, 'Transfers, 1');
-      expect(find.text('Did you move ৳20,000 to yourself?'), findsOneWidget);
-      expect(find.text('৳460 twice at North End'), findsNothing);
-      await tap(tester, 'Yes, transfer');
+      expect(words('Moved to yourself?'), findsOneWidget);
+      expect(words('Paid twice?'), findsNothing);
+      await tap(tester, 'Yes');
       expect(find.text('Moved, not spent'), findsOneWidget, reason: 'it can still be undone');
       await tap(tester, 'All, 4');
-      expect(find.text('৳460 twice at North End'), findsOneWidget);
+      expect(words('Paid twice?'), findsOneWidget);
     });
 
     testWidgets('one account, and back to all', (tester) async {
@@ -163,11 +173,11 @@ void main() {
       await tap(tester, 'Account');
       await tester.tap(button('bKash').last);
       await tester.pumpAndSettle();
-      expect(find.text('৳640 left bKash'), findsOneWidget);
-      expect(find.text('What is M S Enterprise?'), findsNothing);
+      expect(words('Where did it go?'), findsOneWidget);
+      expect(words('M S Enterprise'), findsNothing);
       await tap(tester, 'bKash, 2');
       await tap(tester, 'All accounts');
-      expect(find.text('৳460 twice at North End'), findsOneWidget);
+      expect(words('Paid twice?'), findsOneWidget);
     });
 
     testWidgets('each person chooses which ones are there', (tester) async {
@@ -183,7 +193,7 @@ void main() {
       expect(button(RegExp('^Transfers')), findsNothing);
       expect(button('All, 5'), findsOneWidget, reason: 'the filter that was on is gone');
       await tap(tester, 'Over ৳5,000, 1');
-      expect(find.text('Did you move ৳20,000 to yourself?'), findsOneWidget);
+      expect(words('Moved to yourself?'), findsOneWidget);
     });
 
     test('know what a shop and a friend’s money are about', () {
@@ -200,61 +210,142 @@ void main() {
     expect(button(RegExp('^Inbox')), findsNothing);
   });
 
-  group('swiping', () {
-    Future<void> openSwipe(WidgetTester tester) async {
-      await openApp(tester);
+  group('a question on its own page', () {
+    Future<void> open(WidgetTester tester, String first, {List<Question>? questions}) async {
+      await openApp(tester, data: questions == null ? null : _with(questions: questions));
       await _openInbox(tester);
-      await tap(tester, 'Swipe');
+      await tap(tester, RegExp('^$first'));
     }
 
     Future<void> swipe(WidgetTester tester, double distance) async {
-      await tester.dragFrom(const Offset(195, 250), Offset(distance, 0));
+      await tester.dragFrom(const Offset(195, 330), Offset(distance, 0));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('right is the first answer, left the second, and Undo goes back', (tester) async {
-      await openSwipe(tester);
-      expect(words('1 of 5'), findsOneWidget);
-      await tap(tester, 'Not sure');
-      expect(find.text('Left in your Inbox'), findsOneWidget);
+    String dinner() => december.entries.firstWhere((e) => e.name == 'Sultan’s Dine').id;
+
+    testWidgets('goes on to the next one, with Undo for the last', (tester) async {
+      await open(tester, 'Where did it go');
+      await tap(tester, 'Cash, Moved');
+      expect(words('Moved to Cash'), findsOneWidget);
+      expect(find.text('Did you pay North End twice?'), findsOneWidget);
+      await tap(tester, 'Undo');
+      expect(button('Food, Spent'), findsOneWidget);
+      expect(button('0 of 5 answered'), findsOneWidget);
+    });
+
+    testWidgets('two answers can be swiped: right is the first, left the second', (tester) async {
+      await open(tester, 'Paid twice');
+      await swipe(tester, 60);
+      expect(button('0 of 5 answered'), findsOneWidget, reason: 'a short pull changes nothing');
       await swipe(tester, 250);
-      expect(find.text('Kept as two entries'), findsOneWidget);
+      expect(words('Kept as two entries'), findsOneWidget);
       await tap(tester, 'Undo');
       await swipe(tester, -250);
-      expect(find.text('Merged into one'), findsOneWidget);
-      expect(words('3 of 5'), findsOneWidget);
+      expect(words('Merged into one'), findsOneWidget);
     });
 
-    testWidgets('a short pull changes nothing', (tester) async {
-      await openSwipe(tester);
-      await tap(tester, 'Not sure');
-      await swipe(tester, 60);
-      expect(words('2 of 5'), findsOneWidget);
-    });
-
-    testWidgets('three answers are tapped, and the end says what is left', (tester) async {
-      await openSwipe(tester);
+    testWidgets('more answers are tapped, and the list is back after the last one', (tester) async {
+      await open(tester, 'Where did it go');
       await swipe(tester, 300);
-      expect(words('1 of 5'), findsOneWidget);
-      await tap(tester, 'Food');
-      await tap(tester, 'Just one');
-      await tap(tester, 'Yes, transfer');
-      await tap(tester, 'Shopping');
-      await tap(tester, 'Not sure');
-      expect(words('1 question is still in your Inbox.'), findsOneWidget);
-      await tap(tester, 'Back to Inbox');
-      expect(words('1 to confirm. ৳600 isn’t in your totals yet.'), findsOneWidget);
+      expect(button('0 of 5 answered'), findsOneWidget);
+      await tap(tester, 'Food, Spent');
+      await tap(tester, RegExp('^Just one'));
+      await tap(tester, 'Later');
+      await tap(tester, RegExp('^Household'));
+      await tap(tester, RegExp('^Yes'));
+      expect(find.text('Did you move this to yourself?'), findsOneWidget, reason: 'what was left for later');
+      await tap(tester, RegExp('^Yes'));
+      expect(words('Inbox'), findsOneWidget);
+      expect(button('Undo'), findsNWidgets(5));
     });
 
-    testWidgets('a category that isn’t chosen leaves the card in place', (tester) async {
-      await openSwipe(tester);
-      await tap(tester, 'Not sure');
-      await tap(tester, 'Not sure');
+    testWidgets('a category that isn’t chosen leaves the question open', (tester) async {
+      await open(tester, 'Moved to yourself');
       await swipe(tester, -250);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(words('3 of 5'), findsOneWidget);
-      expect(tester.getCenter(find.text('Did you move ৳20,000 to yourself?')).dx, closeTo(195, 60));
+      expect(button('0 of 5 answered'), findsOneWidget);
+    });
+
+    testWidgets('what happened is behind a tap, and opens the payment', (tester) async {
+      await open(tester, 'For Sultan');
+      await tap(tester, 'What happened');
+      expect(button('Someone, +৳600, 17 Dec, 6:02 pm'), findsOneWidget);
+      await tester.tap(button('Sultan’s Dine, −৳1,200, 16 Dec, 9:10 pm'));
+      await tester.pumpAndSettle();
+      expect(button(RegExp('^Paid back by friends')), findsOneWidget);
+    });
+
+    testWidgets('one person can be left out of a shared bill', (tester) async {
+      await open(tester, 'Shared', questions: [sharedDinner(dinner())]);
+      expect(words('৳900 back'), findsOneWidget);
+      await tap(tester, RegExp('^Colleague 3'));
+      expect(words('৳600 back'), findsOneWidget);
+      expect(words('৳600 yours'), findsOneWidget);
+      await tap(tester, RegExp('^Yes'));
+      expect(find.text('Took off ৳600'), findsOneWidget);
+    });
+
+    test('the one left out is money in, and Undo brings all back', () {
+      final question = sharedDinner(dinner());
+      final start = _with(questions: [question]);
+      final answer = question.answers.first.without([question.parts.last]);
+      final after = start.withAnswer(question.id, answer);
+      expect(_spent(after), _spent(start) - taka(600));
+      expect(after.entries.last.id, question.parts.last.id);
+      expect(after.withoutAnswer(question.id).entries, start.entries);
+    });
+
+    testWidgets('a card that went up asks which purchase came back', (tester) async {
+      final purchases = [...december.entries.where((e) => e.account == 'BRAC card' && e.amount >= taka(1150)).take(2)];
+      await open(tester, 'Card went up', questions: [cardWentUp(purchases)]);
+      await tap(tester, RegExp('^Refund'));
+      await tester.tap(button(RegExp('^${purchases.first.name}')).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('${purchases.first.name}, now'), findsOneWidget);
+    });
+  });
+
+  group('sorting shops', () {
+    final names = ['Sample Pharmacy', 'M S Example', 'Sample Grill', 'M S Example', 'A', 'B', 'C'];
+    final unsorted = december.copyWith(
+      questions: const [],
+      entries: [
+        for (final (i, name) in names.indexed)
+          Entry(
+            id: 'u$i',
+            kind: EntryKind.spent,
+            day: december.today,
+            name: name,
+            category: 'Not sorted',
+            amount: taka(100 * (i + 1)),
+            account: 'BRAC card',
+            source: EntrySource.email,
+          ),
+      ],
+    );
+
+    test('lists each shop once, the biggest first', () {
+      final shops = unsorted.unsortedShops;
+      expect([for (final shop in shops) shop.name], ['C', 'M S Example', 'B', 'A', 'Sample Grill', 'Sample Pharmacy']);
+      expect(shops[1].amount, taka(600));
+    });
+
+    testWidgets('one tap sorts every entry of the shops with a category', (tester) async {
+      await openApp(tester, data: unsorted);
+      await tap(tester, 'Settings and your account');
+      await tap(tester, RegExp('^Inbox'));
+      await tap(tester, RegExp('^Sort your shops'));
+      await scrollTo(tester, button('Sort 2 shops'));
+      expect(button('Sort 2 shops'), findsOneWidget, reason: 'only guesses from the name');
+      await tap(tester, RegExp('^M S Example'));
+      await tester.tap(button('Household'));
+      await tester.pumpAndSettle();
+      await scrollTo(tester, button('Sort 3 shops'));
+      await tap(tester, 'Sort 3 shops');
+      expect(button(RegExp('^M S Example')), findsNothing);
+      expect(button(RegExp('^A, Choose')), findsOneWidget);
     });
   });
 
@@ -264,9 +355,32 @@ void main() {
         testWidgets('${look.name}, ${size.width.round()} wide, text $scale times as large', (tester) async {
           await openApp(tester, data: crowded, look: look, size: size, textScale: scale);
           await _openInbox(tester);
-          await tap(tester, 'Swipe');
-          await scrollTo(tester, button('Yes, it was a transfer'));
+          final first = button(RegExp('^What is a shop with a very long name number 0[?]'));
+          await tester.scrollUntilVisible(first, 150, scrollable: find.byType(Scrollable).first);
+          await tap(tester, RegExp('^What is a shop with a very long name number 0[?]'));
           await tap(tester, 'Yes, it was a transfer');
+        });
+        testWidgets('${look.name}, each question, ${size.width.round()} wide, text $scale times', (tester) async {
+          final dinner = december.entries.firstWhere((e) => e.name == 'Sultan’s Dine').id;
+          final all = [sharedDinner(dinner), cardWentUp(december.entries.take(5).toList()), ...december.questions];
+          await openApp(
+            tester,
+            data: _with(questions: [...all, ...rareQuestions]),
+            look: look,
+            size: size,
+            textScale: scale,
+          );
+          await _openInbox(tester);
+          await tap(tester, RegExp('^Shared'));
+          for (var i = 0; i < 7; i++) {
+            for (final history in ['Before and after', 'What happened']) {
+              if (button(history).evaluate().isEmpty) continue;
+              await tap(tester, history);
+              await tester.tapAt(const Offset(5, 5));
+              await tester.pumpAndSettle();
+            }
+            await tap(tester, 'Later');
+          }
         });
       }
     }
@@ -277,7 +391,11 @@ void main() {
     await _openInbox(tester);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await tap(tester, 'Swipe');
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    for (final first in ['Where did it go', 'For Sultan']) {
+      await tap(tester, RegExp('^$first'));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await tap(tester, 'Back');
+    }
   });
 }

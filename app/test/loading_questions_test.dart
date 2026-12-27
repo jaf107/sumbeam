@@ -127,7 +127,7 @@ void main() {
       },
       [two.first, _entry('b', 'refund', to: 'card', amount: 20000, at: '11')],
     );
-    expect(money.questions.single.title, '৳200 was refunded');
+    expect(money.questions.single.title, 'Did Shop a give this back?');
     final left = _answer(money, 0).entries.single;
     expect((left.id, left.amount), ('a', 30000));
   });
@@ -141,13 +141,12 @@ void main() {
       'before': DateTime.utc(2026, 12, 10).millisecondsSinceEpoch,
     };
     final left = _ask('missing_money', gap(-64000), []);
-    expect(left.questions.single.title, '৳640 left Bank');
+    expect((left.questions.single.title, left.questions.single.amount), ('Where did it go?', '−৳640'));
     expect(left.noteFor(left.accounts.first), '৳640 not explained yet');
     final spent = _answer(left, 0).entries.single;
-    expect((spent.category, spent.source, spent.amount), ('Shopping', EntrySource.noMessage, 64000));
+    expect((spent.category, spent.source, spent.amount), ('Food', EntrySource.noMessage, 64000));
     final came = _ask('missing_money', gap(64000), []);
     expect(_answer(came, 0).entries.single.kind, EntryKind.income);
-    expect(_answer(came, 1).entries, isEmpty);
   });
 
   test('a new account is added only after a yes, with a name of its own', () {
@@ -220,7 +219,89 @@ void main() {
       }),
       today: day(2026, 12, 25),
     );
-    expect(money.questions.map((q) => q.title), [for (var i = 7; i > 2; i--) 'What is Shop $i?']);
+    expect(money.questions.map((q) => q.title), [for (var i = 7; i > 2; i--) 'What was Shop $i?']);
     expect(money.entries, hasLength(8));
+  });
+
+  /// The balance changed between the 8th and the 10th.
+  Row gap(String account, int minor, {List<String> related = const []}) => {
+    'account': account,
+    'currency': 'BDT',
+    'minor': minor,
+    'after': DateTime.utc(2026, 12, 8).millisecondsSinceEpoch,
+    'before': DateTime.utc(2026, 12, 10).millisecondsSinceEpoch,
+    'related': related,
+  };
+
+  test('a card that went up by what a bank sent asks about its bill, and Yes makes the payment a move', () {
+    final money = _ask('missing_money', gap('card', 50000, related: ['key-a']), [
+      _entry('a', 'spend', from: 'bank', at: '09'),
+    ]);
+    final question = money.questions.single;
+    expect((question.title, question.why), ('Did you pay your card bill?', 'Same amount'));
+    final paid = _answer(money, 0).entries.single;
+    expect((paid.id, paid.kind, paid.account, paid.toAccount), ('a', EntryKind.moved, 'Bank', 'Card'));
+    expect(_answer(money, 0).withoutAnswer('q').entries.single.kind, EntryKind.spent);
+    expect(_kinds(_answer(money, 1, category: 'Food')), [('a', EntryKind.spent)]);
+  });
+
+  test('a card that went up is never income, and a refund comes off the purchase the person picks', () {
+    final money = _ask('missing_money', gap('card', 20000), [_entry('a', 'spend', from: 'card', at: '07')]);
+    final [refund, bill, other] = money.questions.single.answers;
+    expect(refund.needs, Needs.option);
+    expect(refund.options.map((o) => o.name), ['Shop a', 'Not here']);
+    final left = money.withAnswer('q', refund.options.first).entries.single;
+    expect((left.amount, left.paidBack), (30000, 20000));
+    for (final answer in [refund.options.last, bill, other]) {
+      expect(_kinds(money.withAnswer('q', answer)), [('a', EntryKind.spent)], reason: answer.name);
+    }
+  });
+
+  test('money that comes in like last month’s salary offers the same kind first', () {
+    final before = _entry(
+      'a',
+      'money_in',
+      to: 'bank',
+      more: {'party': 'Tuition', 'happened_at': '2026-11-10T08:00:00Z'},
+    );
+    final question = _ask('missing_money', gap('bank', 50000), [before]).questions.single;
+    expect((question.why, question.answers.first.name), ('Same as last month', 'Tuition'));
+  });
+
+  test('people who pay their share take it off the bill, and one of them can be left out', () {
+    final money = _ask(
+      'shared_payment',
+      {
+        'purchase': 'key-a',
+        'parts': ['key-b', 'key-c'],
+      },
+      [
+        two.first,
+        _entry('b', 'transfer_in', to: 'bank', amount: 10000, at: '11'),
+        _entry('c', 'transfer_in', to: 'bank', amount: 15000, at: '12'),
+      ],
+    );
+    expect((money.questions.single.amount, money.questions.single.when), ('+৳250', '12 Dec'));
+    final shared = _answer(money, 0).entries.single;
+    expect((shared.id, shared.amount, shared.paidBack), ('a', 25000, 25000));
+    expect(_kinds(_answer(money, 1)), [('a', EntryKind.spent), ('b', EntryKind.income), ('c', EntryKind.income)]);
+    final question = money.questions.single;
+    final without = money.withAnswer('q', question.answers.first.without([question.parts.last]));
+    expect(without.entries.firstWhere((e) => e.id == 'a').amount, 40000);
+    expect(without.entries.firstWhere((e) => e.id == 'c').kind, EntryKind.income);
+  });
+
+  test('a purchase in dollars counts in taka, and says so when the amount is only near', () {
+    final money = _ask('none', {}, [
+      _entry(
+        'a',
+        'spend',
+        from: 'card',
+        amount: 2000,
+        more: {'currency': 'USD', 'taka_minor': 246000, 'taka_is_rough': true},
+      ),
+    ]);
+    final entry = money.entries.single;
+    expect((entry.amount, entry.amountText, entry.foreign!.text), (246000, '~৳2,460', r'US$20'));
   });
 }

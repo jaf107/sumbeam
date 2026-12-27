@@ -26,6 +26,9 @@ export const cardPaid = (at: string, amount: string, printed: string, balance: s
     ['Transaction Date', printed], ['Available Balance', balance], ['Card Number (Only last 4 digits)', '***3333'],
   ])}`);
 
+export const bankToCard = (at: string, amount: string, balance: string) =>
+  message('app@bank-a.example', at, `Dear Cardholder,\n\nYour A/C: 1**1111 has been Debited by Tk ${amount} and Credited to Card No: 5000-00XX-XXXX-3333. Your A/C balance is now Tk ${balance}`);
+
 export const bankToBank = (at: string, amount: string, balance: string) =>
   message('app@bank-a.example', at, `Dear Customer,\n\nYour A/C: 1**1111 has been debited by Tk ${amount} for EFT Instruction to A/C: 0**2222. Your A/C balance is Tk. ${balance}.`);
 

@@ -1,3 +1,4 @@
+import '../look/tone.dart';
 import '../money/entry.dart';
 import '../money/my_money.dart';
 import '../money/question.dart';
@@ -10,20 +11,26 @@ class About {
 
   /// Before an answer nobody knows for sure, so this is what Sumbeam saw. A move that has to be confirmed counts as one.
   factory About.question(MyMoney money, Question question) {
-    final adds = [for (final answer in question.answers) ...answer.adds];
+    final likeliest = question.answers.first;
     final changed = {for (final answer in question.answers) ?answer.change?.entryId};
     final seen = question.holds.isNotEmpty
         ? question.holds
-        : adds.isNotEmpty
-        ? adds
+        : likeliest.adds.isNotEmpty
+        ? likeliest.adds
         : [...money.entries.where((entry) => changed.contains(entry.id))];
-    final isMove = adds.any((entry) => entry.kind == EntryKind.moved);
     return About(
       accounts: {
         ?question.account,
-        for (final entry in seen) ...[entry.account, ?entry.toAccount],
+        // What an answer would change may be on another account, such as the dinner a friend paid back.
+        for (final entry in seen)
+          if (question.account == null || !changed.contains(entry.id)) ...[entry.account, ?entry.toAccount],
       },
-      kind: isMove ? EntryKind.moved : seen.firstOrNull?.kind,
+      kind: switch (question.tone) {
+        Tone.spending => EntryKind.spent,
+        Tone.income => EntryKind.income,
+        Tone.moved => EntryKind.moved,
+        Tone.nothing => seen.firstOrNull?.kind,
+      },
       amount: question.waiting ?? seen.firstOrNull?.amount,
       day: seen.firstOrNull?.day,
     );

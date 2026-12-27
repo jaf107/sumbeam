@@ -1,3 +1,4 @@
+import '../look/icons.dart';
 import '../look/looks.dart';
 
 enum LightOrDark {
@@ -72,6 +73,9 @@ class Settings {
     this.asksAboutCash = true,
     this.asksWorth = true,
     this.ownCategories = const [],
+    this.ownIncomeKinds = const [],
+    this.ownLabels = const [],
+    this.ownIcons = const {},
     this.notices = const {
       NoticeAbout.questions,
       NoticeAbout.expectedMoney,
@@ -97,6 +101,13 @@ class Settings {
   final bool asksAboutCash;
   final bool asksWorth;
   final List<String> ownCategories;
+
+  /// Kinds of money in the person added.
+  final List<String> ownIncomeKinds;
+  final List<String> ownLabels;
+
+  /// The icon of each category, kind and label the person added, by its name.
+  final Map<String, AppIcon> ownIcons;
   final Set<NoticeAbout> notices;
   final String asksAt;
 
@@ -123,6 +134,9 @@ class Settings {
     bool? asksAboutCash,
     bool? asksWorth,
     List<String>? ownCategories,
+    List<String>? ownIncomeKinds,
+    List<String>? ownLabels,
+    Map<String, AppIcon>? ownIcons,
     Set<NoticeAbout>? notices,
     String? asksAt,
     Map<SignIn, String>? signIns,
@@ -138,6 +152,9 @@ class Settings {
     asksAboutCash: asksAboutCash ?? this.asksAboutCash,
     asksWorth: asksWorth ?? this.asksWorth,
     ownCategories: ownCategories ?? this.ownCategories,
+    ownIncomeKinds: ownIncomeKinds ?? this.ownIncomeKinds,
+    ownLabels: ownLabels ?? this.ownLabels,
+    ownIcons: ownIcons ?? this.ownIcons,
     notices: notices ?? this.notices,
     asksAt: asksAt ?? this.asksAt,
     signIns: signIns ?? this.signIns,

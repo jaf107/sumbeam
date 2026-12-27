@@ -49,17 +49,17 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     // All in one go: the server has two seconds of computing time, and a question for each entry would use them up.
     const own = (id?: string) => (id && known.has(id) ? id : null);
     const saved = await tx.query<{ id: string; key: string }>(
-      `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, happened_at, arrived_at, party, note)
+      `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, taka_is_rough, happened_at, arrived_at, party, note)
        select $1, e.* from jsonb_to_recordset($2::text::jsonb) as e(key uuid, kind text, from_account uuid, to_account uuid, outside_tail text,
-         amount_minor bigint, currency text, taka_minor bigint, happened_at timestamptz, arrived_at timestamptz, party text, note text)
+         amount_minor bigint, currency text, taka_minor bigint, taka_is_rough boolean, happened_at timestamptz, arrived_at timestamptz, party text, note text)
        on conflict (user_id, key) do update set kind = excluded.kind, from_account = excluded.from_account, to_account = excluded.to_account,
-         outside_tail = excluded.outside_tail, amount_minor = excluded.amount_minor, currency = excluded.currency, taka_minor = excluded.taka_minor,
+         outside_tail = excluded.outside_tail, amount_minor = excluded.amount_minor, currency = excluded.currency, taka_minor = excluded.taka_minor, taka_is_rough = excluded.taka_is_rough,
          happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note
        returning id, key`,
       [userId, JSON.stringify(entries.map((e) => ({
         key: e.id, kind: e.kind, from_account: own(e.from), to_account: own(e.to),
         outside_tail: [e.from, e.to].find((id) => id?.startsWith('ext:'))?.slice(4), amount_minor: e.amount.minor, currency: e.amount.currency,
-        taka_minor: e.taka, happened_at: e.at, arrived_at: e.arrivedAt, party: e.party, note: e.note,
+        taka_minor: e.taka, taka_is_rough: e.isRough ?? false, happened_at: e.at, arrived_at: e.arrivedAt, party: e.party, note: e.note,
       })))]);
     const rowOf = new Map(saved.map((row) => [row.key, row.id]));
     const ids = saved.map((row) => row.id);
@@ -81,12 +81,12 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const deleted = await tx.query<{ key: string }>(
       'select e.key from public.entries e join public.corrections c on c.entry_id = e.id where e.user_id = $1 and c.deleted_at is not null', [userId]);
     for (const { key } of deleted) kept.delete(key);
-    const about = (q: Question) => 'entries' in q ? q.entries : 'entry' in q ? [q.entry] : [];
+    const about = (q: Question) => 'entries' in q ? q.entries : 'entry' in q ? [q.entry] : 'purchase' in q ? [q.purchase, ...q.parts] : [];
 
     const answered = new Set((await tx.query<{ key: string }>(
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key));
     const questions = [
-      ...result.questions.filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
+      ...stillShared(result.questions, await answeredParts(tx, userId)).filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
       ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
@@ -185,9 +185,28 @@ function whereFrom(id: string, messages: Message[], accounts: Account[]) {
   return { channel: message.channel, sender: message.sender, at: message.receivedAt, account: account?.id };
 }
 
+/** People who sent their part and were asked about already. One more of them may send theirs later. */
+async function answeredParts(tx: Db, userId: string): Promise<Set<string>> {
+  const rows = await tx.query<{ part: string }>(
+    `select jsonb_array_elements_text(detail -> 'parts') as part from public.questions
+     where user_id = $1 and type = 'shared_payment' and answer is not null`, [userId]);
+  return new Set(rows.map((r) => r.part));
+}
+
+/** Leaves out the parts that were answered. When one new part is left, it is an ordinary question about one person. */
+function stillShared(questions: Question[], answered: Set<string>): Question[] {
+  return questions.flatMap((q): Question[] => {
+    if (q.type !== 'shared_payment') return [q];
+    const parts = q.parts.filter((id) => !answered.has(id));
+    if (parts.length > 1) return [{ ...q, parts }];
+    return parts.map((entry) => ({ type: 'possible_payback', entry, purchases: [q.purchase] }));
+  });
+}
+
 function questionKey(q: Question): string {
   if (q.type === 'missing_money') return `${q.type}:${q.account}:${q.currency}:${q.after}:${q.before}:${q.minor}`;
   if (q.type === 'possible_payback') return `${q.type}:${q.entry}`;
+  if (q.type === 'shared_payment') return `${q.type}:${q.purchase}:${[...q.parts].sort().join(',')}`;
   return `${q.type}:${[...q.entries].sort().join(',')}`;
 }
 
@@ -198,8 +217,11 @@ function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<st
   for (const e of entries) {
     const side = e.kind === 'money_in' || e.kind === 'transfer_in' || e.kind === 'refund' || !e.from ? e.to : e.from;
     const tail = side?.slice(4) ?? '';
-    const sender = byId.get(e.id)?.sender ?? '';
-    const isCard = byId.get(e.id)?.result.reading?.isCard ?? false;
+    // Two messages can tell about one payment, such as a bank's and a card's about a bill. Only the one that is about this
+    // account says what it is.
+    const own = e.messages.map((id) => byId.get(id)!).find((m) => isAbout(m, tail)) ?? byId.get(e.id)!;
+    const { sender } = own;
+    const isCard = (isAbout(own, tail) && own.result.reading?.isCard) || false;
     const key = `new_account:${tail || sender}`;
     const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, newest: e.id, name: nameFor(sender, isCard), isCard } };
     found.detail.messages += e.messages.length;
@@ -209,6 +231,12 @@ function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<st
     seen.set(key, found);
   }
   return joinEndings([...seen.values()], answered, (id) => byId.get(id)!.receivedAt);
+}
+
+/** Whether a message is about the account ending in `tail`, and doesn't only name it as the other side. */
+function isAbout({ result: { reading } }: Message, tail: string): boolean {
+  const own = reading?.direction === 'out' ? reading.fromTail : reading?.toTail;
+  return own ? own.endsWith(tail) || tail.endsWith(own) : tail === '';
 }
 
 interface NewAccount {

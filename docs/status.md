@@ -16,15 +16,12 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 
 ## Decided, not finished
 
-- Clearer Inbox questions: a to-do list with icons, the account as a badge, related payments, kinds of money in, and own labels.
 - Asking whether two similar cards are one card or two.
 
 ## Known faults
 
-- A purchase on a card with a separate dollar limit gets no taka cost, so it isn't counted.
-- A bank account can be taken for a card when the card's email about a bill payment arrives first.
-- A rise on a card that the person calls "money in" counts as income, which breaks the money rules.
-- One email that arrives late can raise three wrong questions, because balances are compared in the order of arrival.
+- An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
+- Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - Shop names keep the city, country or phone number that the card network adds.
 
 ## Not proven yet

@@ -46,13 +46,20 @@ extension Changes on MyMoney {
   /// The bank's own messages already said what is left, so an answer never changes an account's amount.
   MyMoney withAnswer(String questionId, Answer answer) {
     final change = answer.change;
-    final before = change == null ? null : entries.where((e) => e.id == change.entryId).firstOrNull;
+    final named = change == null ? null : entries.where((e) => e.id == change.entryId).firstOrNull;
+    bool isMeant(Entry entry) =>
+        entry.id == change!.entryId ||
+        (change.isForShop && change.category != null && _isUnsortedAt(entry, named!.name));
+    final before = named == null ? const <Entry>[] : [...entries.where(isMeant)];
     var next = copyWith(entries: [...entries, ...answer.adds]);
-    if (change != null && before != null) {
-      final paidBack = (before.paidBack + change.paidBack).clamp(0, before.wholeAmount);
-      final after = before.copyWith(category: change.category, paidBack: paidBack);
-      next = next.copyWith(entries: [for (final e in next.entries) e.id == before.id ? after : e]);
-      if (change.category case final category?) next = next.remembering(before.name, category);
+    if (change != null && named != null) {
+      final after = {for (final entry in before) entry.id: change.appliedTo(entry)};
+      next = next.copyWith(entries: [for (final e in next.entries) after[e.id] ?? e]);
+      if (change.isForShop && change.category != null) {
+        for (final shop in {for (final entry in before) entry.name}) {
+          next = next.remembering(shop, change.category!);
+        }
+      }
     }
     if (answer.settles case final name?) {
       next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
@@ -72,26 +79,58 @@ extension Changes on MyMoney {
 
   MyMoney withoutAnswer(String questionId) {
     final given = questions.firstWhere((q) => q.id == questionId).given!;
-    final before = given.before;
+    final before = {for (final entry in given.before) entry.id: entry};
     final added = {for (final entry in given.answer.adds) entry.id};
     final hasSettled = given.answer.settles != null;
+    final forgotten = {
+      if (given.answer.change case final change? when change.isForShop && change.category != null)
+        for (final entry in given.before) entry.name,
+    };
     final left = copyWith(
       bills: hasSettled ? given.bills : null,
       expected: hasSettled ? given.expected : null,
       investments: hasSettled ? given.investments : null,
       entries: [
         for (final e in entries)
-          if (!added.contains(e.id)) e.id == before?.id ? before! : e,
+          if (!added.contains(e.id)) before[e.id] ?? e,
       ],
       learned: {
         for (final MapEntry(key: shop, value: category) in learned.entries)
-          if (given.answer.change?.category == null || shop != before?.name) shop: category,
+          if (!forgotten.contains(shop)) shop: category,
       },
       accounts: [...accounts.where((a) => a.name != given.answer.account?.name)],
     )._answering(questionId, null);
     final wasIslamic = given.wasIslamic;
     return wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);
   }
+
+  /// Shops whose entries have no category yet, the biggest first.
+  List<UnsortedShop> get unsortedShops {
+    final byName = <String, List<Entry>>{};
+    for (final entry in entries) {
+      if (_isUnsortedAt(entry, entry.name)) byName.putIfAbsent(entry.name.toUpperCase(), () => []).add(entry);
+    }
+    return [for (final entries in byName.values) UnsortedShop(entries)]..sort((a, b) => b.amount.compareTo(a.amount));
+  }
+
+  static bool _isUnsortedAt(Entry entry, String shop) =>
+      entry.kind == EntryKind.spent &&
+      entry.category == 'Not sorted' &&
+      !entry.wasTyped &&
+      entry.name.toUpperCase() == shop.toUpperCase();
+
+  /// Gives each shop a category, for what is there and what still comes. Their questions are answered too.
+  MyMoney withShopsSorted(Map<UnsortedShop, String> chosen) {
+    var next = this;
+    for (final MapEntry(key: shop, value: category) in chosen.entries) {
+      final id = shopQuestion(shop.name);
+      final change = EntryChange(shop.entries.first.id, category: category, isForShop: true);
+      next = next.withAnswer(id, Answer(category, icon: iconOf(category), change: change).withCategory(category));
+    }
+    return next;
+  }
+
+  MyMoney withLabels(Entry entry, List<String> labels) => withChanged(entry, entry.copyWith(labels: labels));
 
   MyMoney _answering(String questionId, GivenAnswer? given) =>
       copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
@@ -284,4 +323,17 @@ extension Changes on MyMoney {
 
   MyMoney _changing(String name, Account Function(Account) change) =>
       copyWith(accounts: [for (final account in accounts) account.name == name ? change(account) : account]);
+}
+
+/// The question that asks what a shop sells. The app asks it by itself, so the server doesn't know it.
+String shopQuestion(String shop) => 'shop:${shop.toUpperCase()}';
+
+/// A shop whose entries have no category yet.
+class UnsortedShop {
+  const UnsortedShop(this.entries);
+
+  final List<Entry> entries;
+
+  String get name => entries.first.name;
+  int get amount => entries.fold(0, (sum, entry) => sum + entry.amount);
 }

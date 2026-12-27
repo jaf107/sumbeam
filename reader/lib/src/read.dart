@@ -9,7 +9,7 @@ import 'pieces.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 4;
+const readerVersion = 5;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;

@@ -6,8 +6,10 @@ import '../accounts/investment_page.dart';
 import '../accounts/locked_bill.dart';
 import '../coming_up/arrived.dart';
 import '../coming_up/expected_page.dart';
+import '../entries/ask.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/tone.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
@@ -28,14 +30,14 @@ import '../setup/finish_setup_page.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
-import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import 'about.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
-import 'question_card.dart';
-import 'swipe_page.dart';
+import 'question_page.dart';
+import 'sort_shops_page.dart';
+import 'todo_card.dart';
 
 /// Everything that waits for an answer. What is only set up once is behind a line of its own at the top.
 class InboxScreen extends StatefulWidget {
@@ -45,7 +47,9 @@ class InboxScreen extends StatefulWidget {
   static Widget? firstOf(MyMoney money) {
     if (money.problem case final source?) return SourcePage(source.kind);
     if (money.withLockedBill.firstOrNull case final card?) return AccountPage(card.name);
-    if (money.openQuestions.firstOrNull case final question?) return SeenPage(question.id);
+    if (money.openQuestions.firstOrNull case final question?) {
+      return QuestionPage(question.id, all: [for (final q in money.openQuestions) q.id]);
+    }
     if (money.lateToAsk.firstOrNull case final one?) return ExpectedPage(one.name);
     if (money.worthToCheck.firstOrNull case final one?) return InvestmentPage(one.name);
     if (money.cashToCount case final cash?) return AccountPage(cash.name);
@@ -60,9 +64,6 @@ class _InboxScreenState extends State<InboxScreen> {
   /// Answered on an earlier visit. What is answered now stays in sight, with Undo.
   late final Set<String> _old;
   ChosenFilter _filter = ChosenFilter.all;
-
-  /// Mostly the longest it gets, because it is shorter with each answer.
-  String? _firstSubtitle;
 
   @override
   void initState() {
@@ -80,12 +81,17 @@ class _InboxScreenState extends State<InboxScreen> {
       for (final question in money.questions)
         if (question.isAnswered && !_old.contains(question.id)) question else ?openById[question.id],
     ];
+    final waiting = [
+      for (final question in open)
+        if (About.question(money, question).fits(_filter, money.today)) question.id,
+    ];
     final setupLeft = money.setupLeft.length;
+    final shops = money.unsortedShops.length;
     final cards = <_Card>[
       for (final card in money.withLockedBill)
         _Card(About(accounts: {card.name}, day: card.lockedBillOn), _lockedBillCard(context, card)),
       for (final question in shown)
-        _Card(About.question(money, question), _questionCard(context, question), question: question),
+        _Card(About.question(money, question), _questionCard(context, question, waiting), question: question),
       for (final one in money.lateToAsk)
         _Card(
           About(accounts: {one.into}, kind: EntryKind.income, amount: one.amount, day: one.when?.day),
@@ -95,21 +101,16 @@ class _InboxScreenState extends State<InboxScreen> {
       if (money.cashToCount case final cash?) _Card(About(accounts: {cash.name}), _cashCard(context, cash)),
     ];
     final found = [...cards.where((card) => card.about.fits(_filter, money.today))];
-    final toSwipe = [
-      for (final card in found)
-        if (card.question case final question? when !question.isAnswered) question.id,
-    ];
-    final subtitle = _subtitle(money, hasAnswered: shown.isNotEmpty);
+    final count = money.waitingInInbox;
     return DetailPage(
       title: 'Inbox',
-      subtitle: subtitle,
-      otherHeadings: [('Inbox', _firstSubtitle ??= subtitle)],
-      // With one or two, tapping is just as quick.
-      corner: toSwipe.length > 2
-          ? SmallButton('Swipe', icon: AppIcon.swipe, onTap: () => openPage(context, SwipePage(toSwipe)))
-          : null,
+      corner: count == 0
+          ? null
+          : Semantics(container: true, label: '$count to answer', excludeSemantics: true, child: CountBadge(count)),
       children: [
         if (setupLeft > 0) _setupCard(context, setupLeft),
+        // A few of them are asked about below, one by one.
+        if (shops > 5) _shopsCard(context, shops),
         if (cards.length > 2 || _filter.filter != null)
           FilterBar(
             chosen: _filter,
@@ -132,15 +133,6 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-  String _subtitle(MyMoney money, {required bool hasAnswered}) {
-    final count = money.waitingInInbox;
-    if (count == 0) return hasAnswered ? 'All answered' : 'Nothing needs your answer';
-    final waiting = money.waitingText;
-    if (waiting.isNotEmpty) return '$count to confirm. $waiting isn’t in your totals yet.';
-    final areAllCounted = money.openQuestions.length == count;
-    return areAllCounted ? '$count to confirm. Already in your totals.' : '$count to confirm.';
-  }
-
   /// One slim line, apart from the daily questions. It is gone when everything is done.
   Widget _setupCard(BuildContext context, int left) => ListCard(
     isOpen: Beside.isOpen(context, const FinishSetupPage()),
@@ -156,6 +148,20 @@ class _InboxScreenState extends State<InboxScreen> {
     ],
   );
 
+  Widget _shopsCard(BuildContext context, int count) => ListCard(
+    isOpen: Beside.isOpen(context, const SortShopsPage()),
+    children: [
+      ListRow(
+        icon: AppIcon.shopping,
+        name: 'Sort your shops',
+        detail: '$count shops, all at once',
+        hasLine: false,
+        hasArrow: true,
+        onTap: () => openPage(context, const SortShopsPage()),
+      ),
+    ],
+  );
+
   Widget _nothingFound() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
@@ -165,48 +171,70 @@ class _InboxScreenState extends State<InboxScreen> {
     ],
   );
 
-  Widget _questionCard(BuildContext context, Question question) => QuestionCard(
-    key: ValueKey(question.id),
-    title: question.title,
-    detail: question.detail,
-    done: question.given?.answer.done,
-    isOpen: Beside.isOpen(context, SeenPage(question.id)),
-    openLabel: 'See the messages',
-    onOpen: () => showSeen(context, question),
-    onUndo: () => takeBack(context, question),
-    buttons: [
-      for (final (i, answer) in question.answers.indexed)
-        SmallButton(
-          answer.name,
-          isMain: question.isLikely && i == 0,
-          onTap: () => giveAnswer(context, question, answer),
-        ),
-    ],
-  );
+  /// A phone gives the whole screen to a question, so the answers are large.
+  static void _open(BuildContext context, Widget page) =>
+      Beside.read(context) == null ? openFullPage(context, page) : openPage(context, page);
+
+  /// [waiting] are the open questions in sight. They follow one after the other once one of them is open.
+  Widget _questionCard(BuildContext context, Question question, List<String> waiting) {
+    void open() => _open(context, QuestionPage(question.id, all: waiting));
+    final answers = question.answers;
+    final given = question.given?.answer;
+    return TodoCard(
+      key: ValueKey(question.id),
+      icon: question.icon,
+      tone: question.tone,
+      title: question.short,
+      account: question.account,
+      detail: question.when,
+      amount: question.amount,
+      done: given?.done,
+      isOpen: Beside.isOpen(context, QuestionPage(question.id)),
+      openLabel: 'See more',
+      onOpen: open,
+      onUndo: () => takeBack(context, question),
+      onLabel: given?.entryId == null ? null : () => askLabel(context, given!.entryId!),
+      buttons: [
+        for (final answer in answers.length > 3 ? answers.take(2) : answers)
+          TodoButton(
+            answer.name,
+            icon: answer.icon,
+            tone: answer.tone,
+            onTap: () => giveAnswer(context, question, answer),
+          ),
+        if (answers.length > 3) TodoButton('More', icon: AppIcon.other, onTap: open),
+      ],
+    );
+  }
 
   Widget _sourceCard(BuildContext context, Source source) {
     void open() => openPage(context, SourcePage(source.kind));
-    return QuestionCard(
+    final isGmail = source.kind == SourceKind.gmail;
+    return TodoCard(
+      icon: isGmail ? AppIcon.mail : AppIcon.message,
       title: source.problem,
-      detail: 'Entries from it don’t arrive now',
+      detail: 'New entries don’t arrive',
       isOpen: Beside.isOpen(context, SourcePage(source.kind)),
       openLabel: 'See details',
       onOpen: open,
-      buttons: [SmallButton(source.kind == SourceKind.gmail ? 'Reconnect' : 'Check it', onTap: open)],
+      buttons: [TodoButton(isGmail ? 'Reconnect' : 'Check it', icon: AppIcon.link, tone: Tone.moved, onTap: open)],
     );
   }
 
   Widget _lockedBillCard(BuildContext context, Account card) {
     final store = MoneyScope.read(context);
-    return QuestionCard(
-      title: 'Your ${card.name} bill is here. How much is it?',
-      detail: 'The file is locked, so Sumbeam can’t read it',
+    return TodoCard(
+      icon: AppIcon.lock,
+      title: 'How much is the bill?',
+      account: card.name,
+      detail: card.lockedBillOn!.shortName,
       openLabel: 'See why',
       onOpen: () => showWhyLocked(context, card),
       buttons: [
-        SmallButton('Type the amount', onTap: () => askForBill(context, card)),
-        SmallButton(
-          'Skip this bill',
+        TodoButton('Type it', icon: AppIcon.note, tone: Tone.spending, onTap: () => askForBill(context, card)),
+        TodoButton(
+          'Skip',
+          icon: AppIcon.skip,
           onTap: () => store.change(store.now.withBillSkipped(card.name), notice: 'No reminder for this bill'),
         ),
       ],
@@ -215,19 +243,23 @@ class _InboxScreenState extends State<InboxScreen> {
 
   Widget _lateCard(BuildContext context, Expected one, DateTime today) {
     final store = MoneyScope.read(context);
-    final amount = one.amount == null ? 'It' : 'About ${showTaka(one.amount!)}';
-    return QuestionCard(
+    return TodoCard(
+      icon: one.isSalary ? AppIcon.work : AppIcon.arrived,
+      tone: Tone.income,
       title: one.isSalary ? 'Has your salary come?' : 'Has ${one.name} paid you?',
-      detail: '$amount was due ${one.when!.inSentence(today)}',
+      account: one.into,
+      detail: one.when!.inSentence(today),
+      amount: one.amount == null ? '' : '~${showTaka(one.amount!)}',
       isOpen: Beside.isOpen(context, ExpectedPage(one.name)),
       openLabel: 'See details',
       onOpen: () => openPage(context, ExpectedPage(one.name)),
       buttons: [
-        SmallButton(
+        TodoButton(
           'Not yet',
+          icon: AppIcon.clock,
           onTap: () => store.change(store.now.notYet(one), notice: 'Sumbeam asks again in a week'),
         ),
-        SmallButton('Something changed', onTap: () => askWhatHappened(context, one)),
+        TodoButton('It changed', icon: AppIcon.note, tone: Tone.income, onTap: () => askWhatHappened(context, one)),
       ],
     );
   }
@@ -235,16 +267,19 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget _worthCard(BuildContext context, Investment one) {
     final store = MoneyScope.read(context);
     final worth = showTaka(one.value);
-    return QuestionCard(
-      title: 'What is ${one.name} worth now?',
-      detail: '$worth on ${one.checkedOn!.longName}. Asked once a month.',
+    return TodoCard(
+      icon: AppIcon.chart,
+      title: 'What is ${one.name} worth?',
+      detail: 'On ${one.checkedOn!.shortName}',
+      amount: worth,
       isOpen: Beside.isOpen(context, InvestmentPage(one.name)),
       openLabel: 'Open investment',
       onOpen: () => openPage(context, InvestmentPage(one.name)),
       buttons: [
-        SmallButton('Type the value', onTap: () => askWorth(context, one)),
-        SmallButton(
+        TodoButton('Type it', icon: AppIcon.note, tone: Tone.moved, onTap: () => askWorth(context, one)),
+        TodoButton(
           'Still the same',
+          icon: AppIcon.same,
           onTap: () =>
               store.change(store.now.withInvestment(one.withWorth(one.value, store.now.today)), notice: 'Still $worth'),
         ),
@@ -255,18 +290,22 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget _cashCard(BuildContext context, Account cash) {
     final store = MoneyScope.read(context);
     final amount = showTaka(cash.amount!);
-    return QuestionCard(
-      title: 'How much cash do you have?',
-      detail: 'It should be about $amount. Asked once a week.',
+    return TodoCard(
+      icon: AppIcon.cash,
+      title: 'Is this your cash?',
+      detail: 'Counted ${cash.countedOn!.shortName}',
+      amount: amount,
       isOpen: Beside.isOpen(context, AccountPage(cash.name)),
       openLabel: 'Open account',
       onOpen: () => openPage(context, AccountPage(cash.name)),
       buttons: [
-        SmallButton(
-          'Yes, $amount',
+        TodoButton(
+          'Yes',
+          icon: AppIcon.check,
+          tone: Tone.moved,
           onTap: () => store.change(store.now.withAmount(cash.name, cash.amount!), notice: 'Counted today'),
         ),
-        SmallButton('Different', onTap: () => askForAmount(context, cash)),
+        TodoButton('Different', icon: AppIcon.note, onTap: () => askForAmount(context, cash)),
       ],
     );
   }

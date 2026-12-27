@@ -5,7 +5,7 @@ import 'package:sumbeam/accounts/account_page.dart';
 import 'package:sumbeam/entries/add_entry.dart';
 import 'package:sumbeam/entries/entry_page.dart';
 import 'package:sumbeam/inbox/inbox_screen.dart';
-import 'package:sumbeam/inbox/question_card.dart';
+import 'package:sumbeam/inbox/question_page.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
@@ -233,8 +233,11 @@ void main() {
       await _openOnComputer(tester);
       await _menu(tester, 'Inbox');
       final first = december.openQuestions.first.id;
-      expect(tester.widget<SeenPage>(find.byType(SeenPage)).id, first);
+      expect(tester.widget<QuestionPage>(find.byType(QuestionPage)).id, first);
       expect(find.byType(InboxScreen), findsOneWidget);
+      await tap(tester, 'Food, Spent');
+      expect(tester.widget<QuestionPage>(find.byType(QuestionPage)).id, december.openQuestions[1].id);
+      expect(find.text('Food, −৳640'), findsNWidgets(2), reason: 'in the list and under the next question');
     });
 
     testWidgets('opens the setup list, and the amounts, beside the questions', (tester) async {

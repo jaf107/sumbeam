@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity_days.dart';
+import '../entries/ask.dart';
 import '../look/icons.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
-import '../shared/ask_words.dart';
 import '../shared/bottom_bar.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
@@ -31,7 +31,7 @@ class CategoriesPage extends StatelessWidget {
           children: [
             for (final (i, name) in money.categories.indexed)
               ListRow(
-                icon: iconForCategory(name),
+                icon: money.iconOf(name),
                 name: name,
                 detail: spent.containsKey(name) ? 'This month' : 'Nothing this month',
                 amount: spent.containsKey(name) ? showTaka(spent[name]!) : '',
@@ -44,30 +44,11 @@ class CategoriesPage extends StatelessWidget {
               icon: AppIcon.plus,
               name: 'Add a category',
               hasArrow: true,
-              onTap: () => _add(context, money.categories),
+              onTap: () => addCategory(context, onAdded: (_) {}),
             ),
           ],
         ),
       ],
     );
   }
-
-  void _add(BuildContext context, List<String> taken) => openFullPage(
-    context,
-    AskWords(
-      title: 'New category',
-      help: 'Use it for anything the others don’t fit.',
-      hint: 'For example, Pets',
-      saveName: 'Add',
-      taken: taken,
-      onSave: (name) {
-        final store = MoneyScope.read(context);
-        final settings = store.now.settings;
-        store.change(
-          store.now.copyWith(settings: settings.copyWith(ownCategories: [...settings.ownCategories, name])),
-          notice: '$name added',
-        );
-      },
-    ),
-  );
 }

@@ -12,6 +12,8 @@ This is what version 1 must do, not what is finished. [status.md](../status.md) 
 | C13 | A refund is always asked about, even when only one purchase fits. This is how it was built; Mahin hasn’t confirmed it. | 26 December |
 | Email timing | Gmail is checked every three hours, and when the app is opened. The five minutes below no longer apply. | 27 December |
 | N15, N16 | The web app comes first, installed on the iPhone’s Home Screen. Phone, tablet and computer layouts are all built. | 26 December |
+| T5, T10 | The person can add kinds of money in, and labels such as a trip, each with an icon. | 27 December |
+| C16 | A rise on a card is never income. The app asks if it was a refund or a paid bill. | 27 December |
 | A2 | The first reading adds the accounts it finds by itself. Later ones wait under “Finish setting up”. | 27 December |
 
 ## 1. Security and privacy

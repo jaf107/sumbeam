@@ -24,7 +24,7 @@ export interface Message {
 }
 
 /** What the reader found in one message. The server only stores it and hands it back. */
-export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { isCard?: boolean; fromTail?: string; toTail?: string } };
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { direction: 'in' | 'out'; isCard?: boolean; fromTail?: string; toTail?: string } };
 
 export interface Entry {
   id: string;
@@ -35,6 +35,8 @@ export interface Entry {
   /** Whole minor units (poisha, cents), never decimals. */
   amount: { minor: number; currency: string };
   taka?: number;
+  /** The taka cost is worked out from a rate, because no balance has shown the real one yet. */
+  isRough?: boolean;
   /** ISO times. */
   at: string;
   arrivedAt?: string;
@@ -46,7 +48,8 @@ export interface Entry {
 }
 
 export type Question =
-  | { type: 'missing_money'; account: string; currency: string; minor: number; after: number; before: number }
+  | { type: 'missing_money'; account: string; currency: string; minor: number; after: number; before: number; monthAgo?: number; related?: string[] }
+  | { type: 'shared_payment'; purchase: string; parts: string[] }
   | { type: 'possible_payback'; entry: string; purchases: string[] }
   | { type: 'possible_duplicate' | 'possible_reversal' | 'possible_transfer' | 'check_reading'; entries: string[] };
 

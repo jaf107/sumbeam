@@ -1,3 +1,4 @@
+import '../look/icons.dart';
 import '../settings/settings.dart';
 import 'account.dart';
 import 'categories.dart' as built_in;
@@ -64,6 +65,19 @@ class MyMoney {
       sources.where((s) => s.kind == kind).firstOrNull ?? Source(kind: kind, state: SourceState.turnedOff);
 
   List<String> get categories => [...built_in.categories, ...settings.ownCategories];
+
+  /// Kinds of money in.
+  List<String> get incomeKinds => [...built_in.incomeKinds.keys, ...settings.ownIncomeKinds];
+
+  /// The icon of a category, or of a label.
+  AppIcon iconOf(String name) => settings.ownIcons[name] ?? iconForCategory(name);
+  AppIcon iconOfKind(String kind) => built_in.incomeKinds[kind] ?? settings.ownIcons[kind] ?? AppIcon.plus;
+
+  AppIcon iconFor(Entry entry) => switch (entry.kind) {
+    EntryKind.spent => iconOf(entry.category),
+    EntryKind.income => iconOfKind(entry.name),
+    EntryKind.moved => entry.interest == Interest.givenAway ? AppIcon.gift : AppIcon.swap,
+  };
 
   /// What the person has. Cards are left out: a card is money owed.
   int get have => accounts.where((a) => !a.isCard).fold(0, (sum, a) => sum + (a.amount ?? 0));
@@ -136,7 +150,8 @@ class MyMoney {
   }
 
   /// Such as "৳640 not explained yet". Null when nothing about this account waits.
-  String? noteFor(Account account) => openQuestions.where((q) => q.account == account.name).firstOrNull?.accountNote;
+  String? noteFor(Account account) =>
+      openQuestions.where((q) => q.account == account.name && q.accountNote != null).firstOrNull?.accountNote;
 
   Account? accountCalled(String name) => accounts.where((a) => a.name == name).firstOrNull;
 

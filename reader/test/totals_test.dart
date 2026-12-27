@@ -11,7 +11,7 @@ Message back(String amount, String note, [String day = '12']) => alert(
   amount,
   'Credit',
   '$day/12/2026',
-  'APP : $note;10000009 / TrnUniqueId:AB202612120000000000',
+  'APP : $note;10000009 / TrnUniqueId:AB202612${day}0000000000',
 );
 
 void main() {
@@ -31,6 +31,19 @@ void main() {
     for (final m in [back('5,000.00', 'grill'), back('450.00', 'grill', '22'), back('450.00', 'rent')]) {
       expect(match([dinner, m], accounts).questions, isEmpty);
     }
+  });
+
+  test('several people who pay parts of one purchase are asked about together', () {
+    List<Question> asked(List<Message> sent) => match([dinner, ...sent], accounts).questions;
+    // Three of four people sent their share.
+    final three = asked([back('225.00', 'a', '13'), back('225.00', 'b', '14'), back('225.00', 'c', '15')]);
+    expect((three.single as SharedPayment).parts, hasLength(3));
+    // Different parts that make up the whole.
+    final whole = asked([back('400.00', 'a', '13'), back('500.00', 'b', '14')]);
+    expect((whole.single as SharedPayment).parts, hasLength(2));
+    // One part alone, or parts that fit nothing, are too easily chance.
+    expect(asked([back('225.00', 'a', '13')]), isEmpty);
+    expect(asked([back('210.00', 'a', '13'), back('330.00', 'b', '14')]), isEmpty);
   });
 
   test('money back never makes a purchase cost less than nothing', () {
