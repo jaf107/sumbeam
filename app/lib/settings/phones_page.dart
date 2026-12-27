@@ -69,8 +69,8 @@ class _PhonesPageState extends State<PhonesPage> {
       children: [
         // Above the list, which is only there once the server has answered.
         Paragraph(
-          'Lost a phone? Tap it to sign it out. It stops getting anything new within an hour, and your passcode keeps '
-          'what is on it closed.',
+          'Lost a phone? Tap it to sign it out. Your entries leave it within an hour of it being online. Without '
+          'internet they stay on it, so keep a screen lock on the phone too.',
           color: Look.of(context).quietInk,
         ),
         if (_phones case final phones?)

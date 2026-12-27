@@ -44,7 +44,6 @@ class _WhichAccountsPageState extends State<WhichAccountsPage> {
     final accounts = MoneyScope.of(context).now.accounts;
     final wereFound = accounts.any((a) => a.isFromMessages);
     return SetupPage(
-      part: 2,
       onBack: widget.onBack,
       title: wereFound ? 'Which of these are yours?' : 'Add your accounts',
       text: wereFound

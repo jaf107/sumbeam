@@ -15,16 +15,8 @@ import 'setup_page.dart';
 
 /// How to let Apple's Shortcuts app send money SMS to Sumbeam, because no app may read SMS on an iPhone.
 class ShortcutPage extends StatefulWidget {
-  const ShortcutPage({
-    super.key,
-    this.part,
-    this.onBack,
-    required this.onReady,
-    required this.onPaste,
-    required this.onLater,
-  });
+  const ShortcutPage({super.key, this.onBack, required this.onReady, required this.onPaste, required this.onLater});
 
-  final int? part;
   final VoidCallback? onBack;
   final VoidCallback onReady;
   final VoidCallback onPaste;
@@ -43,7 +35,6 @@ class _ShortcutPageState extends State<ShortcutPage> with Busy {
 
   @override
   Widget build(BuildContext context) => SetupPage(
-    part: widget.part,
     onBack: widget.onBack,
     title: 'Pass your money SMS to Sumbeam',
     text: 'A web app can’t read SMS, so Apple’s Shortcuts app sends them. It takes about 2 minutes, once.',
@@ -72,9 +63,8 @@ class _ShortcutPageState extends State<ShortcutPage> with Busy {
 }
 
 class WaitForSmsPage extends StatefulWidget {
-  const WaitForSmsPage({super.key, this.part, required this.onArrived, required this.onLater, required this.onNothing});
+  const WaitForSmsPage({super.key, required this.onArrived, required this.onLater, required this.onNothing});
 
-  final int? part;
   final ValueChanged<Account> onArrived;
   final VoidCallback onLater;
   final VoidCallback onNothing;
@@ -101,7 +91,6 @@ class _WaitForSmsPageState extends State<WaitForSmsPage> {
 
   @override
   Widget build(BuildContext context) => SetupPage(
-    part: widget.part,
     icon: AppIcon.clock,
     title: 'Waiting for your next SMS',
     text:
@@ -115,16 +104,14 @@ class _WaitForSmsPageState extends State<WaitForSmsPage> {
 }
 
 class NoSmsPage extends StatelessWidget {
-  const NoSmsPage({super.key, this.part, required this.onOpen, required this.onPaste, required this.onLater});
+  const NoSmsPage({super.key, required this.onOpen, required this.onPaste, required this.onLater});
 
-  final int? part;
   final VoidCallback onOpen;
   final VoidCallback onPaste;
   final VoidCallback onLater;
 
   @override
   Widget build(BuildContext context) => SetupPage(
-    part: part,
     title: 'Let’s find what’s missing',
     text: 'These are the usual reasons.',
     buttons: [

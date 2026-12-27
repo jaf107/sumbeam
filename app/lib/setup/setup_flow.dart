@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../lock/choose_passcode.dart';
 import '../look/icons.dart';
 import '../look/service_logo.dart';
 import '../money/account.dart';
@@ -29,7 +28,7 @@ import 'which_accounts_page.dart';
 
 /// Takes a new person from the first page to Home. It remembers which step is on the screen and which came before.
 ///
-/// It asks only what can't wait: signing in, bank emails and a passcode. The rest is on a list the person opens from
+/// It asks only what can't wait: signing in and bank emails. The rest is on a list the person opens from
 /// Home, see `finish_setup_page.dart`.
 class SetupFlow extends StatefulWidget {
   const SetupFlow({
@@ -42,7 +41,6 @@ class SetupFlow extends StatefulWidget {
     this.emailStart = StartChoice.quarter,
     required this.onEmailStart,
     required this.onStep,
-    required this.onPasscode,
     required this.onGmailConnected,
     required this.onOtherAccount,
     required this.onDone,
@@ -66,9 +64,6 @@ class SetupFlow extends StatefulWidget {
 
   /// Called with each new step, so that the setup can go on after Sumbeam was closed.
   final void Function(SetupStep step, {required bool isBack}) onStep;
-
-  /// Saves the passcode the person chose.
-  final Future<void> Function(String passcode) onPasscode;
 
   /// Starts reading the emails. The person doesn't wait for it.
   final VoidCallback onGmailConnected;
@@ -146,8 +141,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     SetupStep.whichAccounts => SetupStep.gmail,
     SetupStep.sms => SetupStep.everythingIsBack,
     SetupStep.smsWorks => SetupStep.sms,
-    SetupStep.lock => _isBack ? SetupStep.everythingIsBack : SetupStep.gmail,
-    SetupStep.choosePasscode => SetupStep.lock,
   };
 
   VoidCallback? get _onBack => _before.isEmpty && _stepBefore == null ? null : _back;
@@ -202,7 +195,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     _gmailWorks = true;
     if (!_isBack) {
       widget.onGmailConnected();
-      return _go(SetupStep.lock);
+      return widget.onDone();
     }
     _afterEverythingIsBack();
   });
@@ -211,7 +204,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   bool get _needsSms =>
       widget.device != DeviceKind.computer && !MoneyScope.read(context).now.sourceOf(SourceKind.sms).isWorking;
 
-  void _afterEverythingIsBack() => _go(_needsSms ? SetupStep.sms : SetupStep.lock);
+  void _afterEverythingIsBack() => _needsSms ? _go(SetupStep.sms) : widget.onDone();
 
   void _smsArrived(Account account) {
     final store = MoneyScope.read(context);
@@ -223,7 +216,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   void _smsLater() {
     final store = MoneyScope.read(context);
     store.change(store.now.withSource(SourceKind.sms, SourceState.notSetUp));
-    _go(SetupStep.lock);
+    widget.onDone();
   }
 
   String _startWords(DateTime today) {
@@ -334,15 +327,13 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onLater: _afterEverythingIsBack,
       ),
       SetupStep.gmail when _gmailWorks => SetupPage(
-        part: 2,
         onBack: _back,
         icon: AppIcon.check,
         title: 'Gmail is connected',
         text: widget.isReading ? 'Sumbeam is reading your bank emails meanwhile.' : 'New bank emails become entries.',
-        buttons: [BigButton('Continue', onTap: () => _go(SetupStep.lock))],
+        buttons: [BigButton('Continue', onTap: widget.onDone)],
       ),
       SetupStep.gmail => SetupPage(
-        part: 2,
         onBack: _back,
         problem: problem,
         title: 'Connect your email',
@@ -389,7 +380,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         },
       ),
       SetupStep.gmailRefused => SetupPage(
-        part: 2,
         onBack: _back,
         problem: problem,
         icon: AppIcon.mail,
@@ -407,7 +397,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         ],
       ),
       SetupStep.otherMailbox => SetupPage(
-        part: 2,
         onBack: _back,
         problem: problem,
         title: 'Only Gmail works for now',
@@ -433,17 +422,16 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           ),
         ],
       ),
-      SetupStep.whichAccounts => WhichAccountsPage(onBack: _back, onContinue: () => _go(SetupStep.lock)),
-      SetupStep.sms => SmsSetup(canPassSms: _isIphone, part: 2, onBack: _back, onDone: _smsArrived, onLater: _smsLater),
+      SetupStep.whichAccounts => WhichAccountsPage(onBack: _back, onContinue: widget.onDone),
+      SetupStep.sms => SmsSetup(canPassSms: _isIphone, onBack: _back, onDone: _smsArrived, onLater: _smsLater),
       SetupStep.smsWorks => SetupPage(
-        part: 2,
         onBack: _back,
         icon: AppIcon.check,
         title: '$_smsAccount is connected',
         text: _isIphone
             ? 'New SMS will reach Sumbeam by themselves from now on.'
             : 'Paste a new one under SMS in Settings whenever you like.',
-        buttons: [BigButton('Continue', onTap: () => _go(SetupStep.lock))],
+        buttons: [BigButton('Continue', onTap: widget.onDone)],
         children: [
           if (money.accountCalled(_smsAccount) case final account?)
             ListCard(
@@ -458,23 +446,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
               ],
             ),
         ],
-      ),
-      SetupStep.lock => SetupPage(
-        part: 3,
-        onBack: _back,
-        icon: AppIcon.lock,
-        title: 'Lock Sumbeam',
-        text:
-            '${widget.isReading ? 'Sumbeam is reading your bank emails meanwhile. ' : ''}'
-            'Six digits open it each time. Face ID comes with the iPhone app.',
-        buttons: [BigButton('Choose a passcode', onTap: () => _go(SetupStep.choosePasscode))],
-      ),
-      SetupStep.choosePasscode => ChoosePasscode(
-        onBack: _back,
-        onChosen: (passcode) async {
-          await widget.onPasscode(passcode);
-          if (mounted) widget.onDone();
-        },
       ),
     };
   }

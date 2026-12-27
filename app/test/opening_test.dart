@@ -107,15 +107,16 @@ void main() {
     expect(words('You have'), findsOneWidget);
   });
 
-  testWidgets('back from Google during the setup, only the passcode is left', (tester) async {
-    await _open(tester, _SignedIn(gmail: GmailAnswer.allowed), step: 'gmail');
-    expect(find.text('Lock Sumbeam'), findsOneWidget);
-    await tap(tester, 'Back');
-    expect(find.text('Gmail is connected'), findsOneWidget, reason: 'also when Sumbeam was loaded again in between');
-    await tap(tester, 'Back');
-    expect(find.text('You’re signed in'), findsOneWidget);
-    await tap(tester, 'Continue');
-    expect(find.text('Gmail is connected'), findsOneWidget);
+  testWidgets('without a lock, it opens on Home', (tester) async {
+    await _open(tester, _SignedIn());
+    expect(words('You have'), findsOneWidget);
+  });
+
+  testWidgets('back from Google during the setup, nothing is left to ask', (tester) async {
+    final kept = await _open(tester, _SignedIn(gmail: GmailAnswer.allowed), step: 'gmail');
+    expect(words('You have'), findsOneWidget);
+    expect(words('Gmail is connected'), findsOneWidget);
+    expect(kept.read('setup-step'), isNull, reason: 'so it opens on Home the next time too');
   });
 
   testWidgets('without the permission, it says so', (tester) async {
@@ -128,12 +129,16 @@ void main() {
     expect(find.text('Only Gmail works for now'), findsOneWidget);
   });
 
-  testWidgets('a setup left at a step that is gone only needs its passcode', (tester) async {
-    await _open(tester, _SignedIn(), step: 'bkash');
-    expect(find.text('Lock Sumbeam'), findsOneWidget);
+  testWidgets('a setup left at a step that is gone is done', (tester) async {
+    for (final step in ['bkash', 'lock', 'choosePasscode']) {
+      await tester.pumpWidget(const SizedBox());
+      final kept = await _open(tester, _SignedIn(), step: step);
+      expect(words('You have'), findsOneWidget, reason: step);
+      expect(kept.read('setup-step'), isNull);
+    }
   });
 
-  testWidgets('without a passcode or a step, it asks for a new passcode first', (tester) async {
+  testWidgets('someone who left right after signing in again sees what came back', (tester) async {
     await _open(tester, _SignedIn(), step: 'back');
     expect(find.text('Everything is back'), findsOneWidget);
     expect(words('You have'), findsNothing);

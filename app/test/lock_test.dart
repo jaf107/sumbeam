@@ -42,8 +42,8 @@ void main() {
     final (one, two) = (KeptWhileOpen(), KeptWhileOpen());
     await Lock(one, rounds: 2).choose('274910');
     await Lock(two, rounds: 2).choose('274910');
-    expect(one.read('passcode'), isNot(contains('274910')));
-    expect(one.read('passcode'), isNot(two.read('passcode')));
+    expect(one.read('lock-passcode'), isNot(contains('274910')));
+    expect(one.read('lock-passcode'), isNot(two.read('lock-passcode')));
   });
 
   test('it starts locked, opens with the right passcode, and allows five tries in all', () async {
@@ -65,6 +65,15 @@ void main() {
     expect(await lock.open('111111'), 0);
     expect(await lock.open('274910'), 0);
     expect(lock.isLocked, isTrue);
+  });
+
+  test('a passcode from the old setup doesn’t lock any more, and is forgotten', () {
+    final kept = KeptWhileOpen();
+    for (final name in ['passcode', 'passcode-salt', 'wrong-passcodes']) {
+      kept.write(name, '4');
+    }
+    expect(Lock(kept).isLocked, isFalse);
+    expect(kept.read('passcode') ?? kept.read('passcode-salt') ?? kept.read('wrong-passcodes'), isNull);
   });
 
   testWidgets('while locked, nothing about the money can be read', (tester) async {

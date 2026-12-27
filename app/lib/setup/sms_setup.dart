@@ -11,7 +11,6 @@ class SmsSetup extends StatefulWidget {
   const SmsSetup({
     super.key,
     required this.canPassSms,
-    this.part,
     required this.onBack,
     required this.onDone,
     required this.onLater,
@@ -20,8 +19,6 @@ class SmsSetup extends StatefulWidget {
   /// Only an iPhone has the Shortcuts app. Anywhere else, pasting is the way.
   final bool canPassSms;
 
-  /// Which part of the setup this is. Null in Settings.
-  final int? part;
   final VoidCallback onBack;
 
   /// Gets the account of the first SMS.
@@ -41,20 +38,17 @@ class _SmsSetupState extends State<SmsSetup> {
   @override
   Widget build(BuildContext context) => switch (_step) {
     _SmsStep.shortcut => ShortcutPage(
-      part: widget.part,
       onBack: widget.onBack,
       onReady: () => _go(_SmsStep.waiting),
       onPaste: () => _go(_SmsStep.paste),
       onLater: widget.onLater,
     ),
     _SmsStep.waiting => WaitForSmsPage(
-      part: widget.part,
       onArrived: widget.onDone,
       onLater: widget.onLater,
       onNothing: () => _go(_SmsStep.nothingCame),
     ),
     _SmsStep.nothingCame => NoSmsPage(
-      part: widget.part,
       onOpen: () => _go(_SmsStep.waiting),
       onPaste: () => _go(_SmsStep.paste),
       onLater: widget.onLater,

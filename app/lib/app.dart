@@ -106,12 +106,14 @@ class _SumbeamAppState extends State<SumbeamApp> {
     unawaited(_catchUp());
   }
 
-  /// The money of someone who was signed in already is there. Without a passcode, the setup was never finished.
+  /// The money of someone who was signed in already is there. They may still be in the middle of the setup.
   void _opened(GmailAnswer? gmail, String? connected) {
+    final next = _setup.resume(gmail);
+    if (next == null) _setup.forget();
     setState(() {
       _isOpening = false;
-      _isSignedIn = _lock.hasPasscode;
-      if (!_isSignedIn) _start = _setup.resume(gmail);
+      _isSignedIn = next == null;
+      if (next != null) _start = next;
     });
     // Someone whose accounts are there already only connected it again.
     final isNew = !_start.isBack && !_store.now.accounts.any((account) => account.isFromMessages);
@@ -215,7 +217,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
     },
     home: _isOpening
         ? OpeningPage(
-            isSetUp: _lock.hasPasscode,
+            isSetUp: !_setup.isUnfinished,
             onOpen: _opened,
             onSignInEnded: (because) => _signedOut(because: because),
           )
@@ -232,7 +234,6 @@ class _SumbeamAppState extends State<SumbeamApp> {
             onEmailStart: (start) => _setup.emailStart = start,
             onStep: _setup.remember,
             reason: _signedOutBecause,
-            onPasscode: _lock.choose,
             onGmailConnected: _gmailConnected,
             onOtherAccount: _otherAccount,
             onDone: _setupDone,

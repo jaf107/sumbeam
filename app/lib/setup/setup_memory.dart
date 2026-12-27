@@ -41,24 +41,21 @@ class SetupMemory {
   void readingStarted() => _kept.write(_reading, 'yes');
   void readingDone() => _kept.remove(_reading);
 
-  /// Where to go on. [gmail] is Google's answer, if the person is just back from its page.
-  ({SetupStep step, bool isBack}) resume(GmailAnswer? gmail) {
+  /// Whether someone who is signed in still has steps to go. Nothing is remembered once they are through.
+  bool get isUnfinished => _kept.read(_name) != null;
+
+  /// Where to go on, or null when nothing is left. [gmail] is Google's answer, if the person is just back from its page.
+  ({SetupStep step, bool isBack})? resume(GmailAnswer? gmail) {
     final kept = _kept.read(_name);
+    if (kept == null) return null;
     final step = SetupStep.values.where((s) => s.name == kept).firstOrNull;
-    // Someone who used Sumbeam before, or whose browser forgot the step. The page offers all that is missing.
+    // Someone who used Sumbeam before, or who left while signing in. The page offers all that is missing.
     final isBeforeSigningIn = step != null && step.index < SetupStep.gmail.index;
-    if (kept == null || kept == _back || isBeforeSigningIn) return (step: SetupStep.everythingIsBack, isBack: true);
-    final next = switch ((gmail, step)) {
-      (GmailAnswer.allowed, _) => SetupStep.lock,
-      (GmailAnswer.refused, _) => SetupStep.gmailRefused,
-      // A step that an older Sumbeam had. What it asked is on the setup list now.
-      (_, null) => SetupStep.lock,
-      // This page only leads back to the one before.
-      (_, SetupStep.emailStart) => SetupStep.gmail,
-      // The passcode is chosen in one go.
-      (_, SetupStep.choosePasscode) => SetupStep.lock,
-      (_, final step?) => step,
-    };
-    return (step: next, isBack: false);
+    if (kept == _back || isBeforeSigningIn) return (step: SetupStep.everythingIsBack, isBack: true);
+    if (gmail == GmailAnswer.refused) return (step: SetupStep.gmailRefused, isBack: false);
+    // Without a step, it is one that an older Sumbeam had. What it asked is on the setup list now.
+    if (gmail == GmailAnswer.allowed || step == null) return null;
+    // The page for the start date only leads back to the one before.
+    return (step: step == SetupStep.emailStart ? SetupStep.gmail : step, isBack: false);
   }
 }
