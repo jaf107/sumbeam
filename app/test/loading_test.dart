@@ -86,6 +86,8 @@ void main() {
       final entry = _one(_entry('a', kind, from: 'bank', to: 'card'));
       expect((entry.kind, entry.account, entry.toAccount), (EntryKind.moved, 'Bank', 'Card'), reason: kind);
     }
+    expect(_one({..._entry('a', 'transfer', from: 'bank', to: 'card'), 'party': null}).name, 'Card bill');
+    expect(_one({..._entry('a', 'transfer', from: 'card', to: 'bank'), 'party': null}).name, 'Move to Bank');
     expect(_one(_entry('a', 'money_in', to: 'bank')).kind, EntryKind.income);
     expect(_one(_entry('a', 'spend', from: 'card')).kind, EntryKind.spent);
   });

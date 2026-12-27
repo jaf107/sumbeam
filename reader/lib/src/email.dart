@@ -3,6 +3,8 @@ library;
 
 import 'dart:convert';
 
+import 'names.dart';
+
 const _entities = {
   'nbsp': ' ',
   'amp': '&',
@@ -117,15 +119,24 @@ String emailText(Map<String, Object?> message) {
 }
 
 String emailSender(Map<String, Object?> message) {
+  final from = _from(message);
+  return (RegExp(r'<([^<>]+)>\s*$').firstMatch(from)?[1] ?? from).trim().toLowerCase().replaceAll(_broken, ' ');
+}
+
+/// The name the sender writes under. Empty when there is only an address.
+String emailSenderName(Map<String, Object?> message) {
+  final name = RegExp(r'^(.*)<[^<>]+>\s*$').firstMatch(_from(message))?[1] ?? '';
+  return bankName(cleanText(name).replaceAll('"', '').trim());
+}
+
+String _from(Map<String, Object?> message) {
   final payload = message['payload']! as Map<String, Object?>;
-  var from = '';
   for (final header in (payload['headers'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) {
     if ((header['name']! as String).toLowerCase() == 'from') {
-      from = header['value']! as String;
-      break;
+      return header['value']! as String;
     }
   }
-  return (RegExp(r'<([^<>]+)>\s*$').firstMatch(from)?[1] ?? from).trim().toLowerCase().replaceAll(_broken, ' ');
+  return '';
 }
 
 /// Digits in one run or joined by dashes, or a card number written in groups with spaces.

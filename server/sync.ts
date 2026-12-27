@@ -1,6 +1,7 @@
 import type { Db } from './db.ts';
 import { GoogleLimit, ReconnectNeeded, type Google } from './google.ts';
 import { hasOldReadings, rebuild } from './ledger.ts';
+import { findSenderNames } from './names.ts';
 import { readEmail, readerVersion, type GmailMessage } from './reader.ts';
 import type { Seal } from './seal.ts';
 import { keptPieces } from './why.ts';
@@ -83,16 +84,16 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
     };
     const save = async (mail: GmailMessage) => {
       const receivedAt = new Date(Number(mail.internalDate)).toISOString();
-      const { sender, text, result } = readOne(mail, receivedAt);
+      const { sender, senderName, text, result } = readOne(mail, receivedAt);
       if (!text) return false;
       if (!saved) await db.query('update public.gmail_connections set entries_stale = true where user_id = $1', [userId]);
       const isOld = Number(mail.internalDate) < now.getTime() - KEEP_TEXT_DAYS * 86_400_000;
       await db.query(
         `with saved as (
-           insert into public.messages (user_id, channel, sender, external_id, received_at, body)
-           values ($1, 'email', $2, $3, $4, $5) on conflict do nothing returning id)
+           insert into public.messages (user_id, channel, sender, external_id, received_at, body, sender_name)
+           values ($1, 'email', $2, $3, $4, $5, $9) on conflict do nothing returning id)
          insert into public.readings (message_id, user_id, result, reader_version, pieces) select id, $1, $6::text::jsonb, $7, $8 from saved`,
-        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt)]);
+        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt), senderName]);
       return true;
     };
 
@@ -113,8 +114,9 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
       }
     }
 
+    const newNames = !limited && await unlessLimited(findSenderNames(db, google, access, userId));
     // Messages read with older rules follow in the next runs, a few in each.
-    if (saved || connection.entries_stale || await hasOldReadings(db, userId)) await rebuild(db, seal, userId);
+    if (saved || newNames || connection.entries_stale || await hasOldReadings(db, userId)) await rebuild(db, seal, userId);
     const moreToRead = moreNew || await hasOldReadings(db, userId);
     // The person may have chosen another start meanwhile. Then there is more to do, and the count is about that one.
     const [after] = await db.query<{ unfinished: boolean }>(
@@ -137,6 +139,6 @@ function readOne(mail: GmailMessage, receivedAt: string): ReturnType<typeof read
     return readEmail(mail, receivedAt);
   } catch {
     console.error('An email could not be read and was skipped.');
-    return { sender: '' };
+    return { sender: '', senderName: '' };
   }
 }

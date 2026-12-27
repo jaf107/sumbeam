@@ -31,6 +31,7 @@ String _email(String gmailMessage, String receivedAt) {
   final result = read(text, DateTime.parse(receivedAt).toUtc());
   return jsonEncode({
     'sender': emailSender(message),
+    'senderName': emailSenderName(message),
     if (isWorthSaving(text, result)) ...{'text': text, 'result': result},
   });
 }

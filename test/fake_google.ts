@@ -11,6 +11,8 @@ export class FakeGoogle {
   /** How many more emails can be read this minute. */
   allowance = Infinity;
   revoked: string[] = [];
+  /** What a sender calls itself, by address. */
+  names: Record<string, string> = {};
   codes = new Set(['good-code']);
 
   fetch = (async (input: string, init?: RequestInit) => {
@@ -34,7 +36,7 @@ export class FakeGoogle {
       if (!m) return new Response('', { status: 404 });
       return Response.json({
         id, internalDate: String(Date.parse(m.receivedAt)),
-        payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `Bank <${m.sender}>` }], body: { data: Buffer.from(m.text).toString('base64url') } },
+        payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `"${this.names[m.sender] ?? 'Bank'}" <${m.sender}>` }], body: { data: Buffer.from(m.text).toString('base64url') } },
       });
     }
     const query = url.searchParams.get('q')!;

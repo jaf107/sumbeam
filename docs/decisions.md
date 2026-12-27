@@ -52,6 +52,7 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 
 - **Built:** refunds are always asked about, even when only one purchase fits.
 - **Built:** the app icon.
+- **Built:** clearer names. Accounts are called what the bank calls itself in its emails, shops lose the city, phone number and web address, a transfer shows the person, and paying a card says "bill". "Why it's here" keeps the bank's own words.
 - **Built:** on Months, "What changed" stands after the totals.
 - **Built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid. `~৳` marks such an amount.
 - **Built:** one screen that sorts past spending by shop, biggest first. The Inbox offers it when more than five shops wait.

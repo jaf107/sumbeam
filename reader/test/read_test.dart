@@ -63,6 +63,24 @@ void main() {
     expect(foreign.kind, Kind.cardPayment);
   });
 
+  test('a bill payment has no shop, and remarks name the person money was sent to', () {
+    expect(ok(cardPaid(at, '4,000', '2026-12-10 04:00:00 PM', '99,000').text).party, isNull);
+    const remarks =
+        "APP Trans, From A/C NO. **********2222 TO: A/C:*********5555, SAMPLE PERSON, BANK D LTD, BRANCH, lunch";
+    final text = alert(at, 'TRANSFER', '44.00', 'Debit', '10/12/2026', remarks).text;
+    expect(ok(text).party, 'SAMPLE PERSON');
+    expect(ok(text).note, contains('lunch'));
+    final used = explain(text, DateTime.parse(at)).pieces.where((p) => p.what == PieceKind.shop);
+    expect(used.single.words, 'SAMPLE PERSON');
+  });
+
+  test('the shop as the bank wrote it stays in the explanation', () {
+    final text = cardPurchase(at, 'SAMPLE CAFE DHAKA BD', '1,380', '10/12/26, 04:00:00 PM', '98,620.50').text;
+    expect(ok(text).party, 'SAMPLE CAFE');
+    final used = explain(text, DateTime.parse(at)).pieces.where((p) => p.what == PieceKind.shop);
+    expect(used.single.words, 'SAMPLE CAFE DHAKA BD');
+  });
+
   test('security words in a footer do not hide a real transaction, but login codes are dropped', () {
     expect(ok(appTransfer(at, '44', '26-12-10 16:00:00', '9000000000001', '10000001').text).kind, Kind.transferOut);
     expect(skipped('Use OTP: 123456 for transaction of BDT 506.18 at shop using Card#**3333.'), 'code');

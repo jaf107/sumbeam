@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { Db } from '../server/db.ts';
-import { nameFor } from '../server/ledger.ts';
+import { nameFor } from '../server/names.ts';
 import { ANN, BEN, database } from './database.ts';
 
 let db: Db;
@@ -109,4 +109,5 @@ test('a first name for a new account comes from who writes about it', () => {
   assert.equal(nameFor('no-reply@mail.abc.com', true), 'ABC card');
   assert.equal(nameFor('SamplePay', false), 'SamplePay');
   assert.equal(nameFor('', false), 'New account');
+  assert.equal(nameFor('alerts@samplebank.com.bd', true, new Map([['samplebank.com.bd', 'Sample Bank']])), 'Sample Bank card');
 });

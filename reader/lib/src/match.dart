@@ -308,6 +308,10 @@ class _Matcher {
     _findPaybacks();
     _findShared();
     _findRefunds();
+    // Money the person moved to themselves is known by its two accounts, not by their own name in the remarks.
+    for (final e in entries) {
+      if (e.kind == Kind.transfer) e.party = null;
+    }
     return result;
   }
 
