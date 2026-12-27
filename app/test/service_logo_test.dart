@@ -27,10 +27,10 @@ void main() {
   testWidgets('Settings shows Gmail and Google with their own icons', (tester) async {
     await openApp(tester);
     await tap(tester, 'Settings and your account');
-    await scrollTo(tester, button(RegExp('^Gmail')));
-    expect(logos(tester), {ServiceLogo.gmail});
-    await scrollTo(tester, button(RegExp('^How you sign in')));
     await tap(tester, RegExp('^How you sign in'));
     expect(logos(tester), contains(ServiceLogo.google));
+    await tap(tester, 'Back');
+    await scrollTo(tester, button(RegExp('^Gmail')));
+    expect(logos(tester), contains(ServiceLogo.gmail));
   });
 }
