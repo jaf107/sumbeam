@@ -33,11 +33,29 @@ class Account {
     this.lockedBillOn,
     this.hasSkippedBill = false,
     this.messagesSay,
+    this.key = '',
+    this.firstName = '',
+    this.endings = const [],
+    this.merged = const [],
+    this.found = Found.nowhere,
     this.hasPlainIcon = false,
     this.iconColour,
   });
 
   final String name;
+
+  /// Stays the same when the person changes the name. See [mark].
+  final String key;
+
+  /// The last digits its messages show, such as "1454". They tell two cards from one bank apart.
+  final List<String> endings;
+
+  /// Accounts the person merged into this one, without their amounts. Each keeps its own digits and first name.
+  final List<Account> merged;
+
+  /// How many messages were about this one, without those about the ones in [merged].
+  final Found found;
+
   final AccountKind kind;
 
   /// In poisha. For a card this is what is owed, never the limit. Null until we know it.
@@ -68,6 +86,49 @@ class Account {
   /// Only on an account that was just found: how to tell which messages are about it.
   final MessagesSay? messagesSay;
 
+  /// What it was called before the person renamed it. Empty when they never did.
+  final String firstName;
+
+  /// Which account this is, whatever it is called now.
+  String get mark => key.isEmpty ? name : key;
+
+  /// Itself and everything merged into it.
+  List<Account> get parts => [this, ...merged];
+
+  /// "Ending 1454", or "Ending 1454 and 3321" after a merge. Empty when no message shows any digits.
+  String get endingText {
+    final all = {for (final part in parts) ...part.endings};
+    // "234" says nothing more beside "1234".
+    final whole = [...all.where((e) => !all.any((o) => o.length > e.length && o.endsWith(e)))];
+    if (whole.length < 2) return whole.isEmpty ? '' : 'Ending ${whole.single}';
+    return 'Ending ${whole.take(whole.length - 1).join(', ')} and ${whole.last}';
+  }
+
+  /// Messages about it and about everything merged into it.
+  Found get allFound => parts.fold(Found.nowhere, (sum, part) => sum + part.found);
+
+  /// How to tell it apart from the others: "Ending 1454, in 14 emails".
+  String get whichOne {
+    final found = allFound.text;
+    if (endingText.isEmpty) return found.isEmpty ? 'You added this' : 'Found in $found';
+    return found.isEmpty ? endingText : '$endingText, in $found';
+  }
+
+  /// What is left of it once it is merged into another one.
+  Account get asPart => Account(
+    name: name,
+    key: mark,
+    firstName: firstName,
+    endings: endings,
+    found: found,
+    kind: kind,
+    amount: null,
+    updatedBy: updatedBy,
+    isIslamic: isIslamic,
+    hasPlainIcon: hasPlainIcon,
+    iconColour: iconColour,
+  );
+
   /// The person wants the simple icon, even when we have the logo.
   final bool hasPlainIcon;
 
@@ -75,7 +136,7 @@ class Account {
   final int? iconColour;
 
   /// The logo of its bank or MFS, if we have it.
-  Logo? get ownLogo => kind == AccountKind.cash ? null : Logo.of(name);
+  Logo? get ownLogo => kind == AccountKind.cash ? null : Logo.of(name) ?? Logo.of(firstName);
 
   /// The logo to show. Null when it has the simple icon.
   Logo? get logo => hasPlainIcon ? null : ownLogo;
@@ -100,10 +161,20 @@ class Account {
     bool? wasCorrected,
     CardBill? bill,
     bool? isIslamic,
+    String? name,
+    String? key,
+    String? firstName,
+    List<String>? endings,
+    List<Account>? merged,
     bool? hasPlainIcon,
     int? iconColour,
   }) => Account(
-    name: name,
+    name: name ?? this.name,
+    key: key ?? this.key,
+    firstName: firstName ?? this.firstName,
+    endings: endings ?? this.endings,
+    merged: merged ?? this.merged,
+    found: found,
     kind: kind,
     amount: amount ?? this.amount,
     updatedBy: updatedBy ?? this.updatedBy,
@@ -127,10 +198,34 @@ class Account {
   Account withLockedBill(DateTime arrivedOn) => _withCardParts(fee: fee, lockedBillOn: arrivedOn);
   Account withBillSkipped() => _withCardParts(fee: fee, hasSkippedBill: true);
 
+  /// Owing money and having it are opposites, so an amount doesn't survive a change between a card and anything else.
+  Account ofKind(AccountKind kind) => kind == this.kind
+      ? this
+      : Account(
+          name: name,
+          key: key,
+          firstName: firstName,
+          endings: endings,
+          merged: merged,
+          found: found,
+          kind: kind,
+          amount: isCard == (kind == AccountKind.card) ? amount : null,
+          updatedBy: updatedBy,
+          isIslamic: isIslamic,
+          messagesSay: messagesSay,
+          hasPlainIcon: hasPlainIcon,
+          iconColour: iconColour,
+        );
+
   /// Only a card has these. What is left out becomes empty.
   Account _withCardParts({CardFee? fee, CardBill? bill, DateTime? lockedBillOn, bool hasSkippedBill = false}) =>
       Account(
         name: name,
+        key: key,
+        firstName: firstName,
+        endings: endings,
+        merged: merged,
+        found: found,
         kind: kind,
         amount: amount,
         updatedBy: updatedBy,
@@ -146,7 +241,15 @@ class Account {
         iconColour: iconColour,
       );
 
-  /// The line under the account's name.
+  /// The line under the account's name in a list. What a card's bill needs comes before how many emails there were.
+  String line(DateTime today) {
+    final isAboutBill = isCard && (lockedBillOn != null || hasSkippedBill || toPay > 0 && bill != null);
+    final says = amount == null || wasCorrected || isAboutBill || kind == AccountKind.cash ? detail(today) : '';
+    if (says.isEmpty) return whichOne;
+    return endingText.isEmpty ? says : '$endingText. $says';
+  }
+
+  /// How sure its amount is, or what its bill needs.
   String detail(DateTime today) {
     final (countedOn, bill) = (this.countedOn, this.bill);
     if (amount == null) return 'No amount yet';
@@ -164,6 +267,26 @@ class Account {
       UpdatedBy.you => 'You keep this up to date',
     };
   }
+}
+
+/// In how many messages an account was found.
+class Found {
+  const Found({this.emails = 0, this.sms = 0});
+
+  static const nowhere = Found();
+
+  final int emails;
+  final int sms;
+
+  Found operator +(Found other) => Found(emails: emails + other.emails, sms: sms + other.sms);
+
+  /// "14 emails". Empty when there are none.
+  String get text => switch ((emails, sms)) {
+    (0, 0) => '',
+    (_, 0) => '$emails ${emails == 1 ? 'email' : 'emails'}',
+    (0, _) => '$sms SMS',
+    _ => '${emails + sms} messages',
+  };
 }
 
 /// The last digits a message shows for an account, and who sends it.

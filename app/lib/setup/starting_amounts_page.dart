@@ -1,12 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import '../accounts/edit_account.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/setup_left.dart';
 import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
+import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/taka_box.dart';
 import '../shared/tap_area.dart';
@@ -97,6 +100,16 @@ class _StartingAmountsPageState extends State<StartingAmountsPage> {
     );
   }
 
+  Widget _small(String name, Account account, VoidCallback onTap) => TapArea(
+    onTap: onTap,
+    label: '$name, ${account.name}',
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 44, minWidth: 30),
+      alignment: Alignment.centerLeft,
+      child: Words(name, size: WordSize.small, heavy: true, color: Look.of(context).quietInk),
+    ),
+  );
+
   Widget _row(AccountToCheck one) {
     final look = Look.of(context);
     final account = one.account;
@@ -105,16 +118,15 @@ class _StartingAmountsPageState extends State<StartingAmountsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(account.name, style: wordsStyle(context, WordSize.body, heavy: true)),
-        if (one.question case final question?)
-          Text(question.seen.first.detail, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
-        TapArea(
-          onTap: () => _notMine(one),
-          label: '$remove, ${account.name}',
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
-            alignment: Alignment.centerLeft,
-            child: Words(remove, size: WordSize.small, heavy: true, color: look.quietInk),
-          ),
+        if (account.isFromMessages)
+          Text(account.whichOne, style: wordsStyle(context, WordSize.small, color: look.quietInk)),
+        Row(
+          spacing: 18,
+          children: [
+            // One that nobody confirmed yet isn't in the list, so there is nothing to change.
+            if (one.question == null) _small('Edit', account, () => openFullPage(context, EditAccount(account))),
+            Flexible(child: _small(remove, account, () => _notMine(one))),
+          ],
         ),
       ],
     );

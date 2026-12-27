@@ -22,24 +22,40 @@ import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import 'correct_amount.dart';
+import 'edit_account.dart';
 import 'locked_bill.dart';
 import 'pay_card.dart';
 import 'remove_account.dart';
 
 /// One account: its amount, a card's bill, and its latest entries.
-class AccountPage extends StatelessWidget implements AboutOne {
+class AccountPage extends StatefulWidget implements AboutOne {
   const AccountPage(this.name, {super.key});
 
+  /// What it is called when the page opens. The person can change that here.
   final String name;
 
   @override
   Object get one => name;
 
   @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  String? _mark;
+
+  static bool _isIn(Account whole, String? mark) => whole.merged.any((part) => part.mark == mark || part.name == mark);
+
+  @override
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
-    final account = money.accountCalled(name);
-    if (account == null) return const DetailPage(title: 'This account was removed');
+    final mark = _mark ??= money.accountCalled(widget.name)?.mark;
+    final account =
+        money.accounts.where((a) => a.mark == mark || a.name == mark).firstOrNull ??
+        // It was just merged, so this page goes on with the account it is part of.
+        money.accounts.where((a) => _isIn(a, mark)).firstOrNull;
+    if (account == null) return const DetailPage(title: 'This account isn’t in your list any more');
+    final name = account.name;
     final amount = account.amount;
     return DetailPage(
       picture: account.logo == null ? null : AccountIcon(account, size: 56),
@@ -71,6 +87,13 @@ class AccountPage extends StatelessWidget implements AboutOne {
           children: [
             const CardHeading('This account'),
             if (money.isHalal && (account.isCard || account.kind == AccountKind.bank)) IslamicSwitch(account),
+            ListRow(
+              icon: AppIcon.note,
+              name: 'Edit this account',
+              detail: account.whichOne,
+              hasArrow: true,
+              onTap: () => openFullPage(context, EditAccount(account)),
+            ),
             ListRow(
               icon: AppIcon.trash,
               name: 'Remove this account',

@@ -24,7 +24,7 @@ export interface Message {
 }
 
 /** What the reader found in one message. The server only stores it and hands it back. */
-export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { isCard?: boolean } };
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { isCard?: boolean; fromTail?: string; toTail?: string } };
 
 export interface Entry {
   id: string;

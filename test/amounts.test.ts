@@ -56,6 +56,20 @@ test('a payment remembered after counting still changes the amount, even with an
   assert.deepEqual(await amounts(), { [CASH]: 46000 });
 });
 
+test('a merged account counts on the one it went into, but what was owed on a card never does', async () => {
+  const other = id(14);
+  await db.query(`insert into public.accounts (id, user_id, name, type) values ('${other}', '${ANN}', 'Bank again', 'bank')`);
+  await balance(BANK, 100000, '2026-12-10T10:00:00Z');
+  await balance(CARD, 30000, '2026-12-12T10:00:00Z');
+  await entry('spend', other, null, 5000, '2026-12-11T10:00:00Z');
+  await entry('spend', CARD, null, 1000, '2026-12-11T10:00:00Z');
+  await entry('transfer', BANK, other, 700, '2026-12-11T10:00:00Z');
+  await db.query(`update public.accounts set status = 'merged', merged_into = '${other}' where id = '${CARD}'`);
+  await db.query(`update public.accounts set status = 'merged', merged_into = '${BANK}' where id = '${other}'`);
+  assert.deepEqual(await amounts(), { [BANK]: 94000 });
+  await assert.rejects(db.query(`update public.accounts set merged_into = null where id = '${CARD}'`));
+});
+
 test('a deleted entry no longer counts, and a corrected one counts as corrected', async () => {
   await balance(BANK, 100000, '2026-12-10T10:00:00Z');
   const gone = await entry('spend', BANK, null, 5000, '2026-12-11T10:00:00Z');
