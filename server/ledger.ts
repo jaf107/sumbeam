@@ -9,13 +9,13 @@ import { keptPieces } from './why.ts';
  * because the person's corrections are kept in their own table and never touched.
  */
 export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ entries: number; questions: number }> {
+  await readAgain(db, seal, userId);
   return await db.transaction(async (tx) => {
     // One rebuild at a time for each person.
     await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
     const accounts = joinMerged(await tx.query<AccountRow>(
       `select id, name, type, tails, senders, aliases, merged_into, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
        from public.accounts where user_id = $1 order by created_at, id`, [userId]));
-    await readAgain(tx, seal, userId);
     const rows = await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
       `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
        where m.user_id = $1`, [userId]);
@@ -32,36 +32,45 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const kept = new Set(entries.map((e) => e.id));
 
     // An earlier copy of a message can arrive late and become the entry's first message. Keep the same row.
+    const before = await tx.query<{ key: string; message: string }>(
+      `select e.key, em.message_id as message from public.entry_messages em join public.entries e on e.id = em.entry_id
+       where em.user_id = $1 and e.key is not null`, [userId]);
+    const keys = new Set(before.map((b) => b.key));
+    const leaving = new Map(before.filter((b) => !kept.has(b.key)).map((b) => [b.message, b.key]));
+    const renamed = new Set<string>();
     for (const e of entries) {
-      await tx.query(
-        `update public.entries set key = $2 where user_id = $1 and id = (
-           select em.entry_id from public.entry_messages em join public.entries old on old.id = em.entry_id
-           where em.user_id = $1 and em.message_id = any($3::uuid[]) and not (old.key = any($4::uuid[])) limit 1)
-         and not exists (select 1 from public.entries where user_id = $1 and key = $2)`,
-        [userId, e.id, e.messages, [...kept]]);
+      if (keys.has(e.id)) continue;
+      const old = e.messages.map((id) => leaving.get(id)).find((key) => key && !renamed.has(key));
+      if (!old) continue;
+      renamed.add(old);
+      await tx.query('update public.entries set key = $3 where user_id = $1 and key = $2 and not exists (select 1 from public.entries where user_id = $1 and key = $3)', [userId, old, e.id]);
     }
 
-    const ids: string[] = [];
-    for (const e of entries) {
-      const own = (id?: string) => (id && known.has(id) ? id : null);
-      const outside = [e.from, e.to].find((id) => id?.startsWith('ext:'))?.slice(4) ?? null;
-      const [row] = await tx.query<{ id: string }>(
-        `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, happened_at, arrived_at, party, note)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-         on conflict (user_id, key) do update set kind = excluded.kind, from_account = excluded.from_account, to_account = excluded.to_account,
-           outside_tail = excluded.outside_tail, amount_minor = excluded.amount_minor, currency = excluded.currency, taka_minor = excluded.taka_minor,
-           happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note
-         returning id`,
-        [userId, e.id, e.kind, own(e.from), own(e.to), outside, e.amount.minor, e.amount.currency, e.taka ?? null,
-          e.at, e.arrivedAt ?? null, e.party ?? null, e.note ?? null]);
-      ids.push(row!.id);
-      await tx.query('delete from public.entry_messages where entry_id = $1 and not (message_id = any($2::uuid[]))', [row!.id, e.messages]);
-      await tx.query(
-        `insert into public.entry_messages (user_id, entry_id, message_id, tails)
-         select $1, $2, m.id, m.tails from jsonb_to_recordset($3::text::jsonb) as m(id uuid, tails text[])
-         on conflict (entry_id, message_id) do update set tails = excluded.tails where entry_messages.tails <> excluded.tails`,
-        [userId, row!.id, JSON.stringify(e.messages.map((id) => ({ id, tails: tailsIn(results.get(id)!) })))]);
-    }
+    // All in one go: the server has two seconds of computing time, and a question for each entry would use them up.
+    const own = (id?: string) => (id && known.has(id) ? id : null);
+    const saved = await tx.query<{ id: string; key: string }>(
+      `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, happened_at, arrived_at, party, note)
+       select $1, e.* from jsonb_to_recordset($2::text::jsonb) as e(key uuid, kind text, from_account uuid, to_account uuid, outside_tail text,
+         amount_minor bigint, currency text, taka_minor bigint, happened_at timestamptz, arrived_at timestamptz, party text, note text)
+       on conflict (user_id, key) do update set kind = excluded.kind, from_account = excluded.from_account, to_account = excluded.to_account,
+         outside_tail = excluded.outside_tail, amount_minor = excluded.amount_minor, currency = excluded.currency, taka_minor = excluded.taka_minor,
+         happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note
+       returning id, key`,
+      [userId, JSON.stringify(entries.map((e) => ({
+        key: e.id, kind: e.kind, from_account: own(e.from), to_account: own(e.to),
+        outside_tail: [e.from, e.to].find((id) => id?.startsWith('ext:'))?.slice(4), amount_minor: e.amount.minor, currency: e.amount.currency,
+        taka_minor: e.taka, happened_at: e.at, arrived_at: e.arrivedAt, party: e.party, note: e.note,
+      })))]);
+    const rowOf = new Map(saved.map((row) => [row.key, row.id]));
+    const ids = saved.map((row) => row.id);
+    const links = JSON.stringify(entries.flatMap((e) => e.messages.map((id) => ({ entry: rowOf.get(e.id), message: id, tails: tailsIn(results.get(id)!) }))));
+    await tx.query(
+      `delete from public.entry_messages em where em.entry_id = any($1::uuid[]) and not exists (
+         select 1 from jsonb_to_recordset($2::text::jsonb) as l(entry uuid, message uuid) where l.entry = em.entry_id and l.message = em.message_id)`, [ids, links]);
+    await tx.query(
+      `insert into public.entry_messages (user_id, entry_id, message_id, tails)
+       select $1, l.entry, l.message, l.tails from jsonb_to_recordset($2::text::jsonb) as l(entry uuid, message uuid, tails text[])
+       on conflict (entry_id, message_id) do update set tails = excluded.tails where entry_messages.tails <> excluded.tails`, [userId, links]);
     await keepPersonsWork(tx, userId, ids);
     await saveBalances(tx, userId, accounts, entries);
     await tx.query("delete from public.entries where user_id = $1 and source = 'message' and not (id = any($2::uuid[]))", [userId, ids]);
@@ -81,11 +90,10 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
       ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
-    for (const q of questions) {
-      await tx.query(
-        `insert into public.questions (user_id, key, type, detail) values ($1, $2, $3, $4::text::jsonb)
-         on conflict (user_id, key) do update set detail = excluded.detail`, [userId, q.key, q.type, JSON.stringify(q.detail)]);
-    }
+    await tx.query(
+      `insert into public.questions (user_id, key, type, detail)
+       select $1, q.key, q.type, q.detail from jsonb_to_recordset($2::text::jsonb) as q(key text, type text, detail jsonb)
+       on conflict (user_id, key) do update set detail = excluded.detail`, [userId, JSON.stringify([...new Map(questions.map((q) => [q.key, q])).values()])]);
     // An answered question stays, so the answer still counts and can be undone.
     await tx.query('delete from public.questions where user_id = $1 and answer is null and not (key = any($2::text[]))', [userId, questions.map((q) => q.key)]);
     return { entries: entries.length, questions: questions.length };
@@ -112,19 +120,34 @@ function joinMerged(rows: AccountRow[]): AccountRow[] {
   });
 }
 
-/** Reads messages again when the rules have improved since. This works only while their text is still kept. */
-async function readAgain(tx: Db, seal: Seal, userId: string) {
-  const old = await tx.query<{ id: string; received_at: Date | string; body: string }>(
+const AGAIN_AT_ONCE = 40;
+const isOld = 'r.reader_version < $2 and m.body is not null';
+
+/** Whether some messages were read with older rules and still have their text. */
+export async function hasOldReadings(db: Db, userId: string): Promise<boolean> {
+  const [row] = await db.query(`select 1 from public.messages m join public.readings r on r.message_id = m.id where m.user_id = $1 and ${isOld} limit 1`, [userId, readerVersion]);
+  return row !== undefined;
+}
+
+/**
+ * Reads messages again when the rules have improved since. This works only while their text is still kept.
+ * It does a few at a time, the newest first, and each time is saved by itself. All of them at once can take more computing time than the server has.
+ */
+async function readAgain(db: Db, seal: Seal, userId: string) {
+  const old = await db.query<{ id: string; received_at: Date | string; body: string }>(
     `select m.id, m.received_at, m.body from public.messages m join public.readings r on r.message_id = m.id
-     where m.user_id = $1 and r.reader_version < $2 and m.body is not null`, [userId, readerVersion]);
-  for (const m of old) {
+     where m.user_id = $1 and ${isOld} order by m.received_at desc limit ${AGAIN_AT_ONCE}`, [userId, readerVersion]);
+  if (!old.length) return;
+  const again = await Promise.all(old.map(async (m) => {
     const text = await seal.open(m.body, userId).catch(() => undefined);
-    if (text === undefined) continue; // the key was lost or changed, so what was read before stays
+    if (text === undefined) return { id: m.id }; // the key was lost or changed, so what was read before stays
     const receivedAt = new Date(m.received_at).toISOString();
-    const result = read(text, receivedAt);
-    await tx.query('update public.readings set result = $2::text::jsonb, reader_version = $3, pieces = $4 where message_id = $1',
-      [m.id, JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt)]);
-  }
+    return { id: m.id, result: read(text, receivedAt), pieces: await keptPieces(seal, userId, text, receivedAt) };
+  }));
+  await db.query(
+    `update public.readings r set result = coalesce(a.result, r.result), pieces = coalesce(a.pieces, r.pieces), reader_version = $2
+     from jsonb_to_recordset($3::text::jsonb) as a(id uuid, result jsonb, pieces text) where r.message_id = a.id and r.user_id = $1`,
+    [userId, readerVersion, JSON.stringify(again)]);
 }
 
 /** When two entries turn out to be one payment, what the person did on the entry that goes moves to the one that stays. */
