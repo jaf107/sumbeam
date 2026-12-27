@@ -7,7 +7,7 @@ import 'passcode_so_far.dart';
 
 /// Asks for six digits twice.
 class ChoosePasscode extends StatefulWidget {
-  const ChoosePasscode({super.key, this.part = 4, required this.onBack, required this.onChosen});
+  const ChoosePasscode({super.key, this.part = 3, required this.onBack, required this.onChosen});
 
   final int? part;
   final VoidCallback onBack;
@@ -44,6 +44,7 @@ class _ChoosePasscodeState extends State<ChoosePasscode> {
         title: isSecond ? 'Enter it once more' : 'Choose a passcode',
         text: isSecond ? 'So you know you typed it right' : 'Six digits, different from your card PINs',
         problem: _soFar.problem,
+        hasNumberKeys: true,
         buttons: [NumberPad(onDigit: _onDigit, onErase: _onErase)],
         children: [PasscodeMarks(_soFar.typed.length)],
       ),

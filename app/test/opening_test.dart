@@ -62,12 +62,30 @@ class _BackFromGoogle extends MadeUpServer {
   }
 }
 
-Future<void> _open(WidgetTester tester, Server server, {String? step, bool hasPasscode = false}) async {
+/// The web app, where choosing Google leaves the page.
+class _LeavesForGoogle extends _SignedIn {
+  final asked = <String>[];
+
+  @override
+  Future<Set<SignIn>> waysIn() async => {SignIn.google, SignIn.email};
+
+  @override
+  Future<void> signOut({bool evenIfUnsaved = false}) async => asked.add('sign out');
+
+  @override
+  Future<SignedIn?> signInWith(SignIn way) async {
+    asked.add(way.name);
+    return null;
+  }
+}
+
+Future<KeptOnPhone> _open(WidgetTester tester, Server server, {String? step, bool hasPasscode = false}) async {
   final kept = KeptWhileOpen();
   if (step != null) kept.write('setup-step', step);
   if (hasPasscode) await Lock(kept, rounds: 1).choose('274910');
   await tester.pumpWidget(SumbeamApp(server: server, kept: kept, lock: Lock(kept, rounds: 1)));
   await tester.pumpAndSettle();
+  return kept;
 }
 
 Future<void> _unlock(WidgetTester tester) async {
@@ -92,6 +110,12 @@ void main() {
   testWidgets('back from Google during the setup, only the passcode is left', (tester) async {
     await _open(tester, _SignedIn(gmail: GmailAnswer.allowed), step: 'gmail');
     expect(find.text('Lock Sumbeam'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(find.text('Gmail is connected'), findsOneWidget, reason: 'also when Sumbeam was loaded again in between');
+    await tap(tester, 'Back');
+    expect(find.text('What’s your email?'), findsOneWidget);
+    await tap(tester, 'Send the code');
+    expect(find.text('Gmail is connected'), findsOneWidget);
   });
 
   testWidgets('without the permission, it says so', (tester) async {
@@ -166,6 +190,16 @@ void main() {
     expect(find.text('Google didn’t finish.'), findsOneWidget);
     await tap(tester, 'Back');
     expect(button('Get started'), findsOneWidget);
+  });
+
+  testWidgets('going back to use Google signs the first account out, and finds the page again', (tester) async {
+    final server = _LeavesForGoogle();
+    final kept = await _open(tester, server, step: 'noAccount');
+    await tap(tester, 'Back');
+    await tap(tester, 'Back');
+    await tap(tester, 'Continue with Google');
+    expect(server.asked, ['sign out', 'Google']);
+    expect(kept.read('setup-step'), 'signIn');
   });
 
   testWidgets('back from connecting Google, it opens behind the lock and says how it went', (tester) async {

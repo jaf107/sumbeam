@@ -68,6 +68,7 @@ class TypingPage extends StatelessWidget {
             Flexible(
               fit: isWindow ? FlexFit.loose : FlexFit.tight,
               child: AboveButtons(
+                hasNumberKeys: bottom != null,
                 content: SingleChildScrollView(
                   // Keeps the last field off the keys, which follow it at once in a wide window.
                   padding: EdgeInsets.only(bottom: AboveButtons.isWide(context) && bottom != null ? 16 : 0),

@@ -1,0 +1,162 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/shared/big_button.dart';
+import 'package:sumbeam/shared/bottom_bar.dart';
+import 'package:sumbeam/shared/tap_area.dart';
+
+import 'support.dart';
+
+/// The screens people hold, upright.
+const _screens = {
+  'iPhone SE, the first': Size(320, 568),
+  'iPhone SE': Size(375, 667),
+  'iPhone 13 mini': Size(375, 812),
+  'iPhone 14': Size(390, 844),
+  'iPhone 15 and 16': Size(393, 852),
+  'iPhone 17': Size(402, 874),
+  'iPhone 11': Size(414, 896),
+  'iPhone Air': Size(420, 912),
+  'iPhone 14 Plus': Size(428, 926),
+  'iPhone 16 Plus': Size(430, 932),
+  'iPhone 17 Pro Max': Size(440, 956),
+  'a small Android phone': Size(360, 640),
+  'Galaxy S': Size(360, 780),
+  'Pixel': Size(412, 915),
+  'a folding phone, closed': Size(344, 882),
+  'a folding phone, open': Size(673, 841),
+  'iPad mini': Size(744, 1133),
+  'iPad': Size(820, 1180),
+  'iPad Pro 13': Size(1024, 1366),
+};
+
+/// What the browser's own bars take away, at the top and the bottom together.
+const _bars = 160.0;
+
+/// Nothing sticks out at the sides, and what is tapped to go on is above the keyboard. On a low screen it may take
+/// some scrolling to get there.
+Future<void> _fits(WidgetTester tester, String page) async {
+  final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final end = size.height - tester.view.viewInsets.bottom / tester.view.devicePixelRatio;
+  for (final element in find.byType(BigButton).evaluate().toList()) {
+    final isInList = element.findAncestorWidgetOfExactType<ListView>() != null;
+    if (end < 460 || isInList) {
+      await Scrollable.ensureVisible(element, alignment: 0.5);
+      await tester.pumpAndSettle();
+    }
+    final box = element.renderObject! as RenderBox;
+    final place = box.localToGlobal(Offset.zero) & box.size;
+    expect(place.left, greaterThanOrEqualTo(0), reason: page);
+    expect(place.right, lessThanOrEqualTo(size.width), reason: page);
+    expect(place.top, greaterThanOrEqualTo(0), reason: page);
+    expect(place.bottom, lessThanOrEqualTo(end), reason: page);
+  }
+}
+
+Future<void> _tapAndLook(WidgetTester tester, Pattern name) async {
+  // A list builds what is further down only once it is near.
+  if (button(name).evaluate().isEmpty) {
+    final list = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(button(name), 80, scrollable: list);
+  }
+  await tap(tester, name);
+  await _fits(tester, 'after $name');
+}
+
+/// Types with the keyboard open, as on a phone, and closes it again.
+Future<void> _typeWithKeyboard(WidgetTester tester, String text) async {
+  final size = tester.view.physicalSize;
+  tester.view.viewInsets = FakeViewPadding(bottom: size.height * (size.height > size.width ? 0.4 : 0.52));
+  await tester.enterText(find.byType(EditableText).first, text);
+  await tester.pumpAndSettle();
+  await _fits(tester, 'while typing $text');
+}
+
+Future<void> _closeKeyboard(WidgetTester tester) async {
+  tester.view.viewInsets = FakeViewPadding.zero;
+  await tester.pumpAndSettle();
+}
+
+Future<void> _passcode(WidgetTester tester) async {
+  for (final digit in '274910'.split('')) {
+    await tester.ensureVisible(button(digit));
+    await tester.pumpAndSettle();
+    await tester.tap(button(digit));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle(const Duration(milliseconds: 200));
+}
+
+Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) async {
+  await openSetup(tester, size: size, device: device);
+  if (device == DeviceKind.iphoneBrowser) tester.view.padding = FakeViewPadding.zero;
+  await tester.pumpAndSettle();
+  await _fits(tester, 'Welcome');
+  await _tapAndLook(tester, 'Get started');
+  if (device == DeviceKind.iphoneBrowser) await _tapAndLook(tester, 'Carry on in this browser');
+  await _tapAndLook(tester, 'Sign up with email');
+  await _typeWithKeyboard(tester, 'new@example.com');
+  await _tapAndLook(tester, 'Send the code');
+  await _typeWithKeyboard(tester, '123456');
+  await tap(tester, 'Continue');
+  await _closeKeyboard(tester);
+  await _fits(tester, 'Connect Gmail');
+  await _tapAndLook(tester, 'Connect Gmail');
+  await _tapAndLook(tester, 'Choose a passcode');
+  await _passcode(tester);
+  await _passcode(tester);
+  expect(button(RegExp('^Finish setting up')), findsWidgets, reason: 'Home has to be there');
+}
+
+Future<void> _everyTab(WidgetTester tester) async {
+  await _tapAndLook(tester, RegExp('^Finish setting up'));
+  await _tapAndLook(tester, RegExp('^Check'));
+  await _typeWithKeyboard(tester, '1500');
+  await _closeKeyboard(tester);
+  await _tapAndLook(tester, 'Save 1 amount');
+  if (find.byType(BottomBar).evaluate().isEmpty) return;
+  await _tapAndLook(tester, 'Home');
+}
+
+void main() {
+  setUpAll(loadFonts);
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
+  for (final MapEntry(key: name, value: screen) in _screens.entries) {
+    for (final isSideways in [false, true]) {
+      final whole = isSideways ? screen.flipped : screen;
+      testWidgets('$name${isSideways ? ', sideways' : ''}', (tester) async {
+        await _wholeSetup(tester, whole, DeviceKind.iphoneIcon);
+        await _everyTab(tester);
+        await tester.pumpWidget(const SizedBox());
+
+        final inBrowser = Size(whole.width, whole.height - (isSideways ? _bars / 2 : _bars));
+        await _wholeSetup(tester, inBrowser, DeviceKind.iphoneBrowser);
+        await _everyTab(tester);
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, every tab and a new entry', (tester) async {
+        for (final size in [whole, Size(whole.width, whole.height - (isSideways ? _bars / 2 : _bars))]) {
+          await openApp(tester, size: size);
+          if (size != whole) tester.view.padding = FakeViewPadding.zero;
+          await tester.pumpAndSettle();
+          for (final tab in ['Activity', 'Accounts', RegExp('^Inbox'), 'Home']) {
+            final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
+            await tester.tap(place.hitTestable().last);
+            await tester.pumpAndSettle();
+            await _fits(tester, '$tab');
+          }
+          await _tapAndLook(tester, 'Add an entry');
+          for (final digit in ['4', '5', '0']) {
+            await tester.ensureVisible(button(digit));
+            await tester.pumpAndSettle();
+            await tester.tap(button(digit));
+            await tester.pumpAndSettle();
+          }
+          await _fits(tester, 'a new entry');
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+  }
+}
