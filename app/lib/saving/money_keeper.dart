@@ -232,7 +232,7 @@ class MoneyKeeper {
     if (changes.isEmpty && extra.isEmpty) return;
     if (extra.isNotEmpty || !_noteNewEntries(changes, after)) _hasOther = true;
     _send(changes, extra: extra);
-    if (_isOpen && _hasFoundAccount(before, after)) unawaited(catchUp());
+    if (_isOpen && (_hasFoundAccount(before, after) || _hasRegrouped(before, after))) unawaited(catchUp());
   }
 
   /// Compares with what the server has, because nothing since then was sent.
@@ -264,7 +264,7 @@ class MoneyKeeper {
     if (_hasTurnedOff(SourceKind.gmail, before, after)) 'gmail/disconnect',
     if (_hasTurnedOff(SourceKind.sms, before, after)) 'sms/stop',
     // The messages about a new account were waiting for it.
-    if (_hasFoundAccount(before, after)) 'gmail/rebuild',
+    if (_hasFoundAccount(before, after) || _hasRegrouped(before, after)) 'gmail/rebuild',
   ];
 
   static bool _hasTurnedOff(SourceKind kind, MyMoney before, MyMoney after) =>
@@ -272,6 +272,15 @@ class MoneyKeeper {
 
   static bool _hasFoundAccount(MyMoney before, MyMoney after) =>
       after.accounts.any((a) => a.messagesSay != null && before.accountCalled(a.name) == null);
+
+  /// Whether messages now belong to another account, or their amounts mean something else.
+  static bool _hasRegrouped(MyMoney before, MyMoney after) {
+    final old = {for (final account in before.accounts) account.mark: account};
+    return after.accounts.any((account) {
+      final was = old[account.mark];
+      return was != null && (was.kind != account.kind || was.merged.length != account.merged.length);
+    });
+  }
 
   /// Notes the new entries these changes are about, on the phone too. False when there is anything else among them.
   bool _noteNewEntries(List<Change> changes, MyMoney after) {

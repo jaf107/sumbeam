@@ -197,6 +197,39 @@ void main() {
     expect((done.left, done.isReading), (0, false));
   });
 
+  test('merging and editing accounts moves their entries on the server too', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
+    store.change(store.now.withAccount(const Account(name: 'My card', kind: AccountKind.card, amount: null)));
+    final (found, mine) = (store.now.accountCalled('Bank-a card')!, store.now.accountCalled('My card')!);
+    expect(found.endingText, 'Ending 3333');
+    store.change(store.now.withMerged(found, into: mine));
+    await saved();
+    expect(store.now.accounts.map((a) => a.name), ['Cash', 'My card']);
+    expect(store.now.accountCalled('My card')!.endingText, 'Ending 3333');
+    expect(store.now.entries.map((e) => e.account).toSet(), {'My card'});
+    expect(store.now.entries, hasLength(150));
+    expect(store.now.accountCalled('My card')!.amount, isNull, reason: 'a card’s limit is never the person’s money');
+
+    store.change(store.now.withEdited(store.now.accountCalled('My card')!, name: 'Debit', kind: AccountKind.bank));
+    await saved();
+    expect(store.now.accountCalled('Debit')!.amount, isNotNull, reason: 'now the emails say what is in it');
+    expect(store.now.accountCalled('Debit')!.firstName, 'My card');
+    expect(store.now.entries, hasLength(150));
+
+    // Long after the merge, when Undo is gone.
+    final whole = store.now.accountCalled('Debit')!;
+    expect([for (final part in whole.parts) (part.name, part.found.emails)], [('Debit', 0), ('Bank-a card', 150)]);
+    store.change(store.now.withSeparated(whole, whole.merged.single));
+    await saved();
+    expect(store.now.accounts.map((a) => a.name), containsAll(['Cash', 'Debit', 'Bank-a card']));
+    expect(store.now.entries.map((e) => e.account).toSet(), {'Bank-a card'});
+    expect(store.now.entries, hasLength(150));
+    expect(store.now.accountCalled('Debit')!.merged, isEmpty);
+  });
+
   test('an amount typed while the emails are read is kept', () async {
     await signIn();
     await connectGmail();

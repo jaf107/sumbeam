@@ -12,6 +12,13 @@ import 'saved.dart';
 List<Change> changesBetween(MyMoney before, MyMoney after, Saved saved, {required DateTime now}) {
   final moment = now.toUtc().toIso8601String();
   final accounts = SaveAccounts(before, after, saved, moment);
+  // Editing or merging an account is a tap of its own. The entries only go by another name then, so they stay as they
+  // are on the server.
+  final edits = accounts.edits;
+  if (edits.isNotEmpty) {
+    saved.takeNamesFrom(after);
+    return edits;
+  }
   final entries = SaveEntries(before, after, saved, moment);
   // The order matters: a row can only point at one that is there already.
   final accountRows = accounts.accounts;

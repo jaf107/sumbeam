@@ -111,6 +111,11 @@ class Entry {
     source: source,
   );
 
+  /// The same entry after its account got another name.
+  Entry calling(String old, String name) => account != old && toAccount != old
+      ? this
+      : copyWith(account: account == old ? name : account, toAccount: toAccount == old ? name : toAccount);
+
   Entry copyWith({
     String? id,
     EntryKind? kind,

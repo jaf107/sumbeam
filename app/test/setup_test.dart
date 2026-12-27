@@ -149,6 +149,25 @@ void main() {
     expect(words('৳118,650'), findsWidgets, reason: 'what was typed meanwhile stays');
   });
 
+  testWidgets('an account that is switched off stays off under another name', (tester) async {
+    await openSetup(tester);
+    await _signUp(tester);
+    await tap(tester, 'Not now');
+    await tap(tester, 'Add a bank, card or wallet');
+    await _type(tester, 'City Bank');
+    await tap(tester, 'Add');
+    await tap(tester, 'City Bank is mine');
+    await tap(tester, RegExp('^Edit City Bank'));
+    await _type(tester, 'Cash');
+    expect(find.text('You already have an account with this name.'), findsOneWidget);
+    await _type(tester, 'City savings');
+    await tap(tester, 'Save');
+    await tap(tester, 'Continue');
+    await _toHome(tester);
+    await tap(tester, 'Finish setting up, 3 left');
+    expect(button(RegExp('^Check 1 account,')), findsOneWidget, reason: 'only cash is left');
+  });
+
   testWidgets('without email, the person adds accounts by hand and Home still works', (tester) async {
     await openSetup(tester);
     await _signUp(tester);

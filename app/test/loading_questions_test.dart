@@ -164,6 +164,23 @@ void main() {
     expect(_answer(money, 1).accounts, hasLength(3));
   });
 
+  test('two new accounts from one bank both show their digits, so they can be told apart', () {
+    Row found(String id, String tail) => {
+      'id': id,
+      'type': 'new_account',
+      'detail': {'tail': tail, 'sender': 'alerts@bank.example', 'messages': 3, 'name': 'Sample card', 'isCard': true},
+    };
+    final money = readMoney(
+      Tables({
+        'questions': [found('a', '3333'), found('b', '4444')],
+      }),
+      today: day(2026, 12, 26),
+    );
+    final accounts = [for (final question in money.questions) question.answers.first.account!];
+    expect(accounts.map((a) => a.name), ['Sample card 3333', 'Sample card 4444']);
+    expect(accounts.first.endingText, 'Ending 3333');
+  });
+
   test('an unclear message asks for the amount', () {
     final money = _ask('unclear', {
       'channel': 'sms',
