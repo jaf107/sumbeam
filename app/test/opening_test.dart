@@ -113,8 +113,8 @@ void main() {
     await tap(tester, 'Back');
     expect(find.text('Gmail is connected'), findsOneWidget, reason: 'also when Sumbeam was loaded again in between');
     await tap(tester, 'Back');
-    expect(find.text('What’s your email?'), findsOneWidget);
-    await tap(tester, 'Send the code');
+    expect(find.text('You’re signed in'), findsOneWidget);
+    await tap(tester, 'Continue');
     expect(find.text('Gmail is connected'), findsOneWidget);
   });
 
@@ -196,7 +196,7 @@ void main() {
     final server = _LeavesForGoogle();
     final kept = await _open(tester, server, step: 'noAccount');
     await tap(tester, 'Back');
-    await tap(tester, 'Back');
+    await tap(tester, 'Use another account');
     await tap(tester, 'Continue with Google');
     expect(server.asked, ['sign out', 'Google']);
     expect(kept.read('setup-step'), 'signIn');

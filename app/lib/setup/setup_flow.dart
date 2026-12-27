@@ -5,6 +5,7 @@ import '../look/icons.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
+import '../money/my_money.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
 import '../server/server.dart';
@@ -78,7 +79,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   late final _before = <SetupStep>[if (_isSigningIn && widget.reason == null) SetupStep.welcome];
 
   /// The address that was typed. After signing in it is the account that is open.
-  late String _email = _signedInEmail ?? '';
+  late String _email = _addressIn(MoneyScope.read(context).now) ?? '';
 
   late bool _isBack = widget.isBack;
   late bool _gmailWorks = widget.isReading || MoneyScope.read(context).now.sourceOf(SourceKind.gmail).isWorking;
@@ -96,7 +97,9 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
 
   Server get _server => ServerScope.of(context);
   bool get _isIphone => widget.device.isIphone;
-  String? get _signedInEmail => MoneyScope.read(context).now.settings.signIns[SignIn.email];
+
+  static String? _addressIn(MyMoney money) =>
+      money.settings.signIns[SignIn.email] ?? money.settings.signIns.values.firstOrNull;
 
   void _go(SetupStep step) {
     MoneyScope.read(context).clearNotice();
@@ -110,10 +113,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
 
   /// Everything that was answered stays, so going on again is quick.
   void _back() {
-    var step = _before.isEmpty ? _stepBefore! : _before.removeLast();
-    // A code works only once.
-    if (step == SetupStep.typeCode) step = SetupStep.typeEmail;
-    if (_before.lastOrNull == step) _before.removeLast();
+    final step = _before.isEmpty ? _stepBefore! : _before.removeLast();
     MoneyScope.read(context).clearNotice();
     setState(() {
       _step = step;
@@ -126,10 +126,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   SetupStep? get _stepBefore => switch (_step) {
     SetupStep.welcome => null,
     SetupStep.signIn => widget.reason == null ? SetupStep.welcome : null,
-    SetupStep.addToHomeScreen => SetupStep.welcome,
-    SetupStep.signUp => SetupStep.welcome,
-    SetupStep.typeEmail => _isBack ? SetupStep.signIn : SetupStep.signUp,
-    SetupStep.typeCode || SetupStep.noAccount || SetupStep.everythingIsBack || SetupStep.gmail => SetupStep.typeEmail,
+    SetupStep.addToHomeScreen || SetupStep.signUp || SetupStep.signedIn => SetupStep.welcome,
+    SetupStep.typeEmail => SetupStep.signUp,
+    SetupStep.typeCode => SetupStep.typeEmail,
+    SetupStep.noAccount || SetupStep.everythingIsBack || SetupStep.gmail => SetupStep.signedIn,
     SetupStep.gmailRefused || SetupStep.otherMailbox || SetupStep.whichAccounts => SetupStep.gmail,
     SetupStep.sms => SetupStep.everythingIsBack,
     SetupStep.smsWorks => SetupStep.sms,
@@ -143,7 +143,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     final money = await _server.loadMoney();
     if (!mounted) return;
     // Google tells the address, which nobody typed here.
-    if (_isSigningIn) _email = money.settings.signIns[SignIn.email] ?? '';
+    if (_isSigningIn) _email = _addressIn(money) ?? '';
     if (who.isNew) {
       return _firstStep([..._before, _step].contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
     }
@@ -157,22 +157,29 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   void _firstStep(SetupStep step) {
     _afterSignIn = step;
     _go(step);
+    // Going back must not ask to sign in again, because that is done.
+    _before
+      ..clear()
+      ..addAll([SetupStep.welcome, SetupStep.signedIn]);
   }
 
-  /// Before someone who went back signs in with something else. Nothing of the first account may get into the other.
-  Future<void> _leaveAccount() async {
-    if (_afterSignIn == null) return;
+  /// The pages for signing in are only for someone who isn't yet.
+  void _goToSignIn(SetupStep step) => _go(_afterSignIn == null ? step : SetupStep.signedIn);
+
+  /// Signs out first, so nothing of this account can get into the other.
+  void _useOther(SetupStep signInPage) => ask(() async {
     await widget.onOtherAccount();
     if (!mounted) return;
-    setState(() {
-      _afterSignIn = null;
-      _isBack = false;
-      _gmailWorks = false;
-      _justConnected = null;
-    });
-    // Signing out forgot the step, but Google's page leads back to it.
-    widget.onStep(_step, isBack: false);
-  }
+    _afterSignIn = null;
+    _isBack = false;
+    _gmailWorks = false;
+    _justConnected = null;
+    _email = '';
+    _go(signInPage);
+    _before
+      ..clear()
+      ..add(SetupStep.welcome);
+  });
 
   void _connectGmail() => ask(() async {
     final answer = await _server.connectGmail();
@@ -220,8 +227,9 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     final money = MoneyScope.of(context).now;
     return switch (_step) {
       SetupStep.welcome => WelcomePage(
-        onStart: () => _go(widget.device == DeviceKind.iphoneBrowser ? SetupStep.addToHomeScreen : SetupStep.signUp),
-        onSignIn: () => _go(SetupStep.signIn),
+        onStart: () =>
+            _goToSignIn(widget.device == DeviceKind.iphoneBrowser ? SetupStep.addToHomeScreen : SetupStep.signUp),
+        onSignIn: () => _goToSignIn(SetupStep.signIn),
       ),
       SetupStep.addToHomeScreen => SetupPage(
         onBack: _back,
@@ -253,15 +261,11 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         isNew: _step == SetupStep.signUp,
         reason: widget.reason,
         onBack: _onBack,
-        onStart: _leaveAccount,
         onEmail: () => _go(SetupStep.typeEmail),
         onSignedIn: _signedIn,
       ),
       SetupStep.typeEmail => TypeEmailPage(
         start: _email,
-        signedInAs: _afterSignIn == null ? null : _email,
-        onStillSignedIn: () => _go(_afterSignIn!),
-        onOtherEmail: _leaveAccount,
         onBack: _back,
         onSent: (email) {
           _email = email;
@@ -269,13 +273,30 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         },
       ),
       SetupStep.typeCode => TypeCodePage(email: _email, onBack: _back, onSignedIn: _signedIn),
+      SetupStep.signedIn => SetupPage(
+        onBack: _back,
+        icon: AppIcon.check,
+        title: 'You’re signed in',
+        text: _email.isEmpty ? 'Carry on where you were.' : 'As $_email. Carry on where you were.',
+        problem: problem,
+        mayFail: true,
+        buttons: [
+          BigButton('Continue', onTap: () => _go(_afterSignIn!)),
+          BigButton(
+            'Use another account',
+            isMain: false,
+            onTap: isBusy ? null : () => _useOther(_isBack ? SetupStep.signIn : SetupStep.signUp),
+          ),
+        ],
+      ),
       SetupStep.noAccount => SetupPage(
         onBack: _back,
+        problem: problem,
         icon: AppIcon.search,
         title: 'We can’t find your account',
         text: 'There’s nothing under this one. You may have signed in another way last time.',
         buttons: [
-          BigButton('Try another sign-in', onTap: () => _go(SetupStep.signIn)),
+          BigButton('Try another sign-in', onTap: isBusy ? null : () => _useOther(SetupStep.signIn)),
           BigButton('Start a new account', isMain: false, onTap: () => _go(SetupStep.gmail)),
         ],
       ),
