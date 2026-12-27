@@ -2,6 +2,8 @@
 
 Reads bank, card and wallet messages and turns them into one entry per real event. No bank-specific templates.
 
+**New here, or on a new computer?** Start with [CONTRIBUTING.md](CONTRIBUTING.md). Everything else about the project, from the requirements to what was decided and why, is in [docs/](docs/README.md).
+
 - `app/`: the phone app, in Flutter. Start with [its own README](app/README.md).
 - `reader/`: the message reader, in Dart. The phone and the server both use it, so they always agree.
   - `lib/src/read.dart`: one message in, one reading out. Anything uncertain is listed in `doubts`.
@@ -12,9 +14,10 @@ Reads bank, card and wallet messages and turns them into one entry per real even
 - `server/`: connects Gmail, takes in SMS and rebuilds the entries. On Supabase it runs as three functions: `gmail`, `sms` and `account`.
 - `supabase/`: the database tables, locked to each person, the three functions and the schedule that checks mail every three hours, and every minute while mail is still waiting to be read.
 - `online/`: the two programs that put Sumbeam online, and how Cloudflare serves the web app.
+- `docs/`: what Sumbeam must do, how it works and why.
 - `test/` and `reader/test/`: every name, number and amount is invented. Never add real messages.
 
-You need Node 22.18 or later, and Dart 3.9 or later, which comes with Flutter.
+You need Node 22.18 or later and Flutter 3.50, which brings Dart.
 
 | To do this | Run |
 | --- | --- |
@@ -51,7 +54,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 
 `GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
 
-The functions need `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing. The five-minute check starts once the project's address is saved in the vault; see `supabase/migrations/20261225110100_gmail_schedule.sql`.
+The functions need `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing. The check for new mail starts once the project's address is saved in the vault; see `supabase/migrations/20261225110100_gmail_schedule.sql`.
 
 Not handled yet: the AI fallback for messages the rules can't read.
 

@@ -1,0 +1,470 @@
+# What version 1 must do
+
+Mahin accepted every section on 26 December 2026. Pull requests may refer to a rule by its number, such as C10. Change a rule here in the same pull request that changes the code, and say who decided it.
+
+This is what version 1 must do, not what is finished. [status.md](../status.md) lists what is still missing.
+
+## Changed since it was accepted
+
+| No. | Now | Since |
+| --- | --- | --- |
+| S15, G1 | Email with a 6-digit code, or Google. Apple comes with the iPhone app, and Facebook after that. | 27 December |
+| C13 | A refund is always asked about, even when only one purchase fits. This is how it was built; Mahin hasn’t confirmed it. | 26 December |
+| Email timing | Gmail is checked every three hours, and when the app is opened. The five minutes below no longer apply. | 27 December |
+| N15, N16 | The web app comes first, installed on the iPhone’s Home Screen. Phone, tablet and computer layouts are all built. | 26 December |
+| A2 | The first reading adds the accounts it finds by itself. Later ones wait under “Finish setting up”. | 27 December |
+
+## 1. Security and privacy
+
+Sumbeam can read alerts about money, but it can never move money. It keeps as little as it can, and each person can take their data out or delete it.
+
+- **From Gmail:** our server sorts the emails. Login codes, offers and personal mail are thrown away.
+- **From SMS:** an installed app sorts them on the phone. Login codes and personal messages never leave it.
+- **Kept on our server, encrypted and locked to the person:** entries (amount, shop, date and account), transaction messages with long numbers cut to four digits, and the Gmail key in a vault. That key can only read.
+
+That is cloud sync. The server is in Mumbai, India, so people in Bangladesh must agree to their data being kept abroad. With the phone-only choice, the phone does all of this and nothing reaches our server.
+
+### Two ways to keep your data
+
+Each person chooses between cloud sync and keeping everything on their phone. The main thing phone-only gives up is speed on iPhone, where email entries mostly appear when the app is opened.
+
+Both are in version 1 (decided by Mahin). Cloud sync is built first, and phone-only is added before anyone else uses the app.
+
+|  | Cloud sync | On this phone only |
+| --- | --- | --- |
+| Signing in | With Apple or Google | Not needed |
+| Who can read the bank emails | The person and our server | Only the person |
+| Email entries on iPhone | About every five minutes, even with the app closed | When the app is opened, sometimes sooner |
+| Email entries on Android | About every five minutes, even with the app closed | Often with the app closed, but some phones delay it |
+| bKash and bank SMS | By themselves | By themselves |
+| Bill reminders | On time | On time |
+| Late salary and Inbox alerts | On time | Only after the phone has checked email |
+| New or lost phone | Sign in and everything is back | Restore a backup file, or start again |
+| Second phone, web app, and sharing in version 2 | Yes | No |
+
+iPhone decides when a closed app may run, and [Apple promises no schedule](https://developer.apple.com/forums/thread/685525). If the person swipes the app away, it stops checking until they open it again. Android allows a check [every 15 minutes at most](https://docs.expo.dev/versions/latest/sdk/background-task/). A timed iPhone Shortcut might check email a few times a day, but this needs a test on a real iPhone.
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| P1 | Let each person choose cloud sync or this phone only. | Decided |
+| P2 | Show what each choice gives up before the person picks. Select neither for them. | Required |
+| P3 | With phone-only, need no sign-in and send nothing about the person or their money to our server. | Required |
+| P4 | With phone-only, keep the entries and the Gmail key encrypted on the phone. | Required |
+| P5 | With phone-only, check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
+| P6 | Offer phone-only users a locked backup file, so a lost phone doesn’t mean lost history. | Decided |
+| P7 | Let a phone-only user move to cloud sync at any time. | Decided |
+| P8 | Use the same message reader for both, so the same messages give the same entries. | Decided |
+| P9 | Say why a feature needs cloud sync when a phone-only user reaches it. | Decided |
+| P10 | When moving to cloud sync, upload the existing history only after the person agrees. | Decided |
+| P11 | Let a cloud sync user move to phone-only. Delete the server copy only after the phone has everything. | Decided |
+| P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided |
+
+When a phone-only app opens after a delay, it has to catch up on email first:
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| P13 | Show the catch-up as it happens, for example “Reading 4 new bank emails”, and add each entry as it is found. | Decided |
+| P14 | Mark the totals as still updating until it finishes, but let the person use the app meanwhile. | Decided |
+| P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
+
+### Messages the app can’t read
+
+Version 1 sends no message to an AI company. The person fills in what the app couldn’t read.
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| S25 | Ask in the Inbox when a bank message can’t be understood. Never guess, and never send it to AI. | Decided |
+
+### What the app must do
+
+**Decided** rows are Mahin’s decisions. **Required** rows come from a law, a store rule or Mahin. **Suggested** rows are open to cutting. **Open** rows wait for a screen to be reviewed or for an answer from Mahin.
+
+#### Collecting
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| S1 | Read Gmail only. Never send, change or delete an email. | Decided |
+| S2 | Never save login codes (OTPs). | Decided |
+| S3 | Sort SMS on the phone. Personal messages never leave it. | Required |
+| S4 | Save an email only if it is a transaction or a card bill. Forget the rest straight away. | Decided |
+| S5 | Before reading email or SMS, say what is read, why, how long it is kept and where. The person can say no, or stop later. | Required |
+| S6 | Never ask for a full card number, PIN, CVV or bank password. | Decided |
+
+#### Keeping
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| S7 | Cut account, card and phone numbers to the last four digits before saving a message. | Decided |
+| S24 | Keep the text of a bank message for 90 days, then delete it. The entry stays. | Decided |
+| S8 | Lock every row to its owner inside the database. Check this automatically before each release. | Decided |
+| S9 | Encrypt everything while it travels and while it is stored. Keep the Gmail key in a separate vault. | Required |
+| S10 | Never sell data, use it for ads or train AI on it. | Required |
+| S11 | Let nobody at Sumbeam read a person’s messages, except with their permission, for a security problem or when the law demands it. | Required |
+| S12 | Keep amounts, names and message text out of error reports and usage statistics. | Decided |
+| S13 | Treat the Halal or Regular choice as sensitive, because it can reveal religion. Ask for clear consent and use it for nothing else. | Required |
+| S14 | Use only invented or masked data in tests and designs. | Decided |
+
+#### Opening the app
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| S15 | For cloud sync, sign in with email, Apple or Google. Someone who started with email can link Apple or Google to the same account later. | Decided |
+| S16 | Lock the app with Face ID, a fingerprint or a six-digit passcode. | Required |
+| S17 | After five wrong passcodes, ask cloud sync users to sign in again. Make phone-only users wait longer after each wrong try. | Decided |
+| S18 | Hide amounts in lock screen notifications and in the list of recent apps. | Decided |
+| S19 | With cloud sync, let the person remove a lost phone from another phone. | Open |
+
+#### Leaving, and when something goes wrong
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| S20 | Let the person download all their entries. | Decided |
+| S21 | When Gmail is disconnected, stop reading and delete the key at once. Keep the entries. | Decided |
+| S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. For phone-only, wipe the phone’s copy. | Required |
+| S23 | If data leaks and could cause harm, tell the authority and the people affected. | Required |
+
+### Before other people can use it
+
+- **Google’s approval is likely to fit, but isn’t certain.** Its [list of allowed Gmail uses](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) includes apps that report on information in emails for the user’s benefit, so apply under that group. Its examples are travel plans and parcels, not money. This applies to cloud sync and phone-only alike. Ask Google early, because email is the main way in.
+- **A security check every year.** Google [requires it](https://support.google.com/cloud/answer/13465431) for apps that read Gmail [through a server](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification), so cloud sync needs it. Google doesn’t say whether a phone-only app is free of it. [One guide](https://gladistechnologies.com/guides/google-casa-security-assessment/) lists prices from about $500 to $6,000.
+- **A registered company.** Apple [says](https://developer.apple.com/app-store/review/guidelines/) apps in financial services, or apps that need sensitive information, should come from a company and not one person.
+- **Google Play’s approval for SMS.** It [allows](https://support.google.com/googleplay/android-developer/answer/10208820) budget apps to read SMS after a review.
+- **A Bangladeshi lawyer’s check.** The Personal Data Protection Act 2026 is likely to cover this app, and its detailed rules are not all out yet.
+- **Adults only (suggested).** Anyone under 18 would need a parent’s consent.
+
+### Where the rules come from
+
+- S3: [Google Play’s SMS policy](https://support.google.com/googleplay/android-developer/answer/10208820), for Android. Doing the same on iPhone is suggested.
+- S9, S10 and S11: [Google’s Gmail data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy). The separate vault is suggested.
+- S22: [Apple’s guideline 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/). The 30 days for backups is suggested.
+- S5, S13 and S23: Bangladesh’s data protection law, read through [the 2025 ordinance](https://www.dpo-india.com/Resources/Privacy_Regulations_in_Asia_Pacific_Countries/Bangladesh-Personal-Data-Protection-Ordinance,2025%28Ordinance.No.61-2025%29.pdf) and [a law firm’s guide to the 2026 Act](https://trw.co/bangladesh-data-protection-law-2026/). The Act’s own text has not been checked. Telling the people affected is suggested.
+
+## 2. Capturing transactions
+
+Each real payment appears once, with the right amount, and anything doubtful is asked instead of guessed.
+
+1. Does the message say that money moved? If not, there is no entry: it is a code, an offer or a bill.
+2. Is that payment already here? If so, the message joins the entry that is there.
+3. Is it between the person’s own accounts? If so, they confirm that it is a transfer.
+4. Is everything clear? If so, it is saved in Activity. If not, it is asked in the Inbox.
+
+A first version of the reader and matcher was tested on real messages. On 36 emails it had never seen, it read 34 correctly, and the two mistakes were then fixed. Few SMS were in that test, and no real Bangla message has been tested yet.
+
+### Reading
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| C1 | Read a transaction message from any bank, card or wallet, with no rules written for one bank. | Decided |
+| C2 | Use email first, with SMS as backup. | Decided |
+| C3 | Listen to both all the time, so nothing is missed when one of them fails. | Decided |
+| C4 | Start with the last 90 days of emails, and of SMS on Android. iPhone can’t share old SMS. | Decided |
+| C5 | Read messages in English and Bangla. | Decided |
+| C6 | Never count a declined payment, a bill or an offer as spending. From a card bill, take only the amount due, the minimum payment and the due date. | Decided |
+
+### Joining and sorting
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| C7 | Merge duplicate alerts for one payment into one entry. | Decided |
+| C8 | Keep two equal payments separate when the balance dropped twice. Ask when there is no balance to check. | Decided |
+| C9 | Treat card bill payments and moves between the person’s own accounts as transfers, not spending or income. | Decided |
+| C10 | When the same amount leaves one own account and reaches another within three working days, ask the person to confirm before marking it as a transfer. | Decided |
+| C11 | Treat cash from an ATM as money moved to Cash, not spending. | Decided |
+| C12 | When a friend pays back their share, ask, then subtract it from that purchase. | Decided |
+| C13 | Subtract a refund from the purchase it belongs to. Ask if several fit. | Decided |
+| C14 | Show everything in taka. | Decided |
+| C15 | For a foreign purchase, use the real drop in the taka balance. If there is none, show an estimate until the bill is paid. | Decided |
+| C27 | After the person confirms one, mark later moves between the same two accounts by itself, with Undo. | Suggested |
+
+### Checking
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| C16 | Compare each balance a bank states with the one the app expects. Ask about any gap. | Decided |
+| C17 | Notice when a balance goes back up by exactly a recent charge, and ask if it failed. Banks may send no message for this. | Decided |
+| C18 | Never count a card’s unused limit as the person’s money. | Decided |
+| C19 | Say so when a bank’s messages stop arriving. | Decided |
+
+### Asking and correcting
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| C20 | Send doubtful entries to the Inbox. | Decided |
+| C21 | Leave a doubtful entry out of the spending and income totals until it is answered, and show how much is waiting. The account balance still follows the bank. E15 and T3 are the exceptions. | Decided |
+| C22 | Let the person undo any answer. | Decided |
+| C23 | Remember answers, so the same question about the same shop or account isn’t asked again. The confirmations in C10 and E6 still happen each time. | Decided |
+| C24 | Never overwrite something the person corrected. | Decided |
+| C25 | Show which messages an entry came from, while their text is kept. | Decided |
+| C26 | When an entry was added by hand and a message about it arrives later, join them. | Decided |
+
+### How good it must be
+
+These are suggested targets for a two-week trial on real messages:
+
+- No wrong total. A doubtful amount may be asked about, but never shown as certain.
+- After the first month, about one Inbox question a day at most. The first month has more, because every shop is new.
+- With cloud sync, a new bank email becomes an entry within about five minutes of arriving.
+
+## 3. Accounts and totals
+
+“You have” is the money in the person’s bank accounts, mobile wallets and cash. It never includes a card’s limit, money that hasn’t arrived, or an amount the app isn’t sure about.
+
+### Accounts
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| A1 | Hold bank accounts, cards, mobile wallets such as bKash, and cash. | Decided |
+| A2 | Find accounts from messages, and ask which ones belong to the person. | Open |
+| A3 | Let the person add any other account by hand. No wallet is assumed, because not everyone has bKash. | Decided |
+| A4 | When a message matches an account added by hand, join them. Ask if unsure, and never create a second one. | Decided |
+| A5 | Let the person close an account and keep its past entries. | Decided |
+| A18 | Let the person remove an account they added by sliding its row. | Decided |
+| A19 | Offer “Remove account” after tapping the row too, and Undo after either way. | Decided |
+| A20 | If the account already has entries, ask whether to close it and keep them, or delete both. | Decided |
+| A21 | Never bring a removed account back by itself. If a new message about it arrives, ask once. | Decided |
+
+### Amounts
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| A6 | Start from the last balance the bank stated, then add and subtract the entries since. | Decided |
+| A7 | Show when each amount was last confirmed, and whether it came from a message or was typed. | Decided |
+| A8 | Let the person correct an amount. If it goes down, offer to record the gap as spending. | Open |
+| A9 | Ask once a week how much cash the person has. Record any missing amount as cash spending after they confirm. Let them turn this off. | Decided |
+| A22 | If the person has more cash than expected, ask whether it came from an account, came from someone, or just needs correcting. | Decided |
+
+### Totals
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| A10 | Show “You have” at the top of Home, split into Banks, MFS (mobile wallets) and Cash. | Decided |
+| A11 | Keep card dues and bills out of that number, and show them separately. | Decided |
+| A12 | Leave out an account whose amount is unknown, and say so beside the total. | Decided |
+| A13 | Show investments on their own line, outside “You have”. | Decided |
+| A14 | Show spending and income for 7 days, 30 days or this month. | Decided |
+| A15 | Count a card purchase on the day it was made, not the day the bill is paid. | Decided |
+| A16 | Let the person tap any total to see the entries behind it. | Decided |
+| A17 | Show the same total for the same period on every screen. | Decided |
+
+Card dues and fees, expected money, bills and investments each get their own rules in later sections.
+
+## 4. Credit cards
+
+The person always sees what they owe on each card, when to pay it, and how close they are to avoiding the yearly fee. The [card fee plan](card-fees.md) has the examples and the bank rules behind the fee part.
+
+### What you owe
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| CC1 | Show what the person owes on each card: everything spent and not yet paid, never the limit. | Decided |
+| CC2 | Show the latest bill apart from newer spending, with its due date. | Decided |
+| CC3 | Show the full bill first. Show the minimum payment smaller, and say that paying only that can bring interest. | Decided |
+| CC4 | If the bill message has no due date, ask once and use the same day each month. | Decided |
+| CC5 | When a card payment arrives, take it off what is owed. Say how much is left if it was only part of the bill. | Decided |
+| CC6 | Remind the person 5 days and 1 day before the due date, only if the bill isn’t fully paid. | Decided |
+| CC7 | Count card fees, VAT and interest as spending, each under its own name. | Decided |
+| CC18 | If the bill is a locked PDF, open it by itself only when the card’s last four digits are the password. Otherwise say the bill has arrived and ask for the amount and due date. Never ask for the full card number. | Decided |
+
+### Avoiding the yearly fee
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| CC8 | Work for any card, with rules the person can write or change. Their own rule always wins. | Decided |
+| CC9 | Cover yearly fees only in version 1. | Decided |
+| CC10 | Support a target of purchases, amount spent or reward points, or no fee at all. A card can have two ways, and either is enough. | Decided |
+| CC11 | Allow “Not sure” for any answer. Without a fee date, show the count and no deadline. | Decided |
+| CC12 | Count shop, online and foreign purchases. Leave out cash withdrawals, fees, interest, bill payments, refunded purchases and money added to bKash. | Decided |
+| CC13 | Let the person include or leave out any purchase, or correct the count. | Decided |
+| CC14 | Say “Target reached by our count”, and only say “waived” once the bank or the person confirms it. | Decided |
+| CC15 | Show the fee beside what is left to spend, and never push the person to spend more to avoid it. | Decided |
+| CC16 | Remind the person about 60 days before the year ends if they are falling behind, and again at 14 days. | Decided |
+| CC17 | If the fee is charged after the target is reached, say so and suggest asking the bank to reverse it. A reversal cancels the fee and isn’t income. | Decided |
+
+## 5. Expected money and bills
+
+“Coming up” shows money that should arrive, such as salary or a payout, and bills that must be paid. None of it changes “You have” until it really happens.
+
+### Coming up
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| E1 | Show expected money and bills in their own section, apart from “You have”. | Decided |
+| E2 | Let the person expect any money on a date or after a period: salary, a payout, a maturity or anything else. | Decided |
+| E3 | Accept “not sure” for the day or the amount. | Decided |
+| E4 | Notice salary and repeating bills in past entries, and ask before adding them. | Decided |
+| E5 | Let the person add, change, skip once or stop any of them. | Decided |
+
+### When it happens
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| E6 | When an entry clearly matches something expected, ask the person to confirm before marking it as arrived or paid. Card bills follow CC5. | Decided |
+| E7 | Ask when the amount is only close, or when a balance rises with no message. | Decided |
+| E8 | If salary is different, ask whether that is the new amount from now on. | Decided |
+| E9 | For a payout, count only the extra as income. The money put in is a move. | Decided |
+| E10 | Count a bill once, even when it is paid by card. | Decided |
+| E15 | While E6 waits for an answer, keep salary and bills in the totals, because the money has moved. Leave a payout out of income until it is answered. | Decided |
+| E16 | Don’t call something late or unpaid while its question is waiting. | Decided |
+
+### Alerts
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| E11 | Tell the person when expected money is late, and ask what happened: not yet, arrived, a new date, or not coming. | Decided |
+| E12 | Tell the person when expected money arrives. | Decided |
+| E13 | Remind the person 1 day before an unpaid bill. Card bills follow CC6. | Decided |
+| E14 | Let the person turn off each kind of alert. | Decided |
+
+## 6. Investments
+
+The person can track every investment they have, such as a mutual fund with a monthly instalment or a farm project that pays out at the end. Version 1 keeps this simple: what was put in, what it is worth now, and what came back.
+
+### Keeping track
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| I1 | Include simple investment tracking in version 1. | Decided |
+| I2 | Let the person add any investment by hand: a fund, DPS, farm project, shares or something else. | Decided |
+| I3 | Show for each one what was put in, what it is worth now, and the difference. | Decided |
+| I4 | Until a value is typed, show only what was put in and say the value hasn’t been checked. | Decided |
+| I5 | Ask once a month for the new value of each investment that can change, and show when it was last checked. Let the person turn this off. | Decided |
+
+### Money going in
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| I6 | Count money put in as moved, not spent. | Decided |
+| I7 | Notice a repeating payment that looks like an investment, and ask. | Decided |
+| I8 | Show the next instalment in Coming up. | Decided |
+
+### Money coming back
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| I9 | When an investment has an end date, expect its payout in Coming up. E6 and E9 then apply. | Decided |
+| I10 | If less comes back than was put in, ask whether more is coming or the rest is lost. | Decided |
+| I11 | Show a loss on the investment itself, not as everyday spending. | Decided |
+| I12 | Never count a change in value as income. Only money that arrives can be income. | Decided |
+| I13 | Keep a finished investment and its result, and let the person stop tracking one without losing its entries. | Decided |
+
+### Not in version 1
+
+Net worth, property, gold, stock details, and maturity estimates for DPS and FDR are planned for version 2. Live prices follow only if there is a reliable source.
+
+## 7. Halal and Regular
+
+Each person chooses Halal or Regular. Both record the same money, and account balances always match the bank. Halal keeps interest out of income and helps the person give it away. The [Halal and Regular design](halal.md) has the examples and sources.
+
+### The choice
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| H1 | Offer both Halal and Regular. | Decided |
+| H2 | Include the Halal basics in this section in version 1. Zakat waits for version 2. | Decided |
+| H3 | Ask once during setup, with nothing chosen beforehand and a “Decide later” option. Until the person chooses, it works as Regular. | Decided |
+| H4 | Let the person change it at any time in Settings without losing entries. | Decided |
+
+Section 1 already covers asking for consent, because the choice can reveal religion.
+
+### Interest received
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| H5 | Always show interest the bank adds. Regular counts it as income. | Open |
+| H6 | In Halal, leave it out of income and add it to “Interest to give away”. The account balance still includes it. | Decided |
+| H7 | Make interest to give away stand out until it is given, not appear as a plain row. | Decided |
+| H8 | Let the person mark it as given, or pick a payment they already made. Giving it away isn’t spending. | Decided |
+| H9 | If the message doesn’t say whether it is interest or halal profit, ask once and remember the answer for that account. | Decided |
+
+### Accounts, cards and investments
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| H10 | Let the person mark an account or card as Islamic. Its profit then counts as income, and its fees aren’t called interest. | Decided |
+| H11 | In Halal, point out interest charged on a card. It still counts as spending, because the money is gone. | Decided |
+| H12 | In Halal, let the person mark each investment as halal, not halal or not sure. | Decided |
+
+### What the app must not claim
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| H13 | Give no religious rulings. The person decides what is halal. | Decided |
+| H14 | Have a qualified scholar review Halal before a public launch, and not call itself “Shariah-compliant” before that. | Decided |
+
+## 8. Entries and categories
+
+Every entry gets a category, and the person can correct anything. The app learns from each correction, so the same mistake doesn’t come back.
+
+### Categories
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| T1 | Give each spending entry a category by itself when it knows the shop. | Decided |
+| T2 | Learn from corrections. Use the new category for that shop from then on, and offer to change its past entries. | Decided |
+| T3 | Ask once for each new shop it can’t sort. Until then, count the entry as “Not sorted”. | Decided |
+| T4 | Let the person add, rename and remove categories. Entries in a removed one move to a category they pick. | Decided |
+
+### Special kinds of money
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| T5 | Label money in as salary, side income, gift, insurance claim, scholarship or other. | Decided |
+| T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. | Decided |
+
+Tracking who owes whom comes in version 3.
+
+### Adding and correcting
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| T7 | Let the person add an entry by hand, and warn if the same amount is already there that day. | Required |
+| T8 | Let the person change the amount, date, shop, category or account of any entry, or delete it, with Undo. | Decided |
+| T9 | Never bring back a deleted entry when the same message is read again. | Decided |
+| T10 | Let the person add a note and tags to an entry. | Decided |
+| T11 | Search by shop, amount, category, account, note, tag or date. | Decided |
+
+## 9. Screens, devices and notifications
+
+Home answers “what do I have, and where did it go?” at a glance. The prototype (see [design](../design.md)) shows how each screen looks; this section only lists what must be true of them.
+
+### Screens
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| N1 | Show the Inbox button at the top right only when something needs an answer. Otherwise, keep Inbox in the profile. | Decided |
+| N3 | Show the biggest spending day at a glance, with spending, income or both. | Decided |
+| N4 | Show category tiles sized by amount. Tapping one shows what is inside. | Decided |
+| N5 | Keep the layout still when the period or the number of tiles changes. | Decided |
+| N6 | Keep Home uncrowded, with nothing on it that isn’t useful. | Decided |
+| N7 | Show Activity by day, with each day’s total standing out. | Decided |
+| N8 | Offer a Months page with the full picture of a month. | Open |
+| N9 | Make a selected option obvious. | Decided |
+
+### Look
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| N10 | Offer several ready-made themes, including a neo-brutalist one. | Decided |
+| N11 | Give spending and income clearly different colours in every theme. | Decided |
+| N12 | Never rely on colour alone. Also use a plus sign or words. | Decided |
+| N13 | Offer light and dark, and let the person pick their own colours. | Suggested |
+| N14 | Work with larger text and with screen readers. | Decided |
+
+### Devices
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| N15 | Work as an installed app on iPhone and Android. | Decided |
+| N16 | Have layouts made for tablets, and a web app. | Open |
+| N17 | Offer the web app with cloud sync only, because phone-only entries never leave the phone. | Decided |
+| N18 | Open without internet and show the last saved entries. The web app may need a connection. | Decided |
+| N19 | Be in English in version 1. It still reads Bangla messages. | Decided |
+| N22 | On the web, sign the person out after a period without use, and leave nothing in the browser after signing out. | Suggested |
+
+### Notifications
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| N2 | Send one summary a day of Inbox questions, only when there are some. Bill reminders and expected money that arrives or is late are sent on their own. | Decided |
+| N20 | Let the person choose the time of that summary, and turn off each kind of notification. | Decided |
+| N21 | Tell the person when Gmail or SMS stops working, because entries would be missed. | Decided |
