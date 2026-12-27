@@ -13,6 +13,7 @@ enum SetupStep {
 
   // Part 2: bank emails, or accounts added by hand
   gmail,
+  emailStart,
   gmailRefused,
   otherMailbox,
   whichAccounts,

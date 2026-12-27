@@ -11,9 +11,12 @@ import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/setup_left.dart';
 import 'package:sumbeam/money/source.dart';
+import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/settings/settings.dart';
+import 'package:sumbeam/why/reasons.dart';
+import 'package:sumbeam/why/why_message.dart';
 
 import 'small_supabase.dart';
 
@@ -175,6 +178,27 @@ void main() {
     expect((await server.loadMoney()).entries, hasLength(150));
   });
 
+  test('going further back reads the older emails once, and keeps the ones that are there', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
+    final year = StartChoice.year.from(store.now.today)!;
+    expect((await server.emailStart())!.choice, StartChoice.quarter);
+    expect(await server.olderEmails(StartChoice.year, year), 0);
+    // Someone who had started with this month only.
+    await supabase.sql("update public.gmail_connections set covered_from = now() - interval '10 days'");
+    await supabase.sql("delete from public.messages where received_at < now() - interval '10 days'");
+    final older = await server.olderEmails(StartChoice.year, year);
+    expect(older, greaterThan(100));
+    final start = await server.readEmailsFrom(StartChoice.year, year);
+    expect((start.total, start.left, start.day), (older, older, year));
+    expect(await server.catchUp(), isTrue);
+    expect(store.now.entries, hasLength(150));
+    final done = (await server.emailStart())!;
+    expect((done.left, done.isReading), (0, false));
+  });
+
   test('merging and editing accounts moves their entries on the server too', () async {
     await signIn();
     await connectGmail();
@@ -206,6 +230,32 @@ void main() {
     expect(store.now.entries.map((e) => e.account).toSet(), {'Bank-a card'});
     expect(store.now.entries, hasLength(150));
     expect(store.now.accountCalled('Debit')!.merged, isEmpty);
+  });
+
+  test('an account and an entry show the email they were read from', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
+    final (entry, card) = (store.now.entries.first, store.now.accountCalled('Bank-a card')!);
+    expect(card.found.messages.length, 150);
+    final message = await server.why(entry.messages.single);
+    for (final piece in message.pieces) {
+      expect(message.text!.substring(piece.start!, piece.end), piece.words);
+    }
+    final reasons = whyAccount(message, card, card);
+    expect(reasons.fromSender!.words.toLowerCase(), 'bank-a');
+    expect(reasons.inText.map((r) => r.piece.what), [PieceKind.card, PieceKind.account]);
+    expect(
+      whyEntry(message, store.now).inText.map((r) => r.why),
+      containsAll([
+        'The amount',
+        'The day',
+        'The shop or person',
+        'Why it was read as spending',
+        'Why it’s on Bank-a card',
+      ]),
+    );
   });
 
   test('an amount typed while the emails are read is kept', () async {

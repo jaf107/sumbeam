@@ -1,4 +1,5 @@
 import '../lock/kept_on_phone.dart';
+import '../server/email_start.dart';
 import '../server/server.dart';
 import 'setup_step.dart';
 
@@ -8,6 +9,7 @@ class SetupMemory {
 
   static const _name = 'setup-step';
   static const _back = 'back';
+  static const _startName = 'email-start';
   static const _reading = 'first-emails';
 
   final KeptOnPhone _kept;
@@ -25,7 +27,14 @@ class SetupMemory {
   /// The page to go on with for someone who is just back from Google's sign-in page.
   SetupStep get signInPage => _kept.read(_name) == SetupStep.signIn.name ? SetupStep.signIn : SetupStep.signUp;
 
-  void forget() => _kept.remove(_name);
+  void forget() => _kept
+    ..remove(_name)
+    ..remove(_startName);
+
+  /// How far back emails should be read, also after Google said no and Sumbeam was loaded again.
+  StartChoice get emailStart =>
+      StartChoice.values.where((s) => s.name == _kept.read(_startName)).firstOrNull ?? StartChoice.quarter;
+  set emailStart(StartChoice start) => _kept.write(_startName, start.name);
 
   /// From connecting Gmail until all emails are read. Sumbeam may be closed in between.
   bool get isReadingFirstEmails => _kept.read(_reading) != null;
@@ -44,6 +53,8 @@ class SetupMemory {
       (GmailAnswer.refused, _) => SetupStep.gmailRefused,
       // A step that an older Sumbeam had. What it asked is on the setup list now.
       (_, null) => SetupStep.lock,
+      // This page only leads back to the one before.
+      (_, SetupStep.emailStart) => SetupStep.gmail,
       // The passcode is chosen in one go.
       (_, SetupStep.choosePasscode) => SetupStep.lock,
       (_, final step?) => step,

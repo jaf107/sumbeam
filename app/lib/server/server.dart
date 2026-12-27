@@ -4,6 +4,7 @@ import '../money/my_money.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
 import '../why/why_message.dart';
+import 'email_start.dart';
 
 /// Everything the app asks of our server. The screens only know this list, never how it is done,
 /// so tests and the made-up app can answer in the server's place.
@@ -44,10 +45,21 @@ abstract interface class Server {
 
   /// Opens Google's own page, which asks whether Sumbeam may read the person's email. In the web app, Google's answer
   /// loads Sumbeam again from the start, and [finishGmail] takes it from there.
-  Future<GmailAnswer> connectGmail();
+  ///
+  /// Someone new can say how far back it reads. It is 90 days otherwise.
+  Future<GmailAnswer> connectGmail({StartChoice? start});
 
   /// Null when the person isn't just back from Google's page.
   Future<GmailAnswer?> finishGmail();
+
+  /// From which day emails are read. Null when Gmail isn't connected.
+  Future<EmailStart?> emailStart();
+
+  /// About how many older emails this choice would read. The [day] only counts for a day the person picked.
+  Future<int> olderEmails(StartChoice choice, DateTime day);
+
+  /// Reads from this day on. The server goes through the older emails by itself, and [catchUp] makes it start at once.
+  Future<EmailStart> readEmailsFrom(StartChoice choice, DateTime day);
 
   /// The key that lets the person's Shortcut add messages. It can't open the account.
   Future<String> newSmsKey();
@@ -66,7 +78,7 @@ abstract interface class Server {
 
   /// Shows what arrived while Sumbeam was closed. Call it whenever the tabs are opened or come back.
   ///
-  /// With [isFirst] it reads the last 90 days of someone who just connected Gmail, and adds every account it finds.
+  /// With [isFirst] it reads the older emails of someone who just connected Gmail, and adds every account it finds.
   /// That takes a few minutes, and goes on where it stopped if Sumbeam is closed. True once it is done.
   Future<bool> catchUp({bool isFirst = false});
 

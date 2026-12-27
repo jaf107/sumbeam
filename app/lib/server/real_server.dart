@@ -9,11 +9,13 @@ import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../saving/change.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
 import '../why/why_message.dart';
 import 'email_sign_in.dart';
+import 'email_start.dart';
 import 'outside_page.dart';
 import 'outside_sign_in.dart';
 import 'server.dart';
@@ -157,13 +159,13 @@ class RealServer implements Server {
   // Gmail
 
   @override
-  Future<GmailAnswer> connectGmail() async {
+  Future<GmailAnswer> connectGmail({StartChoice? start}) async {
     final openPage = _openPage;
     if (openPage == null) {
       throw const ServerProblem('Connect Gmail in the web app for now. It then works here too.');
     }
     await _keeper.saveAll();
-    final address = switch (await _calls.post('/functions/v1/gmail/start')) {
+    final address = switch (await _calls.post('/functions/v1/gmail/start', {'choice': ?start?.name})) {
       {'url': final String url} => Uri.tryParse(url),
       _ => null,
     };
@@ -191,6 +193,38 @@ class RealServer implements Server {
     return result;
   }
 
+  static const _startDay = '/functions/v1/gmail/start-day';
+
+  @override
+  Future<EmailStart?> emailStart() async => _startFrom(await _calls.get(_startDay));
+
+  @override
+  Future<int> olderEmails(StartChoice choice, DateTime day) async =>
+      switch (await _calls.get('/functions/v1/gmail/older?choice=${choice.name}&day=${dateText(day)}')) {
+        {'count': final int count} => count,
+        _ => throw ServerProblem.noInternet,
+      };
+
+  @override
+  Future<EmailStart> readEmailsFrom(StartChoice choice, DateTime day) async =>
+      _startFrom(await _calls.post(_startDay, {'choice': choice.name, 'day': dateText(day)})) ??
+      (throw ServerProblem.noInternet);
+
+  EmailStart? _startFrom(Object? answer) {
+    if (answer case {'start': {'choice': final String choice, 'day': final String day, 'older': final Row? older}}) {
+      int count(String name) => older?[name] as int? ?? 0;
+      return EmailStart(
+        StartChoice.values.byName(choice),
+        DateTime.parse('${day}T00:00:00Z'),
+        total: count('total'),
+        left: count('left'),
+        added: count('added'),
+        waiting: count('waiting'),
+      );
+    }
+    return null;
+  }
+
   /// Lets the server read until nothing is left. [onSome] is called after each round that found something.
   Future<EmailsRead> _readNewEmails({Future<void> Function()? onSome}) async {
     // Turned off, or it needs the person's permission again. Home says so.
@@ -206,7 +240,14 @@ class RealServer implements Server {
         if (no.why != 'reconnect') rethrow;
         return (hasNew: true, isDone: true);
       }
-      if (result == null) return (hasNew: hasNew, isDone: false);
+      if (result == null) {
+        // The server is reading by itself right now. What it finds is new here too.
+        hasNew = true;
+        if (++pauses > _mostPauses) return (hasNew: hasNew, isDone: false);
+        await Future<void>.delayed(_pause);
+        await onSome?.call();
+        continue;
+      }
       hasNew = hasNew || result.saved > 0;
       if (!result.more) return (hasNew: hasNew, isDone: true);
       if (result.saved > 0) await onSome?.call();

@@ -4,6 +4,7 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../server/email_start.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
@@ -66,7 +67,33 @@ class MadeUpServer implements Server {
   Future<void> disconnect(SignIn way) async {}
 
   @override
-  Future<GmailAnswer> connectGmail() async => GmailAnswer.allowed;
+  Future<GmailAnswer> connectGmail({StartChoice? start}) async {
+    if (start != null) _start = EmailStart(start, start.from(december.today)!);
+    return GmailAnswer.allowed;
+  }
+
+  var _start = EmailStart(StartChoice.quarter, StartChoice.quarter.from(december.today)!);
+
+  @override
+  Future<EmailStart?> emailStart() async {
+    final start = _start;
+    if (start.isReading) {
+      final left = start.left > 300 ? start.left - 300 : 0;
+      _start = EmailStart(start.choice, start.day, total: start.total, left: left, added: 220, waiting: 3);
+    }
+    return _start;
+  }
+
+  /// About two older emails a day, beyond the first 90 days.
+  @override
+  Future<int> olderEmails(StartChoice choice, DateTime day) async =>
+      _start.total > 0 ? 0 : (december.today.difference(day).inDays - 90).clamp(0, 1100) * 2;
+
+  @override
+  Future<EmailStart> readEmailsFrom(StartChoice choice, DateTime day) async {
+    final older = await olderEmails(choice, day);
+    return _start = EmailStart(choice, day, total: older, left: older);
+  }
 
   @override
   Future<GmailAnswer?> finishGmail() async => null;

@@ -5,10 +5,11 @@ library;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'email.dart';
+import 'pieces.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 3;
+const readerVersion = 4;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -113,11 +114,12 @@ _Role _roleOf(String context) {
 }
 
 class _Found {
-  _Found(this.role, this.minor, this.currency);
+  _Found(this.role, this.minor, this.currency, this.place);
 
   final _Role role;
   final int minor;
   final String? currency;
+  final Place place;
 
   Money get money => Money(minor, currency ?? _home);
 }
@@ -132,7 +134,8 @@ final _moneyLabel = _anyCase('amount|balance|fee|limit|due');
 final _moneyInSentence = _anyCase('(?<![A-Za-z])($_currency)\\.?\\s*($_number)|($_number)\\s*($_currency)(?![A-Za-z])');
 final _sentenceEnd = _anyCase(r'(?<=[a-z0-9)])\.\s+|[;!]');
 
-List<_Found> _findMoney(String text, String flat) {
+List<_Found> _findMoney(String text, Flat flatText) {
+  final flat = flatText.words;
   final stated = _statedCurrency.firstMatch(text)?[1]?.toUpperCase();
   final rows = <_Found>[];
   for (final m in _moneyRow.allMatches(text)) {
@@ -146,7 +149,7 @@ List<_Found> _findMoney(String text, String flat) {
         : role == _Role.balance
         ? _home
         : stated;
-    rows.add(_Found(role, toMinor(m[3]!), currency));
+    rows.add(_Found(role, toMinor(m[3]!), currency, afterLabel(m)));
   }
   if (rows.any((r) => r.role == _Role.amount)) return rows;
 
@@ -154,7 +157,14 @@ List<_Found> _findMoney(String text, String flat) {
   var last = 0;
   for (final m in _moneyInSentence.allMatches(flat)) {
     final sentence = flat.substring(last, m.start).split(_sentenceEnd).last;
-    found.add(_Found(_roleOf(sentence), toMinor((m[2] ?? m[3])!), _currencyCode((m[1] ?? m[4])!)));
+    found.add(
+      _Found(
+        _roleOf(sentence),
+        toMinor((m[2] ?? m[3])!),
+        _currencyCode((m[1] ?? m[4])!),
+        flatText.place(m.start, m.end),
+      ),
+    );
     last = m.end;
   }
   return found;
@@ -167,8 +177,10 @@ final _monthName = _anyCase('\\b(\\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ,]+(\\d{4}
 final _numbersOnly = _anyCase('(?<![\\d-/])(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4}|\\d\\d)\\b$_clock');
 
 /// Banks mix day-first, month-first and year-first dates, so the reading closest to the arrival time wins.
-DateTime? findDate(String flat, DateTime receivedAt) {
-  final seen = <DateTime>[];
+DateTime? findDate(String flat, DateTime receivedAt) => _findDate(flat, receivedAt)?.$1;
+
+(DateTime, RegExpMatch)? _findDate(String flat, DateTime receivedAt) {
+  final seen = <(DateTime, RegExpMatch)>[];
 
   // The clock always sits in groups 4 to 7: hour, minute, second and AM or PM.
   void add(int year, int month, int day, RegExpMatch m) {
@@ -178,7 +190,7 @@ DateTime? findDate(String flat, DateTime receivedAt) {
     if (half == 'PM' && hour < 12) hour += 12;
     if (half == 'AM' && hour == 12) hour = 0;
     final minute = int.parse(m[5] ?? '0') - _dhakaOffsetMinutes;
-    seen.add(DateTime.utc(year < 100 ? 2000 + year : year, month, day, hour, minute, int.parse(m[6] ?? '0')));
+    seen.add((DateTime.utc(year < 100 ? 2000 + year : year, month, day, hour, minute, int.parse(m[6] ?? '0')), m));
   }
 
   for (final m in _yearFirst.allMatches(flat)) {
@@ -194,9 +206,9 @@ DateTime? findDate(String flat, DateTime receivedAt) {
     if (m[1]!.length == 2 && c < 32) add(a, b, c, m);
   }
 
-  DateTime? closest;
-  for (final date in seen) {
-    if (closest == null || date.difference(receivedAt).abs() < closest.difference(receivedAt).abs()) closest = date;
+  (DateTime, RegExpMatch)? closest;
+  for (final one in seen) {
+    if (closest == null || one.$1.difference(receivedAt).abs() < closest.$1.difference(receivedAt).abs()) closest = one;
   }
   return closest;
 }
@@ -208,10 +220,12 @@ final _accountWordBefore = _anyCase(r'(?:a\/c|account|\bac\b|card)[^.;]{0,34}$')
 final _fromBefore = _anyCase(r'\bfrom\b[^.;]*$');
 final _sideWord = _anyCase(r'\b(from|to|debited|using|your)\b');
 
-/// The last digits of the accounts on each side.
-({String? from, String? to}) _findTails(String flat, Direction direction) {
+/// The last digits of the accounts on each side, and where they stand.
+({String? from, String? to, List<RegExpMatch> found}) _findTails(String flat, Direction direction) {
   String? from;
   String? to;
+  RegExpMatch? fromAt;
+  RegExpMatch? toAt;
   // A longer ending says more, so "1111" replaces "111".
   String longer(String? now, String tail) =>
       now == null || (tail.length > now.length && tail.endsWith(now)) ? tail : now;
@@ -229,12 +243,16 @@ final _sideWord = _anyCase(r'\b(from|to|debited|using|your)\b');
 
     final isFrom = cue == 'from' || (cue != 'to' && direction == Direction.moneyOut);
     if (isFrom) {
-      from = longer(from, tail);
+      final next = longer(from, tail);
+      if (next != from) fromAt = m;
+      from = next;
     } else {
-      to = longer(to, tail);
+      final next = longer(to, tail);
+      if (next != to) toAt = m;
+      to = next;
     }
   }
-  return (from: from, to: to);
+  return (from: from, to: to, found: [?fromAt, ?toAt]);
 }
 
 final _merchantRow = RegExp(r'^\s*merchant name\s*:\s*(.+)$', caseSensitive: false, multiLine: true);
@@ -246,12 +264,16 @@ final _partyPatterns = [
   RegExp(r'\bat ([A-Z][^.]+?)\.'),
 ];
 
-String? _findParty(String text, String flat) {
-  final merchant = _merchantRow.firstMatch(text)?[1]?.trim();
-  if (merchant != null && merchant.isNotEmpty) return merchant;
+(String, Place)? _findParty(String text, Flat flat) {
+  final row = _merchantRow.firstMatch(text);
+  final merchant = row?[1]?.trim();
+  if (row != null && merchant != null && merchant.isNotEmpty) return (merchant, afterLabel(row));
   for (final pattern in _partyPatterns) {
-    final hit = pattern.firstMatch(flat)?[1]?.trim();
-    if (hit != null && hit.isNotEmpty) return hit;
+    final m = pattern.firstMatch(flat.words);
+    final hit = m?[1]?.trim();
+    if (m == null || hit == null || hit.isEmpty) continue;
+    final start = m.start + m[0]!.indexOf(hit);
+    return (hit, flat.place(start, start + hit.length));
   }
   return null;
 }
@@ -285,27 +307,29 @@ final _toCard = _anyCase(
 final _cashWord = _anyCase(r'\batm\b|cash ?out|withdraw|উত্তোলন');
 final _transferWord = _anyCase(r'transfer|\beft\b|beftn|npsb|send money|\bsent\b|ibanking|trust money');
 
-(Kind, Direction)? _classify(String flat) {
-  if (_anyCase('revers|refund').hasMatch(flat)) return (Kind.refund, Direction.moneyIn);
-  if (_toCard.hasMatch(flat)) {
+/// What the message is about, and the words that say so.
+(Kind, Direction, RegExpMatch)? _classify(String flat) {
+  if (_anyCase(r'\w*(?:revers|refund)\w*').firstMatch(flat) case final m?) return (Kind.refund, Direction.moneyIn, m);
+  if (_toCard.firstMatch(flat) case final m?) {
     final leftABank = _anyCase(r'\bdebited\b').hasMatch(flat);
-    return (Kind.cardPayment, leftABank ? Direction.moneyOut : Direction.moneyIn);
+    return (Kind.cardPayment, leftABank ? Direction.moneyOut : Direction.moneyIn, m);
   }
 
-  final credit = flat.indexOf(_creditWord);
-  final debit = flat.indexOf(_debitWord);
-  if (credit < 0 && debit < 0) return null;
+  final credit = _creditWord.firstMatch(flat);
+  final debit = _debitWord.firstMatch(flat);
 
   // "Payment received" and "TRANSFER Txn ... CREDIT" are both money in, so an explicit credit word beats a generic one.
   final exactDebit = flat.indexOf(_exactDebitWord);
-  final isIn = credit >= 0 && (exactDebit < 0 || credit < exactDebit);
-  final isTransfer = _transferWord.hasMatch(flat);
-  if (isIn) return (isTransfer ? Kind.transferIn : Kind.moneyIn, Direction.moneyIn);
+  final transfer = _transferWord.firstMatch(flat);
+  if (credit != null && (exactDebit < 0 || credit.start < exactDebit)) {
+    return (transfer == null ? Kind.moneyIn : Kind.transferIn, Direction.moneyIn, credit);
+  }
+  if (debit == null) return null;
 
-  if (_cashWord.hasMatch(flat)) return (Kind.cashWithdrawal, Direction.moneyOut);
+  if (_cashWord.firstMatch(flat) case final m?) return (Kind.cashWithdrawal, Direction.moneyOut, m);
   // Paying a shop by QR is spending, even though banks file it under transfers.
-  if (_qr.hasMatch(flat)) return (Kind.spend, Direction.moneyOut);
-  return (isTransfer ? Kind.transferOut : Kind.spend, Direction.moneyOut);
+  if (_qr.firstMatch(flat) case final m?) return (Kind.spend, Direction.moneyOut, m);
+  return transfer == null ? (Kind.spend, Direction.moneyOut, debit) : (Kind.transferOut, Direction.moneyOut, transfer);
 }
 
 /// "OTP is 1234", "1234 is your code", "use 1234 as OTP", and the same with the payment named in between: "Your OTP for
@@ -323,17 +347,39 @@ final _maskedAccount = _anyCase(r'[*X]{2,}-?\d{3,4}\b');
 final _merchantLine = RegExp(r'^\s*merchant', caseSensitive: false, multiLine: true);
 final _reference = _anyCase(r'(?:TrxID|Txn ?ID|TrnUniqueId|Ref(?:erence)?(?: (?:No|Number))?)\W+([A-Z0-9]{6,})');
 
-ReadResult read(String wholeMessage, DateTime receivedAt) {
+ReadResult read(String wholeMessage, DateTime receivedAt) => _read(wholeMessage, receivedAt, (_, _, {says}) {});
+
+/// The message in a readable form, with the pieces of it that decided how it was read.
+MarkedText explain(String wholeMessage, DateTime receivedAt) {
+  final full = normalise(cleanText(wholeMessage));
+  final pieces = <Piece>[];
+  _read(wholeMessage, receivedAt, (what, place, {says}) {
+    final (:start, :end) = place;
+    // Two may stand on the same words, such as one account that money leaves and reaches. The first one counts.
+    if (pieces.any((p) => start < p.end && p.start < end)) return;
+    pieces.add(Piece(what, full.substring(start, end), start, end, says: says));
+  });
+  return MarkedText(full, pieces..sort((a, b) => a.start.compareTo(b.start)));
+}
+
+ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   final message = cleanText(wholeMessage);
   final full = normalise(message);
   // Bank footers mention OTPs and phone numbers, so they are cut before anything is judged.
   final text = normalise(message.replaceFirst(_footer, ''));
-  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final flatText = Flat(text);
+  final flat = flatText.words;
+  // Cutting the footer can change the last line, and then nothing after that point can be shown.
+  void use(PieceKind what, Place place, {Kind? says}) {
+    if (place.end <= full.length && full.substring(0, place.end) == text.substring(0, place.end)) {
+      whole(what, place, says: says);
+    }
+  }
 
   if (_loginCode.hasMatch(full)) return const Ignored('code');
   if (_declined.hasMatch(flat)) return const Ignored('declined');
 
-  final money = _findMoney(text, flat);
+  final money = _findMoney(text, flatText);
   _Found? first(_Role role) => money.where((m) => m.role == role).firstOrNull;
   final amount = first(_Role.amount);
   final balance = first(_Role.balance);
@@ -348,9 +394,11 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
     return const Ignored('promotion');
   }
 
+  use(PieceKind.amount, amount.place);
+  if (balance != null) use(PieceKind.balance, balance.place);
   final type = _classify(flat);
   if (type == null) return const Unclear('No word says whether money came in or went out.');
-  var (kind, direction) = type;
+  var (kind, direction, kindWord) = type;
 
   final tails = _findTails(flat, direction);
   // Money that goes from one account to another is a transfer, even if the message never says so.
@@ -359,8 +407,18 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
     kind = Kind.transferOut;
   }
 
-  final party = _findParty(text, flat);
+  final (party, partyPlace) = _findParty(text, flatText) ?? (null, null);
   final note = _findNote(text);
+  final date = _findDate(flat, receivedAt);
+  final card = _cardWord(flat, direction == Direction.moneyOut ? tails.from : tails.to);
+  if (partyPlace != null) use(PieceKind.shop, partyPlace);
+  for (final m in tails.found) {
+    use(PieceKind.account, flatText.place(m.start, m.end));
+  }
+  if (date != null) use(PieceKind.date, flatText.place(date.$2.start, date.$2.end));
+  use(PieceKind.kind, flatText.place(kindWord.start, kindWord.end), says: kind);
+  // Only the word, because the digits after it are the account.
+  if (card != null) use(PieceKind.card, flatText.place(card.start, card.start + 'card'.length));
   return Understood(
     Reading(
       kind: kind,
@@ -372,9 +430,9 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
       toTail: tails.to,
       party: party,
       note: note,
-      printedAt: findDate(flat, receivedAt),
+      printedAt: date?.$1,
       ref: _reference.firstMatch(flat)?[1],
-      isCard: _isCard(flat, direction == Direction.moneyOut ? tails.from : tails.to),
+      isCard: card != null,
       doubts: [
         if (amount.currency == null) 'No currency was stated.',
         if (kind == Kind.spend && party == null && note == null) 'No shop or person was named.',
@@ -384,8 +442,9 @@ ReadResult read(String wholeMessage, DateTime receivedAt) {
 }
 
 /// Paying a card's bill names the card too, so the card's digits must be those of the account the message is about.
-bool _isCard(String flat, String? own) =>
-    own != null && _creditCard.allMatches(flat).any((m) => m[1]!.endsWith(own) || own.endsWith(m[1]!));
+RegExpMatch? _cardWord(String flat, String? own) => own == null
+    ? null
+    : _creditCard.allMatches(flat).where((m) => m[1]!.endsWith(own) || own.endsWith(m[1]!)).firstOrNull;
 
 /// Receipts and newsletters mention money too, so a saved email must show an account number or a balance.
 bool isWorthSaving(String text, ReadResult result) => switch (result) {
