@@ -1,9 +1,25 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/look/looks.dart';
 
 import 'support.dart';
+
+/// One that was merged a while ago.
+const _card = Account(
+  name: 'Bank A',
+  key: 'a',
+  kind: AccountKind.bank,
+  amount: 50000,
+  updatedBy: UpdatedBy.email,
+  endings: ['1111'],
+  found: Found(emails: 14),
+  merged: [
+    Account(name: 'Bank A', key: 'b', kind: AccountKind.bank, amount: null, endings: ['2222'], found: Found(emails: 9)),
+  ],
+);
 
 Future<void> _type(WidgetTester tester, String digits) async {
   for (final digit in digits.split('')) {
@@ -118,14 +134,33 @@ void main() {
     await tap(tester, RegExp('^Trust Bank,'));
     await scrollTo(tester, button(RegExp('^Edit this account')));
     await tap(tester, RegExp('^Edit this account'));
-    await tap(tester, RegExp('^Merge into another account'));
+    await tap(tester, RegExp('^Merge with another account'));
     await tester.tap(button(RegExp('^BRAC Bank')).last);
     await tester.pumpAndSettle();
-    expect(find.text('Trust Bank'), findsNothing);
+    expect(find.text('Trust Bank is now part of BRAC Bank'), findsOneWidget);
+    expect(words('Trust Bank'), findsNothing);
     expect(words('BRAC Bank'), findsWidgets, reason: 'the page now shows the account it is part of');
     await tester.tap(button('Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Trust Bank'), findsWidgets);
+  });
+
+  testWidgets('a merged account can be separated at any later time', (tester) async {
+    await openApp(tester, data: december.copyWith(accounts: const [_card]));
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Bank A, Ending 1111 and 2222, in 23 emails'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    expect(button('Separate Ending 1111'), findsNothing);
+    await tap(tester, 'Separate Ending 2222');
+    expect(find.text('Bank A 2222 is on its own again'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(button(RegExp('^Bank A, Ending 1111, in 14 emails')), findsOneWidget);
+    expect(button(RegExp('^Bank A 2222, Ending 2222. No amount yet')), findsOneWidget);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    expect(button(RegExp('^Bank A, Ending 1111 and 2222')), findsOneWidget);
   });
 
   testWidgets('the edit page fits every window', (tester) async {
@@ -135,7 +170,19 @@ void main() {
       await tap(tester, RegExp('^BRAC card,'));
       await scrollTo(tester, button(RegExp('^Edit this account')));
       await tap(tester, RegExp('^Edit this account'));
-      await tap(tester, RegExp('^Merge into another account'));
+      await tap(tester, RegExp('^Merge with another account'));
+      await tester.pumpWidget(const SizedBox());
+
+      await openApp(
+        tester,
+        data: december.copyWith(accounts: const [_card]),
+        size: size,
+        textScale: textScale,
+      );
+      await openAccounts(tester);
+      await tap(tester, RegExp('^Bank A,'));
+      await scrollTo(tester, button(RegExp('^Edit this account')));
+      await tap(tester, RegExp('^Edit this account'));
       await tester.pumpWidget(const SizedBox());
     }
   });

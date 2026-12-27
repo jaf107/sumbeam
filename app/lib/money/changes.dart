@@ -203,8 +203,7 @@ extension Changes on MyMoney {
     final whole = into.copyWith(
       amount: into.amount ?? (isSameSort ? from.amount : null),
       updatedBy: into.isFromMessages ? into.updatedBy : from.updatedBy,
-      endings: {...into.endings, ...from.endings}.toList(),
-      merged: {...into.merged, from.name},
+      merged: [...into.merged, from.asPart, ...from.merged],
       bill: into.bill ?? from.bill,
     );
     return copyWith(
@@ -218,6 +217,23 @@ extension Changes on MyMoney {
                 : whole,
       ],
     )._calling(from.name, into.name);
+  }
+
+  /// [part] is an account of its own again. Which entries are its own is worked out from its messages by the server.
+  MyMoney withSeparated(Account whole, Account part) {
+    final taken = {for (final a in accounts) a.name.toLowerCase()};
+    final base = [part.name, ...part.endings].join(' ');
+    var name = taken.contains(part.name.toLowerCase()) ? base : part.name;
+    for (var i = 2; taken.contains(name.toLowerCase()); i++) {
+      name = '$base $i';
+    }
+    return copyWith(
+      accounts: [
+        for (final a in accounts)
+          if (a.name == whole.name) a.copyWith(merged: [...a.merged.where((m) => m.mark != part.mark)]) else a,
+        part.copyWith(name: name),
+      ],
+    );
   }
 
   /// Everything that names the account [old] now names [name].

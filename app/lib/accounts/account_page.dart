@@ -43,7 +43,8 @@ class AccountPage extends StatefulWidget implements AboutOne {
 
 class _AccountPageState extends State<AccountPage> {
   String? _mark;
-  late String _name = widget.name;
+
+  static bool _isIn(Account whole, String? mark) => whole.merged.any((part) => part.mark == mark || part.name == mark);
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +53,9 @@ class _AccountPageState extends State<AccountPage> {
     final account =
         money.accounts.where((a) => a.mark == mark || a.name == mark).firstOrNull ??
         // It was just merged, so this page goes on with the account it is part of.
-        money.accounts.where((a) => a.merged.contains(_name)).firstOrNull;
+        money.accounts.where((a) => _isIn(a, mark)).firstOrNull;
     if (account == null) return const DetailPage(title: 'This account isn’t in your list any more');
     final name = account.name;
-    if (!account.merged.contains(_name)) _name = name;
     final amount = account.amount;
     return DetailPage(
       picture: account.logo == null ? null : AccountIcon(account, size: 56),
@@ -90,7 +90,7 @@ class _AccountPageState extends State<AccountPage> {
             ListRow(
               icon: AppIcon.note,
               name: 'Edit this account',
-              detail: account.endingText.isEmpty ? 'Its name or kind, or merge it' : account.endingText,
+              detail: account.whichOne,
               hasArrow: true,
               onTap: () => openFullPage(context, EditAccount(account)),
             ),

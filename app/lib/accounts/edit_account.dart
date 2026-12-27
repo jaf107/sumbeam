@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
@@ -6,10 +7,12 @@ import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
+import '../money/taka.dart';
 import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
-import '../shared/segments.dart';
+import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
+import '../shared/tap_area.dart';
 import '../shared/text_box.dart';
 import '../shared/typing_page.dart';
 
@@ -41,7 +44,8 @@ class _EditAccountState extends State<EditAccount> {
     if (name != _account.name || _kind != _account.kind) {
       store.change(
         store.now.withEdited(_account, name: name, kind: _kind),
-        notice: '$name saved',
+        notice:
+            'Saved. New ${_account.allFound.emails == 0 && _account.allFound.sms > 0 ? 'SMS' : 'emails'} won’t change it.',
       );
     }
     Navigator.pop(context);
@@ -49,21 +53,30 @@ class _EditAccountState extends State<EditAccount> {
 
   void _askToMerge(List<Account> others) => showSheet(
     context,
-    title: 'Merge ${_account.name} into which one?',
-    text: 'All its entries move there. The one you pick keeps its name and kind.',
-    content: (sheet) => ListCard(
+    title: 'Which one is it the same as?',
+    text:
+        'Everything in ${_account.name} moves there, and new messages about it follow. '
+        'The one you pick keeps its name.',
+    content: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
-        for (final (i, other) in others.indexed)
-          ListRow(
-            picture: AccountIcon(other),
-            name: other.name,
-            detail: other.endingText.isEmpty ? other.kind.name : other.endingText,
-            hasLine: i > 0,
-            onTap: () {
-              Navigator.pop(sheet);
-              _merge(other);
-            },
-          ),
+        ListCard(
+          children: [
+            for (final (i, other) in others.indexed)
+              ListRow(
+                picture: AccountIcon(other),
+                name: other.name,
+                detail: other.whichOne,
+                hasLine: i > 0,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _merge(other);
+                },
+              ),
+          ],
+        ),
+        LinkButton('Cancel', onTap: () => Navigator.pop(sheet)),
       ],
     ),
   );
@@ -72,6 +85,47 @@ class _EditAccountState extends State<EditAccount> {
     final store = MoneyScope.read(context);
     store.change(store.now.withMerged(_account, into: into), notice: '${_account.name} is now part of ${into.name}');
     Navigator.pop(context);
+  }
+
+  void _separate(Account part) {
+    final store = MoneyScope.read(context);
+    final next = store.now.withSeparated(_account, part);
+    store.change(next, notice: '${next.accounts.last.name} is on its own again');
+    Navigator.pop(context);
+  }
+
+  /// The same bank comes first.
+  int _byLikeness(Account a, Account b) {
+    String bank(Account account) => account.ownLogo?.name ?? account.name.toLowerCase().split(' ').first;
+    int rank(Account account) => bank(account) == bank(_account) ? 0 : 1;
+    return rank(a) - rank(b);
+  }
+
+  String get _aboutName {
+    final found = _account.found;
+    final isFirstName = _account.firstName.isEmpty && _name.text.trim() == _account.name;
+    if (found.text.isEmpty || !isFirstName) return 'New messages won’t change the name you chose.';
+    final from = found.emails > 0 ? 'the address its emails come from' : 'who sends its SMS';
+    return 'We took this from $from. If you change it, new messages won’t change it back.';
+  }
+
+  String get _aboutKind {
+    final amount = _account.amount;
+    final hasFlipped = _account.isCard != (_kind == AccountKind.card);
+    if (hasFlipped && amount != null && amount > 0) {
+      final next = _account.allFound.text.isEmpty
+          ? 'Add its amount after this.'
+          : 'Its new amount comes from your messages. If they don’t say, you can add it.';
+      return _account.isCard
+          ? 'It moves to “You have”, and ${showTaka(amount)} is no longer owed. $next'
+          : 'It moves to “You owe”, and ${showTaka(amount)} is no longer yours. $next';
+    }
+    return switch (_kind) {
+      AccountKind.bank => 'Money in it counts as yours. A debit card spends from here too.',
+      AccountKind.card => 'What you spend on it counts as money you owe. If it’s a debit card, pick Bank.',
+      AccountKind.mobileWallet => 'For bKash, Nagad and others like them. Money in it counts as yours.',
+      AccountKind.cash => 'Money you carry. It counts as yours.',
+    };
   }
 
   @override
@@ -86,7 +140,8 @@ class _EditAccountState extends State<EditAccount> {
         for (final other in accounts)
           if (other.name != _account.name && other.kind != AccountKind.cash) other,
     ];
-    final hasFlipped = _account.isCard != (_kind == AccountKind.card);
+    mergeSort(others, compare: _byLikeness);
+    Widget caption(String text) => Text(text, style: wordsStyle(context, WordSize.small, color: look.quietInk));
     return TypingPage(
       saveName: 'Save',
       onSave: name.isEmpty || isTaken ? null : _save,
@@ -95,37 +150,44 @@ class _EditAccountState extends State<EditAccount> {
           header: true,
           child: const ShrinkToFit(child: Words('Edit this account', size: WordSize.title, heavy: true)),
         ),
-        if (isTaken || _account.endingText.isNotEmpty)
-          Paragraph(
-            isTaken ? 'You already have an account with this name.' : '${_account.endingText} in your messages.',
-            color: look.quietInk,
-          ),
-        TextBox(
-          controller: _name,
-          label: 'Name of the account',
-          hint: 'For example, City Bank savings',
-          onChanged: () => setState(() {}),
+        _FoundCard(_account, onSeparate: _separate),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            const Words('What do you call it?', heavy: true),
+            TextBox(
+              controller: _name,
+              label: 'What do you call it?',
+              hint: 'For example, City Bank savings',
+              onChanged: () => setState(() {}),
+            ),
+            caption(isTaken ? 'You already have an account with this name.' : _aboutName),
+          ],
         ),
-        Segments(
-          options: [for (final kind in AccountKind.values) Segment(kind, kind.name)],
-          current: _kind,
-          onChoose: (kind) => setState(() => _kind = kind),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            const Words('What is it?', heavy: true),
+            Row(
+              spacing: 8,
+              children: [
+                for (final kind in AccountKind.values)
+                  Expanded(
+                    child: _KindButton(kind, isChosen: kind == _kind, onTap: () => setState(() => _kind = kind)),
+                  ),
+              ],
+            ),
+            Semantics(liveRegion: true, child: caption(_aboutKind)),
+          ],
         ),
-        Paragraph(
-          _kind == AccountKind.card
-              ? 'Only for a credit card, where you owe what you spend. A debit card spends from your bank account, so '
-                    'choose Bank for it.'
-              : 'Money in it counts as yours.',
-          color: look.quietInk,
-        ),
-        if (hasFlipped && _account.amount != null)
-          Paragraph('You’ll need to check its amount again after this.', color: look.quietInk),
         if (others.isNotEmpty)
           ListCard(
             children: [
               ListRow(
                 icon: AppIcon.swap,
-                name: 'Merge into another account',
+                name: 'Merge with another account',
                 detail: 'If this one is in your list twice',
                 hasLine: false,
                 hasArrow: true,
@@ -134,6 +196,136 @@ class _EditAccountState extends State<EditAccount> {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Where the account comes from. After a merge it lists every number, and each can go back to being on its own.
+class _FoundCard extends StatelessWidget {
+  const _FoundCard(this.account, {required this.onSeparate});
+
+  final Account account;
+  final void Function(Account part) onSeparate;
+
+  @override
+  Widget build(BuildContext context) {
+    if (account.merged.isEmpty) {
+      final found = account.found.text;
+      final isSms = account.found.sms > 0 && account.found.emails == 0;
+      return ListCard(
+        children: [
+          found.isEmpty
+              ? ListRow(
+                  icon: AppIcon.note,
+                  name: 'You added this one',
+                  detail: account.kind == AccountKind.cash ? 'Cash is in no message' : 'No message is about it yet',
+                  hasLine: false,
+                )
+              : ListRow(
+                  icon: isSms ? AppIcon.message : AppIcon.mail,
+                  name: 'Found in $found',
+                  detail: account.endingText.isEmpty ? 'They show no number' : account.endingText,
+                  hasLine: false,
+                ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        ListCard(children: [for (final (i, part) in account.parts.indexed) _row(context, part, isFirst: i == 0)]),
+        Text(
+          'New messages about any of these land in this account.',
+          style: wordsStyle(context, WordSize.small, color: Look.of(context).quietInk),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, Account part, {required bool isFirst}) {
+    final found = part.found.text;
+    final digits = part.endings.isEmpty ? part.name : 'Ending ${part.endings.join(' and ')}';
+    final row = ListRow(
+      icon: found.isEmpty
+          ? AppIcon.note
+          : part.found.emails > 0
+          ? AppIcon.mail
+          : AppIcon.message,
+      name: digits,
+      // Two banks can end in the same digits, so its own name helps too.
+      detail: [
+        if (!isFirst && part.endings.isNotEmpty) part.name,
+        found.isEmpty ? 'No messages yet' : found,
+      ].join(', '),
+      hasLine: false,
+    );
+    if (isFirst) return row;
+    final look = Look.of(context);
+    final separate = TapArea(
+      onTap: () => onSeparate(part),
+      label: 'Separate $digits',
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: look.box(look.tint),
+        child: const Words('Separate', heavy: true),
+      ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: look.line)),
+      ),
+      // Below each other when the text is large.
+      child: hasLargeText(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [row, separate, const SizedBox(height: 10)],
+            )
+          : Row(
+              spacing: 8,
+              children: [
+                Expanded(child: row),
+                separate,
+              ],
+            ),
+    );
+  }
+}
+
+class _KindButton extends StatelessWidget {
+  const _KindButton(this.kind, {required this.isChosen, required this.onTap});
+
+  final AccountKind kind;
+  final bool isChosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final fill = isChosen ? look.main : Fill(look.tint, look.ink);
+    final name = kind == AccountKind.card ? 'Credit card' : kind.name;
+    return TapArea(
+      onTap: onTap,
+      label: name,
+      isChosen: isChosen,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        decoration: look.box(fill.color),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 4,
+          children: [
+            LineIcon(kind.icon, size: 22, color: fill.text),
+            ShrinkToFit(
+              alignment: Alignment.center,
+              child: Words(name, size: WordSize.small, heavy: true, color: fill.text),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

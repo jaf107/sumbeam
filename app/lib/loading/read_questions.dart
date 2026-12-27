@@ -297,6 +297,7 @@ class ReadQuestions {
             amount: null,
             updatedBy: isSms ? UpdatedBy.sms : UpdatedBy.email,
             endings: [if (tail.isNotEmpty) tail],
+            found: isSms ? Found(sms: messages) : Found(emails: messages),
             messagesSay: MessagesSay(tail: tail, sender: detail.text('sender')),
           ),
         ),

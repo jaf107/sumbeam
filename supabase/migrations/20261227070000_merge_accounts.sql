@@ -39,3 +39,8 @@ cross join lateral (
   -- What is owed on a card says nothing about a bank account, so an amount only counts for the same sort.
   select t.* from public.balances t join members m on m.account_id = a.id and m.member = t.account_id
   where t.currency = 'BDT' and (m.type = 'card') = (a.type = 'card') order by t.confirmed_at desc, t.id limit 1) b;
+
+-- The last digits a message shows, so the app can say how many emails each number of an account was found in.
+alter table public.entry_messages add column tails text[] not null default '{}';
+-- The next sync fills them in for the entries that are here already.
+update public.gmail_connections set entries_stale = true;

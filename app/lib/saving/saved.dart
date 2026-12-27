@@ -1,4 +1,5 @@
 import '../loading/rows.dart';
+import '../money/account.dart';
 import '../money/entry.dart';
 import '../money/make_id.dart';
 import '../money/my_money.dart';
@@ -13,7 +14,10 @@ class Saved {
     // An open account wins over a removed one with the same name.
     for (final isOpen in [false, true]) {
       for (final row in tables['accounts']) {
-        if (row['status'] == 'merged') continue; // its name is free again
+        if (row['status'] == 'merged') {
+          saved._merged[row.text('id')] = row.text('id');
+          continue; // its name is free again
+        }
         if ((row['status'] == 'open') == isOpen) saved._accounts[row.text('name')] = row.text('id');
       }
     }
@@ -47,7 +51,7 @@ class Saved {
 
   final _accounts = <String, String>{};
 
-  /// Accounts that were merged since everything was loaded, for Undo.
+  /// Ids of the accounts that are part of another one, by what tells the account apart on the screens.
   final _merged = <String, String>{};
   final _investments = <String, String>{};
   final _bills = <String, String>{};
@@ -69,8 +73,8 @@ class Saved {
   /// The account keeps its id under its new name.
   String renamed(String old, String name) => _accounts[name] = _accounts.remove(old) ?? makeId();
 
-  String merged(String name) => _merged[name] = _accounts.remove(name) ?? makeId();
-  String unmerged(String name) => _accounts[name] = _merged.remove(name) ?? makeId();
+  String merged(Account part) => _merged[part.mark] ??= _accounts.remove(part.name) ?? makeId();
+  String unmerged(Account part, String name) => _accounts[name] = _merged.remove(part.mark) ?? makeId();
 
   /// After an account got another name, the entries the server has go by that name too.
   void takeNamesFrom(MyMoney money) {

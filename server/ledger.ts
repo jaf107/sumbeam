@@ -24,6 +24,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const known = new Set(accounts.map((a) => a.id));
     const onKnown = result.entries.filter((e) => known.has(e.from ?? '') || known.has(e.to ?? ''));
     const gone = new Map(accounts.flatMap((a) => (a.gone_at ? [[a.id, new Date(a.gone_at).toISOString()] as const] : [])));
+    const results = new Map(messages.map((m) => [m.id, m.result]));
     const receivedAt = new Map(messages.map((m) => [m.id, m.receivedAt]));
     // An account the person removed keeps its old entries, but nothing new appears on it.
     const entries = onKnown.filter((e) => ![e.from, e.to].filter((id) => known.has(id ?? '')).every((id) => gone.has(id!) && receivedAt.get(e.id)! > gone.get(id!)!));
@@ -55,7 +56,10 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
       ids.push(row!.id);
       await tx.query('delete from public.entry_messages where entry_id = $1 and not (message_id = any($2::uuid[]))', [row!.id, e.messages]);
       await tx.query(
-        'insert into public.entry_messages (user_id, entry_id, message_id) select $1, $2, unnest($3::uuid[]) on conflict do nothing', [userId, row!.id, e.messages]);
+        `insert into public.entry_messages (user_id, entry_id, message_id, tails)
+         select $1, $2, m.id, m.tails from jsonb_to_recordset($3::text::jsonb) as m(id uuid, tails text[])
+         on conflict (entry_id, message_id) do update set tails = excluded.tails where entry_messages.tails <> excluded.tails`,
+        [userId, row!.id, JSON.stringify(e.messages.map((id) => ({ id, tails: tailsIn(results.get(id)!) })))]);
     }
     await keepPersonsWork(tx, userId, ids);
     await saveBalances(tx, userId, accounts, entries);
@@ -85,6 +89,11 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     await tx.query('delete from public.questions where user_id = $1 and answer is null and not (key = any($2::text[]))', [userId, questions.map((q) => q.key)]);
     return { entries: entries.length, questions: questions.length };
   });
+}
+
+/** The last digits of every account the message shows, the person's own or not. */
+function tailsIn({ reading }: ReadResult): string[] {
+  return [...new Set([reading?.fromTail, reading?.toTail].filter((tail) => tail !== undefined))];
 }
 
 interface AccountRow extends Account {

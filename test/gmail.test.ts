@@ -217,6 +217,8 @@ test('merging moves every entry to one account, new mail follows, and Undo puts 
   await merge('Card B', 'Card A');
   await call(ANN, 'POST', '/rebuild');
   assert.deepEqual([await about('Card A'), await about('Card B')], [3, 0]);
+  const shown = await db.query<any>('select tails[1] as tail, count(*)::int as emails from public.entry_messages group by 1 order by 1');
+  assert.deepEqual(shown.map((s) => [s.tail, s.emails]), [['3333', 2], ['4444', 1]]); // each number still knows its own emails
   await merge('Card A', 'Card C'); // in two steps
   const later = cardPurchase(recent(0), 'LATER SHOP', '555.00', recent(0).slice(0, 10), '345.00');
   fake.mails.push({ ...later, text: later.text.replace('3333', '4444') });

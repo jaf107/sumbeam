@@ -18,29 +18,31 @@ class SaveAccounts {
 
   /// New names and kinds, and accounts merged into others. Undo of either works the same way.
   List<Change> get edits {
-    Map<String, String> mergedIn(MyMoney money) => {
+    Map<String, (Account, Account)> mergedIn(MyMoney money) => {
       for (final account in money.accounts)
-        for (final name in account.merged) name: account.name,
+        for (final part in account.merged) part.mark: (part, account),
     };
     final (old, now) = (mergedIn(_before), mergedIn(_after));
     final marks = {for (final account in _before.accounts) account.mark: account};
     return [
-      for (final MapEntry(key: name, value: into) in now.entries)
-        if (!old.containsKey(name))
+      for (final MapEntry(key: mark, value: (part, into)) in now.entries)
+        if (old[mark]?.$2.mark != into.mark)
           Change.put('accounts', {
-            'id': _saved.merged(name),
+            'id': _saved.merged(part),
             'status': 'merged',
             'status_at': _now,
-            'merged_into': _saved.account(into),
+            'merged_into': _saved.account(into.name),
           }),
-      for (final name in old.keys)
-        if (!now.containsKey(name))
-          Change.put('accounts', {
-            'id': _saved.unmerged(name),
-            'status': 'open',
-            'status_at': null,
-            'merged_into': null,
-          }),
+      for (final MapEntry(key: mark, value: (part, _)) in old.entries)
+        if (!now.containsKey(mark))
+          if (_after.accounts.where((a) => a.mark == mark).firstOrNull case final own?)
+            Change.put('accounts', {
+              'id': _saved.unmerged(part, own.name),
+              'name': own.name,
+              'status': 'open',
+              'status_at': null,
+              'merged_into': null,
+            }),
       // A merged card's fee rule goes along.
       if (old.length != now.length)
         for (final account in _after.accounts)

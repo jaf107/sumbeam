@@ -178,7 +178,7 @@ void main() {
     );
     final accounts = [for (final question in money.questions) question.answers.first.account!];
     expect(accounts.map((a) => a.name), ['Sample card 3333', 'Sample card 4444']);
-    expect(accounts.first.endingText, 'Ending in 3333');
+    expect(accounts.first.endingText, 'Ending 3333');
   });
 
   test('an unclear message asks for the amount', () {

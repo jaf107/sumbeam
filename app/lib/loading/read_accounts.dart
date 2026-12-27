@@ -38,25 +38,31 @@ class ReadAccounts {
       if (row.text('status') == 'open') _account(row),
   ];
 
+  static AccountKind _kindOf(Row row) => switch (row.text('type')) {
+    'card' => AccountKind.card,
+    'wallet' => AccountKind.mobileWallet,
+    'cash' => AccountKind.cash,
+    _ => AccountKind.bank,
+  };
+
   Account _account(Row row) {
     final id = row.text('id');
     final amount = _amounts[id];
-    final kind = switch (row.text('type')) {
-      'card' => AccountKind.card,
-      'wallet' => AccountKind.mobileWallet,
-      'cash' => AccountKind.cash,
-      _ => AccountKind.bank,
-    };
+    final kind = _kindOf(row);
+    final [own, ...merged] = _parts(id);
+    final messages = _messagesAbout(id);
     final bill = _latestBill(id);
     final isWaiting = bill != null && bill.amount('amount_minor') == null;
     return Account(
       name: row.text('name'),
       key: id,
       firstName: row.textOrNull('first_name') ?? '',
-      endings: {for (final part in _parts(id)) ...part.list('tails')}.toList(),
+      endings: own.list('tails'),
+      merged: [for (final part in merged) _merged(part, messages)],
+      found: _found(own, messages, isWhole: true),
       kind: kind,
       amount: amount?.amount('amount_minor'),
-      updatedBy: _updatedBy(id),
+      updatedBy: _updatedBy(messages),
       countedOn: kind == AccountKind.cash ? amount?.dayOf('typed_at') : null,
       wasCorrected: amount?.yes('was_corrected') ?? false,
       isIslamic: row.yes('islamic'),
@@ -71,16 +77,59 @@ class ReadAccounts {
 
   bool _isOn(String account, Object? id) => id is String && _whole(id) == account;
 
-  /// Whichever told us about this account last.
-  UpdatedBy _updatedBy(String account) {
+  /// One that is part of another account now.
+  Account _merged(Row row, List<Row> messages) {
+    final found = _found(row, messages);
+    return Account(
+      name: row.text('name'),
+      key: row.text('id'),
+      firstName: row.textOrNull('first_name') ?? '',
+      endings: row.list('tails'),
+      found: found,
+      kind: _kindOf(row),
+      amount: null,
+      updatedBy: found.emails > 0
+          ? UpdatedBy.email
+          : found.sms > 0
+          ? UpdatedBy.sms
+          : UpdatedBy.you,
+      isIslamic: row.yes('islamic'),
+      hasPlainIcon: row.yes('plain_icon'),
+      iconColour: row['icon_colour'] as int?,
+    );
+  }
+
+  /// Rows of entry_messages for the entries on this account.
+  List<Row> _messagesAbout(String account) {
     final entries = {
       for (final e in _tables['shown_entries'])
         if (_isOn(account, e['from_account']) || _isOn(account, e['to_account'])) e.text('id'),
     };
-    final messages = [
+    return [
       for (final row in _tables['entry_messages'])
-        if (entries.contains(row['entry_id'])) row['messages']! as Row,
-    ]..sort((a, b) => a.text('received_at').compareTo(b.text('received_at')));
+        if (entries.contains(row['entry_id'])) row,
+    ];
+  }
+
+  /// Which of [messages] show the digits of this [part]. The rest, such as those without digits, count for the one the
+  /// others were merged into.
+  Found _found(Row part, List<Row> messages, {bool isWhole = false}) {
+    bool shows(Row account, Row message) => account
+        .list('tails')
+        .any((own) => message.list('tails').any((seen) => seen.endsWith(own) || own.endsWith(seen)));
+    final others = isWhole ? _parts(part.text('id')).skip(1) : const <Row>[];
+    final about = [
+      for (final row in messages)
+        if (shows(part, row) || (isWhole && !others.any((other) => shows(other, row)))) row['messages']! as Row,
+    ];
+    final sms = about.where((m) => m.text('channel') == 'sms').length;
+    return Found(emails: about.length - sms, sms: sms);
+  }
+
+  /// Whichever told us about this account last.
+  static UpdatedBy _updatedBy(List<Row> about) {
+    final messages = [for (final row in about) row['messages']! as Row]
+      ..sort((a, b) => a.text('received_at').compareTo(b.text('received_at')));
     return messages.isEmpty
         ? UpdatedBy.you
         : messages.last.text('channel') == 'sms'
