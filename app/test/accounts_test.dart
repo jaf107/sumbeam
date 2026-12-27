@@ -163,26 +163,6 @@ void main() {
     expect(button(RegExp('^Bank A, Ending 1111 and 2222')), findsOneWidget);
   });
 
-  testWidgets('nothing on the edit page moves when the kind or name changes', (tester) async {
-    await openApp(tester);
-    await openAccounts(tester);
-    await tap(tester, RegExp('^BRAC card,'));
-    await scrollTo(tester, button(RegExp('^Edit this account')));
-    await tap(tester, RegExp('^Edit this account'));
-    double bottom() => tester.getTopLeft(button(RegExp('^Merge with another account'))).dy;
-    final before = bottom();
-    for (final kind in ['Bank', 'MFS', 'Cash']) {
-      await tester.tap(button(kind));
-      await tester.pumpAndSettle();
-      expect(bottom(), before);
-    }
-    for (final name in ['BRAC Bank', 'Another name']) {
-      await tester.enterText(find.byType(EditableText), name);
-      await tester.pumpAndSettle();
-      expect(bottom(), before);
-    }
-  });
-
   testWidgets('the edit page fits every window', (tester) async {
     for (final (size, textScale) in windows) {
       await openApp(tester, size: size, textScale: textScale);

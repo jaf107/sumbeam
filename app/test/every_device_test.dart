@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
@@ -29,6 +31,16 @@ const _screens = {
   'iPad': Size(820, 1180),
   'iPad Pro 13': Size(1024, 1366),
 };
+
+const _found = Account(
+  name: 'Bank A',
+  key: 'a',
+  kind: AccountKind.bank,
+  amount: 50000,
+  updatedBy: UpdatedBy.email,
+  endings: ['1111'],
+  found: Found(emails: 2, messages: ['m2', 'm1']),
+);
 
 /// What the browser's own bars take away, at the top and the bottom together.
 const _bars = 160.0;
@@ -156,6 +168,20 @@ void main() {
           await _fits(tester, 'a new entry');
           await tester.pumpWidget(const SizedBox());
         }
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, editing an account and why it is here', (tester) async {
+        await openApp(
+          tester,
+          size: whole,
+          data: december.copyWith(accounts: const [_found]),
+        );
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^Bank A,'));
+        await _tapAndLook(tester, RegExp('^Edit this account'));
+        await _tapAndLook(tester, RegExp('^Found in 2 emails'));
+        await _tapAndLook(tester, 'See another email');
       });
     }
   }

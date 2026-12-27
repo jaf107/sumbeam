@@ -17,7 +17,6 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 ## Decided, not finished
 
 - Clearer Inbox questions: a to-do list with icons, the account as a badge, related payments, kinds of money in, and own labels.
-- "Why it's here": showing which words of a message made an account or entry.
 - Asking whether two similar cards are one card or two.
 
 ## Known faults

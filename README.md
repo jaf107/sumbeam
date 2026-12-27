@@ -34,7 +34,7 @@ Run `npm run build` again after changing anything in `reader/`, and before putti
 | Table | Holds |
 | --- | --- |
 | `messages` | The encrypted text, emptied after 90 days |
-| `readings` | What the reader found in each message, kept for good |
+| `readings` | What the reader found in each message, and the words it used (encrypted), kept for good |
 | `entries` | One row per real payment, rebuilt from the readings |
 | `corrections` | What the person changed or deleted, never touched by a rebuild |
 | `shown_entries` | The two above together. The app shows this one |
