@@ -24,7 +24,7 @@ export interface Message {
 }
 
 /** What the reader found in one message. The server only stores it and hands it back. */
-export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { direction: 'in' | 'out'; isCard?: boolean; fromTail?: string; toTail?: string } };
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { direction: 'in' | 'out'; party?: string; isCard?: boolean; fromTail?: string; toTail?: string } };
 
 export interface Entry {
   id: string;
@@ -85,7 +85,7 @@ export function explain(text: string, receivedAt: string): { text: string; piece
 }
 
 /** Turns an email into plain text with long numbers hidden, and reads it. `text` is missing when nothing should be saved. */
-export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; text?: string; result?: ReadResult } {
+export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; senderName: string; text?: string; result?: ReadResult } {
   return JSON.parse(dart.email(JSON.stringify(mail), receivedAt));
 }
 

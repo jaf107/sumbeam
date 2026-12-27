@@ -506,3 +506,34 @@ test('a bank’s printed balance becomes the account’s amount, but a card’s 
   await call(ANN, 'POST', '/rebuild');
   assert.deepEqual(await amounts(), [{ type: 'bank', amount: 1234500 }]);
 });
+
+test('an account is called what its bank calls itself, unless the person named it', async () => {
+  await connect();
+  await db.query(`update public.accounts set name = 'Bank-a card' where name = 'Card A'`);
+  await db.query(`insert into public.accounts (user_id, name, type, tails, first_name) values ('${ANN}', 'Bank-a', 'bank', '{9999}', 'Bank-a 9999')`);
+  fake.names = { 'noreply@bank-a.example': 'Sample Bank PLC.', 'app@bank-a.example': 'Sample Bank Mobile' };
+  fake.mails = [purchase(), bankToBank(recent(2), '500.00', '9,500.00')];
+  await call(ANN, 'POST', '/sync');
+  const names = async () => (await db.query<{ name: string }>('select name from public.accounts order by name')).map((a) => a.name);
+  assert.deepEqual(await names(), ['Bank A', 'Bank B', 'Bank-a', 'Sample Bank card']);
+
+  // Emails saved before names were kept: one from each sender is opened again.
+  await db.query("update public.accounts set name = 'Bank-a card' where name = 'Sample Bank card'");
+  await db.query('update public.messages set sender_name = null');
+  fake.fetched = [];
+  await call(ANN, 'POST', '/sync');
+  assert.equal(fake.fetched.length, 2);
+  assert.deepEqual(await names(), ['Bank A', 'Bank B', 'Bank-a', 'Sample Bank card']);
+  await call(ANN, 'POST', '/sync');
+  assert.equal(fake.fetched.length, 2);
+});
+
+test('a shop keeps its category when its name gets better', async () => {
+  await save(cardPurchase(recent(2), 'SAMPLE SHOP DHAKA BD', '300.00', recent(2).slice(0, 10), '48,500.00'));
+  await db.query(`insert into public.categories (user_id, name) values ('${ANN}', 'Food')`);
+  await db.query(`insert into public.shops (user_id, name, category_id) select user_id, 'SAMPLE SHOP DHAKA BD', id from public.categories where user_id = '${ANN}' and name = 'Food'`);
+  await db.query(`update public.readings set reader_version = $1, result = jsonb_set(result, '{reading,party}', '"SAMPLE SHOP DHAKA BD"')`, [readerVersion - 1]);
+  await call(ANN, 'POST', '/rebuild');
+  assert.deepEqual(await db.query('select party from public.entries'), [{ party: 'SAMPLE SHOP' }]);
+  assert.deepEqual(await db.query("select c.name from public.shops s join public.categories c on c.id = s.category_id where s.name = 'SAMPLE SHOP'"), [{ name: 'Food' }]);
+});

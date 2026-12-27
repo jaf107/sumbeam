@@ -1,4 +1,5 @@
 import type { Db } from './db.ts';
+import { bankNames, domainOf, nameAccounts, nameFor, type BankNames } from './names.ts';
 import { match, read, readerVersion, type Account, type Entry, type Message, type Question, type ReadResult } from './reader.ts';
 import type { Seal } from './seal.ts';
 import { finalAccount, joinTyped } from './typed.ts';
@@ -13,6 +14,8 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
   return await db.transaction(async (tx) => {
     // One rebuild at a time for each person.
     await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [userId]);
+    const banks = await bankNames(tx, userId);
+    await nameAccounts(tx, userId, banks);
     const accounts = joinMerged(await tx.query<AccountRow>(
       `select id, name, type, tails, senders, aliases, merged_into, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
        from public.accounts where user_id = $1 order by created_at, id`, [userId]));
@@ -87,7 +90,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key));
     const questions = [
       ...stillShared(result.questions, await answeredParts(tx, userId)).filter((q) => about(q).every((id) => kept.has(id)) && !('account' in q && gone.has(q.account))).map((q) => ({ key: questionKey(q), type: q.type as string, detail: q as object })),
-      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered),
+      ...unknownAccounts(result.entries.filter((e) => !onKnown.includes(e)), messages, answered, banks),
       ...result.ignored.filter((i) => i.unclear).map((i) => ({ key: `unclear:${i.message}`, type: 'unclear', detail: { message: i.message, why: i.why, ...whereFrom(i.message, messages, accounts) } })),
     ];
     await tx.query(
@@ -134,16 +137,23 @@ export async function hasOldReadings(db: Db, userId: string): Promise<boolean> {
  * It does a few at a time, the newest first, and each time is saved by itself. All of them at once can take more computing time than the server has.
  */
 async function readAgain(db: Db, seal: Seal, userId: string) {
-  const old = await db.query<{ id: string; received_at: Date | string; body: string }>(
-    `select m.id, m.received_at, m.body from public.messages m join public.readings r on r.message_id = m.id
+  const old = await db.query<{ id: string; received_at: Date | string; body: string; shop: string | null }>(
+    `select m.id, m.received_at, m.body, r.result->'reading'->>'party' as shop from public.messages m join public.readings r on r.message_id = m.id
      where m.user_id = $1 and ${isOld} order by m.received_at desc limit ${AGAIN_AT_ONCE}`, [userId, readerVersion]);
   if (!old.length) return;
   const again = await Promise.all(old.map(async (m) => {
     const text = await seal.open(m.body, userId).catch(() => undefined);
     if (text === undefined) return { id: m.id }; // the key was lost or changed, so what was read before stays
     const receivedAt = new Date(m.received_at).toISOString();
-    return { id: m.id, result: read(text, receivedAt), pieces: await keptPieces(seal, userId, text, receivedAt) };
+    const result = read(text, receivedAt);
+    return { id: m.id, result, pieces: await keptPieces(seal, userId, text, receivedAt), was: m.shop?.toUpperCase(), shop: result.reading?.party?.toUpperCase() };
   }));
+  // What the person said about a shop also counts for its better name.
+  await db.query(
+    `insert into public.shops (user_id, name, category_id)
+     select distinct on (a.shop) $1::uuid, a.shop, s.category_id from jsonb_to_recordset($2::text::jsonb) as a(was text, shop text)
+       join public.shops s on s.user_id = $1 and s.name = a.was where a.shop <> a.was order by a.shop, s.category_id nulls last
+     on conflict (user_id, name) do nothing`, [userId, JSON.stringify(again)]);
   await db.query(
     `update public.readings r set result = coalesce(a.result, r.result), pieces = coalesce(a.pieces, r.pieces), reader_version = $2
      from jsonb_to_recordset($3::text::jsonb) as a(id uuid, result jsonb, pieces text) where r.message_id = a.id and r.user_id = $1`,
@@ -211,7 +221,7 @@ function questionKey(q: Question): string {
 }
 
 /** Cards and accounts that messages mention but the person has not added. Asked once each. */
-function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<string>) {
+function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<string>, banks: BankNames) {
   const seen = new Map<string, NewAccount>();
   const byId = new Map(messages.map((m) => [m.id, m]));
   for (const e of entries) {
@@ -223,11 +233,11 @@ function unknownAccounts(entries: Entry[], messages: Message[], answered: Set<st
     const { sender } = own;
     const isCard = (isAbout(own, tail) && own.result.reading?.isCard) || false;
     const key = `new_account:${tail || sender}`;
-    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, newest: e.id, name: nameFor(sender, isCard), isCard } };
+    const found = seen.get(key) ?? { key, type: 'new_account', detail: { tail, sender, messages: 0, newest: e.id, name: nameFor(sender, isCard, banks), isCard } };
     found.detail.messages += e.messages.length;
     // The app looks for this after someone pastes an SMS about an account it doesn't know yet.
     for (const id of e.messages) if (byId.get(id)!.receivedAt > byId.get(found.detail.newest)!.receivedAt) found.detail.newest = id;
-    if (isCard && !found.detail.isCard) Object.assign(found.detail, { isCard, name: nameFor(sender, isCard) }); // one message may not say so
+    if (isCard && !found.detail.isCard) Object.assign(found.detail, { isCard, name: nameFor(sender, isCard, banks) }); // one message may not say so
     seen.set(key, found);
   }
   return joinEndings([...seen.values()], answered, (id) => byId.get(id)!.receivedAt);
@@ -247,7 +257,7 @@ interface NewAccount {
 
 /** Some messages show three digits of an account and others four. From one sender, "234" and "1234" are one account. */
 function joinEndings(found: NewAccount[], answered: Set<string>, arrived: (message: string) => string): NewAccount[] {
-  const domain = (n: NewAccount) => n.detail.sender.split('@').at(-1)!.toLowerCase();
+  const domain = (n: NewAccount) => domainOf(n.detail.sender);
   const gone = new Set<NewAccount>();
   for (const short of found) {
     const { tail } = short.detail;
@@ -262,15 +272,4 @@ function joinEndings(found: NewAccount[], answered: Set<string>, arrived: (messa
     gone.add(short);
   }
   return found.filter((n) => !gone.has(n));
-}
-
-/** A first name for an account, from who writes about it: "alerts@samplebank.com.bd" becomes "Samplebank". */
-export function nameFor(sender: string, isCard: boolean): string {
-  const parts = (sender.split('@')[1] ?? '').split('.');
-  // Country endings come in two parts, such as com.bd.
-  const endings = parts.at(-1)!.length === 2 && parts.length > 2 ? 2 : 1;
-  const word = parts[parts.length - 1 - endings] || sender || 'New account';
-  // A sender such as "bKash" is spelled as the company likes it, but the domain never is.
-  const name = !sender.includes('@') ? word : word.length <= 4 ? word.toUpperCase() : word[0]!.toUpperCase() + word.slice(1);
-  return isCard ? `${name} card` : name;
 }

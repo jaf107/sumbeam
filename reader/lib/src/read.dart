@@ -5,11 +5,12 @@ library;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'email.dart';
+import 'names.dart';
 import 'pieces.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 5;
+const readerVersion = 6;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -264,16 +265,26 @@ final _partyPatterns = [
   RegExp(r'\bat ([A-Z][^.]+?)\.'),
 ];
 
-(String, Place)? _findParty(String text, Flat flat) {
+/// The shop or person, and the words it was read from.
+(String, Place)? _findParty(String text, Flat flat, Kind kind) {
   final row = _merchantRow.firstMatch(text);
   final merchant = row?[1]?.trim();
-  if (row != null && merchant != null && merchant.isNotEmpty) return (merchant, afterLabel(row));
+  if (row != null && merchant != null && merchant.isNotEmpty) {
+    // On a bill payment this only says "PAYMENT" or names the bank's card office.
+    return kind == Kind.cardPayment ? null : (shopName(merchant), afterLabel(row));
+  }
+  if (_noteRow.firstMatch(text) case final row?) {
+    if (personIn(row[0]!) case final m?) {
+      final start = row.start + m.start + m[0]!.lastIndexOf(m[1]!);
+      return (m[1]!, (start: start, end: start + m[1]!.length));
+    }
+  }
   for (final pattern in _partyPatterns) {
     final m = pattern.firstMatch(flat.words);
     final hit = m?[1]?.trim();
     if (m == null || hit == null || hit.isEmpty) continue;
     final start = m.start + m[0]!.indexOf(hit);
-    return (hit, flat.place(start, start + hit.length));
+    return (kind == Kind.spend ? shopName(hit) : hit, flat.place(start, start + hit.length));
   }
   return null;
 }
@@ -407,7 +418,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
     kind = Kind.transferOut;
   }
 
-  final (party, partyPlace) = _findParty(text, flatText) ?? (null, null);
+  final (party, partyPlace) = _findParty(text, flatText, kind) ?? (null, null);
   final note = _findNote(text);
   final date = _findDate(flat, receivedAt);
   final card = _cardWord(flat, direction == Direction.moneyOut ? tails.from : tails.to);

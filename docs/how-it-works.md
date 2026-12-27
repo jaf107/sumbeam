@@ -31,7 +31,8 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Duplicates, transfers, balances, questions | `reader/lib/src/match.dart` | `reader/test/match_test.dart` |
 | What refunds and paybacks do to a purchase | `reader/lib/src/totals.dart` | `reader/test/totals_test.dart` |
 | Fetching from Gmail | `server/sync.ts`, `server/google.ts` | `test/gmail.test.ts` |
-| Rebuilding and naming accounts | `server/ledger.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
+| Rebuilding | `server/ledger.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
+| Names of shops, people and banks | `reader/lib/src/names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `test/gmail.test.ts` |
 | SMS | `server/sms.ts` | `test/sms.test.ts` |
 | Tables and who may read them | a new file in `supabase/migrations/` | `test/privacy.test.ts` |
 | A screen | its folder in `app/lib/` | the test with the same name in `app/test/` |

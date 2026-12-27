@@ -30,6 +30,10 @@ class ReadEntries {
 
   /// Names by id.
   final Map<String, String> _accounts;
+  late final _cards = {
+    for (final row in _tables['accounts'])
+      if (row['type'] == 'card') row['id'],
+  };
   final _categories = <String, String>{};
   final _categoryOf = <String, String?>{};
   final _shops = <String, String>{};
@@ -66,7 +70,7 @@ class ReadEntries {
       id: id,
       kind: kind,
       day: row.dayOf('happened_at')!,
-      name: party.isEmpty ? _nameless(row, toAccount) : party,
+      name: party.isEmpty ? _nameless(row, toAccount, isBill: _cards.contains(row['to_account'])) : party,
       category: switch (kind) {
         EntryKind.income => 'Income',
         EntryKind.moved => 'Transfer',
@@ -105,20 +109,22 @@ class ReadEntries {
   };
 
   /// What to call an entry when no shop or person is named.
-  static String _nameless(Row row, String? toAccount) => switch ((row.text('kind'), row.textOrNull('label'))) {
-    (_, 'interest') => 'Bank interest',
-    (_, 'halal_profit') => 'Halal profit',
-    (_, 'interest_charged') => 'Card interest',
-    (_, 'interest_given') => 'Interest given away',
-    (_, 'salary') => 'Salary',
-    ('cash_withdrawal', _) => 'Cash withdrawal',
-    ('card_payment', _) => toAccount == null ? 'Card bill' : '$toAccount bill',
-    ('transfer', _) => toAccount == null ? 'Move' : 'Move to $toAccount',
-    ('transfer_out', _) => 'Bank transfer',
-    ('refund', _) => 'Refund',
-    ('money_in' || 'transfer_in', _) => 'Money in',
-    _ => 'Payment',
-  };
+  static String _nameless(Row row, String? toAccount, {required bool isBill}) =>
+      switch ((row.text('kind'), row.textOrNull('label'))) {
+        (_, 'interest') => 'Bank interest',
+        (_, 'halal_profit') => 'Halal profit',
+        (_, 'interest_charged') => 'Card interest',
+        (_, 'interest_given') => 'Interest given away',
+        (_, 'salary') => 'Salary',
+        ('cash_withdrawal', _) => 'Cash withdrawal',
+        ('card_payment', _) => toAccount == null ? 'Card bill' : '$toAccount bill',
+        ('transfer', _) when isBill && toAccount != null => '$toAccount bill',
+        ('transfer', _) => toAccount == null ? 'Move' : 'Move to $toAccount',
+        ('transfer_out', _) => 'Bank transfer',
+        ('refund', _) => 'Refund',
+        ('money_in' || 'transfer_in', _) => 'Money in',
+        _ => 'Payment',
+      };
 
   EntrySource _sourceOf(Row row) {
     if (row.yes('already_counted')) return EntrySource.noMessage;

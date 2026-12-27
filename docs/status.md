@@ -22,7 +22,7 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
-- Shop names keep the city, country or phone number that the card network adds.
+- A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
 
 ## Not proven yet
 
