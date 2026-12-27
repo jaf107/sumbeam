@@ -14,32 +14,15 @@ abstract interface class Server {
   /// was signed out from elsewhere.
   void follow(MoneyStore store, {required void Function(String because) onSignInEnded});
 
-  /// The ways to sign in that work today. Email always does.
-  Future<Set<SignIn>> waysIn();
+  /// The ways to sign in that work today.
+  Set<SignIn> get waysIn;
 
   /// Emails a 6-digit code. With [forThisAccount] the email becomes one more way into the account that is open.
   Future<void> sendCode(String email, {bool forThisAccount = false});
   Future<SignedIn> checkCode(String email, String code, {bool forThisAccount = false});
 
-  /// Opens Apple's or Google's own page. In the web app, its answer loads Sumbeam again from the start, and
-  /// [finishSignIn] takes it from there. Null when the person came back without signing in.
-  Future<SignedIn?> signInWith(SignIn way);
-
-  /// Whether the person is just back from signing in on such a page.
-  bool get isBackFromSignIn;
-
-  /// Null when [isBackFromSignIn] is false.
-  Future<SignedIn?> finishSignIn();
-
-  /// Adds Apple or Google as one more way into the account that is open. True once it is connected. In the web app,
-  /// Sumbeam loads again from the start, and [finishConnecting] tells how it went.
-  Future<bool> connect(SignIn way);
-
-  /// Null when the person isn't just back from connecting.
-  Future<({SignIn way, String? problem})?> finishConnecting();
-
-  /// Apple or Google no longer opens this account.
-  Future<void> disconnect(SignIn way);
+  /// Opens Apple's or Google's own page.
+  Future<SignedIn> signInWith(SignIn way);
 
   /// Opens Google's own page, which asks whether Sumbeam may read the person's email. In the web app, Google's answer
   /// loads Sumbeam again from the start, and [finishGmail] takes it from there.

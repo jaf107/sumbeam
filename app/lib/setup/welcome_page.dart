@@ -49,7 +49,7 @@ class WelcomePage extends StatelessWidget {
       title: 'Sumbeam',
       buttons: [
         BigButton('Get started', onTap: onStart),
-        LinkButton('Sign in', onTap: onSignIn),
+        LinkButton('I’ve used Sumbeam before', onTap: onSignIn),
       ],
       children: [
         Text('See where your money goes without writing it down.', style: wordsStyle(context, WordSize.heading)),

@@ -35,7 +35,7 @@ class MadeUpServer implements Server {
   void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) => _store = store;
 
   @override
-  Future<Set<SignIn>> waysIn() async => SignIn.values.toSet();
+  Set<SignIn> get waysIn => SignIn.values.toSet();
 
   @override
   Future<void> sendCode(String email, {bool forThisAccount = false}) async {}
@@ -47,22 +47,7 @@ class MadeUpServer implements Server {
   }
 
   @override
-  Future<SignedIn?> signInWith(SignIn way) async => const SignedIn(isNew: true);
-
-  @override
-  bool get isBackFromSignIn => false;
-
-  @override
-  Future<SignedIn?> finishSignIn() async => null;
-
-  @override
-  Future<bool> connect(SignIn way) async => true;
-
-  @override
-  Future<({SignIn way, String? problem})?> finishConnecting() async => null;
-
-  @override
-  Future<void> disconnect(SignIn way) async {}
+  Future<SignedIn> signInWith(SignIn way) async => const SignedIn(isNew: true);
 
   @override
   Future<GmailAnswer> connectGmail() async => GmailAnswer.allowed;

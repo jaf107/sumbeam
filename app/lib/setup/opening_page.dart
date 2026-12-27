@@ -15,9 +15,8 @@ class OpeningPage extends StatefulWidget {
   /// Whether the person has finished the setup. If not, everything has to come from the server.
   final bool isSetUp;
 
-  /// Gets Google's answer about Gmail, if the person is just back from its page, or how connecting a way to sign in
-  /// went.
-  final void Function(GmailAnswer? gmail, String? connected) onOpen;
+  /// Gets Google's answer, if the person is just back from its page.
+  final ValueChanged<GmailAnswer?> onOpen;
   final ValueChanged<String> onSignInEnded;
 
   @override
@@ -34,12 +33,11 @@ class _OpeningPageState extends State<OpeningPage> with Busy {
   void _open() => ask(() async {
     final (server, store) = (ServerScope.of(context), MoneyScope.read(context));
     try {
-      final connected = await server.finishConnecting();
       final gmail = await server.finishGmail();
       final money = await (widget.isSetUp ? server.open() : server.loadMoney());
       if (!mounted) return;
       store.show(money);
-      widget.onOpen(gmail, connected == null ? null : connected.problem ?? '${connected.way.name} is connected');
+      widget.onOpen(gmail);
     } on ServerProblem catch (ended) {
       if (server.isSignedIn || !mounted) rethrow;
       widget.onSignInEnded(ended.message);

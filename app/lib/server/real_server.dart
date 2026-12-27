@@ -2,7 +2,6 @@ import 'dart:async';
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/rows.dart';
-import '../lock/kept_on_phone.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
@@ -12,8 +11,7 @@ import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
 import 'email_sign_in.dart';
-import 'outside_page.dart';
-import 'outside_sign_in.dart';
+import 'google_page.dart';
 import 'server.dart';
 import 'server_calls.dart';
 
@@ -26,14 +24,8 @@ class RealServer implements Server {
     this._calls, {
     required this._copy,
     this._pause = const Duration(seconds: 4),
-    required KeptOnPhone kept,
-    Map<String, String>? fromOutside,
-    this._openPage = openOutsidePage,
-  }) : _fromOutside = fromOutside ?? takeOutsideAnswer() {
-    _outside = OutsideSignIn(_calls, kept, _fromOutside, _openPage);
-    // Then it says nothing about Gmail.
-    if (_outside.isBack) _fromOutside = const {};
-  }
+    Map<String, String>? fromGoogle,
+  }) : _fromGoogle = fromGoogle ?? takeGoogleAnswer();
 
   final ServerCalls _calls;
   late final _email = EmailSignIn(_calls);
@@ -41,18 +33,14 @@ class RealServer implements Server {
   /// How long to wait before asking the server again whether something arrived.
   final Duration _pause;
 
-  /// What Google or Apple answered, when the person is just back from its page.
-  Map<String, String> _fromOutside;
-
-  /// Null where Sumbeam can't open another page yet.
-  final Future<void> Function(Uri address)? _openPage;
-  late final OutsideSignIn _outside;
-
   /// Google lets an app read about 100 emails a minute. After that, the server says so and this waits before going on.
   Duration get _gmailPause => _pause * 4;
 
   /// How often in a row it waits without a single email read.
   static const _mostPauses = 10;
+
+  /// What Google answered, when the person is just back from its page.
+  Map<String, String> _fromGoogle;
 
   final PhoneCopy _copy;
   late final _keeper = MoneyKeeper(_calls, _copy, readNewEmails: _readNewEmails, pause: _pause * 3);
@@ -67,7 +55,7 @@ class RealServer implements Server {
   // Signing in
 
   @override
-  Future<Set<SignIn>> waysIn() => _outside.waysIn();
+  Set<SignIn> get waysIn => const {SignIn.email};
 
   @override
   Future<void> sendCode(String email, {bool forThisAccount = false}) =>
@@ -78,29 +66,7 @@ class RealServer implements Server {
       _email.checkCode(email, code, forThisAccount: forThisAccount);
 
   @override
-  Future<SignedIn?> signInWith(SignIn way) async {
-    await _outside.start(way);
-    return null;
-  }
-
-  @override
-  bool get isBackFromSignIn => _outside.isBackFromSignIn;
-
-  @override
-  Future<SignedIn?> finishSignIn() => _outside.finishSignIn();
-
-  @override
-  Future<bool> connect(SignIn way) async {
-    await _keeper.saveAll();
-    await _outside.start(way, forThisAccount: true);
-    return false;
-  }
-
-  @override
-  Future<({SignIn way, String? problem})?> finishConnecting() => _outside.finishConnecting();
-
-  @override
-  Future<void> disconnect(SignIn way) => _outside.disconnect(way);
+  Future<SignedIn> signInWith(SignIn way) async => throw const ServerProblem('That way doesn’t work yet.');
 
   @override
   Future<List<SignedInPhone>> phones() async => [
@@ -152,10 +118,6 @@ class RealServer implements Server {
 
   @override
   Future<GmailAnswer> connectGmail() async {
-    final openPage = _openPage;
-    if (openPage == null) {
-      throw const ServerProblem('Connect Gmail in the web app for now. It then works here too.');
-    }
     await _keeper.saveAll();
     final address = switch (await _calls.post('/functions/v1/gmail/start')) {
       {'url': final String url} => Uri.tryParse(url),
@@ -163,14 +125,13 @@ class RealServer implements Server {
     };
     // Someone who types their Google password has to be on Google's page.
     if (address == null || address.origin != 'https://accounts.google.com') throw ServerProblem.noInternet;
-    _outside.forget();
-    await openPage(address);
+    await openGooglePage(address);
     return GmailAnswer.refused;
   }
 
   @override
   Future<GmailAnswer?> finishGmail() async {
-    final answer = _fromOutside;
+    final answer = _fromGoogle;
     if (answer.isEmpty) return null;
     var result = GmailAnswer.refused;
     if (answer case {'code': final code, 'state': final state}) {
@@ -181,7 +142,7 @@ class RealServer implements Server {
         // The box for reading emails wasn't ticked, or it took too long. Trying again solves both.
       }
     }
-    _fromOutside = const {};
+    _fromGoogle = const {};
     return result;
   }
 

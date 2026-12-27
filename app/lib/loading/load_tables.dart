@@ -45,18 +45,6 @@ Future<Tables> loadTables(ServerCalls calls) async {
   return Tables(
     Map.fromIterables(_tables.keys, tables.cast()),
     gmail: (gmail as Row)['connection'] as Row?,
-    signIns: _signIns(person as Row),
+    signIns: [...?((person as Row)['identities'] as List?)?.cast<Row>()],
   );
 }
-
-/// A code sent to the account's own address always opens it, also when the person signed up with Google. So email is
-/// listed whenever there is an address.
-List<Row> _signIns(Row person) => [
-  for (final row in [...?(person['identities'] as List?)?.cast<Row>()])
-    if (row['provider'] != 'email') row,
-  if (person.text('email') case final email when email.isNotEmpty)
-    {
-      'provider': 'email',
-      'identity_data': {'email': email},
-    },
-];

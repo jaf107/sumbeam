@@ -1,6 +1,5 @@
 import 'server.dart';
 import 'server_calls.dart';
-import 'who_signed_in.dart';
 
 /// Signing in with a 6-digit code sent by email. There is no password that could leak.
 class EmailSignIn {
@@ -23,8 +22,23 @@ class EmailSignIn {
       'token': code,
     });
     _calls.startSignIn(answer);
-    return whoSignedIn(_calls);
+    return _who();
   });
+
+  /// Everyone gets a cash account at once, so that alone doesn't mean they used Sumbeam before.
+  Future<SignedIn> _who() async {
+    final found = await Future.wait([
+      _calls.get('/rest/v1/accounts?select=id&type=neq.cash&limit=1'),
+      _calls.get('/rest/v1/entries?select=id&limit=1'),
+    ]);
+    if (found case [[], []]) return const SignedIn(isNew: true);
+    return SignedIn(isNew: false, hasGmail: await _hasGmail());
+  }
+
+  Future<bool> _hasGmail() async => switch (await _calls.get('/functions/v1/gmail/status')) {
+    {'connection': {'last_error': final Object? problem}} => problem != 'reconnect',
+    _ => false,
+  };
 
   /// Ends the sign-in on this phone only.
   Future<void> signOut() async {

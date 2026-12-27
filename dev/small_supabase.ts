@@ -4,7 +4,6 @@
  *
  *   node dev/small_supabase.ts 8765
  */
-import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { handleAccount } from '../server/account.ts';
 import { google } from '../server/google.ts';
@@ -40,10 +39,7 @@ await db.query(`insert into auth.sessions (id, user_id, user_agent, created_at) 
   ('${thisOne}', '${ANN}', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', now()),
   ('00000000-0000-4000-8000-0000000000a2', '${ANN}', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', now() - interval '7 days')`);
 const signIn = { access_token: `made.${Buffer.from(JSON.stringify({ session_id: thisOne })).toString('base64url')}.up`, refresh_token: 'long', expires_in: 3600 };
-const byEmail = { provider: 'email', identity_id: 'by-email', created_at: '2026-01-01T00:00:00Z', identity_data: { email: 'ann@example.com' } };
-const person = { id: ANN, email: 'ann@example.com', created_at: byEmail.created_at, identities: [byEmail] };
-/** The fingerprint of the secret that the app kept when it left for Google's page. This Google always says yes. */
-let fingerprint = '';
+const person = { id: ANN, identities: [{ provider: 'email', identity_data: { email: 'ann@example.com' } }] };
 const user = async (req: Request) => (req.headers.get('authorization') === `Bearer ${signIn.access_token}` ? ANN : undefined);
 const env = {
   db, user, seal: await seal(Buffer.alloc(32, 7).toString('base64')), appUrl: app,
@@ -72,31 +68,6 @@ async function answer(req: Request): Promise<Response> {
 }
 
 async function auth(path: string, req: Request): Promise<Response> {
-  const query = new URL(req.url).searchParams;
-  if (path.endsWith('/settings')) return Response.json({ external: { email: true, google: true, apple: false } });
-  if (path.endsWith('/authorize')) {
-    if (path.includes('/identities/') && query.has('skip_http_redirect')) {
-      if (!await user(req)) return Response.json({ error_code: 'no_authorization' }, { status: 401 });
-      query.delete('skip_http_redirect');
-      return Response.json({ url: `${here}/auth/v1/authorize?${query}` });
-    }
-    fingerprint = query.get('code_challenge')!;
-    if (!person.identities.some((way) => way.provider === 'google')) {
-      person.identities.push({ ...byEmail, provider: 'google', identity_id: 'by-google', created_at: new Date().toISOString() });
-    }
-    return new Response(null, { status: 302, headers: { location: `${app}/?code=from-google` } });
-  }
-  if (path.endsWith('/token') && query.get('grant_type') === 'pkce') {
-    const { auth_code, code_verifier } = await req.json() as { auth_code: string; code_verifier: string };
-    const isOurs = createHash('sha256').update(code_verifier).digest('base64url') === fingerprint;
-    fingerprint = '';
-    return isOurs && auth_code === 'from-google'
-      ? Response.json({ ...signIn, user: person }) : Response.json({ error_code: 'bad_code_verifier' }, { status: 400 });
-  }
-  if (path.endsWith('/identities/by-google') && req.method === 'DELETE') {
-    person.identities = person.identities.filter((way) => way.provider !== 'google');
-    return Response.json({});
-  }
   if (path.endsWith('/token')) return Response.json(signIn);
   if (path.endsWith('/user')) return Response.json(person);
   if (!path.endsWith('/verify')) return Response.json({});

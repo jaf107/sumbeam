@@ -12,18 +12,14 @@ class SetupMemory {
 
   final KeptOnPhone _kept;
 
-  /// Of the steps before signing in, only the page where the person chose Google matters. Otherwise all of that starts
-  /// again anyway.
+  /// Only steps after signing in matter, because before that everything starts again anyway.
   void remember(SetupStep step, {required bool isBack}) {
     if (isBack) {
       _kept.write(_name, _back);
-    } else if (step.index >= SetupStep.gmail.index || step == SetupStep.signUp || step == SetupStep.signIn) {
+    } else if (step.index >= SetupStep.gmail.index) {
       _kept.write(_name, step.name);
     }
   }
-
-  /// The page to go on with for someone who is just back from Google's sign-in page.
-  SetupStep get signInPage => _kept.read(_name) == SetupStep.signIn.name ? SetupStep.signIn : SetupStep.signUp;
 
   void forget() => _kept.remove(_name);
 
@@ -37,8 +33,7 @@ class SetupMemory {
     final kept = _kept.read(_name);
     final step = SetupStep.values.where((s) => s.name == kept).firstOrNull;
     // Someone who used Sumbeam before, or whose browser forgot the step. The page offers all that is missing.
-    final isBeforeSigningIn = step != null && step.index < SetupStep.gmail.index;
-    if (kept == null || kept == _back || isBeforeSigningIn) return (step: SetupStep.everythingIsBack, isBack: true);
+    if (kept == null || kept == _back) return (step: SetupStep.everythingIsBack, isBack: true);
     final next = switch ((gmail, step)) {
       (GmailAnswer.allowed, _) => SetupStep.lock,
       (GmailAnswer.refused, _) => SetupStep.gmailRefused,

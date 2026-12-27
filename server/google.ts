@@ -19,12 +19,16 @@ export class GoogleProblem extends Error {}
 /** Too many requests for now. Google allows each person 6,000 units a minute, and reading one full email costs 60. */
 export class GoogleLimit extends GoogleProblem {}
 
+/** Gmail finds only the words it is given, so a purchase abroad needs its own currency's code here. */
+const MONEY_WORDS = 'BDT Tk Taka ৳ amount USD EUR GBP INR SAR AED QAR KWD OMR BHD SGD MYR THB IDR LKR NPR PKR MVR CNY HKD JPY KRW TRY CAD AUD NZD CHF';
+const PAYMENT_WORDS = 'transaction debited credited payment transferred withdrawn purchase spent charged paid sent received deposited';
+
 /**
- * Any message that mentions an amount of money and a transaction word. No bank is named, so a new bank works
- * without a change. Everything this finds is read in memory, and only real transactions are saved.
+ * Any message that mentions money and a payment. No bank is named, so a new bank works without a change. Everything
+ * this finds is read in memory, and only real transactions are saved. After adding a word, run a migration that empties
+ * `synced_to`, as in 20261227020000_search_mail_again.sql, or older mail with that word is never found.
  */
-export const MONEY_MAIL =
-  '{BDT Tk Taka USD ৳} {transaction debited credited payment transferred withdrawn} -in:sent -in:drafts -in:chats -category:promotions';
+export const MONEY_MAIL = `{${MONEY_WORDS}} {${PAYMENT_WORDS}} -in:sent -in:drafts -in:chats -category:promotions`;
 
 export function google(config: GoogleConfig) {
   const call = config.fetch ?? fetch;
