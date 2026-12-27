@@ -2,6 +2,7 @@ import type { Db } from './db.ts';
 import { match, read, readerVersion, type Account, type Entry, type Message, type Question, type ReadResult } from './reader.ts';
 import type { Seal } from './seal.ts';
 import { finalAccount, joinTyped } from './typed.ts';
+import { keptPieces } from './why.ts';
 
 /**
  * Rebuilds a person's entries and inbox questions from what was read in their messages. Safe to run any number of times,
@@ -120,8 +121,10 @@ async function readAgain(tx: Db, seal: Seal, userId: string) {
   for (const m of old) {
     const text = await seal.open(m.body, userId).catch(() => undefined);
     if (text === undefined) continue; // the key was lost or changed, so what was read before stays
-    const result = read(text, new Date(m.received_at).toISOString());
-    await tx.query('update public.readings set result = $2::text::jsonb, reader_version = $3 where message_id = $1', [m.id, JSON.stringify(result), readerVersion]);
+    const receivedAt = new Date(m.received_at).toISOString();
+    const result = read(text, receivedAt);
+    await tx.query('update public.readings set result = $2::text::jsonb, reader_version = $3, pieces = $4 where message_id = $1',
+      [m.id, JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt)]);
   }
 }
 

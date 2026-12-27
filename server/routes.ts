@@ -2,8 +2,10 @@ import type { Db } from './db.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
 import type { Seal } from './seal.ts';
+import { chooseStart, countOlder, readStart, startStatus } from './start_day.ts';
 import { syncUser } from './sync.ts';
 import { json } from './web.ts';
+import { whyMessage } from './why.ts';
 
 export interface Env {
   db: Db;
@@ -32,14 +34,31 @@ async function route(req: Request, env: Env): Promise<Response> {
 
   switch (path) {
     case 'POST /start': {
+      const asked = await req.json().catch(() => ({})) as { choice?: unknown; day?: unknown };
+      const start = readStart(asked);
       const state = crypto.randomUUID() + crypto.randomUUID();
       await env.db.query("delete from public.gmail_states where expires_at < now()");
-      await env.db.query("insert into public.gmail_states (state, user_id, expires_at) values ($1, $2, now() + interval '10 minutes')", [state, userId]);
+      await env.db.query("insert into public.gmail_states (state, user_id, expires_at, start_choice, read_from) values ($1, $2, now() + interval '10 minutes', $3, $4)",
+        [state, userId, start?.choice ?? null, start?.from.toISOString() ?? null]);
       return json({ url: env.google.consentUrl(state) });
     }
     case 'GET /status': {
       const [row] = await env.db.query('select email, synced_to, last_error from public.gmail_connections where user_id = $1', [userId]);
       return json({ connection: row ?? null });
+    }
+    case 'GET /start-day':
+      return json({ start: await startStatus(env.db, userId) });
+    case 'GET /older': { // how many emails a start day would add, before the person decides
+      const start = readStart(Object.fromEntries(new URL(req.url).searchParams));
+      if (!start) return json({ error: 'bad_request' }, 400);
+      const count = await countOlder(env.db, env.google, userId, start.from);
+      return count === undefined ? json({ error: 'not_connected' }, 404) : json({ count });
+    }
+    case 'POST /start-day': {
+      const start = readStart(await req.json().catch(() => ({})) as { choice?: unknown; day?: unknown });
+      if (!start) return json({ error: 'bad_request' }, 400);
+      if (!await chooseStart(env.db, env.google, userId, start)) return json({ error: 'not_connected' }, 404);
+      return json({ start: await startStatus(env.db, userId) });
     }
     case 'POST /finish':
       return await finish(req, env, userId);
@@ -47,11 +66,9 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ result: await syncUser(env.db, env.google, env.seal, userId) });
     case 'POST /rebuild': // after an account is added or changed
       return json(await rebuild(env.db, env.seal, userId));
-    case 'GET /message': { // the text behind an entry, while it is kept
-      const id = new URL(req.url).searchParams.get('id');
-      const [row] = await env.db.query<{ body: string | null }>('select body from public.messages where user_id = $1 and id::text = $2', [userId, id]);
-      if (!row) return json({ error: 'not_found' }, 404);
-      return json({ text: row.body && await env.seal.open(row.body, userId) });
+    case 'GET /message': { // why an entry or account is there
+      const why = await whyMessage(env.db, env.seal, userId, new URL(req.url).searchParams.get('id'));
+      return why ? json(why) : json({ error: 'not_found' }, 404);
     }
     case 'POST /disconnect':
       await endGmail(env, userId);
@@ -72,7 +89,7 @@ function callback(url: URL, appUrl: string): Response {
 async function finish(req: Request, env: Env, userId: string): Promise<Response> {
   const { code, state } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown };
   if (typeof code !== 'string' || typeof state !== 'string') return json({ error: 'bad_request' }, 400);
-  const [valid] = await env.db.query('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning 1 as ok', [state, userId]);
+  const [valid] = await env.db.query<{ start_choice: string | null; read_from: Date | string | null }>('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning start_choice, read_from', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
 
   const tokens = await env.google.exchangeCode(code);
@@ -81,10 +98,12 @@ async function finish(req: Request, env: Env, userId: string): Promise<Response>
   await env.db.transaction(async (tx) => {
     const [secret] = await tx.query<{ id: string }>('select vault.create_secret($1) as id', [tokens.refresh_token]);
     await tx.query(
-      `insert into public.gmail_connections (user_id, email, token_secret_id) values ($1, $2, $3)
-       on conflict (user_id) do update set token_secret_id = excluded.token_secret_id, last_error = null, busy_until = null,
-         synced_to = case when gmail_connections.email = excluded.email then gmail_connections.synced_to end, email = excluded.email`,
-      [userId, email, secret!.id]);
+      `insert into public.gmail_connections as c (user_id, email, token_secret_id, start_choice, read_from)
+       values ($1, $2, $3, coalesce($4, 'quarter'), $5)
+       on conflict (user_id) do update set token_secret_id = excluded.token_secret_id, last_error = null, busy_until = null, unfinished = true,
+         synced_to = case when c.email = excluded.email then c.synced_to end, covered_from = case when c.email = excluded.email then c.covered_from end,
+         email = excluded.email`,
+      [userId, email, secret!.id, valid.start_choice, new Date(valid.read_from ?? readStart({ choice: 'quarter' })!.from).toISOString()]);
   });
   return json({ email });
 }
@@ -99,14 +118,17 @@ export async function endGmail(env: Pick<Env, 'db' | 'google'>, userId: string):
   await env.db.query('delete from public.gmail_connections where user_id = $1', [userId]);
 }
 
-/** Called every few hours by the database, with a secret only the two of them know. */
+/** Every three hours, and every minute while mail is still waiting, unless the app is reading it right now. The schedule in the database has the same rule. */
+const isDue = `last_error is distinct from 'reconnect' and (unfinished and checked_at < now() - interval '50 seconds' or checked_at is null or checked_at < now() - interval '3 hours')
+  and (busy_until is null or busy_until < now())`;
+
+/** Called by the database when someone is due, with a secret only the two of them know. */
 async function cron(req: Request, env: Env): Promise<Response> {
   const [ok] = await env.db.query(
     "select 1 as ok from vault.decrypted_secrets where name = 'gmail_cron' and decrypted_secret = $1", [req.headers.get('x-cron-secret') ?? '']);
   if (!ok) return json({ error: 'forbidden' }, 403);
   const due = await env.db.query<{ user_id: string }>(
-    `select user_id from public.gmail_connections where last_error is distinct from 'reconnect' and (busy_until is null or busy_until < now())
-     order by checked_at nulls first limit 5`);
+    `select user_id from public.gmail_connections where ${isDue} order by checked_at nulls first limit 5`);
   let failed = 0;
   for (const { user_id } of due) await syncUser(env.db, env.google, env.seal, user_id).catch(() => failed++);
   return json({ checked: due.length, failed });

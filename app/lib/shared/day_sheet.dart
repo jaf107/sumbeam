@@ -7,10 +7,12 @@ import '../money/days.dart';
 import 'choice_sheet.dart';
 import 'tap_area.dart';
 
-/// Slides up a calendar. Days after [today] can't be picked, because an entry has already happened.
+/// Slides up a calendar. Days after [today] can't be picked, because an entry has already happened, and
+/// neither can days before [first].
 Future<void> showDays(
   BuildContext context, {
   required DateTime today,
+  DateTime? first,
   required DateTime chosen,
   required ValueChanged<DateTime> onChoose,
 }) => showSheet(
@@ -18,6 +20,7 @@ Future<void> showDays(
   title: 'Which day?',
   content: (sheet) => _Calendar(
     today: today,
+    first: first,
     chosen: chosen,
     onChoose: (day) {
       Navigator.pop(sheet);
@@ -27,9 +30,10 @@ Future<void> showDays(
 );
 
 class _Calendar extends StatefulWidget {
-  const _Calendar({required this.today, required this.chosen, required this.onChoose});
+  const _Calendar({required this.today, required this.first, required this.chosen, required this.onChoose});
 
   final DateTime today;
+  final DateTime? first;
   final DateTime chosen;
   final ValueChanged<DateTime> onChoose;
 
@@ -45,6 +49,8 @@ class _CalendarState extends State<_Calendar> {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final first = widget.first;
+    final isFirst = first != null && !_month.isAfter(first.firstOfMonth);
     final isLast = !_month.isBefore(widget.today.firstOfMonth);
     // The week starts on Sunday, as calendars in Bangladesh do.
     final emptyBefore = _month.weekday % 7;
@@ -60,7 +66,7 @@ class _CalendarState extends State<_Calendar> {
         children: [
           Row(
             children: [
-              _arrow(look, AppIcon.left, 'Earlier month', () => _move(-1)),
+              if (isFirst) const SizedBox(width: 44) else _arrow(look, AppIcon.left, 'Earlier month', () => _move(-1)),
               Expanded(child: Words('${_month.monthName} ${_month.year}', heavy: true, align: TextAlign.center)),
               if (isLast) const SizedBox(width: 44) else _arrow(look, AppIcon.right, 'Later month', () => _move(1)),
             ],
@@ -94,7 +100,7 @@ class _CalendarState extends State<_Calendar> {
   Widget _day(Look look, DateTime? day) {
     if (day == null) return const SizedBox(height: 46);
     final isChosen = day == widget.chosen;
-    final isLater = day.isAfter(widget.today);
+    final isOutside = day.isAfter(widget.today) || day.isBefore(widget.first ?? day);
     final words = Container(
       height: 44,
       margin: const EdgeInsets.all(1),
@@ -105,12 +111,12 @@ class _CalendarState extends State<_Calendar> {
         heavy: isChosen || day == widget.today,
         color: isChosen
             ? look.main.text
-            : isLater
+            : isOutside
             ? look.axis
             : look.ink,
       ),
     );
-    if (isLater) return ExcludeSemantics(child: words);
+    if (isOutside) return ExcludeSemantics(child: words);
     return TapArea(onTap: () => widget.onChoose(day), label: day.longName, isChosen: isChosen, child: words);
   }
 }

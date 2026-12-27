@@ -66,14 +66,22 @@ export interface GmailMessage {
 }
 
 const dart = (globalThis as unknown as {
-  sumbeamReader: { version: number; read(text: string, receivedAt: string): string; email(mail: string, receivedAt: string): string; sms(text: string, receivedAt: string): string; match(messages: string, accounts: string): string };
+  sumbeamReader: { version: number; read(text: string, receivedAt: string): string; explain(text: string, receivedAt: string): string; email(mail: string, receivedAt: string): string; sms(text: string, receivedAt: string): string; match(messages: string, accounts: string): string };
 }).sumbeamReader;
+
+/** Words of a message that decided how it was read. The places are positions in the explained text. */
+export interface Piece { what: string; words: string; says?: string; start?: number; end?: number }
 
 /** Goes up when the rules change. */
 export const readerVersion = dart.version;
 
 export function read(text: string, receivedAt: string): ReadResult {
   return JSON.parse(dart.read(text, receivedAt));
+}
+
+/** The message in a readable form, and the pieces of it that were used. */
+export function explain(text: string, receivedAt: string): { text: string; pieces: Piece[] } {
+  return JSON.parse(dart.explain(text, receivedAt));
 }
 
 /** Turns an email into plain text with long numbers hidden, and reads it. `text` is missing when nothing should be saved. */
