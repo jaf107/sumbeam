@@ -10,6 +10,10 @@ import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/activity/activity_screen.dart';
+import 'package:sumbeam/settings/settings_screen.dart';
+import 'package:sumbeam/settings/sign_in_page.dart';
+import 'package:sumbeam/settings/theme_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/setup/finish_setup_page.dart';
 import 'package:sumbeam/setup/starting_amounts_page.dart';
@@ -148,6 +152,30 @@ void main() {
     expect(find.byType(AddEntry), findsOneWidget);
     await _type(tester, [LogicalKeyboardKey.escape]);
     expect(find.byType(AddEntry), findsNothing);
+  });
+
+  testWidgets('Settings opens each setting beside the list', (tester) async {
+    await _openOnComputer(tester);
+    await _menu(tester, 'Settings');
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(button(RegExp('^Inbox, ')), findsOneWidget, reason: 'only the menu has it');
+    await tap(tester, RegExp('^Theme, .*same as computer'));
+    expect(find.byType(SignInPage), findsNothing);
+    expect(button('Back'), findsNothing);
+    await tap(tester, RegExp('^Pick your own colours'));
+    await tap(tester, 'Back');
+    expect(find.byType(ThemePage), findsOneWidget);
+  });
+
+  testWidgets('Months has two columns, and the entries behind a number open in Activity', (tester) async {
+    await _openOnComputer(tester);
+    await _menu(tester, 'Months');
+    final (left, right) = (tester.getTopLeft(words('Day by day')), tester.getTopLeft(words('What changed')));
+    expect(left.dy, right.dy);
+    expect(left.dx, lessThan(right.dx));
+    await tap(tester, RegExp('^Food, '));
+    expect(find.byType(ActivityScreen), findsOneWidget);
   });
 
   testWidgets('a tablet keeps the number keys', (tester) async {
