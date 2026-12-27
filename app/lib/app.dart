@@ -73,8 +73,8 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late bool _isSignedIn = widget.data != null;
 
   /// Signed in on this phone before, so the money only has to be loaded.
-  late bool _isOpening = widget.data == null && widget.server.isSignedIn;
-  var _start = (step: SetupStep.welcome, isBack: false);
+  late bool _isOpening = widget.data == null && widget.server.isSignedIn && !widget.server.isBackFromSignIn;
+  late var _start = (step: widget.server.isBackFromSignIn ? _setup.signInPage : SetupStep.welcome, isBack: false);
   String? _signedOutBecause;
   DateTime? _leftAt;
 
@@ -106,7 +106,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   }
 
   /// The money of someone who was signed in already is there. Without a passcode, the setup was never finished.
-  void _opened(GmailAnswer? gmail) {
+  void _opened(GmailAnswer? gmail, String? connected) {
     setState(() {
       _isOpening = false;
       _isSignedIn = _lock.hasPasscode;
@@ -117,6 +117,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
     if (gmail == GmailAnswer.allowed && isNew) _gmailConnected();
     if (!_isSignedIn) return;
     unawaited(_catchUp());
+    if (connected != null) _store.say(connected);
     if (gmail == GmailAnswer.allowed) _store.say('Gmail is connected');
     if (gmail == GmailAnswer.refused) _store.say('Gmail isn’t connected. Google didn’t get your permission.');
   }

@@ -7,14 +7,16 @@ import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/server/server.dart';
+import 'package:sumbeam/settings/settings.dart';
 
 import 'support.dart';
 
 /// Someone who was signed in when Sumbeam closed.
 class _SignedIn extends MadeUpServer {
-  _SignedIn({this.gmail, this.problem}) : super(speed: Duration.zero);
+  _SignedIn({this.gmail, this.connected, this.problem}) : super(speed: Duration.zero);
 
   GmailAnswer? gmail;
+  ({SignIn way, String? problem})? connected;
   ServerProblem? problem;
   bool _isSignedIn = true;
   late void Function(String because) _onSignInEnded;
@@ -34,13 +36,33 @@ class _SignedIn extends MadeUpServer {
   Future<GmailAnswer?> finishGmail() async => gmail;
 
   @override
+  Future<({SignIn way, String? problem})?> finishConnecting() async => connected;
+
+  @override
   Future<MyMoney> loadMoney() async {
     if (problem case final problem?) throw problem;
     return super.loadMoney();
   }
 }
 
-Future<void> _open(WidgetTester tester, _SignedIn server, {String? step, bool hasPasscode = false}) async {
+/// Someone who left for Google's page to sign in, and is back. [who] is null when they cancelled.
+class _BackFromGoogle extends MadeUpServer {
+  _BackFromGoogle(this.who) : super(speed: Duration.zero);
+
+  final SignedIn? who;
+  bool _isBack = true;
+
+  @override
+  bool get isBackFromSignIn => _isBack;
+
+  @override
+  Future<SignedIn?> finishSignIn() async {
+    _isBack = false;
+    return who ?? (throw const ServerProblem('Google didn’t finish.'));
+  }
+}
+
+Future<void> _open(WidgetTester tester, Server server, {String? step, bool hasPasscode = false}) async {
   final kept = KeptWhileOpen();
   if (step != null) kept.write('setup-step', step);
   if (hasPasscode) await Lock(kept, rounds: 1).choose('274910');
@@ -119,5 +141,40 @@ void main() {
     await _unlock(tester);
     await tap(tester, 'Try again');
     expect(find.text('Sign in to open Sumbeam'), findsOneWidget);
+  });
+
+  testWidgets('back from Google, someone new goes on with Gmail', (tester) async {
+    await _open(tester, _BackFromGoogle(const SignedIn(isNew: true)), step: 'signUp');
+    expect(find.text('Connect your email'), findsOneWidget);
+  });
+
+  testWidgets('back from Google, someone who used Sumbeam before gets everything', (tester) async {
+    const who = SignedIn(isNew: false, hasGmail: true, justConnected: SignIn.google);
+    await _open(tester, _BackFromGoogle(who), step: 'signIn');
+    expect(find.text('Everything is back'), findsOneWidget);
+    expect(find.text('Google is now connected'), findsOneWidget);
+  });
+
+  testWidgets('signing in with a Google that has no account says so', (tester) async {
+    await _open(tester, _BackFromGoogle(const SignedIn(isNew: true)), step: 'signIn');
+    expect(find.text('We can’t find your account'), findsOneWidget);
+  });
+
+  testWidgets('after cancelling at Google, the same page says so and leads back', (tester) async {
+    await _open(tester, _BackFromGoogle(null), step: 'signIn');
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Google didn’t finish.'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(button('Get started'), findsOneWidget);
+  });
+
+  testWidgets('back from connecting Google, it opens behind the lock and says how it went', (tester) async {
+    for (final (problem, says) in [(null, 'Google is connected'), ('It opens another account.', null)]) {
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, _SignedIn(connected: (way: SignIn.google, problem: problem)), hasPasscode: true);
+      expect(find.text('Sumbeam is locked'), findsOneWidget);
+      await _unlock(tester);
+      expect(words(says ?? problem!), findsOneWidget);
+    }
   });
 }
