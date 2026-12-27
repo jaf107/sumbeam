@@ -1,6 +1,6 @@
 import type { Db } from './db.ts';
 import { GoogleLimit, ReconnectNeeded, type Google } from './google.ts';
-import { rebuild } from './ledger.ts';
+import { hasOldReadings, rebuild } from './ledger.ts';
 import { readEmail, readerVersion, type GmailMessage } from './reader.ts';
 import type { Seal } from './seal.ts';
 import { keptPieces } from './why.ts';
@@ -113,13 +113,15 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
       }
     }
 
-    if (saved || connection.entries_stale) await rebuild(db, seal, userId);
+    // Messages read with older rules follow in the next runs, a few in each.
+    if (saved || connection.entries_stale || await hasOldReadings(db, userId)) await rebuild(db, seal, userId);
+    const moreToRead = moreNew || await hasOldReadings(db, userId);
     // The person may have chosen another start meanwhile. Then there is more to do, and the count is about that one.
     const [after] = await db.query<{ unfinished: boolean }>(
       `update public.gmail_connections set busy_until = null, entries_stale = false, last_error = null, synced_to = $2, covered_from = $3,
          unfinished = $4 or read_from < $3, older_left = case when read_from = $5 then coalesce($6, older_left) else older_left end
        where user_id = $1 returning unfinished`,
-      [userId, syncedTo.toISOString(), covered.toISOString(), moreNew, start.toISOString(), olderLeft]);
+      [userId, syncedTo.toISOString(), covered.toISOString(), moreToRead, start.toISOString(), olderLeft]);
     return { saved, more: after?.unfinished ?? false, read, limited };
   } catch (error) {
     // Only a short reason is kept. Never the message or a token.
