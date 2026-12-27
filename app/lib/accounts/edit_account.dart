@@ -11,10 +11,12 @@ import '../money/taka.dart';
 import '../shared/account_icon.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/link_button.dart';
+import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../shared/text_box.dart';
 import '../shared/typing_page.dart';
+import '../why/why_page.dart';
 
 /// Changes an account's name or kind, or merges it into another one when the same account is there twice.
 class EditAccount extends StatefulWidget {
@@ -212,6 +214,7 @@ class _FoundCard extends StatelessWidget {
     if (account.merged.isEmpty) {
       final found = account.found.text;
       final isSms = account.found.sms > 0 && account.found.emails == 0;
+      final see = _seeing(context, account);
       return ListCard(
         children: [
           found.isEmpty
@@ -224,7 +227,12 @@ class _FoundCard extends StatelessWidget {
               : ListRow(
                   icon: isSms ? AppIcon.message : AppIcon.mail,
                   name: 'Found in $found',
-                  detail: account.endingText.isEmpty ? 'They show no number' : account.endingText,
+                  detail: [
+                    if (account.endingText.isNotEmpty) account.endingText,
+                    if (see != null) 'See the ${isSms ? 'SMS' : 'email'} behind it',
+                  ].join('. '),
+                  hasArrow: see != null,
+                  onTap: see,
                   hasLine: false,
                 ),
         ],
@@ -243,6 +251,10 @@ class _FoundCard extends StatelessWidget {
     );
   }
 
+  /// Null when there is no message to show.
+  VoidCallback? _seeing(BuildContext context, Account part) =>
+      part.found.messages.isEmpty ? null : () => openFullPage(context, WhyPage.account(account, part));
+
   Widget _row(BuildContext context, Account part, {required bool isFirst}) {
     final found = part.found.text;
     final digits = part.endings.isEmpty ? part.name : 'Ending ${part.endings.join(' and ')}';
@@ -259,6 +271,8 @@ class _FoundCard extends StatelessWidget {
         found.isEmpty ? 'No messages yet' : found,
       ].join(', '),
       hasLine: false,
+      hasArrow: part.found.messages.isNotEmpty,
+      onTap: _seeing(context, part),
     );
     if (isFirst) return row;
     final look = Look.of(context);

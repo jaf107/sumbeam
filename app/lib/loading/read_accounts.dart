@@ -120,10 +120,14 @@ class ReadAccounts {
     final others = isWhole ? _parts(part.text('id')).skip(1) : const <Row>[];
     final about = [
       for (final row in messages)
-        if (shows(part, row) || (isWhole && !others.any((other) => shows(other, row)))) row['messages']! as Row,
-    ];
-    final sms = about.where((m) => m.text('channel') == 'sms').length;
-    return Found(emails: about.length - sms, sms: sms);
+        if (shows(part, row) || (isWhole && !others.any((other) => shows(other, row)))) row,
+    ]..sort(latestMessageFirst);
+    final sms = about.where((row) => (row['messages']! as Row).text('channel') == 'sms').length;
+    return Found(
+      emails: about.length - sms,
+      sms: sms,
+      messages: {for (final row in about) row.text('message_id')}.toList(),
+    );
   }
 
   /// Whichever told us about this account last.

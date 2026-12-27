@@ -271,14 +271,18 @@ class Account {
 
 /// In how many messages an account was found.
 class Found {
-  const Found({this.emails = 0, this.sms = 0});
+  const Found({this.emails = 0, this.sms = 0, this.messages = const []});
 
   static const nowhere = Found();
 
   final int emails;
   final int sms;
 
-  Found operator +(Found other) => Found(emails: emails + other.emails, sms: sms + other.sms);
+  /// Their ids, the latest first.
+  final List<String> messages;
+
+  Found operator +(Found other) =>
+      Found(emails: emails + other.emails, sms: sms + other.sms, messages: [...messages, ...other.messages]);
 
   /// "14 emails". Empty when there are none.
   String get text => switch ((emails, sms)) {

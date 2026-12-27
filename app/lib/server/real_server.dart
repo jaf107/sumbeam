@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../kept/phone_copy_kind.dart';
+import '../loading/read_why.dart';
 import '../loading/rows.dart';
 import '../lock/kept_on_phone.dart';
 import '../money/account.dart';
@@ -11,6 +12,7 @@ import '../money/source.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
+import '../why/why_message.dart';
 import 'email_sign_in.dart';
 import 'outside_page.dart';
 import 'outside_sign_in.dart';
@@ -101,6 +103,10 @@ class RealServer implements Server {
 
   @override
   Future<void> disconnect(SignIn way) => _outside.disconnect(way);
+
+  @override
+  Future<WhyMessage> why(String message) async =>
+      readWhy(await _calls.get('/functions/v1/gmail/message?id=$message') as Row);
 
   @override
   Future<List<SignedInPhone>> phones() async => [
