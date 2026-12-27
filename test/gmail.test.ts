@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import type { Db } from '../server/db.ts';
 import { google, SCOPE } from '../server/google.ts';
@@ -88,6 +89,32 @@ test('a sync saves transactions only, once, and turns a bill payment into one tr
   assert.deepEqual((await call(ANN, 'POST', '/sync')).body, { result: { saved: 0, more: false, read: 0, limited: false } });
   assert.equal(await count('public.messages'), 2);
   assert.equal(await count('public.entries'), 2);
+});
+
+test('a purchase in any currency is found, even by a bank that never writes the word amount', async () => {
+  await connect();
+  fake.mails = [
+    cardPurchase(recent(3), 'SAMPLE CAFE', '16.00', recent(3).slice(0, 10), '48,800.00', 'SAR'),
+    message('alerts@bank-c.example', recent(2), 'Your card ***3333 was charged SGD 50.00 at SAMPLE SCHOOL.'),
+  ];
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual((await db.query<any>('select currency, amount_minor::int as amount from public.entries order by happened_at')).map((e) => [e.currency, e.amount]), [['SAR', 1600], ['SGD', 5000]]);
+});
+
+test('searching all mail again adds only what was missed and keeps a new name', async () => {
+  await connect();
+  const seen = cardPurchase(recent(3), 'SAMPLE SHOP', '1,200.00', recent(3).slice(0, 10), '48,800.00');
+  const missed = cardPurchase(recent(20), 'SAMPLE CAFE', '16.00', recent(20).slice(0, 10), '50,000.00', 'SAR');
+  fake.mails = [seen];
+  await call(ANN, 'POST', '/sync');
+  await db.query(`insert into public.corrections (user_id, entry_id, changed, party) select user_id, id, '{party}', 'My shop' from public.entries`);
+  fake.mails = [seen, missed];
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.saved, 0);
+
+  await db.query(readFileSync('supabase/migrations/20261227020000_search_mail_again.sql', 'utf8'));
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.saved, 1);
+  await call(ANN, 'POST', '/sync');
+  assert.deepEqual((await db.query<any>('select party from public.shown_entries order by happened_at')).map((e) => e.party), ['SAMPLE CAFE', 'My shop']);
 });
 
 test('a long first import runs in parts, oldest first, and misses nothing', async () => {
