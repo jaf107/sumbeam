@@ -15,6 +15,8 @@ import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/settings/settings.dart';
+import 'package:sumbeam/why/reasons.dart';
+import 'package:sumbeam/why/why_message.dart';
 
 import 'small_supabase.dart';
 
@@ -228,6 +230,32 @@ void main() {
     expect(store.now.entries.map((e) => e.account).toSet(), {'Bank-a card'});
     expect(store.now.entries, hasLength(150));
     expect(store.now.accountCalled('Debit')!.merged, isEmpty);
+  });
+
+  test('an account and an entry show the email they were read from', () async {
+    await signIn();
+    await connectGmail();
+    store.show(await server.loadMoney());
+    await server.catchUp(isFirst: true);
+    final (entry, card) = (store.now.entries.first, store.now.accountCalled('Bank-a card')!);
+    expect(card.found.messages.length, 150);
+    final message = await server.why(entry.messages.single);
+    for (final piece in message.pieces) {
+      expect(message.text!.substring(piece.start!, piece.end), piece.words);
+    }
+    final reasons = whyAccount(message, card, card);
+    expect(reasons.fromSender!.words.toLowerCase(), 'bank-a');
+    expect(reasons.inText.map((r) => r.piece.what), [PieceKind.card, PieceKind.account]);
+    expect(
+      whyEntry(message, store.now).inText.map((r) => r.why),
+      containsAll([
+        'The amount',
+        'The day',
+        'The shop or person',
+        'Why it was read as spending',
+        'Why it’s on Bank-a card',
+      ]),
+    );
   });
 
   test('an amount typed while the emails are read is kept', () async {

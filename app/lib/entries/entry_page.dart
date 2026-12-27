@@ -20,6 +20,7 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
+import '../why/why_page.dart';
 import 'ask.dart';
 
 /// One entry: every part can be changed, and it says where it came from.
@@ -306,13 +307,27 @@ class _SourceCard extends StatelessWidget {
       _ => ('Where this came from', ''),
     };
     final read = '${showTaka(entry.wholeAmount)}, ${entry.name}';
+    final hasProof = entry.messages.isNotEmpty;
+    final see = hasProof ? () => openPage(context, WhyPage.entry(entry)) : null;
     return ListCard(
       children: [
         CardHeading(title),
         if (source == EntrySource.email || source == EntrySource.emailAndSms)
-          ListRow(icon: AppIcon.mail, name: 'Email about ${entry.account}', detail: read),
+          ListRow(
+            icon: AppIcon.mail,
+            name: 'Email about ${entry.account}',
+            detail: hasProof ? 'See what Sumbeam read in it' : read,
+            hasArrow: hasProof,
+            onTap: see,
+          ),
         if (source == EntrySource.sms || source == EntrySource.emailAndSms)
-          ListRow(icon: AppIcon.message, name: 'SMS about ${entry.account}', detail: read),
+          ListRow(
+            icon: AppIcon.message,
+            name: 'SMS about ${entry.account}',
+            detail: hasProof ? 'See what Sumbeam read in it' : read,
+            hasArrow: hasProof,
+            onTap: see,
+          ),
         if (text.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),

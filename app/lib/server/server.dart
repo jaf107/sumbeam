@@ -3,6 +3,7 @@ import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
+import '../why/why_message.dart';
 import 'email_start.dart';
 
 /// Everything the app asks of our server. The screens only know this list, never how it is done,
@@ -80,6 +81,9 @@ abstract interface class Server {
   /// With [isFirst] it reads the older emails of someone who just connected Gmail, and adds every account it finds.
   /// That takes a few minutes, and goes on where it stopped if Sumbeam is closed. True once it is done.
   Future<bool> catchUp({bool isFirst = false});
+
+  /// The message with this id, and what was used of it.
+  Future<WhyMessage> why(String message);
 
   /// Where this account is open, the latest first.
   Future<List<SignedInPhone>> phones();

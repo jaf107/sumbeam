@@ -47,6 +47,10 @@ extension ReadRow on Row {
   }
 }
 
+/// Sorts rows of entry_messages by when the message came.
+int latestMessageFirst(Row a, Row b) =>
+    (b['messages']! as Row).text('received_at').compareTo((a['messages']! as Row).text('received_at'));
+
 /// Bangladesh is always 6 hours ahead, with no summer time.
 DateTime dhakaDay(DateTime moment) {
   final there = moment.toUtc().add(const Duration(hours: 6));
