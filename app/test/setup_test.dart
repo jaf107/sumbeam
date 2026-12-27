@@ -314,8 +314,6 @@ void main() {
   });
 
   group('Back', () {
-    String typed(WidgetTester tester) => tester.widget<EditableText>(find.byType(EditableText)).controller.text;
-
     testWidgets('is on every step, and what was answered stays', (tester) async {
       await openSetup(tester, device: DeviceKind.iphoneBrowser);
       expect(button('Back'), findsNothing, reason: 'the first page has nothing before it');
@@ -330,34 +328,31 @@ void main() {
       await tap(tester, 'Back');
       expect(find.text('Gmail is connected'), findsOneWidget);
       await tap(tester, 'Back');
-      expect(typed(tester), 'new@example.com', reason: 'a code works once, so that page is skipped');
-      await tap(tester, 'Back');
-      await tap(tester, 'Back');
+      expect(find.text('You’re signed in'), findsOneWidget, reason: 'nobody signs in twice');
+      expect(words('As new@example.com. Carry on where you were.'), findsOneWidget);
       await tap(tester, 'Back');
       expect(button('Back'), findsNothing);
 
       await tap(tester, 'Get started');
-      await tap(tester, 'Carry on in this browser');
-      await tap(tester, 'Sign up with email');
-      await tap(tester, 'Send the code');
-      expect(find.text('Gmail is connected'), findsOneWidget, reason: 'the same address needs no new code');
+      expect(find.text('You’re signed in'), findsOneWidget, reason: 'also when starting again');
+      await tap(tester, 'Continue');
+      expect(find.text('Gmail is connected'), findsOneWidget);
       await tap(tester, 'Continue');
       await _toHome(tester);
       expect(button(RegExp('^Finish setting up')), findsOneWidget);
     });
 
-    testWidgets('and another address signs the first one out', (tester) async {
+    testWidgets('and another account signs the first one out', (tester) async {
       final server = _CountsSignOuts();
       await openSetup(tester, server: server);
       await _signUp(tester);
       await tap(tester, 'Connect Gmail');
       await tap(tester, 'Back');
       await tap(tester, 'Back');
-      await _type(tester, 'other@example.com');
-      await tap(tester, 'Send the code');
+      await tap(tester, 'Use another account');
       expect(server.signOuts, 1);
-      await _type(tester, '123456');
-      await tap(tester, 'Continue');
+      expect(find.text('Create your account'), findsOneWidget);
+      await _useEmail(tester, 'other@example.com');
       expect(find.text('Connect your email'), findsOneWidget, reason: 'this one has no Gmail yet');
     });
 
@@ -368,14 +363,14 @@ void main() {
       await tap(tester, 'Back');
       expect(find.text('Connect your email'), findsOneWidget);
       await tap(tester, 'Back');
-      await tap(tester, 'Back');
+      await tap(tester, 'Use another account');
       await tap(tester, 'Back');
       await tap(tester, 'Sign in');
       await _useEmail(tester, 'back@example.com');
       expect(find.text('Everything is back'), findsOneWidget);
       await tap(tester, 'Back');
-      expect(typed(tester), 'back@example.com');
-      await tap(tester, 'Send the code');
+      expect(words('As back@example.com. Carry on where you were.'), findsOneWidget);
+      await tap(tester, 'Continue');
       expect(find.text('Everything is back'), findsOneWidget);
     });
   });

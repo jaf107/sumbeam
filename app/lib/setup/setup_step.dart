@@ -9,6 +9,9 @@ enum SetupStep {
   typeEmail,
   typeCode,
   noAccount,
+
+  /// For someone who goes back after signing in.
+  signedIn,
   everythingIsBack,
 
   // Part 2: bank emails, or accounts added by hand

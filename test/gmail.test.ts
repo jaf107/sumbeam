@@ -442,6 +442,20 @@ test('better rules read saved messages again, but only while their text is kept'
   assert.deepEqual(await db.query('select party from public.entries'), [{ party: 'OTHER SHOP' }]);
 });
 
+test('many saved messages are read again a few at a time, until all are done', async () => {
+  await connect();
+  fake.mails = Array.from({ length: 90 }, (_, i) => cardPurchase(recent(2 + i / 2), `SHOP ${i}`, `${100 + i}.00`, recent(2 + i / 2).slice(0, 10), '48,800.00'));
+  await call(ANN, 'POST', '/sync');
+  const rows = await db.query('select id, key from public.entries order by id');
+  await db.query('update public.readings set reader_version = $1, pieces = null', [readerVersion - 1]);
+  const old = () => count(`public.readings where reader_version < ${readerVersion}`);
+  const left = [];
+  for (let more = true; more; left.push(await old())) more = (await call(ANN, 'POST', '/sync')).body.result.more;
+  assert.deepEqual(left, [50, 10, 0]);
+  assert.equal(await count('public.readings where pieces is null'), 0);
+  assert.deepEqual(await db.query('select id, key from public.entries order by id'), rows);
+});
+
 test('an email the reader can’t handle doesn’t stop the ones after it', async () => {
   await connect();
   const good = cardPurchase(recent(1), 'SAMPLE SHOP', '1,200.00', recent(1).slice(0, 10), '48,800.00');
