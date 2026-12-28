@@ -196,7 +196,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C27 | Show shop names in Title Case without changing the saved name. Keep a name that mixes cases, a name the person typed, and short all-capital words without a vowel. | Decided |
 | C28 | Ask for every shop's category on one page, "Pick categories", in "Finish setting up". Keep shop questions out of the Inbox while more than 5 shops wait. | Decided |
 | C29 | Let the person pick several entries or shops and give them one category, or several entries one label. | Decided |
-| C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones. | Decided |
+| C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones, and remember a "No". | Decided |
 
 ### How good it must be
 
