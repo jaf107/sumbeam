@@ -1,6 +1,7 @@
 import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../recovery/locked_key.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
 import '../why/why_message.dart';
@@ -100,6 +101,10 @@ abstract interface class Server {
 
   /// Removes everything the server keeps for this person, and ends the Gmail access.
   Future<void> deleteAccount();
+
+  /// Keeps the data key, locked with the person's way back in, on our server, which can't open it (G15). A new device
+  /// takes it from there when no other device is at hand.
+  Future<void> keepWayBack(LockedKey locked);
 }
 
 /// The server said no, or can't be reached. [message] is ready to show.
