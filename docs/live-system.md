@@ -51,7 +51,7 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 - [ ] Move to Supabase's paid plan, for daily backups (J2).
 - [ ] Register a second Google project for Gmail and pass Google's review. Find out whether the yearly security check still applies when only the device reads Gmail. Personal mode can't be opened to others.
 - [ ] Have an outside expert test the security (G10).
-- [ ] Get each bank's permission for its logo, or take the logos out (`app/logos/README.md`).
+- [ ] Get each bank's permission for its logo, or take the logos out (`app/logos/README.md`). The letter and the list are in `docs/logo-permission.md`. Mahin sends them himself.
 - [ ] Have a Bangladeshi lawyer check the privacy side, and a scholar check Halal.
 - [ ] Search the trademark. "Sunbeam" is a known appliance brand.
 - [ ] Finish moving off server reading, as above.

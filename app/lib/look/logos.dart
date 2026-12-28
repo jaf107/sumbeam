@@ -42,7 +42,14 @@ enum Logo {
   southeast(r'\bsoutheast bank\b'),
   ucb(r'\bunited commercial bank\b|\bucb\b'),
   uttara(r'\buttara bank\b'),
-  woori(r'\bwoori\b');
+  woori(r'\bwoori\b'),
+  ab(r'\bab bank\b'),
+  bankAsia(r'\bbank asia\b'),
+  hsbc(r'\bhsbc\b'),
+  modhumoti(r'\bmodhumoti\b'),
+  nbl(r'\bnational bank\b|\bnbl\b'),
+  sbac(r'\bsbac\b|\bsouth bangla agriculture\b'),
+  union(r'\bunion bank\b');
 
   const Logo(this._names);
 

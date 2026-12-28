@@ -33,6 +33,13 @@ void main() {
       'NRBC Bank': Logo.nrbc,
       'Standard Chartered': Logo.scb,
       'Dutch-Bangla Bank': Logo.dbbl,
+      'AB Bank': Logo.ab,
+      'Bank Asia': Logo.bankAsia,
+      'HSBC': Logo.hsbc,
+      'Modhumoti Bank': Logo.modhumoti,
+      'National Bank': Logo.nbl,
+      'SBAC Bank': Logo.sbac,
+      'Union Bank': Logo.union,
       // Other companies with a word in common.
       'Trust Axiata Pay': null,
       'Standard Bank': null,

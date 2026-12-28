@@ -22,6 +22,7 @@ This repository is the one place for the project. If a chat, an older document o
 | What runs online, and how do I change it safely? | [live-system.md](live-system.md) |
 | How do yearly card fees work? | [product/card-fees.md](product/card-fees.md) |
 | How do Halal and Regular differ? | [product/halal.md](product/halal.md) |
+| How do we ask a bank to use its logo? | [logo-permission.md](logo-permission.md) |
 
 ## Keeping it true
 
