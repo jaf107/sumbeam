@@ -2,7 +2,7 @@ import 'package:web/web.dart';
 
 import 'kept_on_phone.dart';
 
-KeptOnPhone keptHere() => _KeptInBrowser();
+Future<KeptOnPhone> keptHere() async => _KeptInBrowser();
 
 /// Only pages from Sumbeam's own address can read this, and `web/_headers` lets no other site's code run there.
 class _KeptInBrowser implements KeptOnPhone {

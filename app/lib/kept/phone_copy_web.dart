@@ -5,9 +5,10 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart';
 
+import '../lock/kept_on_phone.dart';
 import 'phone_copy_kind.dart';
 
-PhoneCopy phoneCopy() => _BrowserCopy();
+PhoneCopy phoneCopy(KeptOnPhone _) => _BrowserCopy();
 
 /// Uses the browser's own small database, and its own locks. The key can be used here but never read, not even by our
 /// own code, so someone who copies the browser's files can't simply open them.
