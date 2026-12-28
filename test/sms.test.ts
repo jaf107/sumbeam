@@ -159,6 +159,13 @@ test('nothing new appears on an account that was removed, and what was there sta
   assert.equal(await count('public.entries'), 3);
 });
 
+test('a removed account with a blank sender never hides an SMS from a named sender', async () => {
+  await db.query(`update public.accounts set senders = '{""}', status = 'removed', status_at = now() - interval '1 day'`);
+  await call('/add', { text: PAYMENT, sender: 'OtherPay' }, { key: await newKey() });
+  assert.equal(await count('public.entries'), 0);
+  assert.equal(await count("public.questions where type = 'new_account'"), 1);
+});
+
 test('a pasted SMS about an unknown account can be found in the question about it', async () => {
   const { body } = await call('/paste', { text: PAYMENT, sender: 'OtherPay' }, { user: ANN });
   const [asked] = await db.query<any>("select type, detail from public.questions");

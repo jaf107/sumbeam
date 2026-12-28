@@ -49,6 +49,24 @@ void main() {
     expect([for (final q in ledger(messages, rows).questions) q['type']], ['possible_duplicate']);
   });
 
+  test('an account with a blank sender claims only messages without a sender, never a named one', () {
+    final blank = AccountRow.fromJson({
+      'id': 'blank',
+      'name': 'New account',
+      'type': 'wallet',
+      'tails': [' '],
+      'senders': [''],
+      'aliases': [''],
+    });
+    const text =
+        'Payment Tk 500.00 to SAMPLE SHOP is successful. Balance Tk 1,500.00. TrxID AAA1BBB2CC at 08/12/2026 16:00';
+    final pasted = ledger([message('', '2026-12-08T10:00:00Z', text)], [blank]);
+    expect([for (final e in pasted.entries) e['from_account']], ['blank']);
+    final named = ledger([message('SamplePay', '2026-12-08T10:00:00Z', text)], [blank]);
+    expect(named.entries, isEmpty);
+    expect([for (final q in named.questions) q['type']], ['new_account']);
+  });
+
   test('a card nobody added is asked about once, with its last digits', () {
     final result = ledger([
       cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
