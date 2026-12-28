@@ -39,10 +39,10 @@ export function google(config: GoogleConfig) {
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, ...params }),
     });
-    const body = await res.json() as { access_token?: string; refresh_token?: string; scope?: string; error?: string };
+    const body = await res.json() as { access_token?: string; refresh_token?: string; scope?: string; expires_in?: number; error?: string };
     if (body.error === 'invalid_grant') throw new ReconnectNeeded('Google access has ended.');
     if (!res.ok || !body.access_token) throw new GoogleProblem(`Google sign-in failed (${res.status} ${body.error ?? ''}).`);
-    return body as { access_token: string; refresh_token?: string; scope?: string };
+    return body as { access_token: string; refresh_token?: string; scope?: string; expires_in?: number };
   }
 
   async function get<T>(accessToken: string, path: string): Promise<T | undefined> {
@@ -70,6 +70,11 @@ export function google(config: GoogleConfig) {
     },
     exchangeCode: (code: string) => token({ grant_type: 'authorization_code', code, redirect_uri: config.redirectUri }),
     refresh: async (refreshToken: string) => (await token({ grant_type: 'refresh_token', refresh_token: refreshToken })).access_token,
+    /** For a device that keeps its own refresh token: a key that opens Gmail for about an hour. */
+    async pass(refreshToken: string) {
+      const { access_token, expires_in } = await token({ grant_type: 'refresh_token', refresh_token: refreshToken });
+      return { access: access_token, expiresAt: new Date(Date.now() + (expires_in ?? 3600) * 1000).toISOString() };
+    },
     async revoke(refreshToken: string) {
       const res = await call('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: refreshToken }) });
       await res.body?.cancel();
