@@ -24,6 +24,11 @@ LockedKey? wayBackIn(KeptOnPhone kept) => switch (kept.read(_wayBackName)) {
   null => null,
 };
 
+/// Keeps [locked], which came from our server, as this device's own way back in.
+void keepWayBackHere(KeptOnPhone kept, LockedKey locked) => kept
+  ..write(_wayBackName, jsonEncode(locked.toJson()))
+  ..write(_sentName, 'yes');
+
 /// Sends the locked data key to our server, once. Without internet it stays here and goes the next time.
 Future<void> sendWayBack(KeptOnPhone kept, Server server) async {
   final locked = wayBackIn(kept);

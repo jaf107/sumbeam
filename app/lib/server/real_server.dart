@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/read_why.dart';
@@ -11,6 +12,8 @@ import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
 import '../recovery/locked_key.dart';
+import '../recovery/way_back_row.dart';
+import '../sync/hand_over.dart';
 import '../saving/change.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
@@ -134,10 +137,56 @@ class RealServer implements Server {
     await _email.signOut();
   }
 
+  /// Kept once this device's data key is the person's: it made the first one, or another device or the way back in
+  /// gave it.
+  static const _keyIsTheirs = 'data-key-in';
+
+  Future<LockedKey?> _lockedOnServer() async => switch (await _calls.get('/rest/v1/locked_keys?select=locked')) {
+    [{'locked': final Row locked}] => LockedKey.fromJson(locked),
+    _ => null,
+  };
+
   @override
   Future<void> keepWayBack(LockedKey locked) async {
+    // A device that isn't added yet has a key of its own. It must never replace the person's.
+    if (await needsAdding()) throw const SyncNeedsKey();
     final me = (await _calls.get('/auth/v1/user') as Row)['id'];
     await _calls.put('/rest/v1/locked_keys?user_id=eq.$me', {'user_id': me, 'locked': locked.toJson()});
+    _calls.kept.write(_keyIsTheirs, 'yes');
+  }
+
+  @override
+  Future<bool> needsAdding() async => _calls.kept.read(_keyIsTheirs) == null && await _lockedOnServer() != null;
+
+  @override
+  Future<LockedKey?> lockedWayBack() => _lockedOnServer();
+
+  @override
+  Future<bool> tookKey(NewDevice device) async {
+    final found = await _calls.get('/rest/v1/device_handoffs?select=box&id=eq.${device.id}') as List;
+    if (found.isEmpty) return false;
+    await _calls.delete('/rest/v1/device_handoffs?id=eq.${device.id}');
+    final key = await device.open((found.single as Row)['box']! as String);
+    if (key == null) return false;
+    await useDataKey(key);
+    return true;
+  }
+
+  @override
+  Future<void> addDevice(AddRequest request) async {
+    if (await needsAdding()) throw const SyncNeedsKey();
+    final box = await lockForNewDevice(dataKeyIn(_calls.kept), request);
+    await _calls.post('/rest/v1/device_handoffs', {'id': request.id, 'box': box});
+  }
+
+  @override
+  Future<void> useDataKey(List<int> dataKey) async {
+    final kept = _calls.kept;
+    kept
+      ..write(dataKeyName, base64Encode(dataKey))
+      ..write(_keyIsTheirs, 'yes');
+    if (await _lockedOnServer() case final locked?) keepWayBackHere(kept, locked);
+    await syncAcrossDevices(on: true);
   }
 
   @override

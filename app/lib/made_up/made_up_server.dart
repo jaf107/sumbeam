@@ -5,6 +5,7 @@ import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../recovery/locked_key.dart';
+import '../sync/hand_over.dart';
 import '../server/email_start.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
@@ -182,6 +183,21 @@ class MadeUpServer implements Server {
 
   @override
   Future<void> syncAcrossDevices({required bool on}) async => _isSyncing = on;
+
+  @override
+  Future<bool> needsAdding() async => false;
+
+  @override
+  Future<bool> tookKey(NewDevice device) async => false;
+
+  @override
+  Future<void> addDevice(AddRequest request) async {}
+
+  @override
+  Future<LockedKey?> lockedWayBack() async => null;
+
+  @override
+  Future<void> useDataKey(List<int> dataKey) async => _isSyncing = true;
 
   @override
   Future<void> deleteAccount() async {}
