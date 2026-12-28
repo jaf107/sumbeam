@@ -10,6 +10,10 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 | --- | --- | --- |
 | 28 Dec | Adding or editing an account asks the kind first, then offers a list of Bangladesh banks or MFS for that kind. A search word can be any part of the name or its short name, such as "ebl". A name not on the list is kept as typed. A card also asks "Which card?", and words typed besides the bank go there. | People typed names by hand, and a bank and its card are two accounts |
 | 28 Dec | No sentence under the kinds. Only what a new kind does to the amount is said. | The lines told the person rules of the app and were noise |
+| 28 Dec | The work around the matching (`server/ledger.ts`, `typed.ts`, `names.ts` and the SQL views) is rewritten in Dart beside the reader, not run as Postgres in the browser. | The phone apps need it in Dart anyway, and the device then runs one language |
+| 28 Dec | The web app keeps the Google key itself, locked. When it opens, our server swaps the key for a one-hour pass and keeps nothing, and the browser fetches the emails from Google. | A web page can't hold the secret Google asks for, and the server then never sees an email |
+| 28 Dec | "Sync across devices" is a switch in Privacy and security, above "Ask for a passcode", with "Add a device" below it. Turning it on asks once, "Sync your 1,240 entries?". A new device signs in and shows a QR code, with "No other device? Use your passkey". The old device asks "Add this laptop? It will see all your money." Signed-in devices stay in the card that is there now. | Drawing approved |
+| 28 Dec | Everything is kept on the person's devices, locked. The setup asks nothing about it. "Sync across devices" in Settings is off at first, and our server can't read what it passes along. A new device joins by scanning a QR code with a device already in. Sumbeam's server stops reading once Mahin's data has moved. Until the iPhone app exists, the iPhone Shortcut's SMS are locked by the server the moment they arrive, with no readable copy kept. A paid plan may come later, and nothing is built for it now. Replaces the choice of 25 Dec. | With cloud sync, the owner of Sumbeam could read everyone's data. Two ways to keep data were also two systems to build |
 | 28 Dec | "Last checked" with "Check now", and "Read a period again", in the Gmail card of Email and SMS. | Drawing approved. Emails that came late or were missed by older rules had no way in |
 | 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |
@@ -48,7 +52,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 | 26 Dec | Halal basics in version 1, Zakat in version 2. | |
 | 26 Dec | Everything first planned for version 3 moves to version 2. Version 3 keeps card EMI, savings goals and who owes whom. | |
 | 26 Dec | "Safe to spend" is not the centre of version 2. | Not found useful |
-| 25 Dec | Each person chooses cloud sync or phone only. Phone only comes before anyone else uses the app. | |
+| 25 Dec | Each person chooses cloud sync or phone only. Phone only comes before anyone else uses the app. Replaced on 28 Dec. | |
 | 25 Dec | Themes and own colours are in version 1. | |
 | 25 Dec | "Coming up", expected money and simple investments are in version 1. | |
 | 25 Dec | Home shows the money you have, split into Banks, MFS and Cash, without what you owe. | |
