@@ -76,7 +76,9 @@ The setup stays one page at a time on every device.
 
 ## The iPhone app
 
-It needs Xcode, but no CocoaPods: the app has no native plugins. Every part that needs the phone itself has a `_phone.dart` file that does nothing yet, so the iPhone app offers email sign-in only and keeps nothing after it closes.
+It needs Xcode, but no CocoaPods: Flutter fetches the few native plugins with Swift Package Manager. Each part that needs the phone itself has a `_phone.dart` file. Some of them do nothing yet, such as Gmail and the passkey.
+
+Signing in with Google opens Apple's own sign-in window (`SignInWindow` in `ios/Runner/AppDelegate.swift`, called by `lib/server/outside_page_phone.dart`). Supabase's Google sign-in, the same one the web app uses, sends the person back to `app.sumbeam://signed-in`. The app needs no Google key of its own. Supabase must allow that address once: Authentication, URL Configuration, Redirect URLs, add `app.sumbeam://signed-in`. Without it, Google's page ends on sumbeam.app and the app stays signed out.
 
 1. Put your Apple team ID in `ios/Flutter/Signing.xcconfig` as `DEVELOPMENT_TEAM = <team id>`. Git ignores that file. Don't choose the team in Xcode's Signing page, because Xcode then writes it into the project, which is public.
 2. Plug in the iPhone and run `flutter run` to see the invented data. Add `--dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` for the real server.

@@ -67,6 +67,10 @@ void main() {
         opened.add(address);
         return leaves ? Completer<void>().future : Future.value();
       },
+      openSignIn: (address) {
+        opened.add(address);
+        return leaves ? Completer<Map<String, String>>().future : Future.value(const {});
+      },
       pause: const Duration(milliseconds: 20),
       fromOutside: fromOutside,
     )..follow(store, onSignInEnded: (because) => signedOutBecause = because);

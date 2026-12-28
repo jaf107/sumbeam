@@ -38,8 +38,9 @@ class RealServer implements Server {
     required KeptOnPhone kept,
     Map<String, String>? fromOutside,
     this._openPage = openOutsidePage,
+    Future<Map<String, String>> Function(Uri address)? openSignIn = openSignInPage,
   }) : _fromOutside = fromOutside ?? takeOutsideAnswer() {
-    _outside = OutsideSignIn(_calls, kept, _fromOutside, _openPage);
+    _outside = OutsideSignIn(_calls, kept, _fromOutside, openSignIn);
     // Then it says nothing about Gmail.
     if (_outside.isBack) _fromOutside = const {};
   }
@@ -53,7 +54,7 @@ class RealServer implements Server {
   /// What Google or Apple answered, when the person is just back from its page.
   Map<String, String> _fromOutside;
 
-  /// Null where Sumbeam can't open another page yet.
+  /// Opens Google's page for Gmail. Null where Sumbeam can't connect Gmail yet.
   final Future<void> Function(Uri address)? _openPage;
   late final OutsideSignIn _outside;
 
@@ -89,7 +90,8 @@ class RealServer implements Server {
   @override
   Future<SignedIn?> signInWith(SignIn way) async {
     await _outside.start(way);
-    return null;
+    // On the iPhone the answer is here already. The web app gets it after loading again.
+    return finishSignIn();
   }
 
   @override
@@ -102,7 +104,10 @@ class RealServer implements Server {
   Future<bool> connect(SignIn way) async {
     await _keeper.saveAll();
     await _outside.start(way, forThisAccount: true);
-    return false;
+    // On the iPhone the answer is here already. The web app gets it after loading again.
+    final connected = await finishConnecting();
+    if (connected?.problem case final problem?) throw ServerProblem(problem);
+    return connected != null;
   }
 
   @override
