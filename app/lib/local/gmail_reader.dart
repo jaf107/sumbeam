@@ -30,6 +30,7 @@ class _Limit extends GmailProblem {
 class NewEmail {
   const NewEmail({
     required this.id,
+    this.channel = 'email',
     required this.sender,
     required this.senderName,
     required this.receivedAt,
@@ -39,6 +40,9 @@ class NewEmail {
 
   /// Gmail's id. The same email always has the same one.
   final String id;
+
+  /// 'sms' for an SMS the person's Shortcut sent on as an email.
+  final String channel;
   final String sender;
 
   /// What the sender calls itself. Empty when there is only an address.
@@ -79,9 +83,9 @@ class GmailRun {
 
 /// The same search as MONEY_MAIL in server/google.ts. A test keeps the two the same.
 const moneyMail =
-    '{BDT Tk Taka ৳ amount USD EUR GBP INR SAR AED QAR KWD OMR BHD SGD MYR THB IDR LKR NPR PKR MVR CNY HKD JPY KRW TRY '
+    '({BDT Tk Taka ৳ amount USD EUR GBP INR SAR AED QAR KWD OMR BHD SGD MYR THB IDR LKR NPR PKR MVR CNY HKD JPY KRW TRY '
     'CAD AUD NZD CHF} {transaction debited credited payment transferred withdrawn purchase spent charged paid sent '
-    'received deposited} -in:sent -in:drafts -in:chats -category:promotions';
+    'received deposited} -in:sent -in:drafts -in:chats -category:promotions) OR (in:sent subject:"Sumbeam SMS")';
 
 const _batch = 100; // emails in one run
 const _parallel = 10;
@@ -248,6 +252,20 @@ String _reasonOf(http.Response res) {
 /// Turns one Gmail message into what may be saved, as reader/web/server.dart does for the server. Null when nothing should be kept.
 NewEmail? _readOne(Map<String, Object?> mail, DateTime receivedAt) {
   try {
+    if (forwardedSms(mail, receivedAt) case final sms?) {
+      final text = maskLongNumbers(cleanText(sms.text));
+      final result = read(text, sms.receivedAt);
+      if (!isWorthSaving(text, result)) return null;
+      return NewEmail(
+        id: mail['id']! as String,
+        channel: 'sms',
+        sender: sms.sender,
+        senderName: '',
+        receivedAt: sms.receivedAt,
+        text: partToKeep(text, result),
+        result: result,
+      );
+    }
     final text = maskLongNumbers(emailText(mail));
     final result = read(text, receivedAt);
     if (!isWorthSaving(text, result)) return null;

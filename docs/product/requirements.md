@@ -28,7 +28,7 @@ Sumbeam can read alerts about money, but it can never move money. It keeps as li
 
 ### Where the data is kept
 
-Everything stays on the person's devices. Whoever wants it on more devices turns on "Sync across devices", and our server passes along only what it can't read. The server is in Mumbai, India, so people in Bangladesh must agree to their locked data being kept abroad.
+Everything stays on the person's devices. Whoever wants it on more devices turns on "Sync across devices", and our server passes along only what it can't read. Sync and the locked backup come in version 2; version 1 keeps the data on the device only. The server is in Mumbai, India, so people in Bangladesh must agree to their locked data being kept abroad.
 
 Until Mahin's own data has moved, Sumbeam's server still reads Gmail for Mahin. [live-system.md](../live-system.md#moving-off-server-reading) has the plan.
 
@@ -37,17 +37,17 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | No. | The app must | Status |
 | --- | --- | --- |
 | P1 | Keep everything on the person's device by default, locked. Ask nothing about it in the setup. | Decided |
-| P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided |
+| P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided, version 2 |
 | P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. | Required |
 | P4 | Keep the entries and the Gmail key locked on the device. | Required |
 | P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
-| P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided |
-| P7 | Let the person turn sync on or off at any time. | Decided |
+| P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided, version 2 |
+| P7 | Let the person turn sync on or off at any time. | Decided, version 2 |
 | P8 | Use the same message reader on every device, so the same messages give the same entries. | Decided |
-| P9 | Say why a feature needs sync when someone without it reaches it. | Decided |
-| P10 | When sync is turned on, upload the existing history only after the person agrees. | Decided |
-| P11 | When sync is turned off, delete the server copy only after this device has everything. | Decided |
-| P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided |
+| P9 | Say why a feature needs sync when someone without it reaches it. | Decided, version 2 |
+| P10 | When sync is turned on, upload the existing history only after the person agrees. | Decided, version 2 |
+| P11 | When sync is turned off, delete the server copy only after this device has everything. | Decided, version 2 |
+| P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided, version 2 |
 
 When the app opens after a delay, it has to catch up on email first:
 
@@ -56,11 +56,12 @@ When the app opens after a delay, it has to catch up on email first:
 | P13 | Show the catch-up as it happens, for example “Reading 4 new bank emails”, and add each entry as it is found. | Decided |
 | P14 | Mark the totals as still updating until it finishes, but let the person use the app meanwhile. | Decided |
 | P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
-| P16 | Add a device by having it show a QR code, which a device already in scans with its camera. That device asks first: "Add this computer? It will see all your money." | Decided |
-| P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided |
-| P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided |
-| P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
+| P16 | Add a device by having it show a QR code, which a device already in scans with its camera. That device asks first: "Add this computer? It will see all your money." | Decided, version 2 |
+| P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided, version 2 |
+| P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided, version 2 |
+| P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Replaced by P22 |
 | P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
+| P22 | On the iPhone, let a Shortcut send each bank SMS on as an email to the person's own Gmail, and read it with the other emails. Take only an email the person's own account sent, with the subject "Sumbeam SMS". Keep it as an SMS, at the time the SMS came. | Decided |
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |

@@ -36,7 +36,7 @@ export async function countOlder(db: Db, google: Google, userId: string, from: D
   if (!row.covered_from || from >= new Date(row.covered_from)) return 0;
   const listed = await google.list(await openGmail(db, google, userId), from, new Date(row.covered_from));
   const known = await db.query<{ n: number }>(
-    "select count(*)::int as n from public.messages where user_id = $1 and channel = 'email' and external_id = any($2::text[])", [userId, listed]);
+    "select count(*)::int as n from public.messages where user_id = $1 and channel in ('email', 'sms') and external_id = any($2::text[])", [userId, listed]);
   return listed.length - known[0]!.n;
 }
 

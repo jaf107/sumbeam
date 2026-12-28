@@ -101,6 +101,18 @@ test('a purchase in any currency is found, even by a bank that never writes the 
   assert.deepEqual((await db.query<any>('select currency, amount_minor::int as amount from public.entries order by happened_at')).map((e) => [e.currency, e.amount]), [['SAR', 1600], ['SGD', 5000]]);
 });
 
+test('an SMS the Shortcut sent on as an email is saved once, as an SMS, at the time it came', async () => {
+  await connect();
+  const came = new Date(Date.now() - 86_400_000);
+  came.setMilliseconds(0);
+  const sent = new Date(came.getTime() + 30 * 60_000).toISOString();
+  fake.mails = [message('me', sent, `From: SampleWallet\nAt: ${came.toISOString()}\nMessage: You have received Tk 500.00 from 01*******99. Balance Tk 1,200.00. TrxID ABC123XYZ9`)];
+  await call(ANN, 'POST', '/sync');
+  await call(ANN, 'POST', '/sync');
+  const saved = await db.query<any>('select channel, sender, received_at from public.messages');
+  assert.deepEqual(saved.map((m) => [m.channel, m.sender, new Date(m.received_at).toISOString()]), [['sms', 'SampleWallet', came.toISOString()]]);
+});
+
 test('searching all mail again adds only what was missed and keeps a new name', async () => {
   await connect();
   const seen = cardPurchase(recent(3), 'SAMPLE SHOP', '1,200.00', recent(3).slice(0, 10), '48,800.00');
@@ -457,6 +469,21 @@ test('nothing is asked about a deleted entry', async () => {
   await db.query('insert into public.corrections (entry_id, user_id, deleted_at) select id, user_id, now() from public.entries order by happened_at desc limit 1');
   await call(ANN, 'POST', '/rebuild');
   assert.equal(await count("public.questions where type = 'possible_duplicate'"), 0);
+});
+
+test('a removed account’s open questions go, answered ones stay, and Undo brings them back', async () => {
+  const same = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+  await save(message('alerts@bank-a.example', recent(2), same), message('alerts@bank-a.example', new Date(Date.parse(recent(2)) + 60_000).toISOString(), same));
+  await db.query(`insert into public.questions (user_id, type, key, detail, answer) values ('${ANN}', 'possible_reversal', 'answered', '{}', '"yes"')`);
+  const open = () => count("public.questions where type = 'possible_duplicate'");
+  assert.equal(await open(), 1);
+  await db.query("update public.accounts set status = 'removed', status_at = now() where name = 'Card A'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await open(), 0);
+  assert.equal(await count("public.questions where key = 'answered'"), 1);
+  await db.query("update public.accounts set status = 'open', status_at = now() where name = 'Card A'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await open(), 1);
 });
 
 test('better rules read saved messages again, but only while their text is kept', async () => {

@@ -119,20 +119,21 @@ String emailText(Map<String, Object?> message) {
 }
 
 String emailSender(Map<String, Object?> message) {
-  final from = _from(message);
+  final from = emailHeader(message, 'from');
   return (RegExp(r'<([^<>]+)>\s*$').firstMatch(from)?[1] ?? from).trim().toLowerCase().replaceAll(_broken, ' ');
 }
 
 /// The name the sender writes under. Empty when there is only an address.
 String emailSenderName(Map<String, Object?> message) {
-  final name = RegExp(r'^(.*)<[^<>]+>\s*$').firstMatch(_from(message))?[1] ?? '';
+  final name = RegExp(r'^(.*)<[^<>]+>\s*$').firstMatch(emailHeader(message, 'from'))?[1] ?? '';
   return bankName(cleanText(name).replaceAll('"', '').trim());
 }
 
-String _from(Map<String, Object?> message) {
+/// The value of the header with this [name], written in small letters. Empty when there is none.
+String emailHeader(Map<String, Object?> message, String name) {
   final payload = message['payload']! as Map<String, Object?>;
   for (final header in (payload['headers'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) {
-    if ((header['name']! as String).toLowerCase() == 'from') {
+    if ((header['name']! as String).toLowerCase() == name) {
       return header['value']! as String;
     }
   }

@@ -147,7 +147,9 @@ test('stopping ends the key, and only the person’s own', async () => {
 test('nothing new appears on an account that was removed, and what was there stays', async () => {
   const key = await newKey();
   await call('/add', { text: PAYMENT, sender: 'SamplePay' }, { key });
-  await db.query("update public.accounts set status = 'removed', status_at = now()");
+  // Apart in time, so the next SMS can't arrive in the same millisecond as the removal.
+  await db.query("update public.messages set received_at = received_at - interval '1 minute'");
+  await db.query("update public.accounts set status = 'removed', status_at = now() - interval '30 seconds'");
   await call('/add', { text: PAYMENT.replace('AAA1BBB2CC', 'DDD3EEE4FF').replace('16:00', '18:30'), sender: 'SamplePay' }, { key });
   assert.equal(await count('public.messages'), 2);
   assert.equal(await count('public.entries'), 1);

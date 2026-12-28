@@ -39,6 +39,16 @@ void main() {
     expect([for (final e in result.entries) e['party']], ['SAMPLE SHOP']);
   });
 
+  test('nothing is asked about a removed account, and its questions come back with it', () {
+    const text = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+    final messages = [message('BANK A', '2026-12-08T10:00:00Z', text), message('BANK A', '2026-12-08T10:01:00Z', text)];
+    final removed = [
+      for (final r in rows) r.account.id == 'card' ? AccountRow(r.account, goneAt: DateTime.utc(2026, 12, 8, 12)) : r,
+    ];
+    expect(ledger(messages, removed).questions, isEmpty);
+    expect([for (final q in ledger(messages, rows).questions) q['type']], ['possible_duplicate']);
+  });
+
   test('a card nobody added is asked about once, with its last digits', () {
     final result = ledger([
       cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),

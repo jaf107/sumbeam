@@ -34,9 +34,15 @@ export class FakeGoogle {
       this.fetched.push(id);
       const m = this.mails.find((x) => x.id === id);
       if (!m) return new Response('', { status: 404 });
+      // A sender of 'me' is the person's own Shortcut, which sends an SMS on as an email.
+      const own = m.sender === 'me';
       return Response.json({
-        id, internalDate: String(Date.parse(m.receivedAt)),
-        payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `"${this.names[m.sender] ?? 'Bank'}" <${m.sender}>` }], body: { data: Buffer.from(m.text).toString('base64url') } },
+        id, internalDate: String(Date.parse(m.receivedAt)), labelIds: own ? ['SENT'] : ['INBOX'],
+        payload: {
+          mimeType: 'text/plain',
+          headers: own ? [{ name: 'Subject', value: 'Sumbeam SMS' }] : [{ name: 'From', value: `"${this.names[m.sender] ?? 'Bank'}" <${m.sender}>` }],
+          body: { data: Buffer.from(m.text).toString('base64url') },
+        },
       });
     }
     const query = url.searchParams.get('q')!;
@@ -45,6 +51,7 @@ export class FakeGoogle {
     // Words in braces: an email needs at least one whole word of each group, as in Gmail.
     const groups = [...query.matchAll(/\{(.+?)\}/g)].map((g) => g[1]!.toLowerCase().split(' '));
     const found = (m: Sample) => {
+      if (m.sender === 'me') return query.includes('OR (in:sent subject:"Sumbeam SMS")');
       const words = new Set(m.text.toLowerCase().match(/৳|[a-z]+/g));
       return groups.every((group) => group.some((word) => words.has(word)));
     };
