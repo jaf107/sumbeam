@@ -1,6 +1,6 @@
 # Asking banks for their logo
 
-Sumbeam shows each bank's and MFS's own logo beside its accounts (`app/logos/`). Nobody has given permission yet. Before anyone besides Mahin uses the app, each owner below must say yes, or its logo comes out (`app/logos/README.md`).
+Sumbeam shows each bank's and MFS's own logo beside its accounts (`app/logos/`). Nobody has given permission yet. Nothing is sent now (decision of 28 Dec). Before anyone besides Mahin uses the app, each owner below must say yes, or its logo comes out (`app/logos/README.md`).
 
 **Mahin sends these himself.** Claude never contacts a bank. Find each bank's brand, marketing or corporate communications contact on its own website, and keep the addresses out of this repository.
 
