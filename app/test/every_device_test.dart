@@ -195,6 +195,19 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Next');
       });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a way back in', (tester) async {
+        await openApp(tester, size: whole);
+        await openWayBack(tester);
+        await _fits(tester, 'A way back in');
+        await _tapAndLook(tester, RegExp('^Recovery key,'));
+        await _tapAndLook(tester, 'Show the key');
+        await _tapAndLook(tester, 'Back');
+        await _tapAndLook(tester, RegExp('^Passcode,'));
+        await _tapAndLook(tester, 'Choose a passcode');
+        await _typeWithKeyboard(tester, 'river tea 42');
+        await _closeKeyboard(tester);
+      });
     }
   }
 }

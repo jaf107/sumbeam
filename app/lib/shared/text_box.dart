@@ -22,6 +22,7 @@ class TextBox extends StatelessWidget {
     this.isRight = false,
     this.lines = 1,
     this.onDone,
+    this.isSecret = false,
   });
 
   /// An iPhone zooms the whole page in when typed text is smaller than this, and doesn't zoom out again.
@@ -57,6 +58,9 @@ class TextBox extends StatelessWidget {
   /// After the keyboard's own Done key.
   final VoidCallback? onDone;
 
+  /// Shows dots instead of what is typed, such as for a passcode.
+  final bool isSecret;
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
@@ -86,6 +90,8 @@ class TextBox extends StatelessWidget {
                   onChanged: (_) => onChanged(),
                   // Names of shops and banks aren't dictionary words.
                   autocorrect: false,
+                  obscureText: isSecret,
+                  enableSuggestions: !isSecret,
                   textCapitalization: isSearch || typing != null
                       ? TextCapitalization.none
                       : TextCapitalization.sentences,

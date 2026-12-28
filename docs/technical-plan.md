@@ -94,7 +94,7 @@ The requirements say what must be protected. These rules say how.
 | G12 | Keep the data on each device as one locked file, as the web app already does in the browser (`app/lib/kept/`). Move to SQLite only if one file gets too slow. | Suggested |
 | G13 | Give each person one random key for their data, made on their first device. Our server never receives it. | Suggested |
 | G14 | Hand the key to a new device through the QR code: the new device shows a one-time public key, and the old one sends the person's key back locked with it. | Suggested |
-| G15 | Also lock the person's key with the passcode or the recovery key the person picked (P18), and keep that locked copy on our server. A passkey (its PRF value) may be a second way in, if P17 stays. | Suggested |
+| G15 | Also lock the person's key with the passcode or the recovery key the person picked (P18), and keep that locked copy on our server. A passkey (its PRF value) is another way in (P17). | Suggested |
 | G16 | Store synced data as locked changes, one row per change, with only the owner, a device and a time readable. Each device merges changes itself, and a change the person made is never undone by a sync. | Suggested |
 | G17 | Lock each SMS from the iPhone Shortcut with the person's public key the moment it arrives, keep only the locked copy, and let the next device that opens take it in. | Suggested |
 
