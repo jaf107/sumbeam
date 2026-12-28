@@ -9,6 +9,7 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/coming_up.dart';
 import '../money/days.dart';
+import '../money/entry.dart';
 import '../money/found_monthly.dart';
 import '../money/halal.dart';
 import '../money/my_money.dart';
@@ -110,7 +111,16 @@ class LatestCard extends StatelessWidget {
     final look = Look.of(context);
     final entries = numbers.entries;
     final count = entries.length;
-    final title = numbers.choice.filters.isEmpty ? 'Latest' : (count == 1 ? '1 entry' : '$count entries');
+    final title = switch (count) {
+      0 => 'No entries',
+      _ when numbers.choice.filters.isEmpty => 'Latest',
+      1 => '1 entry',
+      _ => '$count entries',
+    };
+    // Any entry would do: it is only measured.
+    final measured =
+        entries.firstOrNull ??
+        Entry(id: '', kind: EntryKind.spent, day: numbers.today, name: 'Entry', category: '', amount: 0, account: '');
     return ConstrainedBox(
       // As high as with three entries and the button, so the page doesn't jump while days are picked.
       constraints: const BoxConstraints(minHeight: 250),
@@ -119,7 +129,10 @@ class LatestCard extends StatelessWidget {
           Semantics(header: true, child: Words(title, size: WordSize.heading, heavy: true)),
           const SizedBox(height: 2),
           for (final (i, entry) in entries.take(rows).indexed) EntryRow(entry, today: numbers.today, hasLine: i > 0),
-          if (count > rows)
+          // Room for the rest, unseen, so the card below doesn't move when a day with fewer entries is picked.
+          for (var i = count; i < rows; i++) _unseen(EntryRow(measured, today: numbers.today, hasLine: true)),
+          _unseen(
+            visible: count > rows,
             TapArea(
               onTap: onSeeAll,
               label: 'See all $count in Activity',
@@ -136,6 +149,7 @@ class LatestCard extends StatelessWidget {
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -178,3 +192,7 @@ String periodName(Period period) => switch (period) {
   Period.sevenDays => 'Last 7 days',
   Period.thirtyDays => 'Last 30 days',
 };
+
+/// Takes its room but isn't seen, heard or tapped.
+Widget _unseen(Widget child, {bool visible = false}) =>
+    Visibility(visible: visible, maintainSize: true, maintainAnimation: true, maintainState: true, child: child);

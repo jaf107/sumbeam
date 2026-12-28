@@ -89,9 +89,11 @@ class _HomeScreenState extends State<HomeScreen> {
     null => null,
   };
 
+  /// The entries of what is picked come first, since that is what the person is looking at. Always in this order, so
+  /// nothing moves when a day is picked.
   List<Widget> _cards(MyMoney money, HomeNumbers numbers, {required int rows}) => [
+    if (money.entries.isNotEmpty) LatestCard(numbers: numbers, rows: rows, onSeeAll: _seeAll),
     if (ComingUpCard.hasAnything(money)) ComingUpCard(data: money, rows: rows),
-    if (numbers.entries.isNotEmpty) LatestCard(numbers: numbers, rows: rows, onSeeAll: _seeAll),
   ];
 
   Widget _spending(HomeNumbers numbers) => Column(
