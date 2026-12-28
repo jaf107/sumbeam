@@ -65,6 +65,8 @@ class DeviceCalls extends ServerCalls {
       kept.state['cleanedOn'] = today;
       await _keep(kept);
     }
+    // A Gmail key that couldn't be ended at Google when it was disconnected.
+    if (await revokeWaiting(kept.state, _http)) await _keep(kept);
     return kept;
   }
 

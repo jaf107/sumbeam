@@ -16,6 +16,9 @@ void main() {
   late List<String> asked;
   late CopyWhileOpen copy;
 
+  /// What Google answers when it is asked to end a key. Null is no internet.
+  http.Response? google;
+
   DeviceCalls device() {
     final kept = KeptWhileOpen();
     final calls = DeviceCalls(
@@ -25,6 +28,10 @@ void main() {
       copy: copy,
       client: MockClient((request) async {
         asked.add('${request.method} ${request.url.path}');
+        if (request.url.host == 'oauth2.googleapis.com') {
+          expect(request.bodyFields, {'token': 'long-google-key'});
+          return google ?? (throw http.ClientException('no internet'));
+        }
         final body = switch (request.url.path) {
           '/auth/v1/user' => {'id': '00000000-0000-4000-8000-000000000001'},
           '/functions/v1/gmail/finish' => {'email': 'someone@example.com', 'refreshToken': 'long-google-key'},
@@ -41,6 +48,7 @@ void main() {
   setUp(() {
     asked = [];
     copy = CopyWhileOpen();
+    google = http.Response("", 200);
   });
 
   test('a save stays on the device, is locked in its copy, and is there after a restart', () async {
@@ -97,8 +105,33 @@ void main() {
     await calls.post('/functions/v1/gmail/disconnect');
     expect(await calls.get('/functions/v1/gmail/status'), {'connection': null});
     expect(await copy.read('device'), isNot(contains('long-google-key')));
-    // Ending the key at Google can end the server's key too, while the server still reads Mahin's Gmail.
-    expect(asked, isNot(contains('POST /revoke')));
+    expect(asked, contains('POST /revoke'));
+  });
+
+  Future<void> connectAndDisconnect(DeviceCalls calls) async {
+    await calls.post('/functions/v1/gmail/start', {'choice': 'month'});
+    await calls.post('/functions/v1/gmail/finish', {'code': 'c', 'state': 's'});
+    await calls.post('/functions/v1/gmail/disconnect');
+  }
+
+  test('a Gmail key disconnected without internet is ended at Google the next time Sumbeam opens', () async {
+    google = null;
+    await connectAndDisconnect(device());
+    expect(await device().get('/functions/v1/gmail/status'), {'connection': null});
+    // Still waiting: no internet on that open either.
+    expect(await copy.read('device'), contains('long-google-key'));
+    google = http.Response('', 200);
+    await device().get('/functions/v1/gmail/status');
+    expect(await copy.read('device'), isNot(contains('long-google-key')));
+  });
+
+  test('a key Google says is already ended goes, and any other answer keeps it for the next try', () async {
+    google = http.Response('{"error": "server_error"}', 503);
+    await connectAndDisconnect(device());
+    expect(await copy.read('device'), contains('long-google-key'));
+    google = http.Response('{"error": "invalid_token"}', 400);
+    await device().get('/functions/v1/gmail/status');
+    expect(await copy.read('device'), isNot(contains('long-google-key')));
   });
 
   test('the Shortcut’s key on the live server is never replaced or stopped from the device', () async {
