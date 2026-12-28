@@ -6,3 +6,6 @@ node_modules/
 # Dart
 .dart_tool/
 server/compiled/
+
+# The Supabase CLI keeps its own state here.
+supabase/.temp/
