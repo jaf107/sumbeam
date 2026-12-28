@@ -37,6 +37,17 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 - A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
+- Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
+  - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
+  - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card.
+  - A bank's filler text "OTHER BANK" becomes the person's name on money in.
+  - A transfer's note keeps the bank's whole line, such as "APP Trans, From A/C NO. … TO: …, due", where only the purpose ("due") helps.
+  - A cash deposit in the person's own name is read as money in, not a move from Cash.
+  - One shop shows under several names: an area cut short ("SAMPLE CAFE Gulsh"), a city joined to the name ("SAMPLE LTDDhaka"), or a store number. C31 says how to join them.
+  - Ride receipts are read as spending from Cash, while the person pays by bKash or cash. Not checked against the message text yet.
+  - A batch of old SMS sent on together became entries on "New account" with the arrival time as the date. Not checked against the message text yet; the empty-sender fault above may be the cause.
+  - Card checks, declined retries that the bank reversed, and refunds made inside a shop's own app stay as spending, because no message says otherwise. Checking entries against statements would find them.
+
 - The SMS setup page says "Add our shortcut", but there is no shared "Send to Sumbeam" shortcut to add. The button only copies the key, so the person has to build the shortcut by hand.
 - A sender from the Shortcut arrives empty when the "sender" field is the message's Sender as it is: it reaches the server as a contact, not as text, and `server/sms.ts` keeps a sender only when it is text with letters. With no sender, the reader names the account "New account". On 28 December, Mahin's 87 old bKash SMS (79 entries) landed there. Mahin removed that account the same day, but its 74 open Inbox questions stayed, because removing an account didn't ask for a rebuild and the rebuild still asked about its entries. Now it does both: the open questions about a removed account go, answered ones stay, and Undo brings them back. Mahin's go at the first rebuild after this is online, except the 5 new_account questions, which only share the account's name and may be about other accounts. Not tried yet: putting the Sender through a Text action first. The setup page doesn't say any of this.
 - The server answers `{"ok": true}` to the Shortcut even when the reader drops the message, on purpose, so a key tells nothing. The person can only see what arrived in Sumbeam itself.
