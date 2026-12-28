@@ -133,6 +133,19 @@ void main() {
     }
   });
 
+  _onEveryWindow('a wrong recovery key on a new device moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openNewDevice(tester);
+    await tap(tester, 'No other device? Use your recovery key');
+    await tester.enterText(find.byType(EditableText).first, 'AAAA BBBB');
+    await _staysPut(tester, 'a wrong key', () => _press(tester, 'Open my data'), {
+      'the title': find.text('Type your recovery key'),
+      'the box': find.byType(TextBox),
+      'the button': find.byType(BigButton),
+    });
+    expect(find.text('That key doesn’t open your data.'), findsOneWidget);
+  });
+
   _onEveryWindow('choosing a month moves nothing', (tester, size, text) async {
     await openApp(tester, data: _months, size: size, textScale: text);
     await _openMonths(tester, size);

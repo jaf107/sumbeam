@@ -40,7 +40,8 @@ void main() {
     return phone;
   }
 
-  Future<List<Object?>> categories(DeviceCalls calls) async => await calls.get('/rest/v1/categories?select=name') as List;
+  Future<List<Object?>> categories(DeviceCalls calls) async =>
+      await calls.get('/rest/v1/categories?select=name') as List;
 
   setUp(() async => supabase = await SmallSupabase.start(8772));
   tearDown(() => supabase.stop());

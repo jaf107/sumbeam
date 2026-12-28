@@ -36,6 +36,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Fetching from Gmail on the device | `app/lib/local/gmail_reader.dart` | `app/test/gmail_reader_test.dart` |
 | A way back in when every device is lost: the data key, locked with a passkey, a passcode or a recovery key, and its copy in `locked_keys` | `app/lib/recovery/`, `keepWayBack` in `app/lib/server/real_server.dart` | `app/test/recovery_test.dart`, `app/test/real_server_test.dart` |
 | Sync across devices: which rows travel, finding what changed and merging the other devices' changes | `app/lib/sync/merge.dart`, and `syncNow` in `app/lib/local/device_calls.dart` | `app/test/sync/merge_test.dart`, `app/test/sync/sync_test.dart` |
+| Adding a device: the QR code's one-time key, the old phone sending the data key, and "No other device?" | `app/lib/sync/hand_over.dart`, `new_device_page.dart`, `add_device.dart`, and `needsAdding` to `useDataKey` in `app/lib/server/real_server.dart` | `app/test/sync/add_device_test.dart`, `app/test/sync/new_device_page_test.dart` |
 | Handing Google keys to the device (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
 | What a rebuild saves | `reader/lib/src/ledger.dart`, `reader/lib/src/typed.dart` | `reader/test/ledger_test.dart`, `reader/test/typed_test.dart`, `test/gmail.test.ts`, `test/typed.test.ts` |
 | Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |

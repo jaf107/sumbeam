@@ -56,7 +56,7 @@ When the app opens after a delay, it has to catch up on email first:
 | P13 | Show the catch-up as it happens, for example “Reading 4 new bank emails”, and add each entry as it is found. | Decided |
 | P14 | Mark the totals as still updating until it finishes, but let the person use the app meanwhile. | Decided |
 | P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
-| P16 | Add a device by having it show a QR code, which a device already in scans. | Decided |
+| P16 | Add a device by having it show a QR code, which a device already in scans with its camera. That device asks first: "Add this computer? It will see all your money." | Decided |
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided |
 | P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided |
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |

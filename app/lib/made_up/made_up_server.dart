@@ -5,6 +5,7 @@ import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../recovery/locked_key.dart';
+import '../recovery/paper_key.dart';
 import '../sync/hand_over.dart';
 import '../server/email_start.dart';
 import '../server/server.dart';
@@ -193,8 +194,11 @@ class MadeUpServer implements Server {
   @override
   Future<void> addDevice(AddRequest request) async {}
 
+  /// The invented recovery key that opens the invented data on a "new device".
+  static const paperKey = 'K7QM 2XWD 9PRT 4HNV 6BCF 8JSA 3EGY 5ZQK';
+
   @override
-  Future<LockedKey?> lockedWayBack() async => null;
+  Future<LockedKey?> lockedWayBack() => lockKey(newDataKey(), WayBack.paper, readPaperKey(paperKey)!);
 
   @override
   Future<void> useDataKey(List<int> dataKey) async => _isSyncing = true;

@@ -27,7 +27,8 @@ class NewDevice {
   final List<int> _publicKey;
 
   /// What the QR code holds. A phone's camera opens it in Sumbeam. All of it is after `#`, so it never reaches a server.
-  String link(Uri app, String kind) => '${app.origin}/#add=$id.${base64UrlEncode(_publicKey)}.$kind';
+  String link(Uri app, String kind) =>
+      '${app.isScheme('http') || app.isScheme('https') ? app.origin : 'https://sumbeam.app'}/#add=$id.${base64UrlEncode(_publicKey)}.$kind';
 
   /// The data key in [box], or null when it isn't for this device.
   Future<List<int>?> open(String box) async {

@@ -44,7 +44,7 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 
 Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). **It is not live yet.** Run it on the live project, with Mahin's yes, before anything from step 3 is put online.
 
-Done for step 3: the tables, sending the locked data key, and each device merging the others' changes (`app/lib/sync/`). Left: adding a device with the QR code, and "No other device? Use your passkey".
+Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each device merging the others' changes, and adding a device with the QR code or the way back in. Mahin approved the migration on 28 December. Left: running it on the live project.
 | 4 | Mahin's data moves: a device downloads it, locks it and syncs it. | Yes |
 | 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
 | 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |
