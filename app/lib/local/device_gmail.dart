@@ -69,7 +69,8 @@ class DeviceGmail {
       case 'GET /message':
         return _why(asked['id']);
       case 'POST /disconnect':
-        await _revoke();
+        // ponytail: Google isn't asked to end the key, because that can end the server's Gmail key too while the
+        // server still reads (docs/live-system.md, step 4). The device forgets it. Ask Google again after step 5.
         _state.remove('gmail');
         return {'ok': true};
     }
@@ -200,17 +201,6 @@ class DeviceGmail {
       'deletedAt': gone.isAfter(DateTime.parse(m['created_at']! as String)) ? _text(gone) : null,
       'pieces': pieces == null ? <Object?>[] : jsonDecode(pieces),
     };
-  }
-
-  /// Tells Google the key is no longer wanted. Our copy goes either way.
-  Future<void> _revoke() async {
-    final token = _gmail?['refreshToken'];
-    if (token is! String) return;
-    try {
-      await _http.post(Uri.https('oauth2.googleapis.com', '/revoke'), body: {'token': token});
-    } on Exception {
-      // Removing Sumbeam in the Google account ends it too.
-    }
   }
 }
 

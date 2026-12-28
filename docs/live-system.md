@@ -57,8 +57,8 @@ Nothing in this plan has run yet. **Mahin's yes** marks each step that needs Mah
 What is still missing before the move can start:
 
 - **The download.** Nothing fetches Mahin's rows from the server into a device yet. It is to be built: the device asks for each table in `app/lib/local/columns.dart` (only the person's own rows), and for the message text through a new function that opens it with `MESSAGE_KEY`. Then it rebuilds the entries with `rebuild_on_device.dart`. The SMS from the Shortcut are only on the server, so they can't be read again from Gmail.
-- **A guard for live tries.** A build with `ON_DEVICE` still sends some calls to the live server. "SMS key" and "Stop" (`/functions/v1/sms/key`, `/sms/stop`) would replace or end the key that Mahin's Shortcut uses now, and "Disconnect Gmail" asks Google to end the device's key, which may end the server's Gmail access too. A try with Mahin's own account needs a build switch that refuses these calls. That switch goes in `app/lib/local/device_calls.dart`.
-- **The iPhone build with `ON_DEVICE` and the real server** hasn't been tried, because of the two points above. The safe try now is that build against a local Supabase on the Mac (`supabase start`), with invented data.
+- **Live tries.** A build with `ON_DEVICE` no longer sends "SMS key" or "Stop" (`/functions/v1/sms/key`, `/sms/stop`) to the live server, so it can't replace or end the key Mahin's Shortcut uses now (`app/lib/local/device_calls.dart`). "Disconnect Gmail" on the device no longer asks Google to end the key, because that may end the server's Gmail access too; it asks again after step 5. It still sends sign-in, sign-out of other phones, deleting the account, and sync's locked rows.
+- **The iPhone build with `ON_DEVICE` and the real server** hasn't been tried on the iPhone yet. It waits for Mahin's yes, because the install replaces his app. The safe try now is that build against a local Supabase on the Mac (`supabase start`), with invented data.
 
 Before the move:
 

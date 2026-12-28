@@ -97,6 +97,15 @@ void main() {
     await calls.post('/functions/v1/gmail/disconnect');
     expect(await calls.get('/functions/v1/gmail/status'), {'connection': null});
     expect(await copy.read('device'), isNot(contains('long-google-key')));
+    // Ending the key at Google can end the server's key too, while the server still reads Mahin's Gmail.
+    expect(asked, isNot(contains('POST /revoke')));
+  });
+
+  test('the Shortcut’s key on the live server is never replaced or stopped from the device', () async {
+    final calls = device();
+    await expectLater(calls.post('/functions/v1/sms/key'), throwsA(isA<ServerSaidNo>()));
+    expect(await calls.post('/functions/v1/sms/stop'), {'ok': true});
+    expect(asked.where((call) => call.contains('/sms/')), isEmpty);
   });
 
   test('a call it doesn’t know is refused here, not sent to the server', () async {
