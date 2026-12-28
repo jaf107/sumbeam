@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |
 | 27 Dec | The web app asks nobody for a passcode, neither in the setup nor when it opens. Whoever wants a lock can turn it on later. | Signing in already protects the account, and the passcode was only a cover on one device |
 | 27 Dec | Every setup step has a way back that keeps the answers. After signing in, it leads to "You're signed in", with a way to use another account. | People had to start again |
