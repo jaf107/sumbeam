@@ -262,11 +262,22 @@ void main() {
     await _bring(tester, _area(RegExp('Add an account')));
     await _press(tester, RegExp('Add an account'));
     await tester.pumpAndSettle();
-    await _staysPut(tester, 'a taken name', () => tester.enterText(find.byType(TextBox), 'bKash'), {
-      'the box': find.byType(TextBox),
-      'the kinds': _segments,
-    });
+    final parts = {
+      'the box': find.byType(TextBox).first,
+      'the kinds': _area('MFS'),
+      'the card box': find.byType(TextBox).last,
+    };
+    // Typing scrolls the box into sight first, which is no jump.
+    await tester.showKeyboard(find.byType(TextBox).first);
+    await tester.pumpAndSettle();
+    await _staysPut(tester, 'a taken name', () => tester.enterText(find.byType(TextBox).first, 'bKash'), parts);
     expect(find.text('You already have an account with this name.'), findsOneWidget);
+    for (final kind in ['Credit card', 'MFS', 'Cash', 'Bank']) {
+      await _staysPut(tester, kind, () => _press(tester, kind), parts);
+    }
+    for (final name in ['BRAC', 'Some other bank', '']) {
+      await _staysPut(tester, 'typing $name', () => tester.enterText(find.byType(TextBox).first, name), parts);
+    }
   });
 
   _onEveryWindow('another kind or name for an account moves nothing', (tester, size, text) async {
@@ -282,8 +293,11 @@ void main() {
     for (final kind in ['Bank', 'MFS', 'Cash']) {
       await _staysPut(tester, kind, () => _press(tester, kind), parts);
     }
+    // Typing scrolls the box into sight first, which is no jump.
+    await tester.showKeyboard(find.byType(TextBox).first);
+    await tester.pumpAndSettle();
     for (final name in ['BRAC Bank', 'Another name']) {
-      await _staysPut(tester, name, () => tester.enterText(find.byType(TextBox), name), parts);
+      await _staysPut(tester, name, () => tester.enterText(find.byType(TextBox).first, name), parts);
     }
   });
 
