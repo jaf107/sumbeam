@@ -7,9 +7,20 @@ const _store = FlutterSecureStorage(
   iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
 );
 
-/// The Keychain answers slowly, so everything is read once when Sumbeam opens. If it can't be read, the person signs in
-/// again rather than Sumbeam not opening at all.
-Future<KeptOnPhone> keptHere() async => _KeptInKeychain(await _store.readAll().catchError((_) => <String, String>{}));
+/// The Keychain answers slowly, so everything is read once when Sumbeam opens.
+Future<KeptOnPhone> keptHere() async => _KeptInKeychain(await _readAll());
+
+/// A read that fails is never taken as "nothing saved", because Sumbeam would then make a new data key over the real one.
+Future<Map<String, String>> _readAll() async {
+  try {
+    return await _store.readAll();
+  } catch (_) {
+    // Before the first unlock after a restart, iOS keeps the Keychain shut. Wait for the unlock, then read again.
+    if (await _store.isCupertinoProtectedDataAvailable() != false) rethrow;
+    await _store.onCupertinoProtectedDataAvailabilityChanged!.firstWhere((isOpen) => isOpen);
+    return _store.readAll();
+  }
+}
 
 class _KeptInKeychain implements KeptOnPhone {
   _KeptInKeychain(this._kept);
