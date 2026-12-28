@@ -11,8 +11,6 @@ import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/taka.dart';
 
-import 'package:sumbeam/shared/tap_area.dart';
-
 import 'support.dart';
 
 MyMoney _with({List<Question>? questions, List<Account>? accounts, DateTime? today}) => MyMoney(
@@ -310,15 +308,31 @@ void main() {
   });
 
   group('the question page', () {
-    testWidgets('a tap on a bar opens that question, and the bars keep their order', (tester) async {
+    testWidgets('a tap on a bar opens that question', (tester) async {
       await openApp(tester);
       await _openInbox(tester);
       await tap(tester, RegExp('^Paid twice'));
-      final bars = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Question '));
-      final labels = [for (final bar in bars.evaluate()) (bar.widget as TapArea).label];
-      await tap(tester, labels.first);
-      expect(find.byWidgetPredicate((w) => w is TapArea && w.label == labels.first && w.isChosen == true), findsOne);
-      expect([for (final bar in bars.evaluate()) (bar.widget as TapArea).label], labels);
+      final bars = tester.getRect(find.bySemanticsLabel(RegExp(r'^\d+ of 5 answered$')));
+      String title() => tester
+          .widget<Text>(
+            find
+                .descendant(
+                  of: find.byWidgetPredicate((w) => w is Semantics && w.properties.header == true),
+                  matching: find.byType(Text),
+                )
+                .last,
+          )
+          .data!;
+      Future<String> tapBar(int i) async {
+        await tester.tapAt(Offset(bars.left + bars.width * (i + 0.5) / 5, bars.center.dy));
+        await tester.pumpAndSettle();
+        return title();
+      }
+
+      final first = await tapBar(0);
+      final last = await tapBar(4);
+      expect(last, isNot(first));
+      expect(await tapBar(0), first, reason: 'the bars keep their order');
     });
 
     testWidgets('a shop question says which message it came from, and opens it', (tester) async {

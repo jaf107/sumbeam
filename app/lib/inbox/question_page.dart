@@ -174,35 +174,43 @@ class _QuestionPageState extends State<QuestionPage> {
                   excludeSemantics: true,
                   child: Words('$done of ${all.length}', heavy: true, color: look.quietInk),
                 )
-              : Row(
-                  spacing: 4,
-                  children: [
-                    for (final (i, one) in all.indexed)
-                      Expanded(
-                        // A tap opens that question. The bar is thin, but the place to tap is as tall as a finger.
-                        child: TapArea(
-                          onTap: () => _show(one.id),
-                          label: 'Question ${i + 1} of ${all.length}${one.isAnswered ? ', answered' : ''}',
-                          isChosen: one.id == question.id,
-                          child: SizedBox(
-                            height: 44,
-                            child: Center(
-                              child: Container(
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(3),
-                                  color: one.isAnswered
-                                      ? look.main.color
-                                      : one.id == question.id
-                                      ? look.alert
-                                      : look.axis,
+              // A tap opens the question under the finger. One place for the whole row, since a single bar can be
+              // narrower than a finger.
+              : Semantics(
+                  container: true,
+                  label: '$done of ${all.length} answered',
+                  excludeSemantics: true,
+                  child: LayoutBuilder(
+                    builder: (context, place) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (tap) {
+                        final i = (tap.localPosition.dx / place.maxWidth * all.length).floor();
+                        _show(all[i.clamp(0, all.length - 1)].id);
+                      },
+                      child: SizedBox(
+                        height: 44,
+                        child: Row(
+                          spacing: 4,
+                          children: [
+                            for (final one in all)
+                              Expanded(
+                                child: Container(
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(3),
+                                    color: one.isAnswered
+                                        ? look.main.color
+                                        : one.id == question.id
+                                        ? look.alert
+                                        : look.axis,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                          ],
                         ),
                       ),
-                  ],
+                    ),
+                  ),
                 ),
         ),
         // It keeps its place after an answer.
