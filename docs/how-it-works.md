@@ -31,6 +31,8 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Duplicates, transfers, balances, questions | `reader/lib/src/match.dart` | `reader/test/match_test.dart` |
 | What refunds and paybacks do to a purchase | `reader/lib/src/totals.dart` | `reader/test/totals_test.dart` |
 | Fetching from Gmail | `server/sync.ts`, `server/google.ts` | `test/gmail.test.ts` |
+| Fetching from Gmail on the device | `app/lib/local/gmail_reader.dart` | `app/test/gmail_reader_test.dart` |
+| Handing Google keys to the device (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
 | Rebuilding | `server/ledger.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
 | Names of shops, people and banks | `reader/lib/src/names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `test/gmail.test.ts` |
 | SMS | `server/sms.ts` | `test/sms.test.ts` |

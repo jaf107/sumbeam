@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   http: ^1.7.0
   material_ui: ^1.1.0
+  sumbeam_reader:
+    path: ../reader
   web: ^1.1.2
 
 dev_dependencies:
