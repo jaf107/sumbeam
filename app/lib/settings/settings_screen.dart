@@ -119,11 +119,6 @@ class SettingsScreen extends StatelessWidget {
         ListCard(
           children: [
             CardHeading('This $device'),
-            const ListRow(
-              icon: AppIcon.lock,
-              name: 'Passcode',
-              detail: 'Asked when you open Sumbeam. Face ID comes with the iPhone app',
-            ),
             _row(context, AppIcon.paint, 'Theme', _theme(settings, device), const ThemePage()),
             _row(context, AppIcon.bank, 'Account icons', settings.logoColours.inWords, const AccountIconsPage()),
             _row(

@@ -14,7 +14,7 @@ enum SetupStep {
   signedIn,
   everythingIsBack,
 
-  // Part 2: bank emails, or accounts added by hand
+  // Bank emails, or accounts added by hand
   gmail,
   emailStart,
   gmailRefused,
@@ -24,8 +24,4 @@ enum SetupStep {
   // SMS, only for someone who is back on another phone
   sms,
   smsWorks,
-
-  // Part 3: the lock
-  lock,
-  choosePasscode,
 }

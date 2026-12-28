@@ -5,17 +5,23 @@ import 'package:flutter/widgets.dart';
 
 import 'kept_on_phone.dart';
 
-/// Keeps Sumbeam closed until the person types their passcode.
+/// Keeps Sumbeam closed until the person types their passcode. Nobody has one unless they turned the lock on.
+///
+/// It covers the screen for someone else who picks up an open phone or computer. It isn't what keeps the entries safe:
+/// that is the sign-in, and the locked copy in `kept/`.
 ///
 /// The passcode itself is never saved, only a slow one-way sum of it. Because six digits are few, five wrong tries
 /// end the sign-in, and only signing in again opens Sumbeam.
 class Lock extends ChangeNotifier {
-  Lock(this._kept, {this.rounds = 600000}) : _isLocked = _kept.read(_sumName) != null;
+  Lock(this._kept, {this.rounds = 600000}) : _isLocked = _kept.read(_sumName) != null {
+    // The setup used to ask everyone for a passcode. Those don't lock anything any more.
+    ['passcode', 'passcode-salt', 'wrong-passcodes'].forEach(_kept.remove);
+  }
 
   static const mostTries = 5;
-  static const _sumName = 'passcode';
-  static const _saltName = 'passcode-salt';
-  static const _wrongName = 'wrong-passcodes';
+  static const _sumName = 'lock-passcode';
+  static const _saltName = 'lock-salt';
+  static const _wrongName = 'lock-wrong';
 
   final KeptOnPhone _kept;
 

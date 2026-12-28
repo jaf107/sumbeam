@@ -17,7 +17,6 @@ import '../shared/tap_area.dart';
 class SetupPage extends StatelessWidget {
   const SetupPage({
     super.key,
-    this.part,
     this.onBack,
     this.icon,
     this.picture,
@@ -29,9 +28,6 @@ class SetupPage extends StatelessWidget {
     this.buttons = const [],
     this.hasNumberKeys = false,
   });
-
-  /// Which of the three parts this is. Null before and after them.
-  final int? part;
 
   /// Null when there is nothing to go back to.
   final VoidCallback? onBack;
@@ -71,7 +67,6 @@ class SetupPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (part case final part?) _Parts(done: part),
             if (onBack != null) Align(alignment: Alignment.centerLeft, child: _Back(onBack)),
             Expanded(
               child: AboveButtons(
@@ -212,38 +207,6 @@ class FactRow extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Parts extends StatelessWidget {
-  const _Parts({required this.done});
-
-  final int done;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    return Semantics(
-      label: 'Part $done of 3',
-      child: Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 8),
-        child: Row(
-          spacing: 4,
-          children: [
-            for (var part = 1; part <= 3; part++)
-              Expanded(
-                child: Container(
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: part <= done ? look.main.color : look.line,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

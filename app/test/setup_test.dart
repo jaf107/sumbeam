@@ -62,20 +62,6 @@ Future<void> _useEmail(WidgetTester tester, String email) async {
   await tap(tester, 'Continue');
 }
 
-Future<void> _passcode(WidgetTester tester, String passcode) async {
-  for (final digit in passcode.split('')) {
-    await tester.tap(button(digit));
-    await tester.pump();
-  }
-  await tester.pumpAndSettle(const Duration(milliseconds: 200));
-}
-
-Future<void> _toHome(WidgetTester tester) async {
-  await tap(tester, 'Choose a passcode');
-  await _passcode(tester, '274910');
-  await _passcode(tester, '274910');
-}
-
 void main() {
   setUpAll(loadFonts);
   setUp(() {
@@ -86,11 +72,10 @@ void main() {
     );
   });
 
-  testWidgets('the usual way: sign in, Gmail, a passcode, and the rest is on a list', (tester) async {
+  testWidgets('the usual way: sign in, Gmail, and the rest is on a list', (tester) async {
     await openSetup(tester);
     await _signUp(tester);
     await tap(tester, 'Connect Gmail');
-    await _toHome(tester);
     expect(words('৳118,150'), findsWidgets, reason: 'what the emails say is in BRAC Bank and Trust Bank');
 
     await tap(tester, 'Finish setting up, 3 left');
@@ -129,13 +114,6 @@ void main() {
     await openSetup(tester, server: MadeUpServer(speed: const Duration(seconds: 3)));
     await _signUp(tester);
     await tap(tester, 'Connect Gmail');
-    expect(
-      words(
-        'Sumbeam is reading your bank emails meanwhile. Six digits open it each time. Face ID comes with the iPhone app.',
-      ),
-      findsOneWidget,
-    );
-    await _toHome(tester);
     expect(words('You have, still updating'), findsOneWidget);
     await tap(tester, RegExp('^Finish setting up'));
     await tap(tester, RegExp('^Check 1 account,'));
@@ -163,7 +141,6 @@ void main() {
     await _type(tester, 'City savings');
     await tap(tester, 'Save');
     await tap(tester, 'Continue');
-    await _toHome(tester);
     await tap(tester, 'Finish setting up, 3 left');
     expect(button(RegExp('^Check 1 account,')), findsOneWidget, reason: 'only cash is left');
   });
@@ -178,7 +155,6 @@ void main() {
     await tap(tester, 'Add');
     await tap(tester, 'Continue');
     expect(find.textContaining('reading your bank emails'), findsNothing);
-    await _toHome(tester);
     await tap(tester, 'Finish setting up, 3 left');
     expect(button(RegExp('^Check 2 accounts')), findsOneWidget);
     await tap(tester, RegExp('^Set up bKash SMS'));
@@ -195,7 +171,6 @@ void main() {
     expect(find.text('Gmail is still connected'), findsOneWidget);
     await tap(tester, 'Continue');
     await tap(tester, 'Do this later');
-    await _toHome(tester);
     expect(words('You have'), findsOneWidget);
   });
 
@@ -259,7 +234,7 @@ void main() {
     expect(find.text('Gmail isn’t connected'), findsOneWidget);
     server.refusesGmail = false;
     await tap(tester, 'Try again');
-    expect(find.text('Lock Sumbeam'), findsOneWidget);
+    expect(button(RegExp('^Finish setting up')), findsOneWidget);
   });
 
   testWidgets('no internet while connecting Gmail is explained, and trying again works', (tester) async {
@@ -271,7 +246,7 @@ void main() {
     expect(find.text(ServerProblem.noInternet.message), findsOneWidget);
     server.isOffline = false;
     await tap(tester, 'Connect Gmail');
-    expect(find.text('Lock Sumbeam'), findsOneWidget);
+    expect(button(RegExp('^Finish setting up')), findsOneWidget);
   });
 
   testWidgets('coming back on a computer leaves SMS as they are', (tester) async {
@@ -280,7 +255,6 @@ void main() {
     await _useEmail(tester, 'back@example.com');
     expect(find.text('SMS needs setting up on this phone'), findsNothing);
     await tap(tester, 'Continue');
-    await _toHome(tester);
     expect(find.text('SMS needs setting up on this phone'), findsNothing);
   });
 
@@ -289,7 +263,6 @@ void main() {
     await _signUp(tester);
     await tap(tester, 'Not now');
     await tap(tester, 'Continue');
-    await _toHome(tester);
     await tap(tester, RegExp('^Finish setting up'));
     await tap(tester, RegExp('^Set up bKash SMS'));
     await tap(tester, 'Set it up');
@@ -320,13 +293,9 @@ void main() {
       await tap(tester, 'Get started');
       await tap(tester, 'Carry on in this browser');
       await _useEmail(tester, 'new@example.com');
-      await tap(tester, 'Connect Gmail');
-      await tap(tester, 'Choose a passcode');
-
+      await tap(tester, 'Not now');
       await tap(tester, 'Back');
-      expect(find.text('Lock Sumbeam'), findsOneWidget);
-      await tap(tester, 'Back');
-      expect(find.text('Gmail is connected'), findsOneWidget);
+      expect(find.text('Connect your email'), findsOneWidget);
       await tap(tester, 'Back');
       expect(find.text('You’re signed in'), findsOneWidget, reason: 'nobody signs in twice');
       expect(words('As new@example.com. Carry on where you were.'), findsOneWidget);
@@ -336,18 +305,14 @@ void main() {
       await tap(tester, 'Get started');
       expect(find.text('You’re signed in'), findsOneWidget, reason: 'also when starting again');
       await tap(tester, 'Continue');
-      expect(find.text('Gmail is connected'), findsOneWidget);
-      await tap(tester, 'Continue');
-      await _toHome(tester);
-      expect(button(RegExp('^Finish setting up')), findsOneWidget);
+      await tap(tester, 'Connect Gmail');
+      expect(button(RegExp('^Finish setting up')), findsOneWidget, reason: 'nothing else is asked');
     });
 
     testWidgets('and another account signs the first one out', (tester) async {
       final server = _CountsSignOuts();
       await openSetup(tester, server: server);
       await _signUp(tester);
-      await tap(tester, 'Connect Gmail');
-      await tap(tester, 'Back');
       await tap(tester, 'Back');
       await tap(tester, 'Use another account');
       expect(server.signOuts, 1);
@@ -391,7 +356,6 @@ void main() {
       await _useEmail(tester, 'new@example.com');
       await tap(tester, 'My bank emails go somewhere else');
       await tap(tester, 'Connect a Gmail');
-      await _toHome(tester);
       await tap(tester, RegExp('^Finish setting up'));
       await scrollTo(tester, button(RegExp('^Check')));
       await tap(tester, RegExp('^Check'));

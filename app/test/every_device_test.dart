@@ -89,16 +89,6 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _passcode(WidgetTester tester) async {
-  for (final digit in '274910'.split('')) {
-    await tester.ensureVisible(button(digit));
-    await tester.pumpAndSettle();
-    await tester.tap(button(digit));
-    await tester.pump();
-  }
-  await tester.pumpAndSettle(const Duration(milliseconds: 200));
-}
-
 Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) async {
   await openSetup(tester, size: size, device: device);
   if (device == DeviceKind.iphoneBrowser) tester.view.padding = FakeViewPadding.zero;
@@ -114,9 +104,6 @@ Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) asyn
   await _closeKeyboard(tester);
   await _fits(tester, 'Connect Gmail');
   await _tapAndLook(tester, 'Connect Gmail');
-  await _tapAndLook(tester, 'Choose a passcode');
-  await _passcode(tester);
-  await _passcode(tester);
   expect(button(RegExp('^Finish setting up')), findsWidgets, reason: 'Home has to be there');
 }
 

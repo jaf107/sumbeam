@@ -10,7 +10,8 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 - Phone-only: keeping everything on the phone, with a locked backup file.
 - Reading SMS by itself on Android.
 - Notifications. The settings are there, but nothing is sent.
-- Face ID and fingerprint. The web app has a passcode.
+- Face ID and fingerprint.
+- Turning on a passcode in Settings. The setup no longer asks for one, so nobody has a lock now. `app/lib/lock/` is ready for it, but its page needs a way to sign out first.
 - Signing in with Apple, and later with Facebook.
 - Reading the amount and due date from a card's bill email. The person types them.
 

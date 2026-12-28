@@ -29,7 +29,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
 | `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a to-do list with filters. A tap opens `question_page.dart`. `sort_shops_page.dart` sorts many shops at once |
 | `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart` |
-| `lib/lock/` | The passcode: choosing it, checking it, and the page that covers everything |
+| `lib/lock/` | The optional passcode: choosing it, checking it, and the page that covers everything. Nothing turns it on yet |
 | `lib/server/` | `server.dart` lists everything the app asks of our server. `real_server.dart` does it |
 | `lib/loading/` | Turns the rows the server sends into what the screens show |
 | `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |

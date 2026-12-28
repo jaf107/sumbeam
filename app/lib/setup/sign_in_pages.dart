@@ -326,12 +326,7 @@ class EverythingIsBackPage extends StatelessWidget {
               icon: AppIcon.message,
               needsAnswer: true,
             ),
-          const FactRow(
-            'Lock this phone too',
-            'Your old phone stays signed in until you remove it in Settings.',
-            icon: AppIcon.lock,
-            needsAnswer: true,
-          ),
+          const FactRow('Your other devices stay signed in', 'You can sign them out in Settings.', icon: AppIcon.phone),
         ],
       ),
     ],

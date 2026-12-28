@@ -13,7 +13,6 @@ import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
-import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
@@ -89,7 +88,6 @@ Future<void> openSetup(
     SumbeamApp(
       server: server ?? MadeUpServer(speed: Duration.zero),
       device: device,
-      lock: Lock(KeptWhileOpen(), rounds: 1),
     ),
   );
   await tester.pumpAndSettle();

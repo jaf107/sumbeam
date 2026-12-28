@@ -111,7 +111,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | No. | The app must | Status |
 | --- | --- | --- |
 | S15 | For cloud sync, sign in with email, Apple or Google. Someone who started with email can link Apple or Google to the same account later. | Decided |
-| S16 | Lock the app with Face ID, a fingerprint or a six-digit passcode. | Required |
+| S16 | Let the person lock the app with Face ID, a fingerprint or a six-digit passcode. In the web app it is off until they turn it on, and the lock page has a way to sign out. | Decided |
 | S17 | After five wrong passcodes, ask cloud sync users to sign in again. Make phone-only users wait longer after each wrong try. | Decided |
 | S18 | Hide amounts in lock screen notifications and in the list of recent apps. | Decided |
 | S19 | With cloud sync, let the person remove a lost phone from another phone. | Open |
