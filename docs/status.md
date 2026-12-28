@@ -21,6 +21,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Decided, not finished
 
 - Asking whether two similar cards are one card or two.
+- The Inbox's "Were you on a trip?" (C30) remembers "No" in a new settings column, `not_trips`. Mahin said yes to its migration (`supabase/migrations/20261228130000_not_trips.sql`), but it hasn't run on the live project yet. Until it runs there, the app version with the question must not go out.
 
 ## Known faults
 
