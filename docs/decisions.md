@@ -8,6 +8,8 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | Adding or editing an account asks the kind first, then offers a list of Bangladesh banks or MFS for that kind. A search word can be any part of the name or its short name, such as "ebl". A name not on the list is kept as typed. A card also asks "Which card?", and words typed besides the bank go there. | People typed names by hand, and a bank and its card are two accounts |
+| 28 Dec | No sentence under the kinds. Only what a new kind does to the amount is said. | The lines told the person rules of the app and were noise |
 | 28 Dec | "Last checked" with "Check now", and "Read a period again", in the Gmail card of Email and SMS. | Drawing approved. Emails that came late or were missed by older rules had no way in |
 | 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |

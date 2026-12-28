@@ -4,12 +4,11 @@ import '../look/words.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
-import '../shared/segments.dart';
-import '../shared/text_box.dart';
 import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
+import 'name_picker.dart';
 
-/// Asks for a new account's kind and name. Its amount is asked for on its own page.
+/// Asks for a new account's kind, then its name from a list. Its amount is asked for on its own page.
 class AddAccount extends StatefulWidget {
   const AddAccount({super.key});
 
@@ -19,17 +18,21 @@ class AddAccount extends StatefulWidget {
 
 class _AddAccountState extends State<AddAccount> {
   final _name = TextEditingController();
+  final _card = TextEditingController();
   AccountKind _kind = AccountKind.bank;
+
+  String get _fullName => accountName(_kind, _name, _card);
 
   @override
   void dispose() {
     _name.dispose();
+    _card.dispose();
     super.dispose();
   }
 
   void _save() {
     final store = MoneyScope.read(context);
-    final name = _name.text.trim();
+    final name = _fullName;
     store.change(
       store.now.withAccount(Account(name: name, kind: _kind, amount: null)),
       notice: '$name added',
@@ -39,7 +42,7 @@ class _AddAccountState extends State<AddAccount> {
 
   @override
   Widget build(BuildContext context) {
-    final name = _name.text.trim();
+    final name = _fullName;
     final isTaken = MoneyScope.of(context).now.accounts.any((a) => a.name.toLowerCase() == name.toLowerCase());
     return TypingPage(
       saveName: 'Add',
@@ -56,18 +59,8 @@ class _AddAccountState extends State<AddAccount> {
             'Just a name. Leave out account and card numbers.',
           ],
         ),
-        Segments(
-          options: [for (final kind in AccountKind.values) Segment(kind, kind.name)],
-          current: _kind,
-          onChoose: (kind) => setState(() => _kind = kind),
-        ),
-        TextBox(
-          controller: _name,
-          label: 'Name of the account',
-          hint: 'For example, City Bank savings',
-          startsOpen: true,
-          onChanged: () => setState(() {}),
-        ),
+        KindButtons(current: _kind, onChoose: (kind) => setState(() => _kind = kind)),
+        NamePicker(kind: _kind, name: _name, card: _card, onChanged: () => setState(() {})),
       ],
     );
   }
