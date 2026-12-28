@@ -8,7 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
-| 28 Dec | Phone-only can keep a locked copy in the cloud. The phone reads and encrypts, and the server stores only what it can't read. Another phone or the web app opens it with the person's key. A 12-word recovery phrase, shown once, brings it back on a new device. Cloud sync, where the server reads, stays a choice for whoever wants it. | With cloud sync, the owner of Sumbeam can read everyone's data. People need a way to sync that nobody at Sumbeam can read |
+| 28 Dec | Everything is kept on the person's devices, locked. The setup asks nothing about it. "Sync across devices" in Settings is off at first, and our server can't read what it passes along. A new device joins by scanning a QR code with a device already in. Sumbeam's server stops reading once Mahin's data has moved. Until the iPhone app exists, the iPhone Shortcut's SMS are locked by the server the moment they arrive, with no readable copy kept. A paid plan may come later, and nothing is built for it now. Replaces the choice of 25 Dec. | With cloud sync, the owner of Sumbeam could read everyone's data. Two ways to keep data were also two systems to build |
 | 28 Dec | "Last checked" with "Check now", and "Read a period again", in the Gmail card of Email and SMS. | Drawing approved. Emails that came late or were missed by older rules had no way in |
 | 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |
@@ -47,7 +47,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 | 26 Dec | Halal basics in version 1, Zakat in version 2. | |
 | 26 Dec | Everything first planned for version 3 moves to version 2. Version 3 keeps card EMI, savings goals and who owes whom. | |
 | 26 Dec | "Safe to spend" is not the centre of version 2. | Not found useful |
-| 25 Dec | Each person chooses cloud sync or phone only. Phone only comes before anyone else uses the app. | |
+| 25 Dec | Each person chooses cloud sync or phone only. Phone only comes before anyone else uses the app. Replaced on 28 Dec. | |
 | 25 Dec | Themes and own colours are in version 1. | |
 | 25 Dec | "Coming up", expected money and simple investments are in version 1. | |
 | 25 Dec | Home shows the money you have, split into Banks, MFS and Cash, without what you owe. | |

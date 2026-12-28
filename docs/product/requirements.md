@@ -16,64 +16,50 @@ This is what version 1 must do, not what is finished. [status.md](../status.md) 
 | T5, T10 | The person can add kinds of money in, and labels such as a trip, each with an icon. | 27 December |
 | C16 | A rise on a card is never income. The app asks if it was a refund or a paid bill. | 27 December |
 | A2 | The first reading adds the accounts it finds by itself. Later ones wait under “Finish setting up”. | 27 December |
-| P3, P9 | A phone-only user can turn on a locked cloud copy (P10 to P12). It needs a sign-in and sends locked data to our server, but our server can't read it. It gives a second phone and the web app. | 28 December |
+| P1 to P19 | Rewritten: everything stays on the person's devices, sync is a choice, and our server never reads. See section 1. Replaces the choice between cloud sync and phone-only. | 28 December |
 
 ## 1. Security and privacy
 
 Sumbeam can read alerts about money, but it can never move money. It keeps as little as it can, and each person can take their data out or delete it.
 
-- **From Gmail:** our server sorts the emails. Login codes, offers and personal mail are thrown away.
-- **From SMS:** an installed app sorts them on the phone. Login codes and personal messages never leave it.
-- **Kept on our server, encrypted and locked to the person:** entries (amount, shop, date and account), transaction messages with long numbers cut to four digits, and the Gmail key in a vault. That key can only read.
+- **From Gmail:** the app reads the emails on the person's device. Login codes, offers and personal mail are thrown away.
+- **From SMS:** the app sorts them on the phone. Login codes and personal messages never leave it.
+- **Kept on the person's devices, locked:** entries (amount, shop, date and account), transaction messages with long numbers cut to four digits, and the Gmail key. That key can only read.
 
-That is cloud sync. The server is in Mumbai, India, so people in Bangladesh must agree to their data being kept abroad. With the phone-only choice, the phone does all of this and nothing reaches our server. A phone-only user can also keep a locked copy in the cloud, which only their own key opens.
+### Where the data is kept
 
-### Two ways to keep your data
+Everything stays on the person's devices. Whoever wants it on more devices turns on "Sync across devices", and our server passes along only what it can't read. The server is in Mumbai, India, so people in Bangladesh must agree to their locked data being kept abroad.
 
-Each person chooses between cloud sync and keeping everything on their phone. The main thing phone-only gives up is speed on iPhone, where email entries mostly appear when the app is opened.
+Until Mahin's own data has moved, Sumbeam's server still reads Gmail for Mahin. [live-system.md](../live-system.md#moving-off-server-reading) has the plan.
 
-Both are in version 1 (decided by Mahin). Cloud sync is built first, and phone-only is added before anyone else uses the app.
-
-|  | Cloud sync | On this phone only | On this phone, with a locked cloud copy |
-| --- | --- | --- | --- |
-| Signing in | With Apple or Google | Not needed | With email or Google |
-| Who can read the bank emails | The person and our server | Only the person | Only the person |
-| Email entries on iPhone | About every five minutes, even with the app closed | When the app is opened, sometimes sooner | As phone-only |
-| Email entries on Android | About every five minutes, even with the app closed | Often with the app closed, but some phones delay it | As phone-only |
-| bKash and bank SMS | By themselves | By themselves | By themselves |
-| Bill reminders | On time | On time | On time |
-| Late salary and Inbox alerts | On time | Only after the phone has checked email | As phone-only |
-| New or lost phone | Sign in and everything is back | Restore a backup file, or start again | Sign in and type the 12-word recovery phrase |
-| Second phone and web app | Yes | No | Yes |
-| Sharing in version 2 | Yes | No | Not worked out yet |
-
-iPhone decides when a closed app may run, and [Apple promises no schedule](https://developer.apple.com/forums/thread/685525). If the person swipes the app away, it stops checking until they open it again. Android allows a check [every 15 minutes at most](https://docs.expo.dev/versions/latest/sdk/background-task/). A timed iPhone Shortcut might check email a few times a day, but this needs a test on a real iPhone.
+iPhone decides when a closed app may run, and [Apple promises no schedule](https://developer.apple.com/forums/thread/685525). Email entries there mostly appear when the app is opened. Android allows a check [every 15 minutes at most](https://docs.expo.dev/versions/latest/sdk/background-task/).
 
 | No. | The app must | Status |
 | --- | --- | --- |
-| P1 | Let each person choose cloud sync or this phone only. | Decided |
-| P2 | Show what each choice gives up before the person picks. Select neither for them. | Required |
-| P3 | With phone-only, need no sign-in and send nothing about the person or their money to our server. | Required |
-| P4 | With phone-only, keep the entries and the Gmail key encrypted on the phone. | Required |
-| P5 | With phone-only, check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
-| P6 | Offer phone-only users a locked backup file, so a lost phone doesn’t mean lost history. | Decided |
-| P7 | Let a phone-only user move to cloud sync at any time. | Decided |
-| P8 | Use the same message reader for both, so the same messages give the same entries. | Decided |
-| P9 | Say why a feature needs cloud sync when a phone-only user reaches it. | Decided |
-| P10 | Let a phone-only user turn on a locked copy in the cloud. Encrypt everything on the device before it leaves, so our server can't read it. | Decided |
-| P11 | Let another phone and the web app open the locked copy with the person's key, and show and change the entries there. A change on one device reaches the others. | Decided |
-| P12 | When the locked copy is turned on, show a 12-word recovery phrase once and ask the person to write it down. Say plainly that nobody, Sumbeam included, can bring the data back without it. | Decided |
-| P10 | When moving to cloud sync, upload the existing history only after the person agrees. | Decided |
-| P11 | Let a cloud sync user move to phone-only. Delete the server copy only after the phone has everything. | Decided |
+| P1 | Keep everything on the person's device by default, locked. Ask nothing about it in the setup. | Decided |
+| P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided |
+| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. | Required |
+| P4 | Keep the entries and the Gmail key locked on the device. | Required |
+| P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
+| P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided |
+| P7 | Let the person turn sync on or off at any time. | Decided |
+| P8 | Use the same message reader on every device, so the same messages give the same entries. | Decided |
+| P9 | Say why a feature needs sync when someone without it reaches it. | Decided |
+| P10 | When sync is turned on, upload the existing history only after the person agrees. | Decided |
+| P11 | When sync is turned off, delete the server copy only after this device has everything. | Decided |
 | P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided |
 
-When a phone-only app opens after a delay, it has to catch up on email first:
+When the app opens after a delay, it has to catch up on email first:
 
 | No. | The app must | Status |
 | --- | --- | --- |
 | P13 | Show the catch-up as it happens, for example “Reading 4 new bank emails”, and add each entry as it is found. | Decided |
 | P14 | Mark the totals as still updating until it finishes, but let the person use the app meanwhile. | Decided |
 | P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
+| P16 | Add a device by having it show a QR code, which a device already in scans. | Decided |
+| P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Suggested |
+| P18 | Offer a recovery key that the person can save in a password manager or print. Say plainly that without a device, the passkey or the key, nobody can bring the data back, Sumbeam included. | Suggested |
+| P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
 
 ### Messages the app can’t read
 
@@ -105,7 +91,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | S7 | Cut account, card and phone numbers to the last four digits before saving a message. | Decided |
 | S24 | Keep the text of a bank message for 90 days, then delete it. The entry stays, and so do the few words that were used, encrypted. | Decided |
 | S8 | Lock every row to its owner inside the database. Check this automatically before each release. | Decided |
-| S9 | Encrypt everything while it travels and while it is stored. Keep the Gmail key in a separate vault. | Required |
+| S9 | Encrypt everything while it travels and while it is stored. Keep the Gmail key only on the person's devices. | Required |
 | S10 | Never sell data, use it for ads or train AI on it. | Required |
 | S11 | Let nobody at Sumbeam read a person’s messages, except with their permission, for a security problem or when the law demands it. | Required |
 | S12 | Keep amounts, names and message text out of error reports and usage statistics. | Decided |
@@ -116,11 +102,11 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 
 | No. | The app must | Status |
 | --- | --- | --- |
-| S15 | For cloud sync, sign in with email, Apple or Google. Someone who started with email can link Apple or Google to the same account later. | Decided |
+| S15 | For sync, sign in with email, Apple or Google. Someone who started with email can link Apple or Google to the same account later. | Decided |
 | S16 | Let the person lock the app with Face ID, a fingerprint or a six-digit passcode. In the web app it is off until they turn it on, and the lock page has a way to sign out. | Decided |
-| S17 | After five wrong passcodes, ask cloud sync users to sign in again. Make phone-only users wait longer after each wrong try. | Decided |
+| S17 | After five wrong passcodes, ask sync users to sign in again. Make the others wait longer after each wrong try. | Decided |
 | S18 | Hide amounts in lock screen notifications and in the list of recent apps. | Decided |
-| S19 | With cloud sync, let the person remove a lost phone from another phone. | Open |
+| S19 | With sync, let the person remove a lost phone from another phone. | Open |
 
 #### Leaving, and when something goes wrong
 
@@ -128,13 +114,13 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | --- | --- | --- |
 | S20 | Let the person download all their entries. | Decided |
 | S21 | When Gmail is disconnected, stop reading and delete the key at once. Keep the entries. | Decided |
-| S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. For phone-only, wipe the phone’s copy. | Required |
+| S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. Wipe the copy on each device too. | Required |
 | S23 | If data leaks and could cause harm, tell the authority and the people affected. | Required |
 
 ### Before other people can use it
 
-- **Google’s approval is likely to fit, but isn’t certain.** Its [list of allowed Gmail uses](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) includes apps that report on information in emails for the user’s benefit, so apply under that group. Its examples are travel plans and parcels, not money. This applies to cloud sync and phone-only alike. Ask Google early, because email is the main way in.
-- **A security check every year.** Google [requires it](https://support.google.com/cloud/answer/13465431) for apps that read Gmail [through a server](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification), so cloud sync needs it. Google doesn’t say whether a phone-only app is free of it. [One guide](https://gladistechnologies.com/guides/google-casa-security-assessment/) lists prices from about $500 to $6,000.
+- **Google’s approval is likely to fit, but isn’t certain.** Its [list of allowed Gmail uses](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) includes apps that report on information in emails for the user’s benefit, so apply under that group. Its examples are travel plans and parcels, not money. It applies even though only the device reads the email. Ask Google early, because email is the main way in.
+- **A security check every year.** Google [requires it](https://support.google.com/cloud/answer/13465431) for apps that read Gmail [through a server](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). Google doesn’t say whether an app that reads Gmail only on the device is free of it. [One guide](https://gladistechnologies.com/guides/google-casa-security-assessment/) lists prices from about $500 to $6,000.
 - **A registered company.** Apple [says](https://developer.apple.com/app-store/review/guidelines/) apps in financial services, or apps that need sensitive information, should come from a company and not one person.
 - **Google Play’s approval for SMS.** It [allows](https://support.google.com/googleplay/android-developer/answer/10208820) budget apps to read SMS after a review.
 - **A Bangladeshi lawyer’s check.** The Personal Data Protection Act 2026 is likely to cover this app, and its detailed rules are not all out yet.
@@ -212,7 +198,7 @@ These are suggested targets for a two-week trial on real messages:
 
 - No wrong total. A doubtful amount may be asked about, but never shown as certain.
 - After the first month, about one Inbox question a day at most. The first month has more, because every shop is new.
-- With cloud sync, a new bank email becomes an entry within about five minutes of arriving.
+- A new bank email becomes an entry when the app opens, and on Android also in the background.
 
 ## 3. Accounts and totals
 
@@ -466,7 +452,7 @@ Home answers “what do I have, and where did it go?” at a glance. The prototy
 | --- | --- | --- |
 | N15 | Work as an installed app on iPhone and Android. | Decided |
 | N16 | Have layouts made for tablets, and a web app. | Open |
-| N17 | Offer the web app with cloud sync only, because phone-only entries never leave the phone. | Decided |
+| N17 | Offer the web app to everyone. It keeps its own locked copy, and with sync it shows the same entries as the phone. | Decided |
 | N18 | Open without internet and show the last saved entries. The web app may need a connection. | Decided |
 | N19 | Be in English in version 1. It still reads Bangla messages. | Decided |
 | N22 | On the web, sign the person out after a period without use, and leave nothing in the browser after signing out. | Suggested |

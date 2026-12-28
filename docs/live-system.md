@@ -32,16 +32,29 @@ Don't merge code into `main` that needs a migration before that migration is liv
 - **The free Supabase plan** makes no backups and pauses after a week without use.
 - **Losing `MESSAGE_KEY`** makes the saved message text unreadable for good.
 
+## Moving off server reading
+
+Decided on 28 December: our server must stop reading anyone's money (requirements P1 to P19). Until step 5, it still reads Gmail for Mahin. Each step is its own pull request, and each change to the live system needs Mahin's yes.
+
+| Step | What happens | Server still reads? |
+| --- | --- | --- |
+| 1 | The web app reads Gmail itself when it opens. The Gmail key stays in the browser. | Yes |
+| 2 | The web app keeps everything in its locked copy (`app/lib/kept/`), and the screens use only that. | Yes |
+| 3 | "Sync across devices": locked changes, the QR code to add a device, the passkey and the recovery key. | Yes |
+| 4 | Mahin's data moves: a device downloads it, locks it and syncs it. | Yes |
+| 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
+| 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |
+
 ## Before anyone but Mahin uses the app
 
 - [ ] Split Supabase in two: one project for real data, one for testing (G5, J1).
 - [ ] Move to Supabase's paid plan, for daily backups (J2).
-- [ ] Register a second Google project for Gmail and pass Google's review and yearly security check. Personal mode can't be opened to others.
+- [ ] Register a second Google project for Gmail and pass Google's review. Find out whether the yearly security check still applies when only the device reads Gmail. Personal mode can't be opened to others.
 - [ ] Have an outside expert test the security (G10).
 - [ ] Get each bank's permission for its logo, or take the logos out (`app/logos/README.md`).
 - [ ] Have a Bangladeshi lawyer check the privacy side, and a scholar check Halal.
 - [ ] Search the trademark. "Sunbeam" is a known appliance brand.
-- [ ] Build the phone-only choice.
+- [ ] Finish moving off server reading, as above.
 
 ## Before anyone else gets into this repository
 

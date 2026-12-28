@@ -26,7 +26,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Simple investments: what went in and what it is worth now, typed by hand; monthly instalments don’t count as spending
 - Themes: several templates to choose from, including neo-brutalist, with clearly different colours for income and spending
 - Custom colours with a colour picker (Mahin said “maybe”)
-- A choice of cloud sync or keeping everything on this phone only. Phone-only has a locked backup file and can move to cloud sync later. Cloud sync is built first, and phone-only is added before anyone else uses the app.
+- Everything kept on the person's devices, with a locked backup file, and "Sync across devices" that our server can't read.
 - Original message text is kept for 90 days
 - Messages the app can’t read go to Inbox, with no AI in version 1
 - Halal or Regular: the choice itself, interest kept apart until it is given away, Islamic accounts and cards, and a halal mark on investments
@@ -43,7 +43,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Categories that learn from corrections
 - Search, notes and tags
 - An alert when a bank’s messages stop arriving
-- Sign-in for cloud sync only, app lock, data export and account deletion
+- Sign-in for sync only, app lock, data export and account deletion
 - Light and dark mode
 
 ## Version 2: plan the month and see the whole picture
@@ -57,7 +57,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Bank loans, with interest separated from repayment
 - July to June tax summary
 - Zakat calculator
-- Sharing chosen accounts or budgets, starting with a spouse (needs cloud sync)
+- Sharing chosen accounts or budgets, starting with a spouse (needs sync, not worked out yet)
 - Shared expenses and settling up
 - Questions in plain language, such as “how much did I spend on food in Ramadan?”
 

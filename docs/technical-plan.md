@@ -8,9 +8,10 @@ Mahin accepted this plan on 26 December 2026. It holds the rules behind the buil
 | --- | --- |
 | G5, J1 | There is one Supabase project, and it holds Mahin’s real data. It must be split in two before anyone else joins. See [live-system.md](live-system.md). |
 | J3 | The web app is served by Cloudflare Workers as plain files, not by Pages. There is no public page yet. |
+| K3, F2 to F4, G3, G4 | Since 28 December the reader runs only on the person's devices, and our server never reads (requirements P1 to P19). Each device finds duplicates after a sync. The Gmail key stays on the device. Until Mahin's data has moved, the old server reading still runs for Mahin. |
 | G1, G11 | Google can be linked to an email account. Supabase also links a sign-in by itself when the confirmed email is the same. Apple comes with the iPhone app. |
 
-Sumbeam is one Flutter app with one message reader. With cloud sync the reader runs on Supabase, and with phone only it runs on the phone. What the app must do is in the [version 1 requirements](product/requirements.md). Rows marked Suggested can be cut.
+Sumbeam is one Flutter app with one message reader, which runs on the person's devices. What the app must do is in the [version 1 requirements](product/requirements.md). Rows marked Suggested can be cut.
 
 ## 1. What it is built with
 
@@ -27,7 +28,7 @@ Three things still need a trial on real phones: the iPhone Shortcut, reading SMS
 
 ## 2. How the parts fit together
 
-With cloud sync, Supabase reads the emails and every device sees the same entries. With phone only, the phone does that work and nothing reaches our server.
+Each device reads the emails itself. With sync, our server passes locked changes between the person's devices and can't read them.
 
 A web app can’t read SMS. On the iPhone, an automation in Apple’s Shortcuts app can [start when a message arrives](https://support.apple.com/en-au/guide/shortcuts/apdd711f9dff/ios), [run without asking](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) and [send the text to our server](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios). It needs no iPhone app. It still has to be tried with bank messages, with the phone locked and without internet.
 
@@ -90,9 +91,12 @@ The requirements say what must be protected. These rules say how.
 | G10 | Have an outside expert test the security before anyone but Mahin uses the app. | Decided |
 | G11 | For email sign-in, send a one-time code instead of asking for a password. Link Apple or Google only while the person is signed in, and never merge two accounts by themselves. | Suggested |
 
-| G12 | Keep the phone's data as one locked file, as the web app already does in the browser (`app/lib/kept/`). Move to SQLite only if one file gets too slow. | Suggested |
-| G13 | Make the key for the locked cloud copy from the 12-word recovery phrase. Keep it in the phone's secure storage, and never send the words or the key to our server. | Suggested |
-| G14 | Store the locked copy as encrypted changes, one row per change, with only the owner, a device and a time in plain text. Each device merges changes itself, and a change the person made is never undone by a sync. | Suggested |
+| G12 | Keep the data on each device as one locked file, as the web app already does in the browser (`app/lib/kept/`). Move to SQLite only if one file gets too slow. | Suggested |
+| G13 | Give each person one random key for their data, made on their first device. Our server never receives it. | Suggested |
+| G14 | Hand the key to a new device through the QR code: the new device shows a one-time public key, and the old one sends the person's key back locked with it. | Suggested |
+| G15 | Also lock the person's key with a passkey (its PRF value) and with the recovery key, and keep those locked copies on our server. | Suggested |
+| G16 | Store synced data as locked changes, one row per change, with only the owner, a device and a time readable. Each device merges changes itself, and a change the person made is never undone by a sync. | Suggested |
+| G17 | Lock each SMS from the iPhone Shortcut with the person's public key the moment it arrives, keep only the locked copy, and let the next device that opens take it in. | Suggested |
 
 G5 matters because Claude is connected to the Supabase account now. Without it, Claude could read real entries while building.
 
