@@ -37,10 +37,13 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 - The SMS setup page says "Add our shortcut", but there is no shared "Send to Sumbeam" shortcut to add. The button only copies the key, so the person has to build the shortcut by hand.
+- A sender from the Shortcut arrives empty when the "sender" field is the message's Sender as it is: it reaches the server as a contact, not as text, and `server/sms.ts` keeps a sender only when it is text with letters. With no sender, the reader names the account "New account". On 28 December, Mahin's 87 old bKash SMS (79 entries) landed there. Not tried yet: putting the Sender through a Text action first. The setup page doesn't say any of this.
+- The server answers `{"ok": true}` to the Shortcut even when the reader drops the message, on purpose, so a key tells nothing. The person can only see what arrived in Sumbeam itself.
+- Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
 
 - A real receipt paid in cash, read by the live app.
 - A real Bangla message.
-- The iPhone Shortcut with real bank SMS, a locked phone and no internet.
+- The iPhone Shortcut's message automation with real bank SMS, a locked phone and no internet. Sending old SMS by hand with "Find Messages" worked on 28 December.
 - Signing in with the real Google.
