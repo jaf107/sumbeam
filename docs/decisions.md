@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 29 Dec | One entry can be split into parts, each with its own amount and category, and a part can be linked to another entry it belongs with. Example: one transfer to family held the monthly support and a passport cost. Mahin chose "Split and link" over "Split only". | One payment often covers two things, and a part can belong with another payment |
 | 29 Dec | Shop names that are the same after the city, the area and the store number come off are one shop, without a question. Names that are only close, such as one letter apart, are asked about once in the Inbox. Mahin's words: "Ideally these should be merged no?", then "Agree" to this rule. | Mahin's review of 3 months of entries found one shop under several names, so each name needed its own category. A wrong merge would spread a wrong category, so close names are asked about |
 | 29 Dec | A cost that the person's office pays back gets the label "Work" and is marked as paid back expected. When the office pays, the payment is joined to it as in C12, so it counts as no spending. Until then it shows as money the office owes, not as the person's spending. Mahin's words: "yes" to keeping work costs apart, then "sure" to this rule. | |
 | 29 Dec | Payments for someone else in the household, such as a family member's fees, get a label of their own. Mahin's words: "will like a separate label type thing though, no?" | |

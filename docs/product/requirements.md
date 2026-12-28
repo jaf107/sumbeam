@@ -419,6 +419,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | T5 | Label money in as salary, side income, gift, insurance claim, scholarship or other. | Decided |
 | T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. | Decided |
 | T12 | Let the person mark a cost as work, to be paid back by the office. Until the office pays, show it as money owed, not as spending. Join the office's payment to it as in C12. | Decided |
+| T13 | Let the person split an entry into parts, each with its own amount and category, and link a part to another entry. The parts add up to the entry. | Decided |
 
 Tracking who owes whom comes in version 3.
 
