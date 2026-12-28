@@ -15,9 +15,8 @@ void main() {
 
   testWidgets('in a wide window, the button is just under the text', (tester) async {
     await openSetup(tester, device: DeviceKind.computer, size: _computer);
-    await tap(tester, 'Get started');
     final text = tester.getRect(
-      words('This keeps your entries safe if you lose your phone. It doesn’t open your email. You choose that next.'),
+      words('Sumbeam reads the alerts your bank and bKash already send. It can never move your money.'),
     );
     expect(tester.getRect(find.byType(BigButton).first).top - text.bottom, inInclusiveRange(8, 60));
     expect(tester.getRect(find.byType(BigButton).last).bottom, lessThan(_computer.height * .75));
@@ -25,16 +24,14 @@ void main() {
 
   testWidgets('on a phone, the button stays at the bottom', (tester) async {
     await openSetup(tester);
-    await tap(tester, 'Get started');
-    await tap(tester, 'Sign up with email');
+    await tap(tester, 'Continue with email');
     // 34 for the phone's own line at the bottom, and 16 of ours.
     expect(tester.getRect(find.byType(BigButton)).bottom, 844 - 34 - 16);
   });
 
   testWidgets('typed words stay when the window becomes narrow', (tester) async {
     await openSetup(tester, device: DeviceKind.computer, size: _computer);
-    await tap(tester, 'Get started');
-    await tap(tester, 'Sign up with email');
+    await tap(tester, 'Continue with email');
     await tester.enterText(find.byType(EditableText), 'new@example.com');
     tester.view.physicalSize = const Size(390, 844) * 2;
     await tester.pumpAndSettle();

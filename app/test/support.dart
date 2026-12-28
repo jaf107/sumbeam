@@ -74,6 +74,9 @@ Future<void> openSetup(
   Size size = const Size(390, 844),
   double textScale = 1,
   bool dark = false,
+
+  /// False stops before the first page's picture has played, for checking that it moves nothing.
+  bool settle = true,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -90,7 +93,7 @@ Future<void> openSetup(
       device: device,
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 /// Finds something to tap the way a screen reader does.

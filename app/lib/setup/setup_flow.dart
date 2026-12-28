@@ -23,7 +23,6 @@ import 'setup_page.dart';
 import 'setup_step.dart';
 import 'sign_in_pages.dart';
 import 'sms_setup.dart';
-import 'welcome_page.dart';
 import 'which_accounts_page.dart';
 
 /// Takes a new person from the first page to Home. It remembers which step is on the screen and which came before.
@@ -80,7 +79,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   late SetupStep _step = widget.start;
 
   /// Someone back from Google's page starts on a sign-in page, and can still go back to the first one.
-  late final _before = <SetupStep>[if (_isSigningIn && widget.reason == null) SetupStep.welcome];
+  late final _before = <SetupStep>[if (_step == SetupStep.signIn && widget.reason == null) SetupStep.welcome];
 
   /// The address that was typed. After signing in it is the account that is open.
   late String _email = _addressIn(MoneyScope.read(context).now) ?? '';
@@ -92,13 +91,12 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   /// What came right after signing in. Null until then.
   late SetupStep? _afterSignIn = switch (widget.start.index) {
     _ when widget.isBack => SetupStep.everythingIsBack,
-    final index when index >= SetupStep.gmail.index => SetupStep.gmail,
+    final index when index >= SetupStep.newHere.index => SetupStep.newHere,
     _ => null,
   };
-  SignIn? _justConnected;
   String _smsAccount = '';
 
-  bool get _isSigningIn => _step == SetupStep.signUp || _step == SetupStep.signIn;
+  bool get _isSigningIn => _step == SetupStep.welcome || _step == SetupStep.signIn;
 
   Server get _server => ServerScope.of(context);
   bool get _isIphone => widget.device.isIphone;
@@ -131,10 +129,12 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   SetupStep? get _stepBefore => switch (_step) {
     SetupStep.welcome => null,
     SetupStep.signIn => widget.reason == null ? SetupStep.welcome : null,
-    SetupStep.addToHomeScreen || SetupStep.signUp || SetupStep.signedIn => SetupStep.welcome,
-    SetupStep.typeEmail => SetupStep.signUp,
+    SetupStep.addToHomeScreen || SetupStep.typeEmail => SetupStep.welcome,
+    // Signing in again goes through "Use another account".
+    SetupStep.signedIn => null,
     SetupStep.typeCode => SetupStep.typeEmail,
-    SetupStep.noAccount || SetupStep.everythingIsBack || SetupStep.gmail => SetupStep.signedIn,
+    SetupStep.newHere || SetupStep.everythingIsBack => SetupStep.signedIn,
+    SetupStep.gmail => SetupStep.newHere,
     SetupStep.emailStart ||
     SetupStep.gmailRefused ||
     SetupStep.otherMailbox ||
@@ -150,14 +150,11 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     if (!mounted) return;
     // Google tells the address, which nobody typed here.
     if (_isSigningIn) _email = _addressIn(money) ?? '';
-    if (who.isNew) {
-      return _firstStep([..._before, _step].contains(SetupStep.signIn) ? SetupStep.noAccount : SetupStep.gmail);
-    }
-    MoneyScope.read(context).show(money);
-    _isBack = true;
-    _gmailWorks = who.hasGmail;
-    _justConnected = who.justConnected;
-    _firstStep(SetupStep.everythingIsBack);
+    if (who.isNew) return _firstStep(SetupStep.newHere);
+    // An account that exists opens Home. Anything still missing is on its setup list.
+    final store = MoneyScope.read(context)..show(money);
+    if (who.justConnected case final way?) store.say('${way.name} is now connected to this account');
+    widget.onDone();
   }
 
   void _firstStep(SetupStep step) {
@@ -166,26 +163,20 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     // Going back must not ask to sign in again, because that is done.
     _before
       ..clear()
-      ..addAll([SetupStep.welcome, SetupStep.signedIn]);
+      ..add(SetupStep.signedIn);
   }
 
-  /// The pages for signing in are only for someone who isn't yet.
-  void _goToSignIn(SetupStep step) => _go(_afterSignIn == null ? step : SetupStep.signedIn);
-
   /// Signs out first, so nothing of this account can get into the other.
-  void _useOther(SetupStep signInPage) => ask(() async {
+  void _useOther() => ask(() async {
     await widget.onOtherAccount();
     if (!mounted) return;
     _afterSignIn = null;
     _isBack = false;
     _gmailWorks = false;
-    _justConnected = null;
     _email = '';
     _emailStart = StartChoice.quarter;
-    _go(signInPage);
-    _before
-      ..clear()
-      ..add(SetupStep.welcome);
+    _go(SetupStep.welcome);
+    _before.clear();
   });
 
   void _connectGmail() => ask(() async {
@@ -242,16 +233,23 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   Widget _page() {
     final money = MoneyScope.of(context).now;
     return switch (_step) {
-      SetupStep.welcome => WelcomePage(
-        onStart: () =>
-            _goToSignIn(widget.device == DeviceKind.iphoneBrowser ? SetupStep.addToHomeScreen : SetupStep.signUp),
-        onSignIn: () => _goToSignIn(SetupStep.signIn),
+      SetupStep.welcome || SetupStep.signIn => SignInChoicePage(
+        // A page of its own for each, so a problem on one doesn't show on the other.
+        key: ValueKey(_step),
+        isFirstPage: _step == SetupStep.welcome,
+        onHomeScreen: _step == SetupStep.welcome && widget.device == DeviceKind.iphoneBrowser
+            ? () => _go(SetupStep.addToHomeScreen)
+            : null,
+        reason: widget.reason,
+        onBack: _onBack,
+        onEmail: () => _go(SetupStep.typeEmail),
+        onSignedIn: _signedIn,
       ),
       SetupStep.addToHomeScreen => SetupPage(
         onBack: _back,
         title: 'Add Sumbeam to your Home Screen',
         text: 'It then opens full screen like any other app. You can also do this later.',
-        buttons: [BigButton('Carry on in this browser', isMain: false, onTap: () => _go(SetupStep.signUp))],
+        buttons: [BigButton('Carry on in this browser', isMain: false, onTap: _back)],
         // Safari, Chrome and other browsers all work, so none is named.
         children: const [
           ListCard(
@@ -271,15 +269,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
           ),
         ],
       ),
-      SetupStep.signUp || SetupStep.signIn => SignInChoicePage(
-        // A page of its own for each, so a problem on one doesn't show on the other.
-        key: ValueKey(_step),
-        isNew: _step == SetupStep.signUp,
-        reason: widget.reason,
-        onBack: _onBack,
-        onEmail: () => _go(SetupStep.typeEmail),
-        onSignedIn: _signedIn,
-      ),
       SetupStep.typeEmail => TypeEmailPage(
         start: _email,
         onBack: _back,
@@ -290,7 +279,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
       ),
       SetupStep.typeCode => TypeCodePage(email: _email, onBack: _back, onSignedIn: _signedIn),
       SetupStep.signedIn => SetupPage(
-        onBack: _back,
+        onBack: _onBack,
         icon: AppIcon.check,
         title: 'You’re signed in',
         text: _email.isEmpty ? 'Carry on where you were.' : 'As $_email. Carry on where you were.',
@@ -298,22 +287,29 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         mayFail: true,
         buttons: [
           BigButton('Continue', onTap: () => _go(_afterSignIn!)),
-          BigButton(
-            'Use another account',
-            isMain: false,
-            onTap: isBusy ? null : () => _useOther(_isBack ? SetupStep.signIn : SetupStep.signUp),
-          ),
+          BigButton('Use another account', isMain: false, onTap: isBusy ? null : _useOther),
         ],
       ),
-      SetupStep.noAccount => SetupPage(
+      SetupStep.newHere => SetupPage(
         onBack: _back,
         problem: problem,
-        icon: AppIcon.search,
-        title: 'We can’t find your account',
-        text: 'There’s nothing under this one. You may have signed in another way last time.',
+        icon: AppIcon.person,
+        title: 'You’re new here',
+        text: _email.isEmpty
+            ? 'There’s no Sumbeam account for this sign-in yet. Setting one up takes about a minute.'
+            : 'There’s no Sumbeam account for $_email yet. Setting one up takes about a minute.',
         buttons: [
-          BigButton('Try another sign-in', onTap: isBusy ? null : () => _useOther(SetupStep.signIn)),
-          BigButton('Start a new account', isMain: false, onTap: () => _go(SetupStep.gmail)),
+          BigButton('Set up Sumbeam', onTap: () => _go(SetupStep.gmail)),
+          BigButton('Look around first', isMain: false, onTap: widget.onDone),
+          LinkButton('Use another account', onTap: _useOther),
+        ],
+        children: const [
+          ListCard(
+            children: [
+              FactRow('Connect your Gmail', 'Your bank emails become entries by themselves', logo: ServiceLogo.gmail),
+              FactRow('The rest can wait', 'Home keeps a short list of what’s left', icon: AppIcon.list),
+            ],
+          ),
         ],
       ),
       SetupStep.everythingIsBack => EverythingIsBackPage(
@@ -321,7 +317,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         accounts: money.accounts.length,
         gmailWorks: _gmailWorks,
         needsSms: _needsSms,
-        justConnected: _justConnected,
         problem: problem,
         onContinue: _gmailWorks ? _afterEverythingIsBack : _connectGmail,
         onLater: _afterEverythingIsBack,

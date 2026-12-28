@@ -66,5 +66,7 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 - **Built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid. `~৳` marks such an amount.
 - **Built:** one screen that sorts past spending by shop, biggest first. The Inbox offers it when more than five shops wait.
 - **Built:** a count stands beside the Inbox's name, in place of the Swipe button.
+- **Built:** the first page's picture uses invented shops, plays three of them once and stops, and stands beside the sign-in in a wide window. An account that exists opens Home without the "Everything is back" page, and says so when Google was just connected to it.
+- **Built:** after signing in, Back stops at "You're signed in". Signing in again goes through "Use another account", which signs out first.
 - **Not built:** sign out on a computer after 15 minutes away.
 - **Not built:** version 2 comes out in three parts. See [versions.md](product/versions.md).

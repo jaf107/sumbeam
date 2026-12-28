@@ -1,6 +1,6 @@
 # Status
 
-Last checked on 27 December 2026. Work in progress is in the [open pull requests](https://github.com/jaf107/sumbeam/pulls), not here.
+Last checked on 28 December 2026. Work in progress is in the [open pull requests](https://github.com/jaf107/sumbeam/pulls), not here.
 
 **The web app is live at sumbeam.app, and one person uses it: Mahin.** It has the setup, Home, Activity, Accounts, Inbox, Months and Settings, on phones, tablets and computers. It reads Gmail and takes in SMS.
 
@@ -17,7 +17,6 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 
 ## Decided, not finished
 
-- The one first page with sign-in on it, and the check for a new account. See [decisions.md](decisions.md).
 - Asking whether two similar cards are one card or two.
 
 ## Known faults

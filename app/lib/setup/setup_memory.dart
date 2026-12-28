@@ -19,13 +19,13 @@ class SetupMemory {
   void remember(SetupStep step, {required bool isBack}) {
     if (isBack) {
       _kept.write(_name, _back);
-    } else if (step.index >= SetupStep.gmail.index || step == SetupStep.signUp || step == SetupStep.signIn) {
+    } else if (step.index >= SetupStep.newHere.index || step == SetupStep.welcome || step == SetupStep.signIn) {
       _kept.write(_name, step.name);
     }
   }
 
   /// The page to go on with for someone who is just back from Google's sign-in page.
-  SetupStep get signInPage => _kept.read(_name) == SetupStep.signIn.name ? SetupStep.signIn : SetupStep.signUp;
+  SetupStep get signInPage => _kept.read(_name) == SetupStep.signIn.name ? SetupStep.signIn : SetupStep.welcome;
 
   void forget() => _kept
     ..remove(_name)
@@ -50,7 +50,7 @@ class SetupMemory {
     if (kept == null) return null;
     final step = SetupStep.values.where((s) => s.name == kept).firstOrNull;
     // Someone who used Sumbeam before, or who left while signing in. The page offers all that is missing.
-    final isBeforeSigningIn = step != null && step.index < SetupStep.gmail.index;
+    final isBeforeSigningIn = step != null && step.index < SetupStep.newHere.index;
     if (kept == _back || isBeforeSigningIn) return (step: SetupStep.everythingIsBack, isBack: true);
     if (gmail == GmailAnswer.refused) return (step: SetupStep.gmailRefused, isBack: false);
     // Without a step, it is one that an older Sumbeam had. What it asked is on the setup list now.

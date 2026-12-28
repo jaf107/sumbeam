@@ -14,19 +14,26 @@ import '../shared/small_parts.dart';
 import '../shared/text_box.dart';
 import 'busy.dart';
 import 'setup_page.dart';
+import 'welcome_picture.dart';
 
 /// Apple, Google or email. Only the ways that work today are shown.
+///
+/// The first page is one of these. It is the same for new and old accounts: the server says which it was.
 class SignInChoicePage extends StatefulWidget {
   const SignInChoicePage({
     super.key,
-    required this.isNew,
+    this.isFirstPage = false,
+    this.onHomeScreen,
     this.reason,
     required this.onBack,
     required this.onEmail,
     required this.onSignedIn,
   });
 
-  final bool isNew;
+  final bool isFirstPage;
+
+  /// Shows how to add Sumbeam to the Home Screen. Only in a phone's browser.
+  final VoidCallback? onHomeScreen;
 
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
@@ -79,17 +86,17 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
       for (final way in SignIn.values)
         if (way != SignIn.email && (_ways?.contains(way) ?? false)) way,
     ];
+    final isFirst = widget.isFirstPage;
     return SetupPage(
       onBack: widget.onBack,
-      icon: AppIcon.lock,
-      title: widget.isNew
-          ? 'Create your account'
+      icon: isFirst ? null : AppIcon.lock,
+      picture: isFirst ? const WelcomePicture() : null,
+      title: isFirst
+          ? 'Sumbeam'
           : widget.reason == null
           ? 'Welcome back'
           : 'Sign in to open Sumbeam',
-      text: widget.isNew
-          ? 'This keeps your entries safe if you lose your phone. It doesn’t open your email. You choose that next.'
-          : widget.reason ?? 'Use what you used last time.',
+      text: isFirst ? null : widget.reason ?? 'Use what you used last time.',
       problem: problem,
       // Next to nothing goes wrong here, and in a wide window the room would push the button away from the text.
       mayFail: !AboveButtons.isWide(context),
@@ -111,10 +118,21 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
             onTap: isBusy ? null : () => _signInWith(way),
           ),
         BigButton(
-          widget.isNew ? 'Sign up with email' : 'Sign in with email',
+          isFirst ? 'Continue with email' : 'Sign in with email',
           isMain: others.isEmpty,
           onTap: isBusy ? null : widget.onEmail,
         ),
+        if (widget.onHomeScreen case final onHomeScreen?)
+          LinkButton('Add it to your Home Screen first', onTap: onHomeScreen),
+      ],
+      children: [
+        if (isFirst) ...[
+          Text('See where your money goes without writing it down.', style: wordsStyle(context, WordSize.heading)),
+          Paragraph(
+            'Sumbeam reads the alerts your bank and bKash already send. It can never move your money.',
+            color: Look.of(context).quietInk,
+          ),
+        ],
       ],
     );
   }
@@ -267,7 +285,6 @@ class EverythingIsBackPage extends StatelessWidget {
     required this.accounts,
     required this.gmailWorks,
     required this.needsSms,
-    required this.justConnected,
     this.problem,
     required this.onContinue,
     required this.onLater,
@@ -277,7 +294,6 @@ class EverythingIsBackPage extends StatelessWidget {
   final int accounts;
   final bool gmailWorks;
   final bool needsSms;
-  final SignIn? justConnected;
 
   /// Why Gmail couldn't be connected again just now.
   final String? problem;
@@ -299,12 +315,6 @@ class EverythingIsBackPage extends StatelessWidget {
     children: [
       ListCard(
         children: [
-          if (justConnected case final way?)
-            FactRow(
-              '${way.name} is now connected',
-              'It has the same email as this account. You can remove it in Settings.',
-              icon: AppIcon.check,
-            ),
           FactRow(
             '$accounts ${accounts == 1 ? 'account' : 'accounts'} and all your entries',
             'Up to date as of today',

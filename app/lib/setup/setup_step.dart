@@ -1,20 +1,20 @@
 /// Every page of the setup. `setup_flow.dart` says what each one looks like and what comes after it.
 enum SetupStep {
+  /// Signing in, for new and old accounts alike.
   welcome,
   addToHomeScreen,
 
   // Signing in
-  signUp,
   signIn,
   typeEmail,
   typeCode,
-  noAccount,
 
   /// For someone who goes back after signing in.
   signedIn,
   everythingIsBack,
 
-  // Bank emails, or accounts added by hand
+  // A new account: what setting up brings, then bank emails or accounts added by hand
+  newHere,
   gmail,
   emailStart,
   gmailRefused,
