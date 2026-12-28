@@ -12,7 +12,7 @@ import 'package:sumbeam/local/device_calls.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/recovery/locked_key.dart';
 
-/// Runs the phone's database on a real phone, with invented data: `flutter test integration_test -d <phone>`.
+/// Runs the phone's database on a real phone, with invented data. `app/README.md` says how.
 /// The keys stay in memory, so the phone's own Keychain is never touched.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +29,8 @@ void main() {
       client: MockClient((_) async => http.Response(jsonEncode({'id': '00000000-0000-4000-8000-000000000001'}), 200)),
     )..startSignIn({'access_token': 'short', 'refresh_token': 'long', 'expires_in': 3600});
 
+    // A release build prints nothing, so the result is written where `xcrun devicectl device copy from` can fetch it.
+    final result = File('${folder.parent.path}/phone-test-result.txt');
     try {
       await device().post('/rest/v1/rpc/save_changes', {
         'changes': [
@@ -48,6 +50,10 @@ void main() {
       expect(opened.select('pragma cipher_version'), isNotEmpty);
       expect(() => opened.select('select * from accounts'), throwsA(isA<SqliteException>()));
       opened.close();
+      result.writeAsStringSync('passed');
+    } catch (problem, stack) {
+      result.writeAsStringSync('failed: $problem\n$stack');
+      rethrow;
     } finally {
       folder.deleteSync(recursive: true);
     }
