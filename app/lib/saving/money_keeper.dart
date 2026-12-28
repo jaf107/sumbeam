@@ -232,7 +232,7 @@ class MoneyKeeper {
     if (changes.isEmpty && extra.isEmpty) return;
     if (extra.isNotEmpty || !_noteNewEntries(changes, after)) _hasOther = true;
     _send(changes, extra: extra);
-    if (_isOpen && (_hasFoundAccount(before, after) || _hasRegrouped(before, after))) unawaited(catchUp());
+    if (_isOpen && (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after))) unawaited(catchUp());
   }
 
   /// Compares with what the server has, because nothing since then was sent.
@@ -263,15 +263,19 @@ class MoneyKeeper {
   static List<String> _extraWork(MyMoney before, MyMoney after) => [
     if (_hasTurnedOff(SourceKind.gmail, before, after)) 'gmail/disconnect',
     if (_hasTurnedOff(SourceKind.sms, before, after)) 'sms/stop',
-    // The messages about a new account were waiting for it.
-    if (_hasFoundAccount(before, after) || _hasRegrouped(before, after)) 'gmail/rebuild',
+    if (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after)) 'gmail/rebuild',
   ];
 
   static bool _hasTurnedOff(SourceKind kind, MyMoney before, MyMoney after) =>
       before.sourceOf(kind).state != SourceState.turnedOff && after.sourceOf(kind).state == SourceState.turnedOff;
 
-  static bool _hasFoundAccount(MyMoney before, MyMoney after) =>
-      after.accounts.any((a) => a.messagesSay != null && before.accountCalled(a.name) == null);
+  /// The messages about a new account were waiting for it. The questions about a removed one go, and come back with
+  /// Undo.
+  static bool _hasAddedOrRemoved(MyMoney before, MyMoney after) {
+    final old = {for (final account in before.accounts) account.mark};
+    final now = {for (final account in after.accounts) account.mark};
+    return old.length != now.length || !old.containsAll(now);
+  }
 
   /// Whether messages now belong to another account, or their amounts mean something else.
   static bool _hasRegrouped(MyMoney before, MyMoney after) {

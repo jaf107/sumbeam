@@ -117,9 +117,14 @@ Ledger ledger(
   ];
 
   final kept = {for (final e in entries) e.id};
+  // Nothing is asked about an account the person removed, or about its entries. If it comes back, so do they.
+  final onGone = {
+    for (final e in entries)
+      if ([e.from, e.to].any(gone.containsKey)) e.id,
+  };
   bool isAboutGone(Question q) => switch (q) {
     MissingMoney(:final account) || PossibleReversal(:final account) => gone.containsKey(account),
-    _ => false,
+    _ => _about(q).any(onGone.contains),
   };
   final unknown = result.entries.where(
     (e) =>

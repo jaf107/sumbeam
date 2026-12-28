@@ -459,6 +459,21 @@ test('nothing is asked about a deleted entry', async () => {
   assert.equal(await count("public.questions where type = 'possible_duplicate'"), 0);
 });
 
+test('a removed account’s open questions go, answered ones stay, and Undo brings them back', async () => {
+  const same = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+  await save(message('alerts@bank-a.example', recent(2), same), message('alerts@bank-a.example', new Date(Date.parse(recent(2)) + 60_000).toISOString(), same));
+  await db.query(`insert into public.questions (user_id, type, key, detail, answer) values ('${ANN}', 'possible_reversal', 'answered', '{}', '"yes"')`);
+  const open = () => count("public.questions where type = 'possible_duplicate'");
+  assert.equal(await open(), 1);
+  await db.query("update public.accounts set status = 'removed', status_at = now() where name = 'Card A'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await open(), 0);
+  assert.equal(await count("public.questions where key = 'answered'"), 1);
+  await db.query("update public.accounts set status = 'open', status_at = now() where name = 'Card A'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await open(), 1);
+});
+
 test('better rules read saved messages again, but only while their text is kept', async () => {
   await save(purchase(3), cardPurchase(recent(2), 'OTHER SHOP', '300.00', recent(2).slice(0, 10), '48,500.00'));
   const wrong = JSON.stringify(read('Your OTP is 123456.', recent(1)));
