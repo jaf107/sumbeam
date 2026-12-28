@@ -173,6 +173,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C13 | Subtract a refund from the purchase it belongs to. Ask if several fit. | Decided |
 | C14 | Show everything in taka. | Decided |
 | C15 | For a foreign purchase, use the real drop in the taka balance. If there is none, show an estimate until the bill is paid. | Decided |
+| C31 | Treat shop names that are the same without the city, the area and the store number as one shop. Ask once when two names are only close. | Decided |
 | C28 | Ask about any receipt that says it was paid in cash. After a yes it is spending from Cash. A receipt paid any other way is left to the bank’s message, so it never counts twice. | Decided |
 | C27 | After the person confirms one, mark later moves between the same two accounts by itself, with Undo. | Suggested |
 
@@ -410,6 +411,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | T2 | Learn from corrections. Use the new category for that shop from then on, and offer to change its past entries. | Decided |
 | T3 | Ask once for each new shop it can’t sort. Until then, count the entry as “Not sorted”. | Decided |
 | T4 | Let the person add, rename and remove categories. Entries in a removed one move to a category they pick. | Decided |
+| T14 | Start with these categories: Food, Shopping, Bills, Transport, Health, Household, Fun, Gifts, Family, Learning, Travel, Donation and Other. | Decided |
 
 ### Special kinds of money
 
@@ -417,6 +419,8 @@ Every entry gets a category, and the person can correct anything. The app learns
 | --- | --- | --- |
 | T5 | Label money in as salary, side income, gift, insurance claim, scholarship or other. | Decided |
 | T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. | Decided |
+| T12 | Let the person mark a cost as work, to be paid back by the office. Until the office pays, show it as money owed, not as spending. Join the office's payment to it as in C12. | Decided |
+| T13 | Let the person split an entry into parts, each with its own amount and category, and link a part to another entry. The parts add up to the entry. | Decided |
 
 Tracking who owes whom comes in version 3.
 

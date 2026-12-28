@@ -3,7 +3,7 @@ import '../look/icons.dart';
 /// What spending can be for. `iconForCategory` in entry.dart has an icon for each.
 const categories = [
   'Food', 'Shopping', 'Bills', 'Transport', 'Health', 'Household', //
-  'Fun', 'Gifts', 'Family', 'Learning', 'Other',
+  'Fun', 'Gifts', 'Family', 'Learning', 'Travel', 'Donation', 'Other',
 ];
 
 /// What kind of money can come in, each with its icon. An income entry without a name of its own is called this.

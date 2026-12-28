@@ -89,7 +89,7 @@ class NewEntry {
           : ('Bank and bKash entries arrive by themselves.', false);
     }
     final twin = twinIn(money);
-    if (twin != null) return ('There’s already ${showTaka(amount)} at ${twin.name} that day.', true);
+    if (twin != null) return ('There’s already ${showTaka(amount)} at ${twin.shownName} that day.', true);
 
     final has = account.amount;
     if (has == null) return ('', false);
