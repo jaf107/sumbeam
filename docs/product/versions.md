@@ -26,7 +26,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Simple investments: what went in and what it is worth now, typed by hand; monthly instalments don’t count as spending
 - Themes: several templates to choose from, including neo-brutalist, with clearly different colours for income and spending
 - Custom colours with a colour picker (Mahin said “maybe”)
-- Everything kept on the person's devices, with a locked backup file, and "Sync across devices" that our server can't read.
+- Everything kept on the person's device, locked
 - Original message text is kept for 90 days
 - Messages the app can’t read go to Inbox, with no AI in version 1
 - Halal or Regular: the choice itself, interest kept apart until it is given away, Islamic accounts and cards, and a halal mark on investments
@@ -51,6 +51,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 **Decided**
 
 - Budgets for each category
+- A locked backup file, and "Sync across devices" that our server can't read, with a way back in (passkey, passcode or recovery key) when every device is lost
 - Net worth over time, including property, investments, bank loans and money owed between people
 - Maturity value estimates for DPS, FDR and Sanchayapatra
 - Stocks and gold, with live prices only if a reliable source exists

@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | Every backup moves to version 2: the locked backup file (P6, P12) and "Sync across devices" with its way back in (P2, P7, P9 to P12, P16 to P18). Version 1 keeps the data on the person's device only, locked. This replaces the backup and sync parts of the "Work like WhatsApp's locked backup" row below. Mahin's words: "move the cloud backup to v2", then "Both" when asked whether that meant the backup file, sync, or both. Sync stays in use for moving Mahin's own data (step 4), so his devices share it. Mahin's words: "Keep sync for my move". | |
 | 28 Dec | Sync: when one device removes an entry or an account while another edits it, the removal wins. Mahin's words: "Yes to all". | Something the person removed must not come back |
 | 28 Dec | The "Sync across devices" switch sits in the card about this device ("This computer" or "This phone"), above "Ask for a passcode". Mahin's words: "Yes to all". | Both are about this device |
 | 28 Dec | A device already in asks "Add this computer?" before it lets a new one in. Mahin's words: "Yes to all". | |
