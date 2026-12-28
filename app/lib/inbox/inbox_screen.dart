@@ -37,7 +37,6 @@ import 'about.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
 import 'question_page.dart';
-import 'sort_shops_page.dart';
 import 'todo_card.dart';
 
 /// Everything that waits for an answer. What is only set up once is behind a line of its own at the top.
@@ -87,7 +86,6 @@ class _InboxScreenState extends State<InboxScreen> {
         if (About.question(money, question).fits(_filter, money.today)) question.id,
     ];
     final setupLeft = money.setupLeft.length;
-    final shops = money.unsortedShops.length;
     final cards = <_Card>[
       for (final card in money.withLockedBill)
         _Card(About(accounts: {card.name}, day: card.lockedBillOn), _lockedBillCard(context, card)),
@@ -110,8 +108,6 @@ class _InboxScreenState extends State<InboxScreen> {
           : Semantics(container: true, label: '$count to answer', excludeSemantics: true, child: CountBadge(count)),
       children: [
         if (setupLeft > 0) _setupCard(context, setupLeft),
-        // A few of them are asked about below, one by one.
-        if (shops > 5) _shopsCard(context, shops),
         if (cards.length > 2 || _filter.filter != null)
           FilterBar(
             chosen: _filter,
@@ -145,20 +141,6 @@ class _InboxScreenState extends State<InboxScreen> {
         hasLine: false,
         hasArrow: true,
         onTap: () => openPage(context, const FinishSetupPage()),
-      ),
-    ],
-  );
-
-  Widget _shopsCard(BuildContext context, int count) => ListCard(
-    isOpen: Beside.isOpen(context, const SortShopsPage()),
-    children: [
-      ListRow(
-        icon: AppIcon.shopping,
-        name: 'Sort your shops',
-        detail: '$count shops, all at once',
-        hasLine: false,
-        hasArrow: true,
-        onTap: () => openPage(context, const SortShopsPage()),
       ),
     ],
   );

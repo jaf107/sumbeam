@@ -13,15 +13,15 @@ import '../shared/detail_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 
-/// Every shop without a category, the biggest first, each with a guess to check. Nothing is sorted before the button.
-class SortShopsPage extends StatefulWidget {
-  const SortShopsPage({super.key});
+/// Every shop without a category, the biggest first, each with a guess to check. Nothing is saved before the button.
+class PickCategoriesPage extends StatefulWidget {
+  const PickCategoriesPage({super.key});
 
   @override
-  State<SortShopsPage> createState() => _SortShopsPageState();
+  State<PickCategoriesPage> createState() => _PickCategoriesPageState();
 }
 
-class _SortShopsPageState extends State<SortShopsPage> {
+class _PickCategoriesPageState extends State<PickCategoriesPage> {
   /// What the person chose, by the shop's name.
   final _chosen = <String, String>{};
 
@@ -31,7 +31,7 @@ class _SortShopsPageState extends State<SortShopsPage> {
     final store = MoneyScope.read(context);
     store.change(
       store.now.withShopsSorted(ready),
-      notice: ready.length == 1 ? '1 shop sorted' : '${ready.length} shops sorted',
+      notice: ready.length == 1 ? '1 shop has a category' : '${ready.length} shops have a category',
     );
     if (isAll && !TopPage.of(context)) Navigator.pop(context);
   }
@@ -43,11 +43,11 @@ class _SortShopsPageState extends State<SortShopsPage> {
     final shops = money.unsortedShops;
     final ready = {for (final shop in shops) shop: ?_categoryOf(shop)};
     if (shops.isEmpty) {
-      return const DetailPage(title: 'Sort your shops', subtitle: 'Every shop has a category.');
+      return const DetailPage(title: 'Pick categories', subtitle: 'Every shop has a category.');
     }
     return DetailPage(
-      title: 'Sort your shops',
-      subtitle: 'One tap sorts every entry from a shop.',
+      title: 'Pick categories',
+      subtitle: 'Pick once, and every payment there gets it.',
       children: [
         ListCard(
           children: [
@@ -72,7 +72,7 @@ class _SortShopsPageState extends State<SortShopsPage> {
           ],
         ),
         BigButton(
-          ready.length == 1 ? 'Sort 1 shop' : 'Sort ${ready.length} shops',
+          ready.length == 1 ? 'Save 1 shop' : 'Save ${ready.length} shops',
           onTap: ready.isEmpty ? null : () => _save(ready, isAll: ready.length == shops.length),
         ),
       ],

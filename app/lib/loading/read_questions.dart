@@ -6,6 +6,7 @@ import '../money/changes.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/question.dart';
+import '../money/setup_left.dart';
 import '../money/taka.dart';
 import 'ask_about_gap.dart';
 import 'rows.dart';
@@ -23,9 +24,6 @@ class ReadQuestions {
       _momentOf[entry.id] = DateTime.parse(row.text('happened_at'));
     }
   }
-
-  /// More at once would only put people off. The next ones come when these are answered.
-  static const _mostShops = 5;
 
   final Tables _tables;
   final List<Entry> _entries;
@@ -469,7 +467,7 @@ class ReadQuestions {
     return free;
   }
 
-  /// Asked once for each shop, the biggest amounts first.
+  /// Asked once for each shop, the biggest amounts first. Many go to "Pick categories" instead.
   List<Question> _unknownShops(Set<String> held) {
     final askedBefore = {for (final row in _tables['shops']) row.text('name')};
     final unsorted = [
@@ -481,7 +479,8 @@ class ReadQuestions {
     for (final entry in unsorted) {
       byShop.putIfAbsent(entry.name.toUpperCase(), () => entry);
     }
-    return [for (final entry in byShop.values.take(_mostShops)) _unknownShop(entry)];
+    if (byShop.length > fewShops) return const [];
+    return [for (final entry in byShop.values) _unknownShop(entry)];
   }
 
   Question _unknownShop(Entry entry) => Question(
