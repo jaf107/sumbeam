@@ -1,0 +1,29 @@
+# Runs only when a pull request changes what the server needs, to save GitHub's free minutes.
+name: server
+on:
+  pull_request:
+    # The server runs the reader, so a reader change runs these too.
+    paths-ignore: ['app/**', 'docs/**', '**.md', '.github/workflows/app.yml', '.github/workflows/reader.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push stops the run for the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: dart-lang/setup-dart@v1
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test

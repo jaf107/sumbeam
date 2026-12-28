@@ -1,27 +1,19 @@
-name: Checks
+# Runs only when a pull request changes what the app needs, to save GitHub's free minutes.
+name: app
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore: ['docs/**', '**.md', '.github/workflows/reader.yml', '.github/workflows/server.yml']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-jobs:
-  reader:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: reader
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-      - run: dart pub get --enforce-lockfile
-      - run: dart format --page-width 120 --output none --set-exit-if-changed .
-      - run: dart analyze --fatal-infos
-      # Once as the phone runs it, and once as the JavaScript the server runs.
-      - run: dart test -p vm,node
+# A new push stops the run for the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
   app:
     runs-on: ubuntu-latest
     defaults:
@@ -48,16 +40,3 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: SERVER=https://example.supabase.co PUBLIC_KEY=sb_publishable_example sh tool/build_web.sh
-
-  server:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: dart-lang/setup-dart@v1
-      - run: npm ci
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npm test

@@ -1,0 +1,29 @@
+# Runs only when a pull request changes what the reader needs, to save GitHub's free minutes.
+name: reader
+on:
+  pull_request:
+    paths: ['reader/**', '.github/workflows/reader.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push stops the run for the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reader
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get --enforce-lockfile
+      - run: dart format --page-width 120 --output none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      # Once as the phone runs it, and once as the JavaScript the server runs.
+      - run: dart test -p vm,node

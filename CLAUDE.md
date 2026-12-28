@@ -34,7 +34,7 @@ Set up: `npm ci && npm run build`. Run `npm run build` again after changing `rea
 - App: in `app/`, `dart format --page-width 120 .`, `flutter analyze`, `flutter test`. `flutter run -d chrome` starts it with invented data; the code is 123456.
 - Server: `npm run typecheck`, `npm test`
 
-Flutter is 3.50.4 and Node is 24, as in `.github/workflows/checks.yml`.
+Flutter is 3.50.4 and Node is 24, as in `.github/workflows/app.yml`.
 
 ## Before the chat ends
 
