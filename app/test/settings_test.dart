@@ -196,6 +196,27 @@ void main() {
     expect(button('Inbox, 5 waiting'), findsOneWidget);
   });
 
+  testWidgets('Check now says when Gmail was checked, and what came of it', (tester) async {
+    await openApp(tester);
+    await _openSettings(tester);
+    await tap(tester, RegExp('^Email and SMS'));
+    expect(button('Last checked, Today, 2:40 pm, Check now'), findsOneWidget);
+    await tap(tester, RegExp('^Last checked'));
+    expect(find.text('Nothing new in Gmail'), findsOneWidget);
+  });
+
+  testWidgets('a period is read again, never from before the start day', (tester) async {
+    await openApp(tester);
+    await _openSettings(tester);
+    await tap(tester, RegExp('^Email and SMS'));
+    await tap(tester, RegExp('^Read a period again'));
+    expect(button('The last 90 days, 26 September'), findsOneWidget);
+    expect(button(RegExp('^From a day, Back to 26 September')), findsOneWidget);
+    await tap(tester, 'Read again');
+    expect(find.text('Reading emails from 25 November again'), findsOneWidget);
+    expect(button('Read again'), findsNothing, reason: 'the page closed');
+  });
+
   testWidgets('going further back says how much it is, reads it, and says what came of it', (tester) async {
     await openApp(tester);
     await _openSettings(tester);

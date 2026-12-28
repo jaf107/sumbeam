@@ -61,6 +61,10 @@ abstract interface class Server {
   /// Reads from this day on. The server goes through the older emails by itself, and [catchUp] makes it start at once.
   Future<EmailStart> readEmailsFrom(StartChoice choice, DateTime day);
 
+  /// Reads the emails from this day on once more, for ones that were missed. Saved ones are skipped, so nothing counts
+  /// twice. Call [catchUp] next to start at once.
+  Future<EmailStart> readAgain(DateTime day);
+
   /// The key that lets the person's Shortcut add messages. It can't open the account.
   Future<String> newSmsKey();
 

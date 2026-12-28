@@ -2,7 +2,7 @@ import type { Db } from './db.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
 import type { Seal } from './seal.ts';
-import { chooseStart, countOlder, readStart, startStatus } from './start_day.ts';
+import { chooseStart, countOlder, readAgain, readStart, startStatus } from './start_day.ts';
 import { syncUser } from './sync.ts';
 import { json } from './web.ts';
 import { whyMessage } from './why.ts';
@@ -58,6 +58,13 @@ async function route(req: Request, env: Env): Promise<Response> {
       const start = readStart(await req.json().catch(() => ({})) as { choice?: unknown; day?: unknown });
       if (!start) return json({ error: 'bad_request' }, 400);
       if (!await chooseStart(env.db, env.google, userId, start)) return json({ error: 'not_connected' }, 404);
+      return json({ start: await startStatus(env.db, userId) });
+    }
+    case 'POST /read-again': { // emails from this day on, for ones that were missed
+      const start = readStart({ ...await req.json().catch(() => ({})) as object, choice: 'day' });
+      if (!start) return json({ error: 'bad_request' }, 400);
+      const result = await readAgain(env.db, userId, start.from);
+      if (result !== 'reading') return json({ error: result }, result === 'busy' ? 409 : 404);
       return json({ start: await startStatus(env.db, userId) });
     }
     case 'POST /finish':

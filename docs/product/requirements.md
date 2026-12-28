@@ -11,6 +11,7 @@ This is what version 1 must do, not what is finished. [status.md](../status.md) 
 | S15, G1 | Email with a 6-digit code, or Google. Apple comes with the iPhone app, and Facebook after that. | 27 December |
 | C13 | A refund is always asked about, even when only one purchase fits. This is how it was built; Mahin hasn’t confirmed it. | 26 December |
 | Email timing | Gmail is checked every three hours, and when the app is opened. The five minutes below no longer apply. | 27 December |
+| Checking by hand | Email and SMS says when Gmail was last checked, with "Check now". "Read a period again" reads the last 7, 30 or 90 days, or from a day, but never before the day emails are read from. It skips saved emails, so nothing counts twice, and what the person changed or deleted stays. | 28 December |
 | N15, N16 | The web app comes first, installed on the iPhone’s Home Screen. Phone, tablet and computer layouts are all built. | 26 December |
 | T5, T10 | The person can add kinds of money in, and labels such as a trip, each with an icon. | 27 December |
 | C16 | A rise on a card is never income. The app asks if it was a refund or a paid bill. | 27 December |

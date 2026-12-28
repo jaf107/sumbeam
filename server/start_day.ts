@@ -52,16 +52,32 @@ export async function chooseStart(db: Db, google: Google, userId: string, start:
   return true;
 }
 
-/** Where reading starts, and how far it got the last time the person went further back. */
+/**
+ * Reads the emails from this day on once more, to find ones that were missed, such as before the reader knew a bank.
+ * Saved emails are skipped by their Gmail id, so nothing counts twice, and what the person changed or deleted stays.
+ * It never goes before the start day. The next runs do the reading.
+ */
+export async function readAgain(db: Db, userId: string, from: Date): Promise<'reading' | 'busy' | 'not_connected'> {
+  const [row] = await db.query(
+    `update public.gmail_connections set unfinished = true,
+       synced_to = case when synced_to > greatest($2::timestamptz, read_from) then greatest($2::timestamptz, read_from) else synced_to end
+     where user_id = $1 and (busy_until is null or busy_until < now()) returning 1`, [userId, from.toISOString()]);
+  if (row) return 'reading';
+  const [exists] = await db.query('select 1 from public.gmail_connections where user_id = $1', [userId]);
+  return exists ? 'busy' : 'not_connected';
+}
+
+/** Where reading starts, when Gmail was last checked, and how far it got the last time the person went further back. */
 export async function startStatus(db: Db, userId: string) {
-  const [row] = await db.query<{ choice: StartChoice; day: string; total: number | null; left: number; added: number; waiting: number }>(
-    `select c.start_choice as choice, to_char(c.read_from at time zone 'Asia/Dhaka', 'YYYY-MM-DD') as day, c.older_total as total, c.older_left as left,
+  const [row] = await db.query<{ choice: StartChoice; day: string; checked: Date | string | null; reading: boolean; total: number | null; left: number; added: number; waiting: number }>(
+    `select c.start_choice as choice, to_char(c.read_from at time zone 'Asia/Dhaka', 'YYYY-MM-DD') as day, c.checked_at as checked, c.unfinished as reading,
+       c.older_total as total, c.older_left as left,
        (select count(*)::int from public.entries e where e.user_id = c.user_id and e.source = 'message'
           and e.created_at >= c.older_since and e.happened_at < c.older_until) as added,
        (select count(*)::int from public.questions q where q.user_id = c.user_id and q.answer is null and q.type <> 'new_account' and q.created_at >= c.older_since
           and exists (select 1 from public.messages m where m.user_id = q.user_id and m.received_at < c.older_until and strpos(q.key, m.id::text) > 0)) as waiting
      from public.gmail_connections c where c.user_id = $1`, [userId]);
   if (!row) return null;
-  const { choice, day, total, left, added, waiting } = row;
-  return { choice, day, older: total ? { total, left, added, waiting } : null };
+  const { choice, day, checked, reading, total, left, added, waiting } = row;
+  return { choice, day, checked: checked && new Date(checked).toISOString(), reading, older: total ? { total, left, added, waiting } : null };
 }

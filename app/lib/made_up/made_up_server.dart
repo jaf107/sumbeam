@@ -68,18 +68,28 @@ class MadeUpServer implements Server {
 
   @override
   Future<GmailAnswer> connectGmail({StartChoice? start}) async {
-    if (start != null) _start = EmailStart(start, start.from(december.today)!);
+    if (start != null) _start = EmailStart(start, start.from(december.today)!, checkedAt: _checkedAt);
     return GmailAnswer.allowed;
   }
 
-  var _start = EmailStart(StartChoice.quarter, StartChoice.quarter.from(december.today)!);
+  /// 2:40 pm in Dhaka on the invented day.
+  static final _checkedAt = december.today.add(const Duration(hours: 8, minutes: 40));
+  var _start = EmailStart(StartChoice.quarter, StartChoice.quarter.from(december.today)!, checkedAt: _checkedAt);
 
   @override
   Future<EmailStart?> emailStart() async {
     final start = _start;
     if (start.isReading) {
       final left = start.left > 300 ? start.left - 300 : 0;
-      _start = EmailStart(start.choice, start.day, total: start.total, left: left, added: 220, waiting: 3);
+      _start = EmailStart(
+        start.choice,
+        start.day,
+        checkedAt: _checkedAt,
+        total: start.total,
+        left: left,
+        added: 220,
+        waiting: 3,
+      );
     }
     return _start;
   }
@@ -92,8 +102,12 @@ class MadeUpServer implements Server {
   @override
   Future<EmailStart> readEmailsFrom(StartChoice choice, DateTime day) async {
     final older = await olderEmails(choice, day);
-    return _start = EmailStart(choice, day, total: older, left: older);
+    return _start = EmailStart(choice, day, checkedAt: _checkedAt, total: older, left: older);
   }
+
+  /// The invented Gmail was checked a little before "now", and reading again finds nothing new.
+  @override
+  Future<EmailStart> readAgain(DateTime day) async => _start;
 
   @override
   Future<GmailAnswer?> finishGmail() async => null;

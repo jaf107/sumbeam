@@ -20,10 +20,25 @@ enum StartChoice {
 
 /// Where reading starts, and how far it got if the person went further back.
 class EmailStart {
-  const EmailStart(this.choice, this.day, {this.total = 0, this.left = 0, this.added = 0, this.waiting = 0});
+  const EmailStart(
+    this.choice,
+    this.day, {
+    this.checkedAt,
+    this.isUnfinished = false,
+    this.total = 0,
+    this.left = 0,
+    this.added = 0,
+    this.waiting = 0,
+  });
 
   final StartChoice choice;
   final DateTime day;
+
+  /// When the server last looked for new emails. Null before the first time.
+  final DateTime? checkedAt;
+
+  /// Whether emails still wait to be read, such as after "Read a period again".
+  final bool isUnfinished;
 
   /// How many older emails there were to read. Zero if the person never went further back.
   final int total;
