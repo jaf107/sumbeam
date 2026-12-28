@@ -26,6 +26,7 @@ List<Change> saveSettings(MyMoney before, MyMoney after, String now) {
         'ask_worth_monthly': settings.asksWorth,
         'notices': [for (final notice in settings.notices) notice.name],
         'not_monthly': settings.notMonthly.toList(),
+        'not_trips': settings.notTrips.toList(),
         'salary_answered': settings.hasSaidSalary,
         'inbox_filters': [for (final filter in settings.inboxFilters) EnumName(filter).name],
         'logo_colours': EnumName(settings.logoColours).name,

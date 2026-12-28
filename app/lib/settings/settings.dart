@@ -92,6 +92,7 @@ class Settings {
     this.signIns = const {},
     this.interestIs,
     this.notMonthly = const {},
+    this.notTrips = const {},
     this.hasSaidSalary = false,
     this.inboxFilters = const {InboxFilter.account, InboxFilter.moneyOut, InboxFilter.moneyIn, InboxFilter.transfers},
     this.logoColours = LogoColours.theirOwn,
@@ -124,6 +125,9 @@ class Settings {
   /// Payments the person said are no monthly bill, by name. Sumbeam doesn't ask about them again.
   final Set<String> notMonthly;
 
+  /// Trips the person said weren't trips, by `Trip.key`, so the Inbox doesn't ask again.
+  final Set<String> notTrips;
+
   /// The person said when their salary comes, or that it isn't fixed.
   final bool hasSaidSalary;
   final Set<InboxFilter> inboxFilters;
@@ -146,6 +150,7 @@ class Settings {
     Map<SignIn, String>? signIns,
     InterestIs? interestIs,
     Set<String>? notMonthly,
+    Set<String>? notTrips,
     bool? hasSaidSalary,
     Set<InboxFilter>? inboxFilters,
     LogoColours? logoColours,
@@ -164,6 +169,7 @@ class Settings {
     signIns: signIns ?? this.signIns,
     interestIs: interestIs ?? this.interestIs,
     notMonthly: notMonthly ?? this.notMonthly,
+    notTrips: notTrips ?? this.notTrips,
     hasSaidSalary: hasSaidSalary ?? this.hasSaidSalary,
     inboxFilters: inboxFilters ?? this.inboxFilters,
     logoColours: logoColours ?? this.logoColours,

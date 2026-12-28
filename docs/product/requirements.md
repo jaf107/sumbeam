@@ -62,6 +62,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
 | P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
+| P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
+| P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
 
 ### Messages the app can’t read
 
@@ -196,7 +198,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C27 | Show shop names in Title Case without changing the saved name. Keep a name that mixes cases, a name the person typed, and short all-capital words without a vowel. | Decided |
 | C28 | Ask for every shop's category on one page, "Pick categories", in "Finish setting up". Keep shop questions out of the Inbox while more than 5 shops wait. | Decided |
 | C29 | Let the person pick several entries or shops and give them one category, or several entries one label. | Decided |
-| C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones. | Decided |
+| C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones, and remember a "No". | Decided |
 
 ### How good it must be
 
