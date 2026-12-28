@@ -1,0 +1,107 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/kept/phone_copy_kind.dart';
+import 'package:sumbeam/local/device_calls.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/recovery/locked_key.dart';
+import 'package:sumbeam/recovery/paper_key.dart';
+import 'package:sumbeam/server/real_server.dart';
+import 'package:sumbeam/sync/hand_over.dart';
+
+import '../small_supabase.dart';
+
+/// Everything here is invented.
+const _paper = 'K7QM 2XWD 9PRT 4HNV 6BCF 8JSA 3EGY 5ZQK';
+
+void main() {
+  late SmallSupabase supabase;
+
+  /// One device, signed in to the same account. [calls] answers on the device, as with `ON_DEVICE`.
+  ({RealServer server, DeviceCalls calls}) device() {
+    final kept = KeptWhileOpen()..write('sign-in', 'long');
+    final copy = CopyWhileOpen();
+    final calls = DeviceCalls(address: supabase.address, publicKey: 'public', kept: kept, copy: copy);
+    return (server: RealServer(calls, copy: copy, kept: kept, fromOutside: const {}), calls: calls);
+  }
+
+  /// The person's first device: a way back in with a recovery key, a category, and sync on.
+  Future<({RealServer server, DeviceCalls calls})> firstDevice() async {
+    final phone = device();
+    await phone.calls.post('/rest/v1/rpc/save_changes', {
+      'changes': [
+        {
+          'do': 'add',
+          'table': 'categories',
+          'row': {'name': 'Gifts'},
+        },
+      ],
+    });
+    await phone.server.keepWayBack(await lockKey(dataKeyIn(phone.calls.kept), WayBack.paper, readPaperKey(_paper)!));
+    await phone.server.syncAcrossDevices(on: true);
+    return phone;
+  }
+
+  Future<List<Object?>> categories(DeviceCalls calls) async =>
+      await calls.get('/rest/v1/categories?select=name') as List;
+
+  setUp(() async => supabase = await SmallSupabase.start(8772));
+  tearDown(() => supabase.stop());
+
+  test('a new device shows a QR code, the old one sends the key, and the new one has everything', () async {
+    final phone = await firstDevice();
+    final laptop = device();
+    expect(await phone.server.needsAdding(), isFalse);
+    expect(await laptop.server.needsAdding(), isTrue);
+
+    final waiting = await NewDevice.start();
+    final link = Uri.parse(waiting.link(Uri.parse('https://sumbeam.app/home?x=1'), 'computer'));
+    expect(link.toString(), startsWith('https://sumbeam.app/#add='));
+    expect(await laptop.server.tookKey(waiting), isFalse, reason: 'nothing sent yet');
+
+    final request = readAddLink(link.fragment)!;
+    expect(request.kind, 'computer');
+    await phone.server.addDevice(request);
+    expect(await laptop.server.tookKey(waiting), isTrue);
+
+    expect(await categories(laptop.calls), [
+      {'name': 'Gifts'},
+    ]);
+    expect(await laptop.server.needsAdding(), isFalse);
+    expect(await laptop.server.isSyncing(), isTrue);
+    expect(await supabase.sql('select 1 from public.device_handoffs'), isEmpty, reason: 'taken and deleted');
+  });
+
+  test('with no other device, the recovery key opens the data on the new device', () async {
+    await firstDevice();
+    final laptop = device();
+    final locked = (await laptop.server.lockedWayBack())!;
+    expect(locked.way, WayBack.paper);
+    expect(await openKey(locked, readPaperKey(_paper.replaceAll('2', 'Z'))!), isNull);
+    await laptop.server.useDataKey((await openKey(locked, readPaperKey(_paper)!))!);
+    expect(await categories(laptop.calls), [
+      {'name': 'Gifts'},
+    ]);
+  });
+
+  test('a device that isn’t added can’t replace the person’s locked key or hand out its own', () async {
+    await firstDevice();
+    final laptop = device();
+    final own = await lockKey(dataKeyIn(laptop.calls.kept), WayBack.passcode, 'a long passcode'.codeUnits, rounds: 1);
+    await expectLater(laptop.server.keepWayBack(own), throwsA(isA<SyncNeedsKey>()));
+    final waiting = await NewDevice.start();
+    final request = readAddLink(Uri.parse(waiting.link(Uri.parse('https://sumbeam.app'), 'phone')).fragment)!;
+    await expectLater(laptop.server.addDevice(request), throwsA(isA<SyncNeedsKey>()));
+    expect(await supabase.sql("select locked->>'way' as way from public.locked_keys"), [
+      {'way': 'paper'},
+    ]);
+  });
+
+  test('a key sent to one new device opens on no other, and a link that isn’t ours is ignored', () async {
+    final (one, other) = (await NewDevice.start(), await NewDevice.start());
+    final request = readAddLink(Uri.parse(one.link(Uri.parse('https://sumbeam.app'), 'tablet')).fragment)!;
+    final box = await lockForNewDevice(newDataKey(), request);
+    expect(await one.open(box), hasLength(32));
+    expect(await other.open(box), isNull);
+    expect(readAddLink('add=not-an-id.abc.phone'), isNull);
+    expect(readAddLink('somewhere-else'), isNull);
+  });
+}

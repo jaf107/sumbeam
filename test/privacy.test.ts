@@ -37,6 +37,9 @@ const rows = (who: string): Record<string, string> => ({
   gmail_connections: `(user_id, email, token_secret_id) values ('${who}', 'a@example.com', '${id(who, 8)}')`,
   sms_keys: `(user_id, fingerprint) values ('${who}', '${who}')`,
   gmail_states: `(user_id, state, expires_at) values ('${who}', '${who}', now())`,
+  locked_changes: `(user_id, device_id, box) values ('${who}', '${id(who, 9)}', 'locked')`,
+  locked_keys: `(user_id, locked) values ('${who}', '{}')`,
+  device_handoffs: `(id, user_id, box) values ('${id(who, 10)}', '${who}', 'locked')`,
 });
 
 const serverOnly = ['gmail_connections', 'gmail_states', 'sms_keys'];
@@ -110,6 +113,10 @@ test('nobody can point their own row at another person’s record', async () => 
   };
   for (const [table, row] of Object.entries(links)) assert.equal(await as(BEN, `insert into public.${table} ${row}`), 'refused', table);
   assert.equal(await as(BEN, `update public.corrections set from_account = '${id(ANN, 1)}'`), 'refused');
+});
+
+test('a locked change is never edited, not even by its owner', async () => {
+  assert.equal(await as(ANN, "update public.locked_changes set box = 'other'"), 'refused');
 });
 
 test('the app can’t open message text or change what was read', async () => {

@@ -11,6 +11,10 @@ import 'inbox/inbox_screen.dart';
 import 'lock/kept_on_phone.dart';
 import 'lock/lock.dart';
 import 'lock/lock_screen.dart';
+import 'local/on_device.dart';
+import 'sync/add_device.dart';
+import 'sync/hand_over.dart';
+import 'sync/new_device_page.dart';
 import 'look/look.dart';
 import 'look/looks.dart';
 import 'money/days.dart';
@@ -44,6 +48,7 @@ class SumbeamApp extends StatefulWidget {
     this.lock,
     this.kept,
     this.device = DeviceKind.iphoneIcon,
+    this.addRequest,
   });
 
   final Server server;
@@ -57,6 +62,9 @@ class SumbeamApp extends StatefulWidget {
 
   /// Decides which steps the setup has.
   final DeviceKind device;
+
+  /// A new device's QR code that this phone's camera opened Sumbeam with.
+  final AddRequest? addRequest;
 
   @override
   State<SumbeamApp> createState() => _SumbeamAppState();
@@ -72,6 +80,9 @@ class _SumbeamAppState extends State<SumbeamApp> {
 
   /// Whether the setup is behind the person, so the tabs are shown.
   late bool _isSignedIn = widget.data != null;
+
+  /// Asked once, the first time the tabs show.
+  late AddRequest? _addRequest = widget.addRequest;
 
   /// Signed in on this phone before, so the money only has to be loaded.
   late bool _isOpening = widget.data == null && widget.server.isSignedIn && !widget.server.isBackFromSignIn;
@@ -225,7 +236,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
             onSignInEnded: (because) => _signedOut(because: because),
           )
         : _isSignedIn
-        ? const _Tabs()
+        ? _Tabs(addRequest: _addRequest, onAsked: () => _addRequest = null)
         : SetupFlow(
             // A new key starts the setup from the beginning after signing out.
             key: ValueKey(_signedOutBecause),
@@ -256,7 +267,10 @@ class _SumbeamAppState extends State<SumbeamApp> {
 
 /// The bottom bar or the menu, and a navigator of its own. That is why the bar stays when a page opens.
 class _Tabs extends StatefulWidget {
-  const _Tabs();
+  const _Tabs({this.addRequest, required this.onAsked});
+
+  final AddRequest? addRequest;
+  final VoidCallback onAsked;
 
   @override
   State<_Tabs> createState() => _TabsState();
@@ -266,6 +280,25 @@ class _TabsState extends State<_Tabs> {
   final _pages = GlobalKey<NavigatorState>();
   AppTab _tab = AppTab.home;
   Room _room = Room.phone;
+
+  @override
+  void initState() {
+    super.initState();
+    if (onDevice) WidgetsBinding.instance.addPostFrameCallback((_) => _addDevices());
+  }
+
+  /// This phone's camera opened Sumbeam with a new device's QR code, or this is the new device of someone who syncs
+  /// already.
+  Future<void> _addDevices() async {
+    final page = _pages.currentContext;
+    if (page == null) return;
+    if (widget.addRequest case final request?) {
+      widget.onAsked();
+      return askToAddDevice(page, request);
+    }
+    final needsAdding = await ServerScope.of(context).needsAdding().catchError((_) => false);
+    if (needsAdding && page.mounted) openNewDevicePage(page);
+  }
 
   @override
   void didChangeDependencies() {

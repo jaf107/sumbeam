@@ -9,9 +9,11 @@ import 'local/on_device.dart';
 import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
 import 'made_up/made_up_server.dart';
+import 'server/outside_page.dart';
 import 'server/real_server.dart';
 import 'server/server_calls.dart';
 import 'setup/this_device.dart';
+import 'sync/hand_over.dart';
 
 /// Both come from tool/build_web.sh. Without them, Sumbeam runs with the invented December.
 const _address = String.fromEnvironment('SERVER');
@@ -39,6 +41,8 @@ void main() {
           : MadeUpServer(),
       kept: kept,
       device: thisDevice,
+      // Before anything else changes the address.
+      addRequest: onDevice ? readAddLink(takeAddLink()) : null,
     ),
   );
 }

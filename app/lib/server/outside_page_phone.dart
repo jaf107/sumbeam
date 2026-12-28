@@ -2,3 +2,5 @@
 const Future<void> Function(Uri address)? openOutsidePage = null;
 
 Map<String, String> takeOutsideAnswer() => const {};
+
+String takeAddLink() => '';
