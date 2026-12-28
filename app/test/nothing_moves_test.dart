@@ -121,6 +121,18 @@ Future<void> _openMonths(WidgetTester tester, Size size) async {
 void main() {
   setUpAll(loadFonts);
 
+  _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openWayBack(tester);
+    for (final way in ['Passcode', 'Recovery key', 'Passkey', 'Recovery key']) {
+      await _staysPut(tester, way, () => _press(tester, RegExp('^$way,')), {
+        'the title': find.text('A way back in'),
+        'the warning': find.text('Nobody else can open it'),
+        'the button': find.byType(BigButton),
+      });
+    }
+  });
+
   _onEveryWindow('choosing a month moves nothing', (tester, size, text) async {
     await openApp(tester, data: _months, size: size, textScale: text);
     await _openMonths(tester, size);

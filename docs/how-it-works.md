@@ -34,6 +34,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Fetching from Gmail | `server/sync.ts`, `server/google.ts` | `test/gmail.test.ts` |
 | Answering the app's calls on the device (`ON_DEVICE`) | `app/lib/local/device_calls.dart`, `device_gmail.dart`, `device_sms.dart` | `app/test/local/device_calls_test.dart` |
 | Fetching from Gmail on the device | `app/lib/local/gmail_reader.dart` | `app/test/gmail_reader_test.dart` |
+| A way back in when every device is lost: the data key, locked with a passkey, a passcode or a recovery key | `app/lib/recovery/` | `app/test/recovery_test.dart` |
 | Handing Google keys to the device (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
 | What a rebuild saves | `reader/lib/src/ledger.dart`, `reader/lib/src/typed.dart` | `reader/test/ledger_test.dart`, `reader/test/typed_test.dart`, `test/gmail.test.ts`, `test/typed.test.ts` |
 | Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
