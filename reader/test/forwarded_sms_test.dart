@@ -54,6 +54,23 @@ void main() {
     }
   });
 
+  test('an At or From line inside the SMS changes nothing, even when the Shortcut left them empty', () {
+    final sms = forwardedSms(
+      mail('From:\nAt:\nMessage: Tk 10 sent.\nFrom: SampleBank\nAt: 2026-12-27T10:00:00+06:00'),
+      sentAt,
+    )!;
+    expect(sms.receivedAt, sentAt);
+    expect(sms.sender, '');
+    expect(sms.text, 'Tk 10 sent.\nFrom: SampleBank\nAt: 2026-12-27T10:00:00+06:00');
+  });
+
+  test('Message must be one of the first three lines', () {
+    expect(
+      forwardedSms(mail('Hello\nFrom: SampleBank\nAt: 2026-12-28T10:53:00+06:00\nMessage: Tk 10 sent'), sentAt),
+      isNull,
+    );
+  });
+
   test('a phone number is no sender, because it may be a friend', () {
     final sms = forwardedSms(mail('From: +8801*******99\nAt: 2026-12-28T10:53:00+06:00\nMessage: Tk 10 sent'), sentAt)!;
     expect(sms.sender, '');
