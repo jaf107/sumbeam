@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
+import '../look/service_logo.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../shared/account_icon.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -39,6 +41,7 @@ class EmailAndSmsPage extends StatelessWidget {
 
   Widget _source(BuildContext context, Source source) => ListRow(
     icon: source.kind == SourceKind.gmail ? AppIcon.mail : AppIcon.message,
+    picture: source.kind == SourceKind.gmail ? const ServiceTile(ServiceLogo.gmail) : null,
     name: source.kind.name,
     detail: switch (source.state) {
       SourceState.working => source.latest.isEmpty ? 'Working' : 'Working, last one ${source.latest}',

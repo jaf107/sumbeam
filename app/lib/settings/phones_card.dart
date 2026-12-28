@@ -38,7 +38,7 @@ class PhonesCard extends StatelessWidget {
   void _ask(BuildContext context, SignedInPhone phone) => showQuestion(
     context,
     title: 'Sign out ${phone.name}?',
-    text: 'It gets nothing new after an hour at most, and needs a new sign-in to open Sumbeam again.',
+    text: 'Your entries leave it within an hour of it being online, and it needs a new sign-in to open Sumbeam again.',
     firstIsMain: true,
     answers: [('Sign it out', () => _signOut(context, phone)), ('Keep it', () {})],
   );

@@ -15,11 +15,6 @@ class PrivacyAndSecurityPage extends StatelessWidget {
   Widget build(BuildContext context) => DetailPage(
     title: 'Privacy and security',
     children: [
-      const ListCard(
-        children: [
-          ListRow(icon: AppIcon.lock, name: 'Passcode', detail: 'Asked when you open Sumbeam', hasLine: false),
-        ],
-      ),
       ListCard(
         children: [
           const CardHeading('Your data'),
