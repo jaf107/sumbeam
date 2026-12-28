@@ -11,12 +11,18 @@ void main() {
   late FakeServer server;
   late List<Uri> opened;
 
-  /// Leaving loads Sumbeam again from the start, so [open] never comes back unless [comesBack].
-  OutsideSignIn signIn({Map<String, String> answer = const {}, bool comesBack = false}) =>
-      OutsideSignIn(server.calls, server.kept, answer, (address) async {
-        opened.add(address);
-        if (!comesBack) throw const _Left();
-      });
+  /// In the web app, leaving loads Sumbeam again from the start, so [open] never comes back unless [comesBack].
+  /// The iPhone's sign-in window comes back with [windowSays].
+  OutsideSignIn signIn({
+    Map<String, String> answer = const {},
+    bool comesBack = false,
+    Map<String, String>? windowSays,
+  }) => OutsideSignIn(server.calls, server.kept, answer, (address) async {
+    opened.add(address);
+    if (windowSays != null) return windowSays;
+    if (!comesBack) throw const _Left();
+    return const {};
+  });
 
   Future<void> leave(OutsideSignIn from, {bool forThisAccount = false}) =>
       expectLater(from.start(SignIn.google, forThisAccount: forThisAccount), throwsA(isA<_Left>()));
@@ -98,6 +104,23 @@ void main() {
     expect(server.calls.isSignedIn, isFalse);
     await signIn(comesBack: true).start(SignIn.google);
     expect(signIn(answer: {'code': 'c'}).isBack, isFalse);
+  });
+
+  test('the iPhone signs in without leaving, and comes back to its own address', () async {
+    server.answers['token'] = (200, google(ago: const Duration(days: 3)));
+    final phone = signIn(windowSays: {'code': 'from-google'});
+    await phone.start(SignIn.google);
+    expect(opened.single.queryParameters['redirect_to'], 'app.sumbeam://signed-in');
+    expect((await phone.finishSignIn())!.isNew, isFalse);
+    expect(server.calls.isSignedIn, isTrue);
+  });
+
+  test('closing the iPhone’s sign-in window changes nothing', () async {
+    final phone = signIn(windowSays: const {});
+    await phone.start(SignIn.google);
+    expect(phone.isBack, isFalse);
+    expect(await phone.finishSignIn(), isNull);
+    expect(server.calls.isSignedIn, isFalse);
   });
 
   group('connecting Google to the open account', () {

@@ -5,13 +5,14 @@ import 'package:cryptography/cryptography.dart';
 
 import '../lock/kept_on_phone.dart';
 import '../settings/settings.dart';
+import 'outside_page.dart';
 import 'server.dart';
 import 'server_calls.dart';
 import 'who_signed_in.dart';
 
 /// Signing in on Google's or Apple's own page. Sumbeam never sees that password, and gets no access to Gmail.
 ///
-/// The person leaves Sumbeam and comes back to a page that starts from the beginning. So before leaving, this phone
+/// In the web app, the person leaves Sumbeam and comes back to a page that starts from the beginning. So before leaving, this phone
 /// keeps a secret, and the server only hears its fingerprint. The answer is worth nothing without the secret. Nobody
 /// can send the person a link that signs them in to a stranger's account.
 class OutsideSignIn {
@@ -25,8 +26,8 @@ class OutsideSignIn {
   /// What the other page answered, when the person is just back from it.
   Map<String, String> _answer;
 
-  /// Null where Sumbeam can't open another page yet.
-  final Future<void> Function(Uri address)? _open;
+  /// Opens the page, and gives back its answer at once on the iPhone. Null where Sumbeam can't open it yet.
+  final Future<Map<String, String>> Function(Uri address)? _open;
 
   Set<SignIn>? _waysIn;
 
@@ -85,6 +86,7 @@ class OutsideSignIn {
         // Someone with two Google accounts can choose, also after the wrong one.
         if (way == SignIn.google) 'prompt': 'select_account',
         if (forThisAccount) 'skip_http_redirect': 'true',
+        'redirect_to': ?signInReturn,
       },
     ).query;
     final Uri address;
@@ -97,9 +99,10 @@ class OutsideSignIn {
       address = Uri.parse('${_calls.address}/auth/v1/authorize?$question');
     }
     _kept.write(_startedName, jsonEncode({'way': way.key, 'secret': secret, 'forThisAccount': forThisAccount}));
-    await open(address);
-    // Still here, so the person pressed Back.
-    forget();
+    final answer = await open(address);
+    // Empty when the person pressed Back or closed the window.
+    if (answer.isEmpty) return forget();
+    _answer = answer;
   }
 
   /// Someone who types a password has to be on the right page.
