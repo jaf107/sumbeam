@@ -66,7 +66,7 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
     /** Reads the ones that aren't saved yet, up to the limit of one run. Returns when the first and last of them came. */
     const readSome = async (ids: string[]) => {
       const known = new Set((await db.query<{ external_id: string }>(
-        "select external_id from public.messages where user_id = $1 and channel = 'email' and external_id = any($2::text[])", [userId, ids])).map((r) => r.external_id));
+        "select external_id from public.messages where user_id = $1 and channel in ('email', 'sms') and external_id = any($2::text[])", [userId, ids])).map((r) => r.external_id));
       const waiting = ids.filter((id) => !known.has(id));
       const batch = waiting.slice(0, BATCH - read);
       const times: number[] = [];
@@ -85,8 +85,8 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
       return { left: waiting.length - done, oldest: Math.min(...times), newest: Math.max(0, ...times) };
     };
     const save = async (mail: GmailMessage) => {
-      const receivedAt = new Date(Number(mail.internalDate)).toISOString();
-      const { sender, senderName, text, result } = readOne(mail, receivedAt);
+      const sentAt = new Date(Number(mail.internalDate)).toISOString();
+      const { channel = 'email', receivedAt = sentAt, sender, senderName, text, result } = readOne(mail, sentAt);
       if (!text) return false;
       const age = now.getTime() - Number(mail.internalDate);
       if (result?.reading?.isCash && age > ASK_ABOUT_CASH_DAYS * DAY) return false;
@@ -95,9 +95,9 @@ export async function syncUser(db: Db, google: Google, seal: Seal, userId: strin
       await db.query(
         `with saved as (
            insert into public.messages (user_id, channel, sender, external_id, received_at, body, sender_name)
-           values ($1, 'email', $2, $3, $4, $5, $9) on conflict do nothing returning id)
+           values ($1, $10, $2, $3, $4, $5, $9) on conflict do nothing returning id)
          insert into public.readings (message_id, user_id, result, reader_version, pieces) select id, $1, $6::text::jsonb, $7, $8 from saved`,
-        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt), senderName]);
+        [userId, sender, mail.id, receivedAt, isOld ? null : await seal.close(text, userId), JSON.stringify(result), readerVersion, await keptPieces(seal, userId, text, receivedAt), senderName, channel]);
       return true;
     };
 

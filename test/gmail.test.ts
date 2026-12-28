@@ -101,6 +101,18 @@ test('a purchase in any currency is found, even by a bank that never writes the 
   assert.deepEqual((await db.query<any>('select currency, amount_minor::int as amount from public.entries order by happened_at')).map((e) => [e.currency, e.amount]), [['SAR', 1600], ['SGD', 5000]]);
 });
 
+test('an SMS the Shortcut sent on as an email is saved once, as an SMS, at the time it came', async () => {
+  await connect();
+  const came = new Date(Date.now() - 86_400_000);
+  came.setMilliseconds(0);
+  const sent = new Date(came.getTime() + 30 * 60_000).toISOString();
+  fake.mails = [message('me', sent, `From: SampleWallet\nAt: ${came.toISOString()}\nMessage: You have received Tk 500.00 from 01*******99. Balance Tk 1,200.00. TrxID ABC123XYZ9`)];
+  await call(ANN, 'POST', '/sync');
+  await call(ANN, 'POST', '/sync');
+  const saved = await db.query<any>('select channel, sender, received_at from public.messages');
+  assert.deepEqual(saved.map((m) => [m.channel, m.sender, new Date(m.received_at).toISOString()]), [['sms', 'SampleWallet', came.toISOString()]]);
+});
+
 test('searching all mail again adds only what was missed and keeps a new name', async () => {
   await connect();
   const seen = cardPurchase(recent(3), 'SAMPLE SHOP', '1,200.00', recent(3).slice(0, 10), '48,800.00');

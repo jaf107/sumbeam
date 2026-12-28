@@ -27,8 +27,9 @@ const PAYMENT_WORDS = 'transaction debited credited payment transferred withdraw
  * Any message that mentions money and a payment. No bank is named, so a new bank works without a change. Everything
  * this finds is read in memory, and only real transactions are saved. After adding a word, run a migration that empties
  * `synced_to`, as in 20261227020000_search_mail_again.sql, or older mail with that word is never found.
+ * The second half finds the SMS that the person's iPhone Shortcut sends on as an email (reader/lib/src/forwarded_sms.dart).
  */
-export const MONEY_MAIL = `{${MONEY_WORDS}} {${PAYMENT_WORDS}} -in:sent -in:drafts -in:chats -category:promotions`;
+export const MONEY_MAIL = `({${MONEY_WORDS}} {${PAYMENT_WORDS}} -in:sent -in:drafts -in:chats -category:promotions) OR (in:sent subject:"Sumbeam SMS")`;
 
 export function google(config: GoogleConfig) {
   const call = config.fetch ?? fetch;
