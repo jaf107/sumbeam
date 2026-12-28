@@ -21,3 +21,12 @@ Map<String, String> takeOutsideAnswer() {
   if (answer.isNotEmpty) window.history.replaceState(null, '', address.path);
   return answer;
 }
+
+/// A link to add a new device (`#add=…`), which a phone's camera opened. Taken away from the address at once, so it
+/// works only one time.
+String takeAddLink() {
+  final fragment = Uri.base.fragment;
+  if (!fragment.startsWith('add=')) return '';
+  window.history.replaceState(null, '', Uri.base.path);
+  return fragment;
+}

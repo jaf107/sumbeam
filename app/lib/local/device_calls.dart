@@ -74,7 +74,9 @@ class DeviceCalls extends ServerCalls {
   Future<Object?> _answer(String method, String path, [Object? body]) async {
     final uri = Uri.parse(path);
     final where = uri.path;
-    if (where.startsWith('/auth/') || where.startsWith('/functions/v1/account/')) {
+    // Sync's own tables hold only locked boxes, and live on the server.
+    final isSync = where.startsWith('/rest/v1/locked_') || where.startsWith('/rest/v1/device_handoffs');
+    if (isSync || where.startsWith('/auth/') || where.startsWith('/functions/v1/account/')) {
       return method == 'GET' ? super.get(path) : super.post(path, body);
     }
     final kept = await _open();

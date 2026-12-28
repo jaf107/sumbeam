@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/sync/add_device.dart';
+import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/app.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
@@ -210,5 +212,17 @@ Future<void> openWayBack(WidgetTester tester) async {
     rounds: 10,
   );
   openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the page a new device of someone who syncs shows, over the app.
+Future<void> openNewDevice(WidgetTester tester) async {
+  openFullPage(tester.element(find.byType(Navigator).first), NewDevicePage(onBack: () {}, onAdded: () {}, rounds: 10));
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Add a device" over the app, as Privacy and security does in a build with `ON_DEVICE`.
+Future<void> openAddDevice(WidgetTester tester) async {
+  openFullPage(tester.element(find.byType(Navigator).first), AddDevicePage(onBack: () {}));
   await tester.pumpAndSettle();
 }

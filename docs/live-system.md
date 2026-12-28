@@ -42,9 +42,9 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 | 2 | The web app reads Gmail itself, matches, and keeps everything in its locked copy (`app/lib/kept/`), behind a switch only Mahin turns on. Our server only swaps the Google key for a one-hour pass (P20). | Yes |
 | 3 | "Sync across devices": locked changes, the QR code to add a device, the passkey and the recovery key. | Yes |
 
-Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). **It is not live yet.** Run it on the live project, with Mahin's yes, before anything from step 3 is put online.
+Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). Mahin approved it, and it ran on the live project on 28 December.
 
-Done for step 3: the tables, sending the locked data key, and each device merging the others' changes (`app/lib/sync/`). Left: adding a device with the QR code, and "No other device? Use your passkey".
+Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each device merging the others' changes, and adding a device with the QR code or the way back in.
 | 4 | Mahin's data moves: a device downloads it, locks it and syncs it. | Yes |
 | 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
 | 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |

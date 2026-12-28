@@ -88,15 +88,16 @@ Future<SecretKey> _lockFrom(WayBack way, List<int> secret, List<int> salt, int r
 /// A new key for the person's data, made on their first device (G13).
 List<int> newDataKey() => SecretKeyData.random(length: 32).bytes;
 
-const _dataKeyName = 'data-key';
+/// Where [dataKeyIn] keeps the data key.
+const dataKeyName = 'data-key';
 
 /// The person's data key, made the first time it is needed (G13).
 // ponytail: kept with the other small things (in the browser's storage on the web). The phone apps keep it in the
 // iPhone's Keychain or Android's Keystore. Sync locks every change with it.
 List<int> dataKeyIn(KeptOnPhone kept) {
-  final found = kept.read(_dataKeyName);
+  final found = kept.read(dataKeyName);
   if (found != null) return base64Decode(found);
   final made = newDataKey();
-  kept.write(_dataKeyName, base64Encode(made));
+  kept.write(dataKeyName, base64Encode(made));
   return made;
 }
