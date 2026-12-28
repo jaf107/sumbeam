@@ -1,0 +1,321 @@
+/// Turns everything read from a person's messages into the rows to save: entries, balances and Inbox questions.
+/// The device and the server both use it, and only they read and write the rows.
+library;
+
+import 'account_names.dart';
+import 'match.dart';
+import 'types.dart';
+
+/// An account as it is saved: what the matcher needs, and whether it was merged into another or removed.
+class AccountRow {
+  const AccountRow(this.account, {this.mergedInto, this.goneAt});
+
+  factory AccountRow.fromJson(Map<String, Object?> json) => AccountRow(
+    Account.fromJson(json),
+    mergedInto: json['merged_into'] as String?,
+    goneAt: json['gone_at'] == null ? null : DateTime.parse(json['gone_at']! as String).toUtc(),
+  );
+
+  final Account account;
+  final String? mergedInto;
+
+  /// When the person closed or removed it. Nothing new appears on it after that.
+  final DateTime? goneAt;
+}
+
+/// Follows merged accounts to the one that is still in the list.
+String Function(String id) finalAccount(Iterable<({String id, String? mergedInto})> accounts) {
+  final next = {for (final a in accounts) a.id: a.mergedInto};
+  return (id) {
+    final seen = <String>{};
+    while (next[id] != null && seen.add(id)) {
+      id = next[id]!;
+    }
+    return id;
+  };
+}
+
+/// An account that was merged into another one is gone from the list, and its messages are about that other one.
+List<AccountRow> joinMerged(List<AccountRow> rows) {
+  final finalId = finalAccount([for (final r in rows) (id: r.account.id, mergedInto: r.mergedInto)]);
+  return [
+    for (final row in rows.where((r) => r.mergedInto == null))
+      () {
+        final parts = [row, ...rows.where((r) => r.mergedInto != null && finalId(r.account.id) == row.account.id)];
+        List<String> all(List<String> Function(Account a) field) =>
+            {for (final p in parts) ...field(p.account)}.toList();
+        final a = row.account;
+        return AccountRow(
+          Account(
+            id: a.id,
+            name: a.name,
+            type: a.type,
+            tails: all((p) => p.tails),
+            senders: all((p) => p.senders),
+            aliases: all((p) => p.aliases),
+          ),
+          goneAt: row.goneAt,
+        );
+      }(),
+  ];
+}
+
+/// What one rebuild saves. [questions] still include those about entries the person deleted; leave those out.
+class Ledger {
+  Ledger._(this.entries, this.balances, this.questions);
+
+  /// Ready to save, with the messages of each and the last digits each message shows.
+  final List<Map<String, Object?>> entries;
+
+  /// What the banks said is left. Never for a card, because a card's message states its limit.
+  final List<Map<String, Object?>> balances;
+
+  /// Each has a `key`, a `type` and a `detail`. Those about entries also list them in `about`.
+  final List<Map<String, Object?>> questions;
+
+  Map<String, Object?> toJson() => {'entries': entries, 'balances': balances, 'questions': questions};
+}
+
+/// Matches all of a person's messages again. [answeredAccounts] are the keys of new-account questions that were
+/// answered, and [answeredParts] the entries already asked about as part of a shared payment.
+Ledger ledger(
+  List<Message> messages,
+  List<AccountRow> accountRows, {
+  BankNames banks = const {},
+  Set<String> answeredAccounts = const {},
+  Set<String> answeredParts = const {},
+}) {
+  final rows = joinMerged(accountRows);
+  final accounts = [for (final r in rows) r.account];
+  final named = [for (final m in messages) _withShop(m, banks)];
+  final result = match(named, accounts);
+
+  final known = {for (final a in accounts) a.id};
+  bool isOwn(String? id) => id != null && known.contains(id);
+  final onKnown = result.entries.where((e) => isOwn(e.from) || isOwn(e.to)).toSet();
+  final gone = {
+    for (final r in rows)
+      if (r.goneAt != null) r.account.id: r.goneAt!,
+  };
+  final byId = {for (final m in named) m.id: m};
+  // An account the person removed keeps its old entries, but nothing new appears on it.
+  bool isLate(Entry e, String id) => gone[id] != null && byId[e.id]!.receivedAt.isAfter(gone[id]!);
+  final entries = [
+    for (final e in onKnown)
+      if (![e.from, e.to].whereType<String>().where(known.contains).every((id) => isLate(e, id))) e,
+  ];
+
+  final cards = {
+    for (final a in accounts)
+      if (a.type == 'card') a.id,
+  };
+  // A balance of zero is almost always a field the bank left blank.
+  final balances = [
+    for (final e in entries)
+      for (final s in e.stated)
+        if (!cards.contains(s.account) && s.money.minor > 0) s.toJson(),
+  ];
+
+  final kept = {for (final e in entries) e.id};
+  bool isAboutGone(Question q) => switch (q) {
+    MissingMoney(:final account) || PossibleReversal(:final account) => gone.containsKey(account),
+    _ => false,
+  };
+  final unknown = result.entries.where(
+    (e) =>
+        !onKnown.contains(e) &&
+        !(byId[e.id]!.result is Understood && (byId[e.id]!.result as Understood).reading.isCash),
+  );
+  final questions = [
+    for (final q in _stillShared(result.questions, answeredParts))
+      if (_about(q).every(kept.contains) && !isAboutGone(q))
+        {'key': _questionKey(q), 'type': q.type, 'detail': q.toJson(), 'about': _about(q)},
+    ..._newAccounts(unknown, byId, answeredAccounts, banks),
+    for (final i in result.ignored.where((i) => i.unclear))
+      {
+        'key': 'unclear:${i.message}',
+        'type': 'unclear',
+        'detail': {'message': i.message, 'why': i.why, ..._whereFrom(byId[i.message]!, accounts)},
+      },
+  ];
+  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, questions);
+}
+
+Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId) {
+  String? own(String? id) => id != null && known.contains(id) ? id : null;
+  final outside = [e.from, e.to].whereType<String>().where((id) => id.startsWith('ext:')).firstOrNull;
+  return {
+    'key': e.id,
+    'kind': e.kind.code,
+    'from_account': own(e.from),
+    'to_account': own(e.to),
+    'outside_tail': outside?.substring(4),
+    'amount_minor': e.amount.minor,
+    'currency': e.amount.currency,
+    'taka_minor': e.taka,
+    'taka_is_rough': e.isRough,
+    'happened_at': e.at.toIso8601String(),
+    'arrived_at': e.arrivedAt?.toIso8601String(),
+    'party': e.party,
+    'note': e.note,
+    'messages': [
+      for (final id in e.messages) {'message': id, 'tails': _tailsIn(byId[id]!)},
+    ],
+  };
+}
+
+/// A receipt paid in cash comes from the shop itself, so its sender says who was paid.
+Message _withShop(Message m, BankNames banks) {
+  final result = m.result;
+  if (result is! Understood || !result.reading.isCash || result.reading.party != null || m.sender.isEmpty) return m;
+  final reading = Reading.fromJson({...result.reading.toJson(), 'party': nameFor(m.sender, banks: banks)});
+  return Message(id: m.id, channel: m.channel, sender: m.sender, receivedAt: m.receivedAt, result: Understood(reading));
+}
+
+Reading? _reading(Message m) => switch (m.result) {
+  Understood(:final reading) => reading,
+  _ => null,
+};
+
+/// The last digits of every account the message shows, the person's own or not.
+List<String> _tailsIn(Message m) => {?_reading(m)?.fromTail, ?_reading(m)?.toTail}.toList();
+
+List<String> _about(Question q) => switch (q) {
+  PossibleDuplicate(:final entries) || PossibleTransfer(:final entries) => entries,
+  PossibleReversal(:final entries) || CheckReading(:final entries) => entries,
+  PossiblePayback(:final entry) => [entry],
+  SharedPayment(:final purchase, :final parts) => [purchase, ...parts],
+  MissingMoney() => [],
+};
+
+/// Leaves out the parts that were answered. When one new part is left, it is an ordinary question about one person.
+List<Question> _stillShared(List<Question> questions, Set<String> answered) => [
+  for (final q in questions)
+    if (q is SharedPayment)
+      ...() {
+        final parts = q.parts.where((id) => !answered.contains(id)).toList();
+        if (parts.length > 1) return [SharedPayment(purchase: q.purchase, parts: parts)];
+        return [
+          for (final entry in parts) PossiblePayback(entry: entry, purchases: [q.purchase]),
+        ];
+      }()
+    else
+      q,
+];
+
+String _questionKey(Question q) => switch (q) {
+  MissingMoney() => () {
+    final j = q.toJson();
+    return '${q.type}:${q.account}:${q.currency}:${j['after']}:${j['before']}:${q.minor}';
+  }(),
+  PossiblePayback(:final entry) => '${q.type}:$entry',
+  SharedPayment(:final purchase, :final parts) => '${q.type}:$purchase:${([...parts]..sort()).join(',')}',
+  _ => '${q.type}:${([..._about(q)]..sort()).join(',')}',
+};
+
+/// Which message a question is about, for one the reader couldn't understand.
+Map<String, Object?> _whereFrom(Message m, List<Account> accounts) {
+  final sender = m.sender.toLowerCase();
+  final account = accounts.where((a) => a.senders.any((s) => sender.contains(s.toLowerCase()))).firstOrNull;
+  return {'channel': m.channel, 'sender': m.sender, 'at': _iso(m.receivedAt), 'account': ?account?.id};
+}
+
+/// As JavaScript writes a time, to the thousandth of a second.
+String _iso(DateTime at) =>
+    DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch, isUtc: true).toIso8601String();
+
+/// Cards and accounts that messages mention but the person has not added. Asked once each.
+List<Map<String, Object?>> _newAccounts(
+  Iterable<Entry> entries,
+  Map<String, Message> byId,
+  Set<String> answered,
+  BankNames banks,
+) {
+  final seen = <String, _NewAccount>{};
+  for (final e in entries) {
+    final takesIn = const {Kind.moneyIn, Kind.transferIn, Kind.refund}.contains(e.kind) || e.from == null;
+    final side = takesIn ? e.to : e.from;
+    final tail = side == null ? '' : side.substring(4);
+    // Two messages can tell about one payment, such as a bank's and a card's about a bill. Only the one that is about
+    // this account says what it is.
+    final own = e.messages.map((id) => byId[id]!).where((m) => _isAbout(m, tail)).firstOrNull ?? byId[e.id]!;
+    final isCard = _isAbout(own, tail) && (_reading(own)?.isCard ?? false);
+    final key = 'new_account:${tail.isNotEmpty ? tail : own.sender}';
+    final found = seen[key] ??= _NewAccount(
+      key,
+      tail,
+      own.sender,
+      e.id,
+      nameFor(own.sender, isCard: isCard, banks: banks),
+      isCard,
+    );
+    found.messages += e.messages.length;
+    // The app looks for this after someone pastes an SMS about an account it doesn't know yet.
+    for (final id in e.messages) {
+      if (byId[id]!.receivedAt.isAfter(byId[found.newest]!.receivedAt)) found.newest = id;
+    }
+    if (isCard && !found.isCard) {
+      // one message may not say so
+      found
+        ..isCard = true
+        ..name = nameFor(own.sender, isCard: true, banks: banks);
+    }
+  }
+  return [
+    for (final n in _joinEndings([...seen.values], answered, byId)) n.toJson(),
+  ];
+}
+
+/// Whether a message is about the account ending in [tail], and doesn't only name it as the other side.
+bool _isAbout(Message m, String tail) {
+  final reading = _reading(m);
+  final own = reading?.direction == Direction.moneyOut ? reading?.fromTail : reading?.toTail;
+  return own != null && own.isNotEmpty ? own.endsWith(tail) || tail.endsWith(own) : tail.isEmpty;
+}
+
+class _NewAccount {
+  _NewAccount(this.key, this.tail, this.sender, this.newest, this.name, this.isCard);
+
+  String key;
+  final String tail;
+  final String sender;
+  int messages = 0;
+  String newest;
+  String name;
+  bool isCard;
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'type': 'new_account',
+    'detail': {'tail': tail, 'sender': sender, 'messages': messages, 'newest': newest, 'name': name, 'isCard': isCard},
+  };
+}
+
+/// Some messages show three digits of an account and others four. From one sender, "234" and "1234" are one account.
+List<_NewAccount> _joinEndings(List<_NewAccount> found, Set<String> answered, Map<String, Message> byId) {
+  final gone = <_NewAccount>{};
+  for (final short in found) {
+    final tail = short.tail;
+    final fits = found.where(
+      (n) =>
+          tail.isNotEmpty &&
+          n != short &&
+          n.tail.length > tail.length &&
+          n.tail.endsWith(tail) &&
+          domainOf(n.sender) == domainOf(short.sender),
+    );
+    if (fits.length != 1) continue; // it could be either, so the person decides
+    final long = fits.single;
+    long.messages += short.messages;
+    if (byId[short.newest]!.receivedAt.isAfter(byId[long.newest]!.receivedAt)) long.newest = short.newest;
+    if (short.isCard && !long.isCard) {
+      long
+        ..isCard = true
+        ..name = short.name;
+    }
+    // Someone who answered about it already isn't asked again.
+    if (answered.contains(short.key) && !answered.contains(long.key)) long.key = short.key;
+    gone.add(short);
+  }
+  return found.where((n) => !gone.contains(n)).toList();
+}

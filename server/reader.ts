@@ -5,58 +5,42 @@
 import './reader-globals.ts';
 import './compiled/reader.js';
 
-export interface Account {
-  id: string;
-  name: string;
-  type: string;
-  tails: string[];
-  senders?: string[];
-  aliases?: string[];
-}
-
-export interface Message {
-  id: string;
-  channel: string;
-  sender: string;
-  /** ISO time the message arrived. */
-  receivedAt: string;
-  result: ReadResult;
-}
-
 /** What the reader found in one message. The server only stores it and hands it back. */
 export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { direction: 'in' | 'out'; party?: string; isCard?: boolean; isCash?: boolean; fromTail?: string; toTail?: string } };
 
-export interface Entry {
-  id: string;
-  kind: string;
-  /** An account id, or 'ext:' and the last digits of an account that isn't the person's. */
-  from?: string;
-  to?: string;
-  /** Whole minor units (poisha, cents), never decimals. */
-  amount: { minor: number; currency: string };
-  taka?: number;
-  /** The taka cost is worked out from a rate, because no balance has shown the real one yet. */
-  isRough?: boolean;
-  /** ISO times. */
-  at: string;
-  arrivedAt?: string;
-  party?: string;
-  note?: string;
-  messages: string[];
-  /** Balances the bank printed. */
-  stated: { account: string; minor: number; currency: string; at: string; message: string }[];
+/** One entry ready to save, as `reader/lib/src/ledger.dart` makes it, with each message and the last digits it shows. */
+export interface EntryRow {
+  key: string;
+  messages: { message: string; tails: string[] }[];
+  [column: string]: unknown;
 }
 
-export type Question =
-  | { type: 'missing_money'; account: string; currency: string; minor: number; after: number; before: number; monthAgo?: number; related?: string[] }
-  | { type: 'shared_payment'; purchase: string; parts: string[] }
-  | { type: 'possible_payback'; entry: string; purchases: string[] }
-  | { type: 'possible_duplicate' | 'possible_reversal' | 'possible_transfer' | 'check_reading'; entries: string[] };
+/** What one rebuild saves. Questions about entries list them in `about`. */
+export interface Ledger {
+  entries: EntryRow[];
+  balances: { account: string; minor: number; currency: string; at: string; message: string }[];
+  questions: { key: string; type: string; detail: object; about?: string[] }[];
+}
 
-export interface MatchResult {
-  entries: Entry[];
-  questions: Question[];
-  ignored: { message: string; why: string; unclear?: boolean }[];
+export interface LedgerInput {
+  messages: { id: string; channel: string; sender: string; receivedAt: string; result: ReadResult }[];
+  accounts: { id: string; name: string; type: string; tails: string[]; senders?: string[]; aliases?: string[]; merged_into: string | null; gone_at: string | null }[];
+  banks: Record<string, string>;
+  answeredAccounts: string[];
+  answeredParts: string[];
+}
+
+/** A typed entry and the read one it is the same payment as. The read one takes over what is in `changed`. */
+export interface TypedPair {
+  typed: string;
+  read: string;
+  changed: string[];
+  party: string | null;
+  note: string | null;
+  label: string | null;
+  kind: string | null;
+  from_account: string | null;
+  to_account: string | null;
 }
 
 /** One email as Gmail returns it. Only the parts the server itself uses are listed. */
@@ -66,7 +50,7 @@ export interface GmailMessage {
 }
 
 const dart = (globalThis as unknown as {
-  sumbeamReader: { version: number; read(text: string, receivedAt: string): string; explain(text: string, receivedAt: string): string; email(mail: string, receivedAt: string): string; sms(text: string, receivedAt: string): string; match(messages: string, accounts: string): string };
+  sumbeamReader: { version: number; read(text: string, receivedAt: string): string; explain(text: string, receivedAt: string): string; email(mail: string, receivedAt: string): string; sms(text: string, receivedAt: string): string; ledger(input: string): string; bankNames(rows: string): string; betterNames(input: string): string; pairTyped(input: string): string };
 }).sumbeamReader;
 
 /** Words of a message that decided how it was read. The places are positions in the explained text. */
@@ -94,7 +78,22 @@ export function readSms(text: string, receivedAt: string): { text?: string; resu
   return JSON.parse(dart.sms(text, receivedAt));
 }
 
-/** Turns a person's messages into entries and inbox questions. */
-export function match(messages: Message[], accounts: Account[]): MatchResult {
-  return JSON.parse(dart.match(JSON.stringify(messages), JSON.stringify(accounts)));
+/** Matches all of a person's messages again and gives the rows to save. */
+export function ledger(input: LedgerInput): Ledger {
+  return JSON.parse(dart.ledger(JSON.stringify(input)));
+}
+
+/** What each bank calls itself, by the part of its address after the @. */
+export function bankNames(rows: { sender: string; name: string }[]): Record<string, string> {
+  return JSON.parse(dart.bankNames(JSON.stringify(rows)));
+}
+
+/** Accounts whose made-up name can become the bank's own. */
+export function betterNames(accounts: { id: string; name: string; first_name: string | null; tails: string[] }[], banks: Record<string, string>): { id: string; name: string }[] {
+  return JSON.parse(dart.betterNames(JSON.stringify({ accounts, banks })));
+}
+
+/** Pairs typed entries with the read ones that are the same payments. */
+export function pairTyped(input: { typed: object[]; read: object[]; accounts: { id: string; merged_into: string | null }[] }): TypedPair[] {
+  return JSON.parse(dart.pairTyped(JSON.stringify(input)));
 }

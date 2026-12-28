@@ -1,0 +1,53 @@
+import 'package:sumbeam_reader/sumbeam_reader.dart';
+import 'package:test/test.dart';
+
+import 'samples.dart';
+
+final rows = [for (final a in accounts) AccountRow(a)];
+
+void main() {
+  test('a bank’s balance is saved, but never a card’s, because a card states its limit', () {
+    final result = ledger([
+      cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+      bankToBank('2026-12-08T11:00:00Z', '2,000', '10,000'),
+    ], rows);
+    expect(result.entries, hasLength(2));
+    expect([for (final b in result.balances) b['account']], ['bank']);
+  });
+
+  test('messages about a merged account count for the one it was merged into', () {
+    final merged = [
+      AccountRow(const Account(id: 'bank', name: 'Bank A', type: 'bank')),
+      AccountRow(
+        const Account(id: 'old', name: 'Old', type: 'bank', tails: ['1111']),
+        mergedInto: 'bank',
+      ),
+      ...rows.where((r) => r.account.id != 'bank'),
+    ];
+    final result = ledger([bankToBank('2026-12-08T11:00:00Z', '2,000', '10,000')], merged);
+    expect(result.entries.single['from_account'], 'bank');
+  });
+
+  test('nothing new appears on a removed account, and what was there stays', () {
+    final removed = [
+      for (final r in rows) r.account.id == 'card' ? AccountRow(r.account, goneAt: DateTime.utc(2026, 12, 8, 12)) : r,
+    ];
+    final result = ledger([
+      cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+      cardPurchase('2026-12-08T14:00:00Z', 'OTHER SHOP', '500', '08/12/26, 08:00:00 PM', '94,500'),
+    ], removed);
+    expect([for (final e in result.entries) e['party']], ['SAMPLE SHOP']);
+  });
+
+  test('a card nobody added is asked about once, with its last digits', () {
+    final result = ledger([
+      cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+      cardPurchase('2026-12-08T14:00:00Z', 'OTHER SHOP', '500', '08/12/26, 08:00:00 PM', '94,500'),
+    ], rows.where((r) => r.account.id != 'card').toList());
+    expect(result.entries, isEmpty);
+    final asked = result.questions.single;
+    expect(asked['key'], 'new_account:3333');
+    expect(asked['detail'], containsPair('messages', 2));
+    expect(asked['detail'], containsPair('isCard', true));
+  });
+}

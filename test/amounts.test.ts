@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { Db } from '../server/db.ts';
-import { nameFor } from '../server/names.ts';
 import { ANN, BEN, database } from './database.ts';
 
 let db: Db;
@@ -102,12 +101,4 @@ test('an entry the amount already includes changes nothing', async () => {
   const added = await entry('spend', CASH, null, 4000, '2026-12-11T00:00:00Z');
   await db.query('update public.entries set already_counted = true where id = $1', [added]);
   assert.deepEqual(await amounts(), { [CASH]: 50000 });
-});
-
-test('a first name for a new account comes from who writes about it', () => {
-  assert.equal(nameFor('alerts@samplebank.com.bd', false), 'Samplebank');
-  assert.equal(nameFor('no-reply@mail.abc.com', true), 'ABC card');
-  assert.equal(nameFor('SamplePay', false), 'SamplePay');
-  assert.equal(nameFor('', false), 'New account');
-  assert.equal(nameFor('alerts@samplebank.com.bd', true, new Map([['samplebank.com.bd', 'Sample Bank']])), 'Sample Bank card');
 });
