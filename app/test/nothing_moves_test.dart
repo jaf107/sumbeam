@@ -305,6 +305,18 @@ void main() {
     }
   });
 
+  _onEveryWindow('checking Gmail now moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    await _bring(tester, _area(RegExp('^Email and SMS')));
+    await _press(tester, RegExp('^Email and SMS'));
+    await tester.pumpAndSettle();
+    await _staysPut(tester, 'Check now', () => _press(tester, RegExp('^Last checked')), {
+      'the next row': _area(RegExp('^Read emails from')),
+      'SMS': _area(RegExp('^Paste an SMS')),
+    });
+  });
+
   _onEveryWindow('turning the passcode off moves nothing above it', (tester, size, text) async {
     final lock = Lock(KeptWhileOpen(), rounds: 1);
     await lock.choose('274910');

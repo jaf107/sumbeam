@@ -117,6 +117,32 @@ test('searching all mail again adds only what was missed and keeps a new name', 
   assert.deepEqual((await db.query<any>('select party from public.shown_entries order by happened_at')).map((e) => e.party), ['SAMPLE CAFE', 'My shop']);
 });
 
+test('reading a period again adds only what was missed, once, and keeps what the person changed', async () => {
+  await connect();
+  const seen = cardPurchase(recent(3), 'SAMPLE SHOP', '1,200.00', recent(3).slice(0, 10), '48,800.00');
+  const missed = cardPurchase(recent(20), 'SAMPLE CAFE', '16.00', recent(20).slice(0, 10), '50,000.00', 'SAR');
+  fake.mails = [seen];
+  await call(ANN, 'POST', '/sync');
+  await db.query(`insert into public.corrections (user_id, entry_id, changed, party) select user_id, id, '{party}', 'My shop' from public.entries`);
+  fake.mails = [seen, missed];
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.saved, 0, 'an email that came late is behind what was read');
+
+  await db.query(`update public.gmail_connections set busy_until = now() + interval '1 minute'`);
+  assert.equal((await call(ANN, 'POST', '/read-again', { day: recent(30).slice(0, 10) })).status, 409);
+  await db.query('update public.gmail_connections set busy_until = null');
+  const again = await call(ANN, 'POST', '/read-again', { day: recent(30).slice(0, 10) });
+  assert.equal(again.status, 200);
+  assert.match(again.body.start.checked, /^\d{4}-\d\d-\d\dT/);
+  assert.equal(again.body.start.reading, true);
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.saved, 1);
+  assert.equal((await call(ANN, 'POST', '/sync')).body.result.saved, 0);
+  assert.equal(await count('public.messages'), 2);
+  assert.deepEqual((await db.query<any>('select party from public.shown_entries order by happened_at')).map((e) => e.party), ['SAMPLE CAFE', 'My shop']);
+
+  assert.equal((await call(ANN, 'POST', '/read-again', { day: '2999-01-01' })).status, 400);
+  assert.equal((await call(BEN, 'POST', '/read-again', { day: recent(7).slice(0, 10) })).status, 404);
+});
+
 test('a long first import runs in parts, oldest first, and misses nothing', async () => {
   await connect();
   fake.mails = Array.from({ length: 230 }, (_, i) => cardPurchase(recent(80 - i / 4), `SHOP ${i}`, `${100 + i}.00`, recent(80 - i / 4).slice(0, 10), `${90_000 - i}.00`));

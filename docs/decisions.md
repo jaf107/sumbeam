@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | "Last checked" with "Check now", and "Read a period again", in the Gmail card of Email and SMS. | Drawing approved. Emails that came late or were missed by older rules had no way in |
 | 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |
 | 27 Dec | The web app asks nobody for a passcode, neither in the setup nor when it opens. Whoever wants a lock can turn it on later. | Signing in already protects the account, and the passcode was only a cover on one device |
@@ -69,5 +70,6 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 - **Built:** a count stands beside the Inbox's name, in place of the Swipe button.
 - **Built:** the first page's picture uses invented shops, plays three of them once and stops, and stands beside the sign-in in a wide window. An account that exists opens Home without the "Everything is back" page, and says so when Google was just connected to it.
 - **Built:** after signing in, Back stops at "You're signed in". Signing in again goes through "Use another account", which signs out first.
+- **Built:** what "Check now" found is a notice, not words on the row, so the row stays one line and nothing moves on a small phone.
 - **Not built:** sign out on a computer after 15 minutes away.
 - **Not built:** version 2 comes out in three parts. See [versions.md](product/versions.md).

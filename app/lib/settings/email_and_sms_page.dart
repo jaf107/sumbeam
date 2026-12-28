@@ -5,11 +5,15 @@ import '../look/service_logo.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../server/server.dart';
+import '../server/server_scope.dart';
 import '../shared/account_icon.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import 'check_now_row.dart';
 import 'email_start_row.dart';
+import 'read_again_page.dart';
 import 'sms_arrived.dart';
 import 'source_page.dart';
 
@@ -26,7 +30,17 @@ class EmailAndSmsPage extends StatelessWidget {
         ListCard(
           children: [
             _source(context, money.sourceOf(SourceKind.gmail)),
-            if (money.sourceOf(SourceKind.gmail).isWorking) const EmailStartRow(),
+            if (money.sourceOf(SourceKind.gmail).isWorking) ...[
+              const CheckNowRow(),
+              const EmailStartRow(),
+              ListRow(
+                icon: AppIcon.search,
+                name: 'Read a period again',
+                detail: 'For emails Sumbeam missed',
+                hasArrow: true,
+                onTap: () => _readAgain(context),
+              ),
+            ],
           ],
         ),
         ListCard(
@@ -37,6 +51,18 @@ class EmailAndSmsPage extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _readAgain(BuildContext context) async {
+    final store = MoneyScope.read(context);
+    try {
+      final start = await ServerScope.of(context).emailStart();
+      if (!context.mounted) return;
+      if (start == null) return store.say(ServerProblem.noInternet.message);
+      openPage(context, ReadAgainPage(start));
+    } on ServerProblem catch (problem) {
+      store.say(problem.message);
+    }
   }
 
   Widget _source(BuildContext context, Source source) => ListRow(

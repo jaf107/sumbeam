@@ -210,12 +210,30 @@ class RealServer implements Server {
       _startFrom(await _calls.post(_startDay, {'choice': choice.name, 'day': dateText(day)})) ??
       (throw ServerProblem.noInternet);
 
+  @override
+  Future<EmailStart> readAgain(DateTime day) async {
+    try {
+      return _startFrom(await _calls.post('/functions/v1/gmail/read-again', {'day': dateText(day)})) ??
+          (throw ServerProblem.noInternet);
+    } on ServerSaidNo catch (no) {
+      if (no.why != 'busy') rethrow;
+      throw const ServerProblem('Sumbeam is reading your emails right now. Try again in a minute.');
+    }
+  }
+
   EmailStart? _startFrom(Object? answer) {
-    if (answer case {'start': {'choice': final String choice, 'day': final String day, 'older': final Row? older}}) {
+    if (answer case {
+      'start': final Row start && {'choice': final String choice, 'day': final String day, 'older': final Row? older},
+    }) {
       int count(String name) => older?[name] as int? ?? 0;
       return EmailStart(
         StartChoice.values.byName(choice),
         DateTime.parse('${day}T00:00:00Z'),
+        checkedAt: switch (start['checked']) {
+          final String checked => DateTime.parse(checked),
+          _ => null,
+        },
+        isUnfinished: start['reading'] == true,
         total: count('total'),
         left: count('left'),
         added: count('added'),

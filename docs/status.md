@@ -20,6 +20,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 
 ## Known faults
 
+- The server test "nothing new appears on an account that was removed" fails on some machines and at some times of day, also on `main`. It seems to depend on the clock.
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
