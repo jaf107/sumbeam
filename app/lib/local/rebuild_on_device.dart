@@ -126,14 +126,12 @@ void _readAgain(DeviceTables tables) {
     if (text == null || (r['reader_version'] as num? ?? 0) >= readerVersion) continue;
     final receivedAt = DateTime.parse(m!['received_at']! as String).toUtc();
     final result = read(text, receivedAt);
-    final was = _shop(r['result']), shop = _shop(result.toJson());
+    final was = _shop(r['result']), shop = _shop(plain(result));
     // What the person said about a shop also counts for its better name.
     final old = was == null || shop == null || shop == was ? null : tables.find('shops', {'name': was});
     if (old != null) tables.add('shops', {'name': shop, 'category_id': old['category_id']});
-    r['result'] = result.toJson();
-    r['pieces'] = jsonEncode([
-      for (final p in explain(text, receivedAt).pieces) {'what': p.what, 'words': p.words, 'says': ?p.says},
-    ]);
+    r['result'] = plain(result);
+    r['pieces'] = keptPieces(text, receivedAt);
     r['reader_version'] = readerVersion;
   }
 }
@@ -193,3 +191,11 @@ void _keepPersonsWork(DeviceTables tables, Set<Object?> staying) {
     moveEntryWork(tables, from, to);
   }
 }
+
+/// A reader result as plain maps and lists, the way the database keeps JSON.
+Object? plain(Object? value) => jsonDecode(jsonEncode(value));
+
+/// The words that decided how a message was read. They outlive its text, so nothing else is in them.
+String keptPieces(String text, DateTime receivedAt) => jsonEncode([
+  for (final p in explain(text, receivedAt).pieces) {'what': p.what.name, 'words': p.words, 'says': ?p.says?.code},
+]);

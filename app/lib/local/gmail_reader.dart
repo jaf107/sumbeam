@@ -161,7 +161,7 @@ class GmailReader {
       );
     }
 
-    final newMail = await readSome((await unlessLimited(_list(access, from)) ?? []).reversed.toList());
+    final newMail = await readSome((await unlessLimited(list(access, from)) ?? []).reversed.toList());
     final moreNew = limited || newMail.left > 0;
     // The next run starts a second before the end of this batch. Starting earlier could find the same unsaved mail for ever.
     final nextSyncedTo = moreNew
@@ -173,7 +173,7 @@ class GmailReader {
 
     var covered = isFirst || coveredFrom == null ? start : coveredFrom;
     if (!moreNew && start.isBefore(covered) && looked < _batch) {
-      final listed = await unlessLimited(_list(access, start, covered));
+      final listed = await unlessLimited(list(access, start, covered));
       if (listed != null) {
         final older = await readSome(listed);
         if (older.left == 0) {
@@ -194,7 +194,7 @@ class GmailReader {
   }
 
   /// Gmail ids, newest first. Gmail counts whole seconds, so [before] itself is included.
-  Future<List<String>> _list(String access, DateTime after, [DateTime? before]) async {
+  Future<List<String>> list(String access, DateTime after, [DateTime? before]) async {
     int seconds(DateTime at) => at.millisecondsSinceEpoch ~/ 1000;
     final when = 'after:${seconds(after)}${before == null ? '' : ' before:${seconds(before) + 1}'}';
     final ids = <String>[];
