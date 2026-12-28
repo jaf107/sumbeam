@@ -73,3 +73,10 @@ The setup stays one page at a time on every device.
 
 - `web/open_offline.js` keeps the app's own files in the browser, so Sumbeam opens without internet. It never keeps entries.
 - `web/_headers` holds the rules the browser must follow, such as only talking to our own server. Cloudflare sends them along.
+
+## The iPhone app
+
+It needs Xcode, but no CocoaPods: the app has no native plugins. Every part that needs the phone itself has a `_phone.dart` file that does nothing yet, so the iPhone app offers email sign-in only and keeps nothing after it closes.
+
+1. Put your Apple team ID in `ios/Flutter/Signing.xcconfig` as `DEVELOPMENT_TEAM = <team id>`. Git ignores that file. Don't choose the team in Xcode's Signing page, because Xcode then writes it into the project, which is public.
+2. Plug in the iPhone and run `flutter run` to see the invented data. Add `--dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` for the real server.
