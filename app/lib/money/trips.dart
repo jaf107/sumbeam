@@ -1,0 +1,100 @@
+import 'days.dart';
+import 'entry.dart';
+import 'my_money.dart';
+
+/// Payments in one foreign currency that fall close together, such as on a trip.
+class Trip {
+  const Trip(this.currency, this.payments);
+
+  /// Three letters, such as "SAR".
+  final String currency;
+
+  /// The oldest first. A payment that comes every month isn't one of them.
+  final List<Entry> payments;
+
+  DateTime get from => payments.first.day;
+  DateTime get to => payments.last.day;
+  int get amount => payments.fold(0, (sum, e) => sum + e.amount);
+
+  /// "17 Oct to 1 Nov".
+  String get dates => '${from.shortName} to ${to.shortName}';
+}
+
+/// Longer between two payments, and they belong to two trips.
+const _tripGap = Duration(days: 14);
+
+/// So few, and it isn't asked about as a trip.
+const fewestOnATrip = 3;
+
+/// "Saudi riyal" for "SAR". Others show their three letters.
+String currencyName(String code) =>
+    const {
+      'USD': 'US dollar',
+      'EUR': 'Euro',
+      'GBP': 'British pound',
+      'SAR': 'Saudi riyal',
+      'AED': 'UAE dirham',
+      'INR': 'Indian rupee',
+      'THB': 'Thai baht',
+      'MYR': 'Malaysian ringgit',
+      'SGD': 'Singapore dollar',
+      'CAD': 'Canadian dollar',
+      'AUD': 'Australian dollar',
+      'JPY': 'Japanese yen',
+      'CNY': 'Chinese yuan',
+      'TRY': 'Turkish lira',
+      'NPR': 'Nepali rupee',
+      'LKR': 'Sri Lankan rupee',
+    }[code] ??
+    code;
+
+extension Trips on MyMoney {
+  /// Every foreign currency that was spent in, the latest first.
+  List<String> get foreignCurrencies => {
+    for (final entry in latestFirst(entries))
+      if (entry.foreign case final foreign? when entry.kind == EntryKind.spent) foreign.currency,
+  }.toList();
+
+  /// Spending in [currency] from [from] to [to], both days counted, the oldest first.
+  List<Entry> spentIn(String currency, DateTime from, DateTime to) => [
+    for (final entry in latestFirst(entries).reversed)
+      if (entry.kind == EntryKind.spent &&
+          entry.foreign?.currency == currency &&
+          !entry.day.isBefore(from) &&
+          !entry.day.isAfter(to))
+        entry,
+  ];
+
+  /// The same shop about a month before or after, or a monthly bill. Such a payment is left out of a trip.
+  bool isMonthly(Entry entry) {
+    final name = entry.name.toUpperCase();
+    if (bills.any((bill) => bill.name.toUpperCase() == name)) return true;
+    return entries.any((other) {
+      if (other.id == entry.id || other.name.toUpperCase() != name) return false;
+      final days = other.day.difference(entry.day).inDays.abs();
+      return days >= 25 && days <= 36;
+    });
+  }
+
+  /// Payments in one foreign currency with less than two weeks between each, apart from monthly ones.
+  /// The latest first.
+  List<Trip> get trips {
+    final found = <Trip>[];
+    for (final currency in foreignCurrencies) {
+      final payments = [
+        for (final entry in spentIn(currency, DateTime.utc(0), DateTime.utc(9999)))
+          if (!isMonthly(entry)) entry,
+      ];
+      var run = <Entry>[];
+      for (final entry in payments) {
+        if (run.isNotEmpty && entry.day.difference(run.last.day) > _tripGap) {
+          found.add(Trip(currency, run));
+          run = [];
+        }
+        run.add(entry);
+      }
+      if (run.isNotEmpty) found.add(Trip(currency, run));
+    }
+    return found..sort((a, b) => b.to.compareTo(a.to));
+  }
+}

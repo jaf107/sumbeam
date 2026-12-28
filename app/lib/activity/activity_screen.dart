@@ -20,8 +20,10 @@ import '../shared/search_field.dart';
 import '../shared/segments.dart';
 import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
+import '../money/trips.dart';
 import 'activity_days.dart';
 import 'day_card.dart';
+import 'label_trip_page.dart';
 
 /// Every entry, one card per day, with a search and a filter.
 class ActivityScreen extends StatefulWidget {
@@ -238,6 +240,12 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     child: Words(_found(days, isSearching: choice.isSearching), color: quiet),
                   ),
                 ),
+                if (money.foreignCurrencies.isNotEmpty && _picked == null)
+                  SquareButton(
+                    icon: AppIcon.plane,
+                    label: 'Label a trip',
+                    onTap: () => openPage(context, const LabelTripPage()),
+                  ),
                 SmallButton(
                   _picked == null ? 'Select' : 'Done',
                   icon: _picked == null ? AppIcon.check : AppIcon.close,
