@@ -262,11 +262,7 @@ void main() {
     await _bring(tester, _area(RegExp('Add an account')));
     await _press(tester, RegExp('Add an account'));
     await tester.pumpAndSettle();
-    final parts = {
-      'the box': find.byType(TextBox).first,
-      'the kinds': _area('MFS'),
-      'the card box': find.byType(TextBox).last,
-    };
+    final parts = {'the box': find.byType(TextBox).first, 'the kinds': _area('MFS')};
     // Typing scrolls the box into sight first, which is no jump.
     await tester.showKeyboard(find.byType(TextBox).first);
     await tester.pumpAndSettle();
@@ -275,7 +271,29 @@ void main() {
     for (final kind in ['Credit card', 'MFS', 'Cash', 'Bank']) {
       await _staysPut(tester, kind, () => _press(tester, kind), parts);
     }
-    for (final name in ['BRAC', 'Some other bank', '']) {
+    for (final name in ['BRAC', 'Some other bank', 'visa', '12345', '']) {
+      await _staysPut(tester, 'typing $name', () => tester.enterText(find.byType(TextBox).first, name), parts);
+    }
+  });
+
+  _onEveryWindow('choosing a card moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await _bring(tester, _area(RegExp('Add an account')));
+    await _press(tester, RegExp('Add an account'));
+    await tester.pumpAndSettle();
+    await _press(tester, 'Credit card');
+    await tester.showKeyboard(find.byType(TextBox).first);
+    await tester.enterText(find.byType(TextBox).first, 'BRAC');
+    await tester.pumpAndSettle();
+    await _press(tester, 'BRAC Bank');
+    await _bring(tester, _area('Next'));
+    await _press(tester, 'Next');
+    await tester.pumpAndSettle();
+    final parts = {'the box': find.byType(TextBox).first, 'the bank': find.text('BRAC Bank').first};
+    await tester.showKeyboard(find.byType(TextBox).first);
+    await tester.pumpAndSettle();
+    for (final name in ['Visa', 'Visa Signature', 'An MoU card', '12345', 'BRAC card', '']) {
       await _staysPut(tester, 'typing $name', () => tester.enterText(find.byType(TextBox).first, name), parts);
     }
   });

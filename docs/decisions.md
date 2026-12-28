@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | A credit card is added on two pages. The first asks which bank and says "Next". The second shows the bank, asks "Which card?" from the premium tiers, keeps any other name, and has "Not sure which card". Five digits or more in a name box turn the button off and ask to take the number out. "Visa", "Mastercard" or "Amex" typed as the bank is called the card type. | Drawing approved |
 | 28 Dec | The account pages show no card fees. "Which card?" offers only the premium tiers: Platinum, Signature, Infinite, Titanium, World and World Elite. Any other card name is kept as typed. | Fees change often and banks give special deals, so a stored fee would often be wrong |
 | 28 Dec | Draw the missing logos by hand from each bank's own page. Draft a letter asking each bank for permission to show its logo. Mahin sends it himself. | The plain icon looked broken next to the others, and the logos need permission before anyone else gets the app |
 | 28 Dec | Adding or editing an account asks the kind first, then offers a list of Bangladesh banks or MFS for that kind. A search word can be any part of the name or its short name, such as "ebl". A name not on the list is kept as typed. A card also asks "Which card?", and words typed besides the bank go there. | People typed names by hand, and a bank and its card are two accounts |

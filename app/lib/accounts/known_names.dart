@@ -98,9 +98,29 @@ List<String> _words(String text) => text.toLowerCase().split(RegExp('[^a-z0-9]+'
 bool _fits(String word, (String, String) known) =>
     word == known.$2 || _words(known.$1).any((w) => !_common.contains(w) && w.startsWith(word));
 
+/// The premium cards most banks give, most common first. Any other name is kept as typed.
+const _cardTiers = [
+  ('Visa Platinum', ''),
+  ('Visa Signature', ''),
+  ('Mastercard Titanium', ''),
+  ('Mastercard World', ''),
+  ('Visa Infinite', ''),
+  ('Mastercard World Elite', ''),
+  ('Amex Platinum', ''),
+];
+
 /// The names to show for what is typed, best first. With nothing typed, the most used ones.
-List<String> knownNames(AccountKind kind, String typed) {
-  final all = _namesFor(kind);
+List<String> knownNames(AccountKind kind, String typed) => _best(_namesFor(kind), typed);
+
+/// The cards to show for what is typed, best first.
+List<String> knownCards(String typed) => _best(_cardTiers, typed);
+
+bool isKnownCard(String name) => _cardTiers.any((known) => known.$1 == name);
+
+/// Five digits or more, in English or Bangla, look like an account or card number.
+bool hasNumber(String text) => RegExp('[0-9\u09E6-\u09EF]').allMatches(text).length >= 5;
+
+List<String> _best(List<(String, String)> all, String typed) {
   final words = _words(typed).where((w) => !_common.contains(w)).toList();
   if (words.isEmpty) return [for (final known in all.take(shownNames)) known.$1];
   final scored = [

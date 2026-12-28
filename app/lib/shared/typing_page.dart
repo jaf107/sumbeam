@@ -18,6 +18,7 @@ class TypingPage extends StatelessWidget {
     this.below,
     required this.saveName,
     required this.onSave,
+    this.onBack,
   });
 
   final List<Widget> children;
@@ -31,6 +32,9 @@ class TypingPage extends StatelessWidget {
 
   /// Null while there is nothing to save yet.
   final VoidCallback? onSave;
+
+  /// Shows a back arrow in place of the cross, for a second page.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -54,13 +58,18 @@ class TypingPage extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: TapArea(
-                onTap: () => Navigator.pop(context),
-                label: 'Close',
+                onTap: onBack ?? () => Navigator.pop(context),
+                label: onBack == null ? 'Close' : 'Back',
                 child: SizedBox.square(
                   dimension: 44,
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: LineIcon(AppIcon.close, size: 22, color: look.ink, thickness: 2),
+                    child: LineIcon(
+                      onBack == null ? AppIcon.close : AppIcon.back,
+                      size: 22,
+                      color: look.ink,
+                      thickness: 2,
+                    ),
                   ),
                 ),
               ),
