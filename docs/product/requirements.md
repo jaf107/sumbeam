@@ -59,6 +59,7 @@ When the app opens after a delay, it has to catch up on email first:
 | P16 | Add a device by having it show a QR code, which a device already in scans. | Decided |
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided |
 | P18 | Offer a recovery key that the person can save in a password manager or print. Say plainly that without a device, the passkey or the key, nobody can bring the data back, Sumbeam included. | Suggested |
+| P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
 
 ### Messages the app can’t read

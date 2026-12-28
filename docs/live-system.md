@@ -38,8 +38,8 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 
 | Step | What happens | Server still reads? |
 | --- | --- | --- |
-| 1 | The web app reads Gmail itself when it opens. The Gmail key stays in the browser. | Yes |
-| 2 | The web app keeps everything in its locked copy (`app/lib/kept/`), and the screens use only that. | Yes |
+| 1 | The matching (`server/ledger.ts`) and the corrections on top (the `shown_entries` and `account_amounts` views) move into Dart beside the reader, so a device can run them. | Yes |
+| 2 | The web app reads Gmail itself, matches, and keeps everything in its locked copy (`app/lib/kept/`), behind a switch only Mahin turns on. Our server only swaps the Google key for a one-hour pass (P20). | Yes |
 | 3 | "Sync across devices": locked changes, the QR code to add a device, the passkey and the recovery key. | Yes |
 | 4 | Mahin's data moves: a device downloads it, locks it and syncs it. | Yes |
 | 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
