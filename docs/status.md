@@ -6,7 +6,8 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 
 ## Not built yet, but part of version 1
 
-- The iPhone and Android apps. The code is shared, but neither has been built for or tried on a real phone.
+- The Android app. The code is shared, but it hasn't been built for or tried on a real phone.
+- The iPhone app runs on Mahin's iPhone with the invented data (28 December 2026, free Apple ID, so it must be installed again from the Mac every 7 days; `app/README.md` says how). An iPhone app can't read SMS, so bank SMS still come through the iPhone Shortcut. Each part that needs the phone itself does nothing yet (the `_phone.dart` files): it keeps nothing after it closes, so the person signs in again each time; it offers email sign-in only; Gmail is connected in the web app; and it has no passkey, Face ID, camera or saving a file. Not tried yet with the real server.
 - Keeping everything on the device, with a locked backup file, and "Sync across devices" (P1 to P19). The web app already keeps a locked copy in the browser (`app/lib/kept/`), but only for opening without internet. The device can now keep the same tables and rebuild them the same way as the server (`app/lib/local/`). Built with `--dart-define=ON_DEVICE=true`, the app keeps everything there and reads Gmail itself (`device_calls.dart`); no build turns that on yet, and the server still reads everything. Still missing for it: the iPhone Shortcut's SMS don't reach the device (P19), the progress counts for going further back in Gmail, a phone copy (the phone keeps nothing yet), and the one-time move of Mahin's data. [live-system.md](live-system.md#moving-off-server-reading) has the plan.
 - Reading SMS by itself on Android.
 - "Sync across devices" (G16) is built in `app/lib/sync/` and shows in Privacy and security only with `ON_DEVICE`. Each device sends its changes, locked with the data key, to `locked_changes`, and merges the other devices' changes into its own tables. The latest edit of each column wins, a removed row stays removed even when another device edited it meanwhile (Mahin's decision), and entries made from messages are made again on each device, with the same ids. It reads the others' changes when the app opens or comes back, and sends its own after each change. Adding a device is built too (`app/lib/sync/hand_over.dart`, `new_device_page.dart`, `add_device.dart`): the new device shows a QR code with a one-time public key, the old phone's camera opens Sumbeam, which asks first and sends the data key locked with that key, and a new device with no other device at hand opens the data with its passkey, passcode or recovery key. A device that isn't added yet can't replace the person's locked key on the server. Not tried yet with a real phone camera or a real passkey. Still missing: old changes are never folded together, so `locked_changes` only grows, and each sync compares every row, which may get slow with many years of messages.
@@ -34,6 +35,8 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
 - A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
+
+- The SMS setup page says "Add our shortcut", but there is no shared "Send to Sumbeam" shortcut to add. The button only copies the key, so the person has to build the shortcut by hand.
 
 ## Not proven yet
 
