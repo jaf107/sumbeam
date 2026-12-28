@@ -220,10 +220,40 @@ void main() {
     await tester.enterText(find.byType(EditableText).first, 'BRAC Visa Signature');
     await tester.pumpAndSettle();
     await tap(tester, 'BRAC Bank');
-    expect(find.text('Visa Signature'), findsOneWidget);
+    await tester.tap(button('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Visa Signature'), findsWidgets);
     await tester.tap(button('Add'));
     await tester.pumpAndSettle();
     expect(find.text('BRAC Bank Visa Signature added'), findsOneWidget);
+  });
+
+  testWidgets('a card page goes back to the bank, keeps its number out, and can be not sure', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Add an account'));
+    await tap(tester, 'Credit card');
+    await tester.enterText(find.byType(EditableText).first, 'visa');
+    await tester.pumpAndSettle();
+    expect(find.text('Visa is the card type. Which bank gave it?'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).first, 'City 12345');
+    await tester.pumpAndSettle();
+    expect(find.text('Take out the number. Just a name is enough.'), findsOneWidget);
+    await tester.tap(button('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Which card?'), findsNothing);
+    await tester.enterText(find.byType(EditableText).first, 'City');
+    await tester.pumpAndSettle();
+    await tap(tester, 'City Bank');
+    await tester.tap(button('Next'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Which bank gave the card?'), findsWidgets);
+    await tester.tap(button('Next'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Not sure which card');
+    expect(find.text('City Bank credit card added'), findsOneWidget);
   });
 
   testWidgets('back closes the page before it leaves the app', (tester) async {

@@ -17,6 +17,7 @@ import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../shared/typing_page.dart';
 import '../why/why_page.dart';
+import 'known_names.dart';
 import 'name_picker.dart';
 
 /// Changes an account's name or kind, or merges it into another one when the same account is there twice.
@@ -108,6 +109,7 @@ class _EditAccountState extends State<EditAccount> {
 
   static const _chosenName = 'New messages won’t change the name you chose.';
   static const _takenName = 'You already have an account with this name.';
+  static const _number = 'Take out the number. Just a name is enough.';
 
   /// Where the name it has now comes from.
   String get _aboutOldName {
@@ -137,6 +139,7 @@ class _EditAccountState extends State<EditAccount> {
     final name = accountName(_kind, _name, _card);
     final accounts = MoneyScope.of(context).now.accounts;
     final isTaken = accounts.any((a) => a.name != _account.name && a.name.toLowerCase() == name.toLowerCase());
+    final number = hasNumber(name);
     // Cash is in no message, so it is never there twice.
     final others = [
       if (_account.kind != AccountKind.cash)
@@ -147,7 +150,7 @@ class _EditAccountState extends State<EditAccount> {
     Widget caption(String text) => Text(text, style: wordsStyle(context, WordSize.small, color: look.quietInk));
     return TypingPage(
       saveName: 'Save',
-      onSave: name.isEmpty || isTaken ? null : _save,
+      onSave: name.isEmpty || isTaken || number ? null : _save,
       children: [
         Semantics(
           header: true,
@@ -176,12 +179,14 @@ class _EditAccountState extends State<EditAccount> {
           children: [
             NamePicker(kind: _kind, name: _name, card: _card, onChanged: () => setState(() {})),
             SameHeight(
-              index: isTaken
+              index: number
+                  ? 3
+                  : isTaken
                   ? 0
                   : name == _account.name
                   ? 1
                   : 2,
-              children: [caption(_takenName), caption(_aboutOldName), caption(_chosenName)],
+              children: [caption(_takenName), caption(_aboutOldName), caption(_chosenName), caption(_number)],
             ),
           ],
         ),
