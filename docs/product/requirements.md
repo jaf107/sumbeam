@@ -62,6 +62,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
 | P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
+| P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
+| P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
 
 ### Messages the app can’t read
 
