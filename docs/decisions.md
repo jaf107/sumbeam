@@ -8,6 +8,8 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | Adding or editing an account asks the kind first, then offers a list of Bangladesh banks or MFS for that kind. A search word can be any part of the name or its short name, such as "ebl". A name not on the list is kept as typed. A card also asks "Which card?", and words typed besides the bank go there. | People typed names by hand, and a bank and its card are two accounts |
+| 28 Dec | No sentence under the kinds. Only what a new kind does to the amount is said. | The lines told the person rules of the app and were noise |
 | 28 Dec | The work around the matching (`server/ledger.ts`, `typed.ts`, `names.ts` and the SQL views) is rewritten in Dart beside the reader, not run as Postgres in the browser. | The phone apps need it in Dart anyway, and the device then runs one language |
 | 28 Dec | The web app keeps the Google key itself, locked. When it opens, our server swaps the key for a one-hour pass and keeps nothing, and the browser fetches the emails from Google. | A web page can't hold the secret Google asks for, and the server then never sees an email |
 | 28 Dec | "Sync across devices" is a switch in Privacy and security, above "Ask for a passcode", with "Add a device" below it. Turning it on asks once, "Sync your 1,240 entries?". A new device signs in and shows a QR code, with "No other device? Use your passkey". The old device asks "Add this laptop? It will see all your money." Signed-in devices stay in the card that is there now. | Drawing approved |

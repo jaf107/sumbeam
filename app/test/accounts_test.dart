@@ -116,7 +116,7 @@ void main() {
     await tap(tester, RegExp('^BRAC Bank,'));
     await scrollTo(tester, button(RegExp('^Edit this account')));
     await tap(tester, RegExp('^Edit this account'));
-    await tester.enterText(find.byType(EditableText), 'Salary account');
+    await tester.enterText(find.byType(EditableText).first, 'Salary account');
     await tester.pumpAndSettle();
     await tap(tester, 'Save');
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
@@ -191,10 +191,10 @@ void main() {
     await openApp(tester);
     await openAccounts(tester);
     await tap(tester, RegExp('^Add an account'));
-    await tester.enterText(find.byType(EditableText), 'cash');
+    await tester.enterText(find.byType(EditableText).first, 'cash');
     await tester.pumpAndSettle();
     expect(find.text('You already have an account with this name.'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), 'City Bank');
+    await tester.enterText(find.byType(EditableText).first, 'City Bank');
     await tester.pumpAndSettle();
     await tester.tap(button('Add'));
     await tester.pumpAndSettle();
@@ -210,6 +210,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(words('Gold'), findsOneWidget);
     expect(words('৳241,400'), findsOneWidget);
+  });
+
+  testWidgets('a card is picked from the list of banks, and the rest of what was typed names the card', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Add an account'));
+    await tap(tester, 'Credit card');
+    await tester.enterText(find.byType(EditableText).first, 'BRAC Visa Signature');
+    await tester.pumpAndSettle();
+    await tap(tester, 'BRAC Bank');
+    expect(find.text('Visa Signature'), findsOneWidget);
+    await tester.tap(button('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('BRAC Bank Visa Signature added'), findsOneWidget);
   });
 
   testWidgets('back closes the page before it leaves the app', (tester) async {
