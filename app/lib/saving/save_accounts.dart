@@ -108,7 +108,7 @@ class SaveAccounts {
           if (account.messagesSay case final say?) ...{
             'tails': [if (say.tail.isNotEmpty) say.tail],
             // With digits to go by, the sender would claim the bank's other accounts too.
-            'senders': [if (say.tail.isEmpty) say.sender],
+            'senders': [if (say.tail.isEmpty && say.sender.trim().isNotEmpty) say.sender],
           },
         }),
     for (final account in _before.accounts)

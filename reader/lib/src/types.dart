@@ -215,7 +215,10 @@ class Account {
   });
 
   factory Account.fromJson(Map<String, Object?> json) {
-    List<String> texts(String key) => [...?(json[key] as List<Object?>?)?.cast<String>()];
+    // A blank one would match every message, so it says nothing.
+    List<String> texts(String key) => [
+      ...?(json[key] as List<Object?>?)?.cast<String>().where((t) => t.trim().isNotEmpty),
+    ];
     return Account(
       id: json['id']! as String,
       name: json['name']! as String,
