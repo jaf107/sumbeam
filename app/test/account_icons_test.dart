@@ -52,6 +52,7 @@ void main() {
   Future<void> openIcons(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1}) async {
     await openApp(tester, size: size, textScale: textScale);
     await tap(tester, 'Settings and your account');
+    await tap(tester, RegExp('^Appearance'));
     await scrollTo(tester, button(RegExp('^Account icons')));
     await tap(tester, RegExp('^Account icons'));
   }

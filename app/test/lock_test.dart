@@ -109,14 +109,17 @@ void main() {
   testWidgets('signing out and deleting the account both go back to the first page', (tester) async {
     await openApp(tester);
     await tap(tester, 'Settings and your account');
+    await tap(tester, RegExp('^Account, '));
     await scrollTo(tester, button(RegExp('^Sign out')));
     await tap(tester, RegExp('^Sign out'));
-    await tap(tester, 'Sign out');
+    await tester.tap(button('Sign out').last);
+    await tester.pumpAndSettle();
     expect(find.text('Get started'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     await openApp(tester);
     await tap(tester, 'Settings and your account');
+    await tap(tester, RegExp('^Account, '));
     await scrollTo(tester, button(RegExp('^Delete my account')));
     await tap(tester, RegExp('^Delete my account'));
     await tap(tester, 'Delete everything');

@@ -136,14 +136,14 @@ void main() {
   testWidgets('Halal is chosen in Settings', (tester) async {
     await openApp(tester);
     await tap(tester, RegExp('^Settings'));
-    await scrollTo(tester, button(RegExp('^Halal or Regular')));
-    expect(find.text('Not chosen yet. Interest counts as income for now'), findsOneWidget);
+    await tap(tester, RegExp('^Your money'));
+    expect(find.text('Not chosen yet'), findsOneWidget);
     await tap(tester, RegExp('^Halal or Regular'));
     await tap(tester, RegExp('^Halal\\. '));
     expect(find.text('Halal is on'), findsOneWidget);
     await tester.tap(button('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Halal, interest is kept apart'), findsOneWidget);
+    expect(button('Halal or Regular, Halal'), findsOneWidget);
   });
 
   testWidgets('giving interest away from Accounts', (tester) async {

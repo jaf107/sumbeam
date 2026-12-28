@@ -50,8 +50,7 @@ class _EmailStartRowState extends State<EmailStartRow> {
   Widget build(BuildContext context) => ListRow(
     icon: AppIcon.calendar,
     name: 'Read emails from',
-    detail: _start?.words(MoneyScope.of(context).now.today) ?? '',
-    hasLine: false,
+    detail: _start?.words(MoneyScope.of(context).now.today) ?? 'Looking…',
     hasArrow: true,
     onTap: _open,
   );

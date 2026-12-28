@@ -17,6 +17,23 @@ Future<void> _press(WidgetTester tester, Pattern label) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(button('Back'));
+  await tester.pumpAndSettle();
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, 5000));
+  await tester.pumpAndSettle();
+}
+
+/// Every group in Settings, and the pages behind it.
+const _groups = {
+  'Account': ['Delete my account'],
+  'Email and SMS': ['Gmail', 'Read emails from', 'SMS'],
+  'Your money': ['Salary day', 'Monthly bills', 'Categories', 'Halal or Regular'],
+  'Notifications': <String>[],
+  'Appearance': ['Your own colours', 'Account icons'],
+  'Privacy and security': ['What Sumbeam keeps'],
+};
+
 void main() {
   setUpAll(loadFonts);
   WidgetController.hitTestWarningShouldBeFatal = true;
@@ -83,8 +100,7 @@ void main() {
   testWidgets('a lost phone can be signed out, but not the one in use', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Phones signed in')));
-    await tap(tester, RegExp('^Phones signed in'));
+    await tap(tester, RegExp('^Account, '));
     expect(find.text('This one, in use now'), findsOneWidget);
     await tap(tester, RegExp('^iPhone'));
     expect(button('Sign it out'), findsNothing);
@@ -94,11 +110,21 @@ void main() {
     expect(button(RegExp('^Mac,')), findsNothing);
   });
 
+  testWidgets('the first page of Settings fits on a phone, and says when something stopped', (tester) async {
+    const stopped = Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: 'today', since: '23 December');
+    await openApp(tester, data: december.copyWith(sources: const [stopped]));
+    await _openSettings(tester);
+    expect(button('Email and SMS, Gmail needs you'), findsOneWidget);
+    expect(tester.getBottomLeft(button(RegExp('^Privacy and security'))).dy, lessThan(740));
+    await tap(tester, RegExp('^Email and SMS'));
+    expect(button('Gmail, Nothing since 23 December'), findsOneWidget);
+    expect(button(RegExp('^Read emails from')), findsNothing);
+  });
+
   testWidgets('a theme is chosen, and Undo brings the old one back', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Theme')));
-    await tap(tester, RegExp('^Theme'));
+    await tap(tester, RegExp('^Appearance'));
     await tap(tester, RegExp('^Bold'));
     expect(words('Bold is on'), findsOneWidget);
     expect(find.text('For Bold: income, spending and buttons'), findsOneWidget);
@@ -109,9 +135,8 @@ void main() {
   testWidgets('own colours that look the same can’t be used, until they are fixed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Theme')));
-    await tap(tester, RegExp('^Theme'));
-    await tap(tester, RegExp('^Pick your own colours'));
+    await tap(tester, RegExp('^Appearance'));
+    await tap(tester, RegExp('^Your own colours'));
     await tap(tester, 'Blue');
     await tap(tester, 'Spending');
     await tap(tester, 'Blue');
@@ -127,6 +152,7 @@ void main() {
   testWidgets('a new category can be chosen for an entry', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
+    await tap(tester, RegExp('^Your money'));
     await tap(tester, RegExp('^Categories'));
     await scrollTo(tester, button(RegExp('^Add a category')));
     await tap(tester, RegExp('^Add a category'));
@@ -144,7 +170,7 @@ void main() {
   testWidgets('Google can be connected and disconnected, and the email always stays', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await tap(tester, RegExp('^How you sign in'));
+    await tap(tester, RegExp('^Account, '));
     await tap(tester, RegExp('^Google, Not connected'));
     await _press(tester, 'Continue to Google');
     expect(words('Google is connected'), findsOneWidget);
@@ -173,8 +199,7 @@ void main() {
   testWidgets('going further back says how much it is, reads it, and says what came of it', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Gmail')));
-    await tap(tester, RegExp('^Gmail'));
+    await tap(tester, RegExp('^Email and SMS'));
     await tap(tester, 'Read emails from, 26 September, the last 90 days');
     expect(button(RegExp('^Read .* older')), findsNothing);
     await tap(tester, 'The last year, 25 December 2025');
@@ -198,8 +223,7 @@ void main() {
   testWidgets('a start day can be picked, up to three years back', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Gmail')));
-    await tap(tester, RegExp('^Gmail'));
+    await tap(tester, RegExp('^Email and SMS'));
     await tap(tester, RegExp('^Read emails from'));
     await tap(tester, RegExp('^A date you pick'));
     for (var i = 0; i < 33; i++) {
@@ -214,13 +238,14 @@ void main() {
   testWidgets('notifications can be turned off, and the time changed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await scrollTo(tester, button(RegExp('^Notifications')));
     await tap(tester, RegExp('^Notifications'));
     await tap(tester, RegExp('^Ask me at'));
     await _press(tester, '9:00 am');
-    expect(find.text('Once a day at 9:00 am, only if there are any'), findsOneWidget);
-    await tap(tester, RegExp('^Entries need your answer'));
-    expect(button(RegExp('^Ask me at')), findsNothing);
+    expect(button('Ask me at, 9:00 am'), findsOneWidget);
+    await tap(tester, RegExp('^Your week in one line'));
+    await tester.tap(button('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('All on'), findsOneWidget);
   });
 
   group('nothing runs out of space', () {
@@ -229,35 +254,19 @@ void main() {
         testWidgets('${look.name}, ${size.width.round()} wide, text $scale times as large', (tester) async {
           await openApp(tester, look: look, size: size, textScale: scale);
           await _openSettings(tester);
-          for (final row in [
-            'Gmail',
-            'Categories',
-            'Theme',
-            'Notifications',
-            'What Sumbeam keeps',
-            'Phones signed in',
-          ]) {
-            await scrollTo(tester, button(RegExp('^$row')));
-            await tap(tester, RegExp('^$row'));
-            if (row == 'Gmail') {
-              await scrollTo(tester, button(RegExp('^Read emails from')));
-              await tap(tester, RegExp('^Read emails from'));
-              await tap(tester, RegExp('^The last year'));
-              await scrollTo(tester, button(RegExp('^Read .* older')));
-              await tap(tester, RegExp('^Read .* older'));
-              await tester.tap(button('Back'));
-              await tester.pumpAndSettle();
+          for (final MapEntry(key: group, value: rows) in _groups.entries) {
+            await tap(tester, RegExp('^$group, '));
+            for (final row in rows) {
+              await scrollTo(tester, button(RegExp('^$row')));
+              await tap(tester, RegExp('^$row'));
+              if (row == 'Read emails from') {
+                await tap(tester, RegExp('^The last year'));
+                await scrollTo(tester, button(RegExp('^Read .* older')));
+                await tap(tester, RegExp('^Read .* older'));
+              }
+              await _back(tester);
             }
-            if (row == 'Theme') {
-              await scrollTo(tester, button(RegExp('^Pick your own')));
-              await tap(tester, RegExp('^Pick your own'));
-              await tester.tap(button('Back'));
-              await tester.pumpAndSettle();
-            }
-            await tester.tap(button('Back'));
-            await tester.pumpAndSettle();
-            await tester.drag(find.byType(Scrollable).last, const Offset(0, 5000));
-            await tester.pumpAndSettle();
+            await _back(tester);
           }
         });
       }
@@ -269,9 +278,8 @@ void main() {
     await _openSettings(tester);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await scrollTo(tester, button(RegExp('^Theme')));
-    await tap(tester, RegExp('^Theme'));
-    await tap(tester, RegExp('^Pick your own'));
+    await tap(tester, RegExp('^Appearance'));
+    await tap(tester, RegExp('^Your own colours'));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   });
 }
