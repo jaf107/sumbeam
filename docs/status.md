@@ -19,7 +19,6 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Decided, not finished
 
 - Asking whether two similar cards are one card or two.
-- "Select" in Activity and Pick categories (C29).
 - "Label a trip" and the Inbox's "Were you on a trip?" (C30).
 
 ## Known faults

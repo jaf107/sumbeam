@@ -18,6 +18,8 @@ import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
 
+import 'package:sumbeam/shared/tick_box.dart';
+
 import 'support.dart';
 
 /// Phones, one with larger text, a tablet and a computer.
@@ -223,6 +225,20 @@ void main() {
       'the bars': bars,
       'Later': _area('Later'),
     });
+  });
+
+  _onEveryWindow('picking several entries in Activity moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    final list = {'the first card': words('Today'), 'the kinds': _segments};
+    await _staysPut(tester, 'Select', () => _press(tester, 'Select'), list);
+    await _staysPut(
+      tester,
+      'a tick',
+      () => tester.tap(find.ancestor(of: find.byType(TickBox).first, matching: find.byType(TapArea)).first),
+      list,
+    );
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
   });
 
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {

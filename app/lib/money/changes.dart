@@ -132,6 +132,25 @@ extension Changes on MyMoney {
 
   MyMoney withLabels(Entry entry, List<String> labels) => withChanged(entry, entry.copyWith(labels: labels));
 
+  /// Gives several entries one category. Only spending has a category, so the others stay as they are.
+  MyMoney withCategoryFor(Iterable<Entry> chosen, String category) {
+    var next = this;
+    for (final entry in chosen) {
+      if (entry.kind == EntryKind.spent) next = next.withChanged(entry, entry.copyWith(category: category));
+    }
+    return next;
+  }
+
+  /// Puts a label on several entries, or takes it off each of them.
+  MyMoney withLabelFor(Iterable<Entry> chosen, String label, {bool isOn = true}) {
+    var next = this;
+    for (final entry in chosen) {
+      final labels = [...entry.labels.where((one) => one != label), if (isOn) label];
+      next = next.withLabels(entry, labels);
+    }
+    return next;
+  }
+
   MyMoney _answering(String questionId, GivenAnswer? given) =>
       copyWith(questions: [for (final q in questions) q.id == questionId ? q.answered(given) : q]);
 

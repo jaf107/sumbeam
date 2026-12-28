@@ -401,6 +401,25 @@ void main() {
       expect(button(RegExp('^M S Example')), findsNothing);
       expect(button(RegExp('^A, Choose')), findsOneWidget);
     });
+
+    testWidgets('several picked shops get one category, saved with the button', (tester) async {
+      await openApp(tester, data: unsorted);
+      await tap(tester, 'Settings and your account');
+      await tap(tester, RegExp('^Inbox'));
+      await tap(tester, RegExp('^Finish setting up'));
+      await tap(tester, RegExp('^Pick categories, 6 shops'));
+      await tap(tester, 'Select');
+      await tap(tester, RegExp('^A, Choose'));
+      await tap(tester, RegExp('^B, Choose'));
+      await tap(tester, 'Give them one category');
+      await tester.tap(button('Household'));
+      await tester.pumpAndSettle();
+      expect(button(RegExp('^A, Household')), findsOneWidget);
+      expect(button(RegExp('^B, Household')), findsOneWidget);
+      await scrollTo(tester, button('Save 4 shops'));
+      await tap(tester, 'Save 4 shops');
+      expect(button(RegExp('^A, ')), findsNothing);
+    });
   });
 
   group('nothing runs out of space', () {

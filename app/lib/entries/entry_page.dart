@@ -210,7 +210,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
         name: 'Labels',
         detail: entry.labels.isEmpty ? 'Such as a trip' : entry.labels.join(', '),
         hasArrow: true,
-        onTap: () => askLabel(context, entry.id),
+        onTap: () => askLabel(context, [entry.id]),
       ),
       ListRow(
         icon: AppIcon.note,

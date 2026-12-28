@@ -364,7 +364,7 @@ class _QuestionPageState extends State<QuestionPage> {
                 LineIcon(AppIcon.check, size: 20, color: look.incomeText, thickness: 2.6),
                 Expanded(child: Semantics(liveRegion: true, child: Words(given.answer.done, heavy: true))),
                 if (given.answer.entryId case final entryId?)
-                  SquareButton(icon: AppIcon.tag, label: 'Add a label', onTap: () => askLabel(context, entryId)),
+                  SquareButton(icon: AppIcon.tag, label: 'Add a label', onTap: () => askLabel(context, [entryId])),
                 SmallButton('Undo', onTap: () => _undo(last)),
               ],
             ),

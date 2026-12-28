@@ -25,6 +25,42 @@ void main() {
     expect(words('Thu, 24 Dec'), findsOneWidget);
   });
 
+  testWidgets('several picked entries get one category, and Undo takes it back', (tester) async {
+    await openApp(tester);
+    await openActivity(tester);
+    await _search(tester, 'north end');
+    await tap(tester, 'Select');
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(button(RegExp('^North End')).at(i));
+      await tester.pumpAndSettle();
+    }
+    expect(words('2 picked, ৳880'), findsOneWidget);
+    await tap(tester, 'Category');
+    await tester.tap(button('Household'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 entries in Household'), findsOneWidget);
+    expect(button(RegExp('^North End, Household')), findsNWidgets(2));
+    expect(button('Select'), findsOneWidget, reason: 'picking ends after the change');
+    await tap(tester, 'Undo');
+    expect(button(RegExp('^North End, Food')), findsNWidgets(2));
+  });
+
+  testWidgets('several picked entries get one label', (tester) async {
+    await openApp(tester);
+    await openActivity(tester);
+    await _search(tester, 'north end');
+    await tap(tester, 'Select');
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(button(RegExp('^North End')).at(i));
+      await tester.pumpAndSettle();
+    }
+    await tap(tester, 'Label');
+    await tester.enterText(find.byType(EditableText).last, 'Office lunch');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    expect(find.text('Label added on 2 entries'), findsOneWidget);
+  });
+
   testWidgets('searches, filters and clears', (tester) async {
     await openApp(tester);
     await openActivity(tester);
