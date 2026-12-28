@@ -29,7 +29,7 @@ class EntryRow extends StatelessWidget {
     final money = MoneyScope.of(context).now;
     return ListRow(
       icon: money.iconFor(entry),
-      name: entry.name,
+      name: entry.shownName,
       detail:
           detail ??
           '${money.interestNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}'

@@ -57,14 +57,14 @@ class _SortShopsPageState extends State<SortShopsPage> {
                   _categoryOf(shop) == null ? AppIcon.help : money.iconOf(_categoryOf(shop)!),
                   _categoryOf(shop) == null ? Fill(look.alert, look.alertText) : Fill(look.tint, look.ink),
                 ),
-                name: shop.name,
+                name: shop.shownName,
                 detail:
                     '${_categoryOf(shop) ?? 'Choose'}, ${shop.entries.length == 1 ? 'once' : '${shop.entries.length} times'}',
                 amount: showTaka(shop.amount),
                 hasLine: i > 0,
                 onTap: () => askCategory(
                   context,
-                  title: shop.name,
+                  title: shop.shownName,
                   chosen: _categoryOf(shop),
                   onChoose: (category) => setState(() => _chosen[shop.name] = category),
                 ),

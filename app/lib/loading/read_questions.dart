@@ -89,13 +89,13 @@ class ReadQuestions {
     final second = twice.last;
     return Question(
       id: id,
-      title: 'Did you pay ${second.name} twice?',
+      title: 'Did you pay ${second.shownName} twice?',
       short: 'Paid twice?',
       icon: AppIcon.list,
       tone: Tone.spending,
       amount: showChange(-second.amount),
       when: second.day.shortName,
-      facts: [_time(second), (_iconOf(second), second.name)],
+      facts: [_time(second), (_iconOf(second), second.shownName)],
       account: second.account,
       waiting: second.amount,
       holds: [second],
@@ -167,7 +167,7 @@ class ReadQuestions {
     return Question(
       id: id,
       title: charges.length == 1 ? 'Did this payment fail?' : 'Did these ${charges.length} payments fail?',
-      short: charges.length == 1 ? '${first.name} failed?' : '${charges.length} payments failed?',
+      short: charges.length == 1 ? '${first.shownName} failed?' : '${charges.length} payments failed?',
       icon: AppIcon.back,
       tone: Tone.spending,
       amount: showChange(-sum),
@@ -207,12 +207,12 @@ class ReadQuestions {
     return Question(
       id: id,
       title: isCash ? 'Did you pay this in cash?' : 'Is this right?',
-      short: entry.name,
+      short: entry.shownName,
       icon: AppIcon.help,
       tone: _toneOf(entry),
       amount: _signed(entry),
       when: entry.day.shortName,
-      facts: [_time(entry), (_iconOf(entry), entry.name)],
+      facts: [_time(entry), (_iconOf(entry), entry.shownName)],
       account: entry.account,
       waiting: entry.amount,
       holds: [entry],
@@ -247,18 +247,18 @@ class ReadQuestions {
       icon: icon,
       tone: Tone.moved,
       effect: Effect.lessSpending,
-      done: '${purchase.name}, now ${showTaka((purchase.amount - share.amount).clamp(0, purchase.amount))}',
+      done: '${purchase.shownName}, now ${showTaka((purchase.amount - share.amount).clamp(0, purchase.amount))}',
       change: EntryChange(purchase.id, paidBack: share.amount),
     );
     return Question(
       id: id,
       title: switch ((isRefund, only)) {
-        (true, final one?) => 'Did ${one.name} give this back?',
+        (true, final one?) => 'Did ${one.shownName} give this back?',
         (true, null) => 'Which one came back?',
         (false, final one?) => isWhole ? 'Did they pay for ${one.name}?' : 'Is this their share of ${one.name}?',
         (false, null) => 'What did they pay you back for?',
       },
-      short: only == null ? 'What is it for?' : 'For ${only.name}?',
+      short: only == null ? 'What is it for?' : 'For ${only.shownName}?',
       icon: isRefund ? AppIcon.back : (only == null ? AppIcon.person : _iconOf(only)),
       tone: Tone.income,
       amount: showChange(share.amount),
@@ -273,7 +273,9 @@ class ReadQuestions {
       seen: [...purchases.toList().reversed.map(_seen), _seen(share)],
       answers: [
         for (final purchase in purchases)
-          only == null ? takeOff(purchase, purchase.name, _iconOf(purchase)) : takeOff(purchase, 'Yes', AppIcon.check),
+          only == null
+              ? takeOff(purchase, purchase.shownName, _iconOf(purchase))
+              : takeOff(purchase, 'Yes', AppIcon.check),
         Answer(
           'No',
           icon: AppIcon.close,
@@ -297,7 +299,7 @@ class ReadQuestions {
     return Question(
       id: id,
       title: 'Is this their share?',
-      short: 'Shared ${purchase.name}?',
+      short: 'Shared ${purchase.shownName}?',
       icon: AppIcon.people,
       tone: Tone.income,
       amount: showChange(sum),
@@ -319,7 +321,7 @@ class ReadQuestions {
           'Yes',
           tone: Tone.moved,
           effect: Effect.lessSpending,
-          done: '${purchase.name}, now ${showTaka((purchase.amount - sum).clamp(0, purchase.amount))}',
+          done: '${purchase.shownName}, now ${showTaka((purchase.amount - sum).clamp(0, purchase.amount))}',
           change: EntryChange(purchase.id, paidBack: sum),
         ),
         Answer(
@@ -484,8 +486,8 @@ class ReadQuestions {
 
   Question _unknownShop(Entry entry) => Question(
     id: shopQuestion(entry.name),
-    title: 'What was ${entry.name}?',
-    short: entry.name,
+    title: 'What was ${entry.shownName}?',
+    short: entry.shownName,
     icon: entry.toAccount == null ? AppIcon.shopping : AppIcon.swap,
     tone: Tone.spending,
     amount: showChange(-entry.amount),
@@ -514,7 +516,7 @@ class ReadQuestions {
 
   Seen _seen(Entry entry) => Seen(
     _iconOf(entry),
-    entry.name,
+    entry.shownName,
     [entry.day.shortName, ?_clock(entry)].join(', '),
     _signed(entry),
     _toneOf(entry),

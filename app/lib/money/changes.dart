@@ -335,5 +335,6 @@ class UnsortedShop {
   final List<Entry> entries;
 
   String get name => entries.first.name;
+  String get shownName => entries.first.shownName;
   int get amount => entries.fold(0, (sum, entry) => sum + entry.amount);
 }
