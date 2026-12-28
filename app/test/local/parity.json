@@ -1,0 +1,498 @@
+{
+ "accounts": [
+  {
+   "id": "10000000-0000-4000-8000-000000000001",
+   "name": "Bank A",
+   "type": "bank",
+   "tails": [
+    "1111"
+   ],
+   "created_at": "2026-12-01T00:00:01.000Z"
+  },
+  {
+   "id": "10000000-0000-4000-8000-000000000002",
+   "name": "Bank B",
+   "type": "bank",
+   "tails": [
+    "2222"
+   ],
+   "created_at": "2026-12-01T00:00:02.000Z"
+  },
+  {
+   "id": "10000000-0000-4000-8000-000000000003",
+   "name": "Card A",
+   "type": "card",
+   "tails": [
+    "3333"
+   ],
+   "created_at": "2026-12-01T00:00:03.000Z"
+  }
+ ],
+ "person": "00000000-0000-4000-8000-00000000000a",
+ "readerVersion": 6,
+ "steps": [
+  {
+   "messages": [
+    {
+     "id": "20000000-0000-4000-8000-000000000001",
+     "external_id": "gmail-1",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-08T10:00:00.000Z",
+     "created_at": "2026-12-08T10:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 100000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 9500000,
+        "currency": "BDT"
+       },
+       "fromTail": "3333",
+       "party": "SAMPLE SHOP",
+       "printedAt": "2026-12-08T10:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000002",
+     "external_id": "gmail-2",
+     "channel": "email",
+     "sender": "app@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-09T10:00:00.000Z",
+     "created_at": "2026-12-09T10:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "card_payment",
+       "direction": "out",
+       "amount": {
+        "minor": 500000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 2000000,
+        "currency": "BDT"
+       },
+       "fromTail": "1111",
+       "toTail": "3333",
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000003",
+     "external_id": "gmail-3",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-09T10:05:00.000Z",
+     "created_at": "2026-12-09T10:05:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "card_payment",
+       "direction": "in",
+       "amount": {
+        "minor": 500000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 10000000,
+        "currency": "BDT"
+       },
+       "toTail": "3333",
+       "printedAt": "2026-12-08T18:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000004",
+     "external_id": "gmail-4",
+     "channel": "email",
+     "sender": "app@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-10T10:00:00.000Z",
+     "created_at": "2026-12-10T10:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "transfer_out",
+       "direction": "out",
+       "amount": {
+        "minor": 200000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 1800000,
+        "currency": "BDT"
+       },
+       "fromTail": "1111",
+       "toTail": "2222",
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000005",
+     "external_id": "gmail-5",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-08T11:00:00.000Z",
+     "created_at": "2026-12-08T11:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 100000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 9500000,
+        "currency": "BDT"
+       },
+       "fromTail": "9999",
+       "party": "SAMPLE SHOP",
+       "printedAt": "2026-12-08T10:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000006",
+     "external_id": "gmail-6",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-10T12:00:00.000Z",
+     "created_at": "2026-12-10T12:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 1000,
+        "currency": "USD"
+       },
+       "balance": {
+        "minor": 9380000,
+        "currency": "BDT"
+       },
+       "fromTail": "3333",
+       "party": "WEB SHOP",
+       "printedAt": "2026-12-10T12:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    }
+   ],
+   "typed": [
+    {
+     "id": "20000000-0000-4000-8000-000000000007",
+     "kind": "spend",
+     "from_account": "10000000-0000-4000-8000-000000000003",
+     "amount_minor": 100000,
+     "happened_at": "2026-12-08T06:00:00.000Z",
+     "party": "Lunch",
+     "created_at": "2026-12-08T09:00:00.000Z"
+    }
+   ],
+   "corrections": [],
+   "deletions": [],
+   "answers": []
+  },
+  {
+   "messages": [
+    {
+     "id": "20000000-0000-4000-8000-000000000008",
+     "external_id": "gmail-8",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-11T10:00:00.000Z",
+     "created_at": "2026-12-11T10:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 30000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 9250000,
+        "currency": "BDT"
+       },
+       "fromTail": "3333",
+       "party": "OTHER SHOP",
+       "printedAt": "2026-12-11T10:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    }
+   ],
+   "typed": [],
+   "corrections": [
+    {
+     "message": "20000000-0000-4000-8000-000000000004",
+     "changed": [
+      "note"
+     ],
+     "note": "Rent"
+    }
+   ],
+   "deletions": [
+    {
+     "message": "20000000-0000-4000-8000-000000000006"
+    }
+   ],
+   "answers": [
+    {
+     "key": "new_account:9999",
+     "answer": "not_mine"
+    }
+   ]
+  }
+ ],
+ "saved": {
+  "entries": [
+   {
+    "ref": "20000000-0000-4000-8000-000000000001",
+    "source": "message",
+    "kind": "spend",
+    "from": "10000000-0000-4000-8000-000000000003",
+    "to": null,
+    "outside": null,
+    "amount": 100000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-08T10:00:00.000Z",
+    "party": "SAMPLE SHOP",
+    "note": null
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000002",
+    "source": "message",
+    "kind": "transfer",
+    "from": "10000000-0000-4000-8000-000000000001",
+    "to": "10000000-0000-4000-8000-000000000003",
+    "outside": null,
+    "amount": 500000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-09T10:00:00.000Z",
+    "party": null,
+    "note": null
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000004",
+    "source": "message",
+    "kind": "transfer",
+    "from": "10000000-0000-4000-8000-000000000001",
+    "to": "10000000-0000-4000-8000-000000000002",
+    "outside": null,
+    "amount": 200000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-10T10:00:00.000Z",
+    "party": null,
+    "note": null
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000006",
+    "source": "message",
+    "kind": "spend",
+    "from": "10000000-0000-4000-8000-000000000003",
+    "to": null,
+    "outside": null,
+    "amount": 1000,
+    "currency": "USD",
+    "taka": 125000,
+    "rough": true,
+    "at": "2026-12-10T12:00:00.000Z",
+    "party": "WEB SHOP",
+    "note": null
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000008",
+    "source": "message",
+    "kind": "spend",
+    "from": "10000000-0000-4000-8000-000000000003",
+    "to": null,
+    "outside": null,
+    "amount": 30000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-11T10:00:00.000Z",
+    "party": "OTHER SHOP",
+    "note": null
+   }
+  ],
+  "links": [
+   {
+    "ref": "20000000-0000-4000-8000-000000000001",
+    "message": "20000000-0000-4000-8000-000000000001",
+    "tails": [
+     "3333"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000002",
+    "message": "20000000-0000-4000-8000-000000000002",
+    "tails": [
+     "1111",
+     "3333"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000002",
+    "message": "20000000-0000-4000-8000-000000000003",
+    "tails": [
+     "3333"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000004",
+    "message": "20000000-0000-4000-8000-000000000004",
+    "tails": [
+     "1111",
+     "2222"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000006",
+    "message": "20000000-0000-4000-8000-000000000006",
+    "tails": [
+     "3333"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000008",
+    "message": "20000000-0000-4000-8000-000000000008",
+    "tails": [
+     "3333"
+    ]
+   }
+  ],
+  "balances": [
+   {
+    "account": "10000000-0000-4000-8000-000000000001",
+    "amount": 2000000,
+    "currency": "BDT",
+    "at": "2026-12-09T10:00:00.000Z",
+    "source": "message",
+    "message": "20000000-0000-4000-8000-000000000002"
+   },
+   {
+    "account": "10000000-0000-4000-8000-000000000001",
+    "amount": 1800000,
+    "currency": "BDT",
+    "at": "2026-12-10T10:00:00.000Z",
+    "source": "message",
+    "message": "20000000-0000-4000-8000-000000000004"
+   }
+  ],
+  "questions": [
+   {
+    "key": "missing_money:10000000-0000-4000-8000-000000000003:BDT:1796810400000:1796904000000:-495000",
+    "type": "missing_money",
+    "detail": {
+     "type": "missing_money",
+     "after": 1796810400000,
+     "minor": -495000,
+     "before": 1796904000000,
+     "account": "10000000-0000-4000-8000-000000000003",
+     "currency": "BDT"
+    },
+    "answer": null
+   },
+   {
+    "key": "missing_money:10000000-0000-4000-8000-000000000003:BDT:1796904000000:1796983200000:-100000",
+    "type": "missing_money",
+    "detail": {
+     "hint": "exactly USD 8 at your usual rate",
+     "type": "missing_money",
+     "after": 1796904000000,
+     "minor": -100000,
+     "before": 1796983200000,
+     "account": "10000000-0000-4000-8000-000000000003",
+     "currency": "BDT"
+    },
+    "answer": null
+   },
+   {
+    "key": "new_account:9999",
+    "type": "new_account",
+    "detail": {
+     "name": "Bank-a card",
+     "tail": "9999",
+     "isCard": true,
+     "newest": "20000000-0000-4000-8000-000000000005",
+     "sender": "noreply@bank-a.example",
+     "messages": 1
+    },
+    "answer": "not_mine"
+   }
+  ],
+  "corrections": [
+   {
+    "ref": "20000000-0000-4000-8000-000000000001",
+    "changed": [
+     "party"
+    ],
+    "party": "Lunch",
+    "note": null,
+    "kind": null,
+    "deleted": false
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000004",
+    "changed": [
+     "note"
+    ],
+    "party": null,
+    "note": "Rent",
+    "kind": null,
+    "deleted": false
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000006",
+    "changed": [],
+    "party": null,
+    "note": null,
+    "kind": null,
+    "deleted": true
+   }
+  ],
+  "amounts": [
+   {
+    "account": "10000000-0000-4000-8000-000000000001",
+    "amount": 1800000,
+    "source": "message"
+   }
+  ]
+ }
+}

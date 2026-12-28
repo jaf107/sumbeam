@@ -27,6 +27,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 
 | To change | Open | Test it in |
 | --- | --- | --- |
+| The tables, views, saving and rebuild on the device | `app/lib/local/` | `app/test/local/`, and `test/device_parity.test.ts` with `app/test/local/parity_test.dart`, which check that the device saves the same as the server |
 | How a message is understood | `reader/lib/src/read.dart` | `reader/test/read_test.dart` |
 | Duplicates, transfers, balances, questions | `reader/lib/src/match.dart` | `reader/test/match_test.dart` |
 | What refunds and paybacks do to a purchase | `reader/lib/src/totals.dart` | `reader/test/totals_test.dart` |
@@ -37,7 +38,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
 | Names of shops, people and banks | `reader/lib/src/names.dart`, `reader/lib/src/account_names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `reader/test/account_names_test.dart`, `test/gmail.test.ts` |
 | SMS | `server/sms.ts` | `test/sms.test.ts` |
-| Tables and who may read them | a new file in `supabase/migrations/` | `test/privacy.test.ts` |
+| Tables and who may read them | a new file in `supabase/migrations/`, then `UPDATE=1 node --test test/device_columns.test.ts` so the device knows the new columns | `test/privacy.test.ts`, `test/device_columns.test.ts` |
 | A screen | its folder in `app/lib/` | the test with the same name in `app/test/` |
 | Saving and loading as a whole | `app/lib/saving/`, `app/lib/loading/` | `app/test/whole_trip_test.dart` |
 
