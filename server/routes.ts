@@ -69,6 +69,11 @@ async function route(req: Request, env: Env): Promise<Response> {
     }
     case 'POST /finish':
       return await finish(req, env, userId);
+    case 'POST /pass': { // the device keeps the refresh token, and only borrows our client secret to swap it
+      const { refreshToken } = await req.json().catch(() => ({})) as { refreshToken?: unknown };
+      if (typeof refreshToken !== 'string' || !refreshToken) return json({ error: 'bad_request' }, 400);
+      return json(await env.google.pass(refreshToken));
+    }
     case 'POST /sync':
       return json({ result: await syncUser(env.db, env.google, env.seal, userId) });
     case 'POST /rebuild': // after an account is added or changed
@@ -94,7 +99,7 @@ function callback(url: URL, appUrl: string): Response {
 }
 
 async function finish(req: Request, env: Env, userId: string): Promise<Response> {
-  const { code, state } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown };
+  const { code, state, keep } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown; keep?: unknown };
   if (typeof code !== 'string' || typeof state !== 'string') return json({ error: 'bad_request' }, 400);
   const [valid] = await env.db.query<{ start_choice: string | null; read_from: Date | string | null }>('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning start_choice, read_from', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
@@ -102,6 +107,8 @@ async function finish(req: Request, env: Env, userId: string): Promise<Response>
   const tokens = await env.google.exchangeCode(code);
   if (!tokens.scope?.split(' ').includes(SCOPE) || !tokens.refresh_token) return json({ error: 'permission_missing' }, 400);
   const email = await env.google.email(tokens.access_token);
+  // The device reads Gmail itself, so the token goes back to it and nothing is kept here.
+  if (keep === 'device') return json({ email, refreshToken: tokens.refresh_token });
   await env.db.transaction(async (tx) => {
     const [secret] = await tx.query<{ id: string }>('select vault.create_secret($1) as id', [tokens.refresh_token]);
     await tx.query(

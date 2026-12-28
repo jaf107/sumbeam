@@ -1,0 +1,271 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:sumbeam_reader/sumbeam_reader.dart';
+
+import '../loading/rows.dart';
+import '../server/server.dart';
+import '../server/server_calls.dart';
+import 'device_calls.dart';
+import 'device_tables.dart';
+import 'gmail_reader.dart';
+import 'rebuild_on_device.dart';
+
+const _dhaka = Duration(hours: 6);
+const _keepText = Duration(days: 90); // as in the clean-up
+
+/// Gmail on this device, answering what `server/routes.ts` answers. The device keeps Google's long key, and the server
+/// only swaps it for a short one (`/pass`), so the server never sees an email.
+class DeviceGmail {
+  DeviceGmail(this._tables, this._state, this._calls, this._http);
+
+  final DeviceTables _tables;
+  final Row _state;
+  final DeviceCalls _calls;
+  final http.Client _http;
+
+  /// Null when Gmail isn't connected.
+  Row? get _gmail => _state['gmail'] as Row?;
+
+  Future<Object?> answer(String path, Row asked) async {
+    switch (path) {
+      case 'POST /start':
+        // Google's page is opened by the server's address. The start is needed again when the person comes back.
+        _state['asked'] = {'choice': asked['choice'], 'day': asked['day']};
+        return _calls.askServer('/functions/v1/gmail/start', asked);
+      case 'POST /finish':
+        return _finish(asked);
+      case 'GET /status':
+        final g = _gmail;
+        return {
+          'connection': g == null
+              ? null
+              : {'email': g['email'], 'synced_to': g['syncedTo'], 'last_error': g['lastError']},
+        };
+      case 'GET /start-day':
+        return {'start': _startStatus()};
+      case 'GET /older':
+        return {'count': await _countOlder(_readStart(asked)?.from ?? (throw badRequest))};
+      case 'POST /start-day':
+        final start = _readStart(asked) ?? (throw badRequest);
+        final older = await _countOlder(start.from);
+        _gmail!
+          ..['choice'] = start.choice
+          ..['from'] = _text(start.from)
+          ..['unfinished'] = _gmail!['unfinished'] == true || older > 0;
+        return {'start': _startStatus()};
+      case 'POST /read-again':
+        final start = _readStart({...asked, 'choice': 'day'}) ?? (throw badRequest);
+        final g = _connected();
+        final floor = _latest(start.from, _at(g['from']));
+        if (_at(g['syncedTo']) case final synced? when synced.isAfter(floor)) g['syncedTo'] = _text(floor);
+        g['unfinished'] = true;
+        return {'start': _startStatus()};
+      case 'POST /sync':
+        return {'result': _gmail == null ? 'not_connected' : await _sync()};
+      case 'POST /rebuild':
+        rebuildOnDevice(_tables);
+        return {'ok': true};
+      case 'GET /message':
+        return _why(asked['id']);
+      case 'POST /disconnect':
+        await _revoke();
+        _state.remove('gmail');
+        return {'ok': true};
+    }
+    throw const ServerSaidNo(404, 'not_found');
+  }
+
+  Row _connected() => _gmail ?? (throw const ServerSaidNo(404, 'not_connected'));
+
+  Future<Object?> _finish(Row asked) async {
+    final got = await _calls.askServer('/functions/v1/gmail/finish', {...asked, 'keep': 'device'});
+    if (got case {'email': final String email, 'refreshToken': final String token}) {
+      final was = _gmail;
+      final start = _readStart(_state.remove('asked') as Row? ?? const {}) ?? _readStart({'choice': 'quarter'})!;
+      final same = was?['email'] == email;
+      _state['gmail'] = {
+        'email': email,
+        'refreshToken': token,
+        'choice': start.choice,
+        'from': _text(start.from),
+        'syncedTo': same ? was!['syncedTo'] : null,
+        'coveredFrom': same ? was!['coveredFrom'] : null,
+        'unfinished': true,
+      };
+      return {'ok': true};
+    }
+    throw ServerProblem.noInternet;
+  }
+
+  String? _access;
+  DateTime _accessEnds = DateTime(0);
+
+  Future<String> _accessToken() async {
+    if (_access case final access? when DateTime.now().isBefore(_accessEnds)) return access;
+    try {
+      final got = await _calls.askServer('/functions/v1/gmail/pass', {'refreshToken': _connected()['refreshToken']});
+      if (got case {'access': final String access, 'expiresAt': final String ends}) {
+        _accessEnds = DateTime.parse(ends).subtract(const Duration(minutes: 1));
+        return _access = access;
+      }
+      throw ServerProblem.noInternet;
+    } on ServerSaidNo catch (no) {
+      if (no.why == 'reconnect') throw GmailReconnect();
+      rethrow;
+    }
+  }
+
+  GmailReader get _reader => GmailReader(_accessToken, _http);
+
+  Future<Row> _sync() async {
+    final g = _gmail!;
+    final now = _tables.now();
+    final seen = {
+      for (final m in _tables['messages'])
+        if (m['channel'] == 'email') m['external_id']! as String,
+    };
+    final GmailRun run;
+    try {
+      run = await _reader.fetch(
+        start: _at(g['from'])!,
+        syncedTo: _at(g['syncedTo']),
+        coveredFrom: _at(g['coveredFrom']),
+        seen: seen,
+        now: now,
+      );
+    } on GmailReconnect {
+      g['lastError'] = 'reconnect';
+      throw const ServerSaidNo(409, 'reconnect');
+    } on GmailProblem {
+      g['lastError'] = 'failed';
+      throw ServerProblem.noInternet;
+    }
+    for (final e in run.emails) {
+      saveMessage(
+        _tables,
+        channel: 'email',
+        sender: e.sender,
+        senderName: e.senderName,
+        externalId: e.id,
+        receivedAt: e.receivedAt,
+        text: e.text,
+        result: e.result,
+        keepText: now.difference(e.receivedAt) <= _keepText,
+      );
+    }
+    if (run.emails.isNotEmpty) rebuildOnDevice(_tables);
+    g
+      ..['syncedTo'] = _text(run.syncedTo)
+      ..['coveredFrom'] = _text(run.coveredFrom)
+      ..['checkedAt'] = _text(now)
+      ..['unfinished'] = run.more
+      ..['lastError'] = null;
+    return {'saved': run.emails.length, 'more': run.more, 'read': run.read, 'limited': run.limited};
+  }
+
+  /// How many emails from before the ones already read a new start would add.
+  Future<int> _countOlder(DateTime from) async {
+    final covered = _at(_connected()['coveredFrom']);
+    if (covered == null || !from.isBefore(covered)) return 0;
+    final listed = await _reader.list(await _accessToken(), from, covered);
+    final known = {for (final m in _tables['messages']) m['external_id']};
+    return listed.where((id) => !known.contains(id)).length;
+  }
+
+  Row? _startStatus() {
+    final g = _gmail;
+    if (g == null) return null;
+    final day = _at(g['from'])!.add(_dhaka);
+    return {
+      'choice': g['choice'],
+      'day': day.toIso8601String().substring(0, 10),
+      'checked': g['checkedAt'],
+      'reading': g['unfinished'] == true,
+      // ponytail: no progress counts for going further back. Add them when the screen needs them here.
+      'older': null,
+    };
+  }
+
+  Row _why(Object? id) {
+    final m = _tables.find('messages', {'id': id}) ?? (throw const ServerSaidNo(404, 'not_found'));
+    final at = DateTime.parse(m['received_at']! as String).toUtc();
+    final about = {'channel': m['channel'], 'sender': m['sender'], 'receivedAt': _text(at)};
+    if (m['body'] case final String body) return {...about, 'deletedAt': null, ...plain(explain(body, at))! as Row};
+    final gone = at.add(_keepText);
+    final pieces = _tables.find('readings', {'message_id': id})?['pieces'] as String?;
+    return {
+      ...about,
+      'text': null,
+      'deletedAt': gone.isAfter(DateTime.parse(m['created_at']! as String)) ? _text(gone) : null,
+      'pieces': pieces == null ? <Object?>[] : jsonDecode(pieces),
+    };
+  }
+
+  /// Tells Google the key is no longer wanted. Our copy goes either way.
+  Future<void> _revoke() async {
+    final token = _gmail?['refreshToken'];
+    if (token is! String) return;
+    try {
+      await _http.post(Uri.https('oauth2.googleapis.com', '/revoke'), body: {'token': token});
+    } on Exception {
+      // Removing Sumbeam in the Google account ends it too.
+    }
+  }
+}
+
+/// Saves one message and how it was read, as the server does. Null when the same one is there already.
+String? saveMessage(
+  DeviceTables tables, {
+  required String channel,
+  required String sender,
+  String? senderName,
+  required String externalId,
+  required DateTime receivedAt,
+  required String text,
+  required ReadResult result,
+  bool keepText = true,
+}) {
+  final message = tables.add('messages', {
+    'channel': channel,
+    'sender': sender,
+    'sender_name': senderName,
+    'external_id': externalId,
+    'received_at': _text(receivedAt),
+    'body': keepText ? text : null,
+  });
+  if (message == null) return null;
+  tables.add('readings', {
+    'message_id': message['id'],
+    'result': plain(result),
+    'reader_version': readerVersion,
+    'pieces': keptPieces(text, receivedAt),
+  });
+  return message['id']! as String;
+}
+
+/// How far back emails are read, as `readStart` in `server/start_day.ts`. Null when it makes no sense.
+({String choice, DateTime from})? _readStart(Row asked, [DateTime? now]) {
+  final today = (now ?? DateTime.now()).toUtc();
+  final here = today.add(_dhaka);
+  DateTime at(int y, int m, int d) => DateTime.utc(y, m, d).subtract(_dhaka);
+  final (y, m, d) = (here.year, here.month, here.day);
+  switch (asked['choice']) {
+    case 'month':
+      return (choice: 'month', from: at(y, m, 1));
+    case 'quarter':
+      return (choice: 'quarter', from: at(y, m, d - 90));
+    case 'year':
+      return (choice: 'year', from: at(y - 1, m, d));
+    case 'day':
+      final day = RegExp(r'^(\d{4})-(\d\d)-(\d\d)$').firstMatch('${asked['day']}');
+      if (day == null) return null;
+      final from = at(int.parse(day[1]!), int.parse(day[2]!), int.parse(day[3]!));
+      return from.isBefore(at(y - 3, m, d)) || from.isAfter(today) ? null : (choice: 'day', from: from);
+  }
+  return null;
+}
+
+DateTime? _at(Object? text) => text == null ? null : DateTime.parse(text as String).toUtc();
+String _text(DateTime at) => at.toUtc().toIso8601String();
+DateTime _latest(DateTime a, DateTime? b) => b == null || a.isAfter(b) ? a : b;

@@ -7,7 +7,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Not built yet, but part of version 1
 
 - The iPhone and Android apps. The code is shared, but neither has been built for or tried on a real phone.
-- Keeping everything on the device, with a locked backup file, and "Sync across devices" (P1 to P19). The web app already keeps a locked copy in the browser (`app/lib/kept/`), but only for opening without internet. The server still reads everything. [live-system.md](live-system.md#moving-off-server-reading) has the plan.
+- Keeping everything on the device, with a locked backup file, and "Sync across devices" (P1 to P19). The web app already keeps a locked copy in the browser (`app/lib/kept/`), but only for opening without internet. The device can now keep the same tables and rebuild them the same way as the server (`app/lib/local/`). Built with `--dart-define=ON_DEVICE=true`, the app keeps everything there and reads Gmail itself (`device_calls.dart`); no build turns that on yet, and the server still reads everything. Still missing for it: the iPhone Shortcut's SMS don't reach the device (P19), the progress counts for going further back in Gmail, a phone copy (the phone keeps nothing yet), sync, and the one-time move of Mahin's data. [live-system.md](live-system.md#moving-off-server-reading) has the plan.
 - Reading SMS by itself on Android.
 - Notifications. The settings are there, but nothing is sent.
 - Face ID and fingerprint.
@@ -22,7 +22,6 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 
 - The list of banks and MFS in `app/lib/accounts/known_names.dart` was typed by hand. Banks merge and rename, so it needs a check each year.
 - Mercantile Bank still has the plain icon. Its site's mark is too small to enlarge, and its apps use product brands. Dhaka Bank and LankaBangla Finance show only their word marks, small, because they have no separate mark. Standard Bank's own site now calls it Standard Islami Bank; the list still says Standard Bank.
-- "Which card?" still offers any words, not the premium tiers of A24. The second card page waits for Mahin's yes on its drawing.
 - No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` wait until other people use the app.
 
 - The server test "nothing new appears on an account that was removed" fails on some machines and at some times of day, also on `main`. It seems to depend on the clock.

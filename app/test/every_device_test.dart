@@ -181,6 +181,20 @@ void main() {
         await _tapAndLook(tester, RegExp('^Found in 2 emails'));
         await _tapAndLook(tester, 'See another email');
       });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^Add an account'));
+        await _tapAndLook(tester, 'Credit card');
+        // On a wide screen the list beside has a BRAC account too. The window's row is on top.
+        await tester.ensureVisible(button('BRAC Bank').last);
+        await tester.pumpAndSettle();
+        await tester.tap(button('BRAC Bank').last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Next');
+      });
     }
   }
 }

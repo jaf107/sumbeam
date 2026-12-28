@@ -58,9 +58,10 @@ When the app opens after a delay, it has to catch up on email first:
 | P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
 | P16 | Add a device by having it show a QR code, which a device already in scans. | Decided |
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided |
-| P18 | Offer a recovery key that the person can save in a password manager or print. Say plainly that without a device, the passkey or the key, nobody can bring the data back, Sumbeam included. | Suggested |
+| P18 | In the setup of sync, let the person pick a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if both are lost, nobody can bring the data back, Sumbeam included. | Decided |
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
 | P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
+| P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 
 ### Messages the app can’t read
 
@@ -228,6 +229,7 @@ These are suggested targets for a two-week trial on real messages:
 | A8 | Let the person correct an amount. If it goes down, offer to record the gap as spending. | Open |
 | A9 | Ask once a week how much cash the person has. Record any missing amount as cash spending after they confirm. Let them turn this off. | Decided |
 | A23 | When adding or editing an account, ask the kind first, then offer the banks or MFS of that kind in Bangladesh. Keep any name that isn't on the list. Use the list only on these pages, never to read messages. | Decided |
+| A25 | Never ask for a full card or account number, a PIN, a CVV, an expiry date, a photo of a card or a bill password. A name box with five digits or more cannot be saved. | Decided |
 | A24 | The account pages never show card fees. "Which card?" offers only premium tiers (Platinum, Signature, Infinite, Titanium, World, World Elite), and keeps any other name as typed. | Decided |
 | A22 | If the person has more cash than expected, ask whether it came from an account, came from someone, or just needs correcting. | Decided |
 

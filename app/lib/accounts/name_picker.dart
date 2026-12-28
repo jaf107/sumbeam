@@ -73,8 +73,8 @@ String accountName(AccountKind kind, TextEditingController name, TextEditingCont
   return kind == AccountKind.card && extra.isNotEmpty ? '$bank $extra' : bank;
 }
 
-/// A name box with the banks or MFS of [kind] under it, and a row to keep what was typed. For a card, a second box
-/// asks which card it is. Every part keeps its place for each kind, so nothing moves when the kind changes.
+/// A name box with the banks or MFS of [kind] under it, and a row to keep what was typed. For a card, the words typed
+/// besides the bank go into [card], for the card page. Every part keeps its place for each kind, so nothing moves.
 class NamePicker extends StatelessWidget {
   const NamePicker({
     super.key,
@@ -100,12 +100,8 @@ class NamePicker extends StatelessWidget {
 
   void _pick(String known) {
     final typed = name.text;
-    name.value = TextEditingValue(
-      text: known,
-      selection: TextSelection.collapsed(offset: known.length),
-    );
+    pickInto(name, known);
     if (kind == AccountKind.card && card.text.trim().isEmpty) card.text = wordsBesides(typed, known);
-    FocusManager.instance.primaryFocus?.unfocus();
     onChanged();
   }
 
@@ -113,25 +109,6 @@ class NamePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final typed = name.text.trim();
     final isKnown = isKnownName(kind, typed);
-    // A picked name stays first, with the most used under it, so another one is one tap away.
-    final names = isKnown ? [typed, ...knownNames(kind, '').where((n) => n != typed)] : knownNames(kind, typed);
-    final keepsTyped = typed.isNotEmpty && !isKnown;
-    final rows = <Widget>[
-      for (final known in names.take(keepsTyped ? shownNames - 1 : shownNames))
-        _NameRow(
-          picture: AccountIcon(Account(name: known, kind: kind, amount: null)),
-          name: known,
-          isChosen: known == typed,
-          onTap: () => _pick(known),
-        ),
-      if (keepsTyped)
-        _NameRow(
-          picture: const IconTile(AppIcon.plus),
-          name: 'Use “$typed”',
-          isChosen: false,
-          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        ),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -149,30 +126,65 @@ class NamePicker extends StatelessWidget {
         ),
         _Kept(
           isShown: kind != AccountKind.cash,
-          child: ListCard(
-            children: [
-              for (final (i, row) in rows.indexed) i == 0 ? row : _Line(row),
-              // Empty rows keep the card's height while fewer names fit.
-              for (var i = rows.length; i < shownNames; i++) const _Kept(isShown: false, child: _Line(_EmptyRow())),
-            ],
+          child: NameList(
+            // A picked name stays first, with the most used under it, so another one is one tap away.
+            names: isKnown ? [typed, ...knownNames(kind, '').where((n) => n != typed)] : knownNames(kind, typed),
+            typed: typed,
+            isKnown: isKnown,
+            picture: (known) => AccountIcon(Account(name: known, kind: kind, amount: null)),
+            onPick: _pick,
           ),
         ),
-        _Kept(
-          isShown: kind == AccountKind.card,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              const Words('Which card?', heavy: true),
-              TextBox(
-                controller: card,
-                label: 'Which card?',
-                hint: 'Optional, such as Visa Signature',
-                onChanged: onChanged,
-              ),
-            ],
-          ),
+      ],
+    );
+  }
+}
+
+/// Puts a picked name in the box and closes the keyboard.
+void pickInto(TextEditingController box, String known) {
+  box.value = TextEditingValue(
+    text: known,
+    selection: TextSelection.collapsed(offset: known.length),
+  );
+  FocusManager.instance.primaryFocus?.unfocus();
+}
+
+/// Four rows of names, the chosen one ticked, and a row to keep what was typed when it is not on the list. Empty rows
+/// keep the card's height while fewer names fit.
+class NameList extends StatelessWidget {
+  const NameList({
+    super.key,
+    required this.names,
+    required this.typed,
+    required this.isKnown,
+    required this.picture,
+    required this.onPick,
+  });
+
+  final List<String> names;
+  final String typed;
+  final bool isKnown;
+  final Widget Function(String name) picture;
+  final void Function(String name) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final keepsTyped = typed.isNotEmpty && !isKnown;
+    final rows = <Widget>[
+      for (final known in names.take(keepsTyped ? shownNames - 1 : shownNames))
+        _NameRow(picture: picture(known), name: known, isChosen: known == typed, onTap: () => onPick(known)),
+      if (keepsTyped)
+        _NameRow(
+          picture: const IconTile(AppIcon.plus),
+          name: 'Keep “$typed”',
+          isChosen: false,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         ),
+    ];
+    return ListCard(
+      children: [
+        for (final (i, row) in rows.indexed) i == 0 ? row : _Line(row),
+        for (var i = rows.length; i < shownNames; i++) const _Kept(isShown: false, child: _Line(_EmptyRow())),
       ],
     );
   }

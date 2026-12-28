@@ -22,7 +22,7 @@ export class FakeGoogle {
       if (body.get('grant_type') === 'authorization_code') {
         return this.codes.delete(body.get('code')!) ? Response.json({ access_token: 'access', refresh_token: 'refresh-1', scope: this.scope }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
       }
-      return this.withdrawn ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access' });
+      return this.withdrawn ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'access', expires_in: 3599 });
     }
     if (url.pathname === '/revoke') { this.revoked.push(body.get('token')!); return new Response('{}'); }
     if (url.pathname.endsWith('/profile')) return Response.json({ emailAddress: 'ann@example.com' });
