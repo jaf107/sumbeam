@@ -120,6 +120,12 @@ void main() {
     ]);
   });
 
+  test('nothing is locked with a data key the phone hasn’t stored', () async {
+    kept = _NotStored()..write(dataKeyName, base64Encode(newDataKey()));
+    await expectLater(database().readTables(), throwsStateError);
+    expect(file().existsSync(), isFalse);
+  });
+
   test('forgetting removes the file', () async {
     final copy = database();
     await save(device(copy: copy), 'add', 'accounts', _cash);
@@ -148,4 +154,10 @@ void main() {
       ]);
     });
   });
+}
+
+/// Like a Keychain that didn't take a write.
+class _NotStored extends KeptWhileOpen {
+  @override
+  Future<void> saved() async => throw StateError('not stored');
 }

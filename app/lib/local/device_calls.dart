@@ -65,6 +65,8 @@ class DeviceCalls extends ServerCalls {
       kept.state['cleanedOn'] = today;
       await _keep(kept);
     }
+    // A Gmail key that couldn't be ended at Google when it was disconnected.
+    if (await revokeWaiting(kept.state, _http)) await _keep(kept);
     return kept;
   }
 
@@ -114,8 +116,10 @@ class DeviceCalls extends ServerCalls {
     } else if (where == '/functions/v1/sms/paste') {
       answer = {'message': pasteSms(kept.tables, asked['text'])};
     } else if (where == '/functions/v1/sms/key' || where == '/functions/v1/sms/stop') {
-      // ponytail: the Shortcut's SMS still land on the server, and the device doesn't fetch them yet (P19).
-      return super.post(path, body);
+      // Never sent: a new key or "stop" would end the one the Shortcut uses on the live server now. On the device,
+      // SMS come in through Gmail (P22). The server's SMS path goes after the move (docs/live-system.md, step 4).
+      if (where.endsWith('/stop')) return {'ok': true};
+      throw const ServerSaidNo(404, 'not_found');
     } else {
       // Nothing unknown goes to the server by mistake.
       throw const ServerSaidNo(404, 'not_found');

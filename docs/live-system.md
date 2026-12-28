@@ -42,13 +42,48 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 | 1 | The matching (`server/ledger.ts`) and the corrections on top (the `shown_entries` and `account_amounts` views) move into Dart beside the reader, so a device can run them. | Yes |
 | 2 | The web app reads Gmail itself, matches, and keeps everything in its locked copy (`app/lib/kept/`), behind a switch only Mahin turns on. Our server only swaps the Google key for a one-hour pass (P20). | Yes |
 | 3 | "Sync across devices": locked changes, the QR code to add a device, the passkey and the recovery key. | Yes |
+| 4 | Mahin's data moves: a device downloads it, locks it and syncs it. Sync is a version 2 feature for everyone else, but it stays in use for this move (Mahin, 28 December). | Yes |
+| 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
+| 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |
 
 Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). Mahin approved it, and it ran on the live project on 28 December.
 
 Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each device merging the others' changes, and adding a device with the QR code or the way back in.
-| 4 | Mahin's data moves: a device downloads it, locks it and syncs it. Sync is a version 2 feature for everyone else, but it stays in use for this move (Mahin, 28 December). | Yes |
-| 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
-| 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |
+
+### Step 4: the plan for the move
+
+Nothing in this plan has run yet. **Mahin's yes** marks each step that needs Mahin's yes for that step. Do the steps in order, and stop at the first one that fails.
+
+What is still missing before the move can start:
+
+- **The download.** Nothing fetches Mahin's rows from the server into a device yet. It is to be built: the device asks for each table in `app/lib/local/columns.dart` (only the person's own rows), and for the message text through a new function that opens it with `MESSAGE_KEY`. Then it rebuilds the entries with `rebuild_on_device.dart`. The SMS from the Shortcut are only on the server, so they can't be read again from Gmail.
+- **Live tries.** A build with `ON_DEVICE` no longer sends "SMS key" or "Stop" (`/functions/v1/sms/key`, `/sms/stop`) to the live server, so it can't replace or end the key Mahin's Shortcut uses now (`app/lib/local/device_calls.dart`). "Disconnect Gmail" on the device asks Google to end the device's key, and keeps it as "to revoke" until Google says it is ended, also over a restart without internet (`app/lib/local/device_gmail.dart`). Google may then end the server's Gmail access too, so nobody presses it on a device before step 5 of the table above. It still sends sign-in, sign-out of other phones, deleting the account, and sync's locked rows.
+- **The iPhone build with `ON_DEVICE` and the real server** hasn't been tried on the iPhone yet. It waits for Mahin's yes, because the install replaces his app. The safe try now is that build against a local Supabase on the Mac (`supabase start`), with invented data.
+
+Before the move:
+
+1. **Mahin's yes.** Two-step sign-in is on for Mahin's Google, email and Supabase accounts (G7).
+2. **Mahin's yes.** A full backup of the live database. The free plan keeps none. Mahin runs `pg_dump --format=custom` with the database's connection string (Supabase, Project settings, Database) on his Mac, into an encrypted disk image, never into this repository. `MESSAGE_KEY` is saved in his password manager next to it, because the message text in the backup can't be read without it.
+3. The backup is tested: it is restored into a local Supabase (`supabase start`, then `pg_restore`), and its row count for each table equals the live one from step 4.
+4. **Mahin's yes.** The row count of each table on the live project, with `supabase db query --remote=<ref> --read-only "select count(*) from …"`. Only counts, never rows. The counts are kept beside the backup, not here.
+
+The move:
+
+5. **Mahin's yes.** Mahin stops making changes in the web app until step 9, so nothing is made in two places at once.
+6. **Mahin's yes.** The iPhone build with `ON_DEVICE` is installed on Mahin's iPhone. It downloads his data, locks it in the phone's SQLCipher file and rebuilds the entries.
+7. **Mahin's yes.** On the iPhone, Mahin turns on sync and picks the recovery key as the way back in, and writes it down. The locked key goes to `locked_keys`, and each change to `locked_changes`.
+8. **Mahin's yes.** The web app with `ON_DEVICE` opens with "No other device? Use your recovery key", which also proves the recovery key works. It gets the data through sync.
+
+Checking that nothing was lost:
+
+9. On the iPhone and on the web, the number of rows in each table equals the server's count from step 4 (for entries, the count after the rebuild). Each account's amount and each month's spending and income are the same as in the web app with server reading, side by side. Every open Inbox question is there.
+10. The iPhone is restarted, and Sumbeam is opened before and after the first unlock. The data is still there, and no new data key was made.
+
+Going back, if a step fails:
+
+- Until step 5 of the table above, the server still has everything and still reads Gmail. Going back means using the web app and the iPhone build without `ON_DEVICE`, as before. Changes made on a device after step 6 don't reach the server, so they are made again by hand. Signing out removes a device's copy.
+- The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only if the move starts again from the beginning.
+- Step 5 of the table above (deleting the readable data) waits until steps 9 and 10 pass on two devices, and for **Mahin's yes**. After it, the only way back is the backup from step 2, restored into a new Supabase project. So the backup and `MESSAGE_KEY` are kept until Mahin decides they can go.
 
 ## Before anyone but Mahin uses the app
 

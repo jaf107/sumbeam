@@ -91,12 +91,18 @@ List<int> newDataKey() => SecretKeyData.random(length: 32).bytes;
 /// Where [dataKeyIn] keeps the data key.
 const dataKeyName = 'data-key';
 
+/// What only a device that had a data key keeps: the phone database's key (`kept/phone_copy_phone.dart`) and the mark
+/// that the key is the person's (`server/real_server.dart`).
+const _hadDataKey = ['database-key', 'data-key-in'];
+
 /// The person's data key, made the first time it is needed (G13).
 // ponytail: kept with the other small things (in the browser's storage on the web). The phone apps keep it in the
 // iPhone's Keychain or Android's Keystore. Sync locks every change with it.
 List<int> dataKeyIn(KeptOnPhone kept) {
   final found = kept.read(dataKeyName);
   if (found != null) return base64Decode(found);
+  // The key was here, so the store lost it or hides it. A new one would lock the person out of their own data.
+  if (_hadDataKey.any((name) => kept.read(name) != null)) throw StateError('The data key is missing');
   final made = newDataKey();
   kept.write(dataKeyName, base64Encode(made));
   return made;

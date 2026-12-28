@@ -16,4 +16,8 @@ class _KeptInBrowser implements KeptOnPhone {
 
   @override
   void remove(String name) => window.localStorage.removeItem('$_start$name');
+
+  // The browser stores each change before it returns.
+  @override
+  Future<void> saved() async {}
 }

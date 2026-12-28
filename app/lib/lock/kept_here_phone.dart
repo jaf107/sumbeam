@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'kept_on_phone.dart';
@@ -5,20 +6,35 @@ import 'kept_on_phone.dart';
 /// The iPhone's Keychain, or Android's own locked store. Only this phone can read it, and it is left out of backups.
 const _store = FlutterSecureStorage(
   iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  // By default Android wipes the whole store when it can't read it, and the data key with it.
+  aOptions: AndroidOptions(resetOnError: false),
 );
 
 /// The Keychain answers slowly, so everything is read once when Sumbeam opens.
-Future<KeptOnPhone> keptHere() async => _KeptInKeychain(await _readAll());
+Future<KeptOnPhone> keptHere() async => _KeptInKeychain({
+  ...await readWhenOpen(
+    _store.readAll,
+    isOpen: _store.isCupertinoProtectedDataAvailable,
+    opens: () => _store.onCupertinoProtectedDataAvailabilityChanged!.firstWhere((isOpen) => isOpen),
+  ),
+});
 
+/// Before the first unlock after a restart, iOS keeps the Keychain shut. Sumbeam waits for the unlock, then reads.
 /// A read that fails is never taken as "nothing saved", because Sumbeam would then make a new data key over the real one.
-Future<Map<String, String>> _readAll() async {
+@visibleForTesting
+Future<Map<String, String>> readWhenOpen(
+  Future<Map<String, String>> Function() read, {
+  required Future<bool?> Function() isOpen,
+  required Future<void> Function() opens,
+}) async {
+  if (await isOpen() == false) await opens();
   try {
-    return await _store.readAll();
+    return await read();
   } catch (_) {
-    // Before the first unlock after a restart, iOS keeps the Keychain shut. Wait for the unlock, then read again.
-    if (await _store.isCupertinoProtectedDataAvailable() != false) rethrow;
-    await _store.onCupertinoProtectedDataAvailabilityChanged!.firstWhere((isOpen) => isOpen);
-    return _store.readAll();
+    // Android, or the phone locked again just now.
+    if (await isOpen() != false) rethrow;
+    await opens();
+    return read();
   }
 }
 
@@ -30,16 +46,38 @@ class _KeptInKeychain implements KeptOnPhone {
   @override
   String? read(String name) => _kept[name];
 
-  // The screens go on at once. The Keychain takes each change in the order it was made.
+  /// Each change, in the order it was made. The screens go on at once.
+  Future<void> _last = Future.value();
+  var _checked = true;
+
   @override
   void write(String name, String value) {
     _kept[name] = value;
-    _store.write(key: name, value: value);
+    _then(() => _store.write(key: name, value: value));
   }
 
   @override
   void remove(String name) {
     _kept.remove(name);
-    _store.delete(key: name);
+    _then(() => _store.delete(key: name));
+  }
+
+  // One that fails doesn't stop the next. `saved` finds it when it reads back.
+  void _then(Future<void> Function() change) {
+    _checked = false;
+    _last = _last.catchError((_) {}).then((_) => change());
+  }
+
+  /// Also reads each value back, because a write the Keychain didn't take must not be trusted with a key.
+  @override
+  Future<void> saved() async {
+    if (_checked) return;
+    final last = _last;
+    await last;
+    final stored = await _store.readAll();
+    for (final MapEntry(:key, :value) in _kept.entries) {
+      if (stored[key] != value) throw StateError('The Keychain did not keep $key');
+    }
+    _checked = identical(last, _last);
   }
 }

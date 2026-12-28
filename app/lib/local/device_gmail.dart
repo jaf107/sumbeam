@@ -69,8 +69,10 @@ class DeviceGmail {
       case 'GET /message':
         return _why(asked['id']);
       case 'POST /disconnect':
-        await _revoke();
+        // Kept as "to revoke" until Google says the key is ended, so it never stays usable without anyone knowing.
+        if (_gmail?['refreshToken'] case final String token) _state[toRevoke] = token;
         _state.remove('gmail');
+        await revokeWaiting(_state, _http);
         return {'ok': true};
     }
     throw const ServerSaidNo(404, 'not_found');
@@ -201,17 +203,6 @@ class DeviceGmail {
       'pieces': pieces == null ? <Object?>[] : jsonDecode(pieces),
     };
   }
-
-  /// Tells Google the key is no longer wanted. Our copy goes either way.
-  Future<void> _revoke() async {
-    final token = _gmail?['refreshToken'];
-    if (token is! String) return;
-    try {
-      await _http.post(Uri.https('oauth2.googleapis.com', '/revoke'), body: {'token': token});
-    } on Exception {
-      // Removing Sumbeam in the Google account ends it too.
-    }
-  }
 }
 
 /// Saves one message and how it was read, as the server does. Null when the same one is there already.
@@ -269,3 +260,23 @@ String? saveMessage(
 DateTime? _at(Object? text) => text == null ? null : DateTime.parse(text as String).toUtc();
 String _text(DateTime at) => at.toUtc().toIso8601String();
 DateTime _latest(DateTime a, DateTime? b) => b == null || a.isAfter(b) ? a : b;
+
+/// Where a Gmail key waits until Google has ended it.
+const toRevoke = 'gmail-to-revoke';
+
+/// Asks Google to end a key that Gmail was disconnected from. True when it is ended, or Google says it already was.
+/// Without internet it stays, and is tried again the next time Sumbeam opens.
+Future<bool> revokeWaiting(Map<String, Object?> state, http.Client client) async {
+  final token = state[toRevoke];
+  if (token is! String) return false;
+  try {
+    final answer = await client
+        .post(Uri.https('oauth2.googleapis.com', '/revoke'), body: {'token': token})
+        .timeout(const Duration(seconds: 10));
+    final ended = answer.statusCode == 200 || (answer.statusCode == 400 && answer.body.contains('invalid_token'));
+    if (ended) state.remove(toRevoke);
+    return ended;
+  } on Exception {
+    return false;
+  }
+}
