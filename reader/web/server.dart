@@ -28,8 +28,19 @@ String _read(String text, String receivedAt) => jsonEncode(read(text, DateTime.p
 String _explain(String text, String receivedAt) => jsonEncode(explain(text, DateTime.parse(receivedAt).toUtc()));
 
 /// Turns one Gmail message into what may be saved. `text` and `result` are missing when nothing should be kept.
+/// An SMS the person's Shortcut sent on also has `channel` and its own `receivedAt`.
 String _email(String gmailMessage, String receivedAt) {
   final message = jsonDecode(gmailMessage) as Map<String, Object?>;
+  if (forwardedSms(message, DateTime.parse(receivedAt).toUtc()) case final sms?) {
+    final at = sms.receivedAt.toIso8601String();
+    return jsonEncode({
+      'channel': 'sms',
+      'receivedAt': at,
+      'sender': sms.sender,
+      'senderName': '',
+      ...jsonDecode(_sms(sms.text, at)) as Map<String, Object?>,
+    });
+  }
   final text = maskLongNumbers(emailText(message));
   final result = read(text, DateTime.parse(receivedAt).toUtc());
   return jsonEncode({

@@ -68,8 +68,11 @@ export function explain(text: string, receivedAt: string): { text: string; piece
   return JSON.parse(dart.explain(text, receivedAt));
 }
 
-/** Turns an email into plain text with long numbers hidden, and reads it. `text` is missing when nothing should be saved. */
-export function readEmail(mail: GmailMessage, receivedAt: string): { sender: string; senderName: string; text?: string; result?: ReadResult } {
+/**
+ * Turns an email into plain text with long numbers hidden, and reads it. `text` is missing when nothing should be saved.
+ * An SMS that the person's Shortcut sent on has `channel` 'sms' and the time the SMS came.
+ */
+export function readEmail(mail: GmailMessage, receivedAt: string): { channel?: 'sms'; receivedAt?: string; sender: string; senderName: string; text?: string; result?: ReadResult } {
   return JSON.parse(dart.email(JSON.stringify(mail), receivedAt));
 }
 

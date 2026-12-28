@@ -42,13 +42,16 @@ class FakeGmail {
       fetched.add(id);
       final m = mails.where((m) => m.id == id).firstOrNull;
       if (m == null) return http.Response('', 404);
+      // A sender of 'me' is the person's own Shortcut, which sends an SMS on as an email.
+      final own = m.sender == 'me';
       return _json({
         'id': id,
         'internalDate': '${m.at.millisecondsSinceEpoch}',
+        'labelIds': [own ? 'SENT' : 'INBOX'],
         'payload': {
           'mimeType': 'text/plain',
           'headers': [
-            {'name': 'From', 'value': '"Bank A" <${m.sender}>'},
+            own ? {'name': 'Subject', 'value': 'Sumbeam SMS'} : {'name': 'From', 'value': '"Bank A" <${m.sender}>'},
           ],
           'body': {'data': base64Url.encode(utf8.encode(m.text))},
         },
@@ -203,6 +206,21 @@ void main() {
     expect(gmail.fetched.toSet(), hasLength(gmail.fetched.length));
   });
 
+  test('an SMS the Shortcut sent on as an email arrives as an SMS, at the time it came', () async {
+    final came = daysAgo(1).copyWith(microsecond: 0, millisecond: 0);
+    gmail.mails = [
+      mail(
+        'me',
+        came.add(const Duration(minutes: 30)),
+        'From: SampleWallet\nAt: ${came.toIso8601String()}\n'
+            'Message: You have received Tk 500.00 from 01*******99. Balance Tk 1,200.00. TrxID ABC123XYZ9',
+      ),
+    ];
+    final sms = (await reader.fetch(start: daysAgo(90), now: now)).emails.single;
+    expect((sms.channel, sms.sender, sms.senderName, sms.receivedAt), ('sms', 'SampleWallet', '', came));
+    expect(sms.text, isNot(contains('From:')));
+  });
+
   test('a refused token means the person connects again', () async {
     gmail.refused = true;
     await expectLater(reader.fetch(start: daysAgo(90)), throwsA(isA<GmailReconnect>()));
@@ -212,10 +230,14 @@ void main() {
     final server = File('../server/google.ts').readAsStringSync();
     String words(String name) => RegExp("const $name = '([^']+)'").firstMatch(server)![1]!;
     final expected =
-        '{${words('MONEY_WORDS')}} {${words('PAYMENT_WORDS')}} -in:sent -in:drafts -in:chats -category:promotions';
+        '({${words('MONEY_WORDS')}} {${words('PAYMENT_WORDS')}} -in:sent -in:drafts -in:chats -category:promotions) '
+        'OR (in:sent subject:"Sumbeam SMS")';
     expect(
       server,
-      contains('`{\${MONEY_WORDS}} {\${PAYMENT_WORDS}} -in:sent -in:drafts -in:chats -category:promotions`'),
+      contains(
+        '`({\${MONEY_WORDS}} {\${PAYMENT_WORDS}} -in:sent -in:drafts -in:chats -category:promotions) '
+        'OR (in:sent subject:"Sumbeam SMS")`',
+      ),
     );
     expect(moneyMail, expected);
   });

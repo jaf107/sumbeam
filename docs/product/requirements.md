@@ -59,8 +59,9 @@ When the app opens after a delay, it has to catch up on email first:
 | P16 | Add a device by having it show a QR code, which a device already in scans with its camera. That device asks first: "Add this computer? It will see all your money." | Decided, version 2 |
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided, version 2 |
 | P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided, version 2 |
-| P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Decided |
+| P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Replaced by P22 |
 | P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
+| P22 | On the iPhone, let a Shortcut send each bank SMS on as an email to the person's own Gmail, and read it with the other emails. Take only an email the person's own account sent, with the subject "Sumbeam SMS". Keep it as an SMS, at the time the SMS came. | Decided |
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
