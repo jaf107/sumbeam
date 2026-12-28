@@ -50,6 +50,7 @@ class DeviceTables {
       for (final MapEntry(key: column, value: fill) in known.entries)
         column: given.containsKey(column) ? given[column] : _fill(fill),
     };
+    if (!given.containsKey('id') && row.containsKey('id')) row['id'] = idFromKey(table, row) ?? row['id'];
     if (clash(table, row) != null) return null;
     this[table].add(row);
     return row;
@@ -81,6 +82,18 @@ class DeviceTables {
         }
       }
     }
+  }
+
+  /// A row that is known by more than its id, such as a message by its Gmail id or an entry by its key, gets an id made
+  /// from that. Then every device makes the same id for it, and sync finds one row instead of two.
+  String? idFromKey(String table, Row row) {
+    for (final key in onlyOnce[table] ?? const <List<String>>[]) {
+      // The server fills in the owner of a message itself, so here it may still be empty.
+      final values = [for (final column in key) column == 'user_id' ? row[column] ?? person : row[column]];
+      if (key.contains('id') || values.contains(null)) continue;
+      return idFrom([table, ...values]);
+    }
+    return null;
   }
 
   Object? _fill(String? fill) => switch (fill) {

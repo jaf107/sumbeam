@@ -105,6 +105,13 @@ abstract interface class Server {
   /// Keeps the data key, locked with the person's way back in, on our server, which can't open it (G15). A new device
   /// takes it from there when no other device is at hand.
   Future<void> keepWayBack(LockedKey locked);
+
+  /// Whether this device syncs with the person's other devices.
+  Future<bool> isSyncing();
+
+  /// Turns syncing on or off for this device. On, it sends everything at once, locked so only the person's devices can
+  /// read it.
+  Future<void> syncAcrossDevices({required bool on});
 }
 
 /// The server said no, or can't be reached. [message] is ready to show.

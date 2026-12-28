@@ -1,15 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/rows.dart';
+import '../money/make_id.dart';
+import '../recovery/locked_key.dart';
+import '../server/server.dart';
 import '../server/server_calls.dart';
+import '../sync/locked_change.dart';
+import '../sync/merge.dart';
 import 'clean_up_on_device.dart';
 import 'device_gmail.dart';
 import 'device_rest.dart';
 import 'device_sms.dart';
 import 'device_tables.dart';
+import 'rebuild_on_device.dart';
 import 'save_on_device.dart';
 
 /// Answers the app's calls on this device, in the shape our server answers them. Sign-in and the account still go to
@@ -94,8 +101,92 @@ class DeviceCalls extends ServerCalls {
       // Nothing unknown goes to the server by mistake.
       throw const ServerSaidNo(404, 'not_found');
     }
+    if (kept.sync.isOn) {
+      // Found now, so each change has the time it was made, even when it is sent much later.
+      kept.sync.waiting = [...kept.sync.waiting, ...findChanges(kept.tables, kept.sync, kept.sync.device(makeId))];
+    }
     await _keep(kept);
+    if (kept.sync.isOn) unawaited(syncNow().catchError((_) => false));
     return answer;
+  }
+
+  // Sync across devices
+
+  Future<bool> isSyncing() async => (await _open()).sync.isOn;
+
+  Future<void> syncAcrossDevices({required bool on}) async {
+    final kept = await _open();
+    kept.sync.isOn = on;
+    await _keep(kept);
+    if (on) await syncNow();
+  }
+
+  Future<bool>? _syncing;
+  var _syncAgain = false;
+
+  /// Merges the other devices' changes, and sends this device's. True when something arrived. One sync runs at a time,
+  /// and a change made meanwhile goes in one more round.
+  Future<bool> syncNow() {
+    if (_syncing != null) {
+      _syncAgain = true;
+      return _syncing!;
+    }
+    return _syncing = () async {
+      try {
+        var arrived = false;
+        do {
+          _syncAgain = false;
+          arrived = await _syncOnce() || arrived;
+        } while (_syncAgain);
+        return arrived;
+      } finally {
+        _syncing = null;
+      }
+    }();
+  }
+
+  static const _page = 1000;
+
+  Future<bool> _syncOnce() async {
+    final kept = await _open();
+    final sync = kept.sync;
+    if (!sync.isOn) return false;
+    final key = dataKeyIn(this.kept);
+    final device = sync.device(makeId);
+    var arrived = false;
+    String? newest;
+    for (var offset = 0; ; offset += _page) {
+      final from = sync.readFrom == null ? '' : '&made_at=gte.${Uri.encodeQueryComponent(sync.readFrom!)}';
+      final rows = (await super.get(
+        '/rest/v1/locked_changes?select=box,made_at&device_id=neq.$device$from&order=made_at,id&limit=$_page&offset=$offset',
+      ) as List).cast<Row>();
+      final changes = <Row>[];
+      for (final row in rows) {
+        // Another data key: this device must be added by one that syncs already. Nothing is merged, and nothing is lost.
+        changes.add(await openChange(row['box']! as String, key) ?? (throw const SyncNeedsKey()));
+        newest = row['made_at']! as String;
+      }
+      // What changed here first, also while this waited, so that merging can't write over it.
+      sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
+      arrived = mergeChanges(kept.tables, sync, changes) || arrived;
+      if (rows.length < _page) break;
+    }
+    if (arrived) rebuildOnDevice(kept.tables);
+    // A minute back, because a change that was being saved while this read may have an earlier time.
+    if (newest != null) {
+      sync.readFrom = DateTime.parse(newest).subtract(const Duration(minutes: 1)).toUtc().toIso8601String();
+    }
+    sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
+    await _keep(kept);
+    while (sync.waiting.isNotEmpty) {
+      final some = sync.waiting.take(200).toList();
+      await super.post('/rest/v1/locked_changes', [
+        for (final change in some) {'device_id': device, 'box': await lockChange(change, key)},
+      ]);
+      sync.waiting = sync.waiting.sublist(some.length);
+      await _keep(kept);
+    }
+    return arrived;
   }
 
   /// For [DeviceGmail], which asks the server only to swap the Google key.
@@ -107,8 +198,15 @@ class _Kept {
 
   final DeviceTables tables;
 
-  /// Gmail's state and when the clean-up last ran.
+  /// Gmail's state, sync's, and when the clean-up last ran.
   final Row state;
+
+  late final sync = SyncState(state['sync'] = state['sync'] as Row? ?? <String, Object?>{});
+}
+
+/// The other devices lock their changes with another data key. This device has to be added by one of them.
+class SyncNeedsKey extends ServerProblem {
+  const SyncNeedsKey() : super('Add this device from one that syncs already.');
 }
 
 /// Thrown when a request makes no sense, as the server's 400.

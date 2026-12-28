@@ -11,6 +11,7 @@ import '../shared/open_page.dart';
 import '../shared/room.dart';
 import '../shared/small_parts.dart';
 import '../shared/switch_row.dart';
+import '../sync/sync_row.dart';
 import 'download_entries.dart';
 import 'privacy_page.dart';
 
@@ -66,6 +67,7 @@ class PrivacyAndSecurityPage extends StatelessWidget {
         ListCard(
           children: [
             CardHeading('This ${RoomScope.deviceName(context)}'),
+            if (onDevice) const SyncRow(),
             SwitchRow(
               icon: AppIcon.lock,
               name: 'Ask for a passcode',
