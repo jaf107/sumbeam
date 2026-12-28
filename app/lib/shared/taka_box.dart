@@ -19,7 +19,7 @@ class TakaBox extends StatelessWidget {
     controller: controller,
     label: label,
     hint: '0',
-    typing: TextInputType.number,
+    typing: digitsOnly,
     formats: const [TakaFormat()],
     isRight: true,
     before: Padding(
