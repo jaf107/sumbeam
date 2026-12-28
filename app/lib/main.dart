@@ -19,14 +19,16 @@ import 'sync/hand_over.dart';
 const _address = String.fromEnvironment('SERVER');
 const _publicKey = String.fromEnvironment('PUBLIC_KEY');
 
-void main() {
+Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     for (final font in ['Manrope', 'Outfit', 'NotoSansBengali']) {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('fonts/$font-licence.txt'));
     }
   });
   final isReal = _address.isNotEmpty;
-  final kept = isReal ? keptHere() : KeptWhileOpen();
+  // Reading the Keychain needs Flutter's link to iOS, so it must be ready first.
+  WidgetsFlutterBinding.ensureInitialized();
+  final kept = isReal ? await keptHere() : KeptWhileOpen();
   final copy = phoneCopy();
   runApp(
     SumbeamApp(
