@@ -96,8 +96,9 @@ void main() {
     expect(button(RegExp('change the period')), findsNothing);
     await tap(tester, '7 days');
     expect(words('Spent in the last 7 days'), findsOneWidget);
-    // Beside the numbers, not below them.
-    expect(tester.getTopLeft(words('Coming up')).dy, lessThan(tester.getTopLeft(words('7 days')).dy));
+    // Beside the numbers, not below them, and the entries of what is picked above what is coming.
+    expect(tester.getTopLeft(words('Latest')).dy, lessThan(tester.getTopLeft(words('7 days')).dy));
+    expect(tester.getTopLeft(words('Latest')).dy, lessThan(tester.getTopLeft(words('Coming up')).dy));
   });
 
   testWidgets('Activity opens an entry beside the list, and another in its place', (tester) async {
