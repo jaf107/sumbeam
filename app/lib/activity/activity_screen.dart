@@ -1,20 +1,24 @@
 import 'package:flutter/widgets.dart';
 
 import '../entries/add_entry.dart';
+import '../entries/ask.dart';
 import '../entries/entry_page.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/changes.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
 import '../shared/big_button.dart';
+import '../shared/bottom_bar.dart';
 import '../shared/open_page.dart';
 import '../shared/room.dart';
 import '../shared/scroll_page.dart';
 import '../shared/search_field.dart';
 import '../shared/segments.dart';
+import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
 import 'activity_days.dart';
 import 'day_card.dart';
@@ -40,6 +44,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
   late EntryKind? _kind = widget.start.kind;
   late final _search = TextEditingController(text: widget.start.search);
 
+  /// The ids of the ticked entries while several are picked, and null otherwise.
+  Set<String>? _picked;
+
   @override
   void dispose() {
     _search.dispose();
@@ -60,7 +67,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         PageButtons(data: money),
       ],
     );
-    return ScrollPage(
+    final page = ScrollPage(
       title: 'Activity',
       buttons: buttons,
       slivers: [
@@ -71,12 +78,103 @@ class _ActivityScreenState extends State<ActivityScreen> {
           itemCount: days.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: DayCard(day: days[i], today: money.today, choice: choice),
+            child: DayCard(
+              day: days[i],
+              today: money.today,
+              choice: choice,
+              picked: _picked,
+              onTick: (entry) =>
+                  setState(() => _picked!.contains(entry.id) ? _picked!.remove(entry.id) : _picked!.add(entry.id)),
+            ),
           ),
         ),
+        // Room for the bar, so the last entry can still be ticked.
+        if (_picked != null) const SliverToBoxAdapter(child: SizedBox(height: 120)),
+      ],
+    );
+    final picked = _picked;
+    if (picked == null) return page;
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        Positioned(left: 0, right: 0, bottom: _barSpace(context), child: _pickedBar(money, picked)),
       ],
     );
   }
+
+  /// Above the bottom bar, where the notices show. A notice only comes once the picking is done.
+  double _barSpace(BuildContext context) => Room.of(context).isWide
+      ? MediaQuery.paddingOf(context).bottom + 24
+      : BottomBar.spaceBelow(context) + BottomBar.height + 12;
+
+  Widget _pickedBar(MyMoney money, Set<String> picked) {
+    final look = Look.of(context);
+    final entries = [...money.entries.where((e) => picked.contains(e.id))];
+    final spent = entries.where((e) => e.kind == EntryKind.spent).fold(0, (sum, e) => sum + e.amount);
+    final count = '${entries.length} picked${spent > 0 ? ', ${showTaka(spent)}' : ''}';
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: look.card,
+              borderRadius: BorderRadius.circular(look.corner),
+              border: Border.all(color: look.line, width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(liveRegion: true, child: Words(count, color: look.quietInk)),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: SmallButton(
+                        'Category',
+                        icon: AppIcon.tag,
+                        isMain: true,
+                        onTap: () {
+                          if (entries.isNotEmpty) _giveCategory(entries);
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: SmallButton(
+                        'Label',
+                        icon: AppIcon.tag,
+                        onTap: () {
+                          if (entries.isEmpty) return;
+                          askLabel(context, [...picked], onDone: () => setState(() => _picked = null));
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _giveCategory(List<Entry> entries) => askCategory(
+    context,
+    title: entries.length == 1 ? 'Category' : 'Category for ${entries.length}',
+    onChoose: (category) {
+      final store = MoneyScope.read(context);
+      final count = entries.where((e) => e.kind == EntryKind.spent).length;
+      store.change(
+        store.now.withCategoryFor(entries, category),
+        notice: count == 1 ? '1 entry in $category' : '$count entries in $category',
+      );
+      setState(() => _picked = null);
+    },
+  );
 
   Widget _top(MyMoney money, Widget buttons, ActivityChoice choice, List<ActivityDay> days) {
     final quiet = Look.of(context).quietInk;
@@ -131,9 +229,21 @@ class _ActivityScreenState extends State<ActivityScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             // Read out as it changes, since the cards below are out of a screen reader's sight.
-            child: Semantics(
-              liveRegion: choice.isSearching,
-              child: Words(_found(days, isSearching: choice.isSearching), color: quiet),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: choice.isSearching,
+                    child: Words(_found(days, isSearching: choice.isSearching), color: quiet),
+                  ),
+                ),
+                SmallButton(
+                  _picked == null ? 'Select' : 'Done',
+                  icon: _picked == null ? AppIcon.check : AppIcon.close,
+                  onTap: () => setState(() => _picked = _picked == null ? {} : null),
+                ),
+              ],
             ),
           ),
       ],

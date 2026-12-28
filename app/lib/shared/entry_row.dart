@@ -9,10 +9,11 @@ import '../money/money_store.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
 import 'split_page.dart';
+import 'tick_box.dart';
 
-/// One entry in any list. Tapping it opens the entry.
+/// One entry in any list. Tapping it opens the entry, or ticks it while several are picked.
 class EntryRow extends StatelessWidget {
-  const EntryRow(this.entry, {super.key, this.today, this.detail, this.hasLine = true});
+  const EntryRow(this.entry, {super.key, this.today, this.detail, this.hasLine = true, this.isTicked, this.onTick});
 
   final Entry entry;
 
@@ -23,12 +24,17 @@ class EntryRow extends StatelessWidget {
   final String? detail;
   final bool hasLine;
 
+  /// Null unless several are being picked.
+  final bool? isTicked;
+  final VoidCallback? onTick;
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final money = MoneyScope.of(context).now;
     return ListRow(
       icon: money.iconFor(entry),
+      picture: isTicked == null ? null : TickBox(isTicked!),
       name: entry.shownName,
       detail:
           detail ??
@@ -43,7 +49,7 @@ class EntryRow extends StatelessWidget {
       },
       hasLine: hasLine,
       isOpen: Beside.isOpen(context, EntryPage(entry.id)),
-      onTap: () => openPage(context, EntryPage(entry.id)),
+      onTap: onTick ?? () => openPage(context, EntryPage(entry.id)),
     );
   }
 }

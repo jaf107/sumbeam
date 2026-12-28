@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../look/tone.dart';
 import '../money/changes.dart';
+import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../settings/settings.dart';
 import '../shared/ask_name_and_icon.dart';
@@ -102,15 +103,25 @@ void askIncomeKind(
   );
 }
 
-/// Puts a label on an entry, or takes one off. A label says why, such as a trip, whatever the category is.
-void askLabel(BuildContext context, String entryId) {
+/// Puts a label on entries, or takes one off. A label says why, such as a trip, whatever the category is.
+///
+/// With several entries, a label that all of them have is taken off all of them, and any other is put on all.
+void askLabel(BuildContext context, List<String> entryIds, {VoidCallback? onDone}) {
   final store = MoneyScope.read(context);
-  void put(List<String> Function(List<String> labels) change, String notice) {
-    final entry = store.now.entries.where((e) => e.id == entryId).firstOrNull;
-    if (entry != null) store.change(store.now.withLabels(entry, change(entry.labels)), notice: notice);
+  List<Entry> chosen() => [...store.now.entries.where((e) => entryIds.contains(e.id))];
+  void put(String label, {required bool isOn}) {
+    final entries = chosen();
+    if (entries.isEmpty) return;
+    final count = entries.length == 1 ? '' : ' on ${entries.length} entries';
+    store.change(
+      store.now.withLabelFor(entries, label, isOn: isOn),
+      notice: isOn ? 'Label added$count' : 'Label removed${count.replaceFirst(' on ', ' from ')}',
+    );
+    onDone?.call();
   }
 
-  final now = store.now.entries.where((e) => e.id == entryId).firstOrNull?.labels ?? const [];
+  final now = chosen();
+  bool hasAll(String label) => now.isNotEmpty && now.every((e) => e.labels.contains(label));
   final own = store.now.settings.ownLabels;
   void open() => _addOwn(
     context,
@@ -119,7 +130,7 @@ void askLabel(BuildContext context, String entryId) {
     hint: 'For example, Sylhet trip',
     taken: own,
     add: (settings, name) => settings.copyWith(ownLabels: [...settings.ownLabels, name]),
-    onAdded: (name) => put((labels) => [...labels, name], 'Label added'),
+    onAdded: (name) => put(name, isOn: true),
   );
   // With nothing to choose from yet, the first one is made right away.
   if (own.isEmpty) return open();
@@ -131,10 +142,8 @@ void askLabel(BuildContext context, String entryId) {
         SheetChoice(
           name: label,
           icon: store.now.iconOf(label),
-          isChosen: now.contains(label),
-          onTap: () => now.contains(label)
-              ? put((labels) => [...labels.where((one) => one != label)], 'Label removed')
-              : put((labels) => [...labels, label], 'Label added'),
+          isChosen: hasAll(label),
+          onTap: () => put(label, isOn: !hasAll(label)),
         ),
     ],
     onNew: open,

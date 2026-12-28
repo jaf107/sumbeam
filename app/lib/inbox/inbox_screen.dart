@@ -176,7 +176,7 @@ class _InboxScreenState extends State<InboxScreen> {
       openLabel: 'See more',
       onOpen: open,
       onUndo: () => takeBack(context, question),
-      onLabel: given?.entryId == null ? null : () => askLabel(context, given!.entryId!),
+      onLabel: given?.entryId == null ? null : () => askLabel(context, [given!.entryId!]),
       buttons: [
         for (final answer in answers.length > 3 ? answers.take(2) : answers)
           TodoButton(
