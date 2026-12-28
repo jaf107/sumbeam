@@ -411,6 +411,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | T2 | Learn from corrections. Use the new category for that shop from then on, and offer to change its past entries. | Decided |
 | T3 | Ask once for each new shop it can’t sort. Until then, count the entry as “Not sorted”. | Decided |
 | T4 | Let the person add, rename and remove categories. Entries in a removed one move to a category they pick. | Decided |
+| T14 | Start with these categories: Food, Shopping, Bills, Transport, Health, Household, Fun, Gifts, Family, Learning, Travel, Donation and Other. | Decided |
 
 ### Special kinds of money
 

@@ -226,6 +226,8 @@ AppIcon iconForCategory(String category) => switch (category) {
   'Gifts' => AppIcon.gift,
   'Family' => AppIcon.people,
   'Learning' => AppIcon.book,
+  'Travel' => AppIcon.plane,
+  'Donation' => AppIcon.giving,
   'Not sorted' => AppIcon.help,
   _ => AppIcon.tag,
 };

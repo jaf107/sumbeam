@@ -6,7 +6,9 @@ import '../money/question.dart';
 final _hints = {
   'Food': RegExp(r'restaurant|cafe|coffee|grill|kitchen|bakery|food|pizza|burger|biryani|dine|sweets|kabab|tea\b'),
   'Health': RegExp(r'pharma|hospital|clinic|medic|diagnostic|dental|doctor|health|lab\b'),
-  'Transport': RegExp(r'uber|pathao|travel|airline|airways|\bair\b|railway|\bbus\b|petrol|filling|fuel|cng|parking'),
+  'Travel': RegExp(r'hotel|resort|airline|airways|\bair\b|travel|tour|visa'),
+  'Transport': RegExp(r'uber|pathao|railway|\bbus\b|petrol|filling|fuel|cng|parking'),
+  'Donation': RegExp(r'welfare|charity|foundation|trust fund|masjid|mosque|madrasa|orphan|zakat|sadaqah|donat'),
   'Learning': RegExp(r'school|college|universit|academy|\bexams?\b|course|book|education|\btest'),
   'Bills': RegExp(r'electric|desco|dpdc|wasa|\bgas\b|internet|telecom|broadband|recharge|insurance|utility'),
   'Household': RegExp(r'furniture|hardware|electronics|home\b'),
