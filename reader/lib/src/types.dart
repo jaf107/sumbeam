@@ -215,16 +215,15 @@ class Account {
   });
 
   factory Account.fromJson(Map<String, Object?> json) {
-    // A blank one would match every message, so it says nothing.
-    List<String> texts(String key) => [
-      ...?(json[key] as List<Object?>?)?.cast<String>().where((t) => t.trim().isNotEmpty),
-    ];
+    List<String> all(String key) => [...?(json[key] as List<Object?>?)?.cast<String>()];
+    // A blank tail or name would match every message, so it says nothing.
+    List<String> texts(String key) => [...all(key).where((t) => t.trim().isNotEmpty)];
     return Account(
       id: json['id']! as String,
       name: json['name']! as String,
       type: json['type']! as String,
       tails: texts('tails'),
-      senders: texts('senders'),
+      senders: all('senders'),
       aliases: texts('aliases'),
     );
   }
@@ -240,6 +239,13 @@ class Account {
 
   /// Used when a message names no account, as wallets do.
   final List<String> senders;
+
+  /// Whether a message from [sender] is from this account. A blank sender, as a pasted SMS has, claims only messages
+  /// that have no sender either, never one from a named sender.
+  bool isSentBy(String sender) {
+    final from = sender.trim().toLowerCase();
+    return senders.any((s) => s.trim().isEmpty ? from.isEmpty : from.contains(s.trim().toLowerCase()));
+  }
 
   /// Names other institutions use for this one, such as "Trust Bank".
   final List<String> aliases;

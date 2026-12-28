@@ -159,7 +159,7 @@ test('nothing new appears on an account that was removed, and what was there sta
   assert.equal(await count('public.entries'), 3);
 });
 
-test('an account saved with a blank sender claims no SMS, so the SMS is asked about', async () => {
+test('a removed account with a blank sender never hides an SMS from a named sender', async () => {
   await db.query(`update public.accounts set senders = '{""}', status = 'removed', status_at = now() - interval '1 day'`);
   await call('/add', { text: PAYMENT, sender: 'OtherPay' }, { key: await newKey() });
   assert.equal(await count('public.entries'), 0);

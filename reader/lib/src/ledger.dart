@@ -220,8 +220,7 @@ String _questionKey(Question q) => switch (q) {
 
 /// Which message a question is about, for one the reader couldn't understand.
 Map<String, Object?> _whereFrom(Message m, List<Account> accounts) {
-  final sender = m.sender.toLowerCase();
-  final account = accounts.where((a) => a.senders.any((s) => sender.contains(s.toLowerCase()))).firstOrNull;
+  final account = accounts.where((a) => a.isSentBy(m.sender)).firstOrNull;
   return {'channel': m.channel, 'sender': m.sender, 'at': _iso(m.receivedAt), 'account': ?account?.id};
 }
 

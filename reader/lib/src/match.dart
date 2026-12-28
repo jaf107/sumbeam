@@ -336,10 +336,7 @@ class _Matcher {
     return accounts.firstWhereOrNull((a) => a.aliases.any((x) => lower.contains(x.toLowerCase())))?.id;
   }
 
-  String? _bySender(String sender) {
-    final lower = sender.toLowerCase();
-    return accounts.firstWhereOrNull((a) => a.senders.any((s) => lower.contains(s.toLowerCase())))?.id;
-  }
+  String? _bySender(String sender) => accounts.firstWhereOrNull((a) => a.isSentBy(sender))?.id;
 
   // Step 1: make an entry from each message, or join it to the entry that is already there.
 

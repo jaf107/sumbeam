@@ -40,27 +40,32 @@ void main() {
     expect(open(), 1);
   });
 
-  test('an account saved with a blank sender claims no SMS, so the SMS is asked about', () {
+  test('a removed account with a blank sender keeps its old SMS, and never hides an emailed one from a bank', () {
     final tables = DeviceTables(person: '00000000-0000-4000-8000-000000000001');
-    tables.add('accounts', {
+    final blank = tables.add('accounts', {
       'name': 'New account',
       'type': 'wallet',
       'senders': [''],
       'status': 'removed',
-      'status_at': '2026-12-01T00:00:00Z',
+      'status_at': '2026-12-09T00:00:00Z',
       'created_at': '2026-11-01T00:00:00Z',
-    });
-    const id = '00000000-0000-4000-8000-0000000000b1', at = '2026-12-08T10:00:00Z';
-    const text =
-        'Payment Tk 500.00 to SAMPLE SHOP is successful. Balance Tk 1,500.00. TrxID AAA1BBB2CC at 08/12/2026 16:00';
-    tables.add('messages', {'id': id, 'channel': 'sms', 'sender': 'SamplePay', 'received_at': at});
-    tables.add('readings', {
-      'message_id': id,
-      'result': plain(read(text, DateTime.parse(at))),
-      'reader_version': readerVersion,
-    });
+    })!;
+    // A pasted SMS before the removal, and one the Shortcut emailed afterwards with the bank's name.
+    for (final (id, sender, at, trx) in [
+      ('00000000-0000-4000-8000-0000000000b1', '', '2026-12-08T10:00:00Z', 'AAA1BBB2CC'),
+      ('00000000-0000-4000-8000-0000000000b2', 'SamplePay', '2026-12-10T10:00:00Z', 'DDD3EEE4FF'),
+    ]) {
+      final text =
+          'Payment Tk 500.00 to SAMPLE SHOP is successful. Balance Tk 1,500.00. TrxID $trx at ${at.substring(8, 10)}/12/2026 16:00';
+      tables.add('messages', {'id': id, 'channel': 'sms', 'sender': sender, 'received_at': at});
+      tables.add('readings', {
+        'message_id': id,
+        'result': plain(read(text, DateTime.parse(at))),
+        'reader_version': readerVersion,
+      });
+    }
     rebuildOnDevice(tables);
-    expect(tables['entries'], isEmpty);
-    expect([for (final q in tables['questions']) q['type']], ['new_account']);
+    expect([for (final e in tables['entries']) e['from_account']], [blank['id']]);
+    expect([for (final q in tables['questions']) (q['detail']! as Map)['sender']], ['SamplePay']);
   });
 }
