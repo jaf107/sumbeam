@@ -127,7 +127,7 @@ class GmailReader {
     }
 
     /// Reads the ones not seen yet, up to the limit of one run. Returns how many are left, and when the first and last came.
-    Future<({int left, int oldest, int newest})> readSome(List<String> ids) async {
+    Future<({int left, int? oldest, int newest})> readSome(List<String> ids) async {
       final waiting = ids.where((id) => !known.contains(id)).toList();
       final batch = waiting.take(_batch - looked).toList();
       final times = <int>[];
@@ -153,7 +153,12 @@ class GmailReader {
         }
       }
       looked += done;
-      return (left: waiting.length - done, oldest: times.fold(1 << 52, min), newest: times.fold(0, max));
+      // Not a big start number for the oldest: the web counts shifts in 32 bits, so 1 << 52 would be 1970.
+      return (
+        left: waiting.length - done,
+        oldest: times.isEmpty ? null : times.reduce(min),
+        newest: times.fold(0, max),
+      );
     }
 
     final newMail = await readSome((await unlessLimited(_list(access, from)) ?? []).reversed.toList());
@@ -173,8 +178,8 @@ class GmailReader {
         final older = await readSome(listed);
         if (older.left == 0) {
           covered = start;
-        } else if (older.oldest < covered.millisecondsSinceEpoch) {
-          covered = DateTime.fromMillisecondsSinceEpoch(older.oldest, isUtc: true);
+        } else if (older.oldest case final oldest? when oldest < covered.millisecondsSinceEpoch) {
+          covered = DateTime.fromMillisecondsSinceEpoch(oldest, isUtc: true);
         }
       }
     }
