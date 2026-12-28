@@ -19,7 +19,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | Folder | Holds |
 | --- | --- |
 | `lib/home/` | Home. `home_numbers.dart` works out the numbers and the other files draw them |
-| `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days |
+| `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days. `label_trip_page.dart` labels a trip, found by `money/trips.dart` |
 | `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change. `edit_account.dart` renames and merges. `name_picker.dart` and `known_names.dart` offer the banks and MFS of Bangladesh |
 | `lib/why/` | The message behind an account or entry. `reasons.dart` says what each marked word decided |
 | `lib/coming_up/` | Bills, salary and other money still to come. `lib/money/coming_up.dart` works the list out |

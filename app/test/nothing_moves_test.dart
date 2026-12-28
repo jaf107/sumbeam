@@ -254,6 +254,15 @@ void main() {
     await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
   });
 
+  _onEveryWindow('ticking a trip’s payment moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withTrip, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    await tap(tester, 'Label a trip');
+    await _bring(tester, _area(RegExp('^Sample Market')));
+    final list = {'the payment': _area(RegExp('^Sample Market')), 'the next one': _area(RegExp('^Sample Taxi'))};
+    await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Sample Market')), list);
+  });
+
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));

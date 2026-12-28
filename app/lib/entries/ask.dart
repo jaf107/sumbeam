@@ -150,6 +150,37 @@ void askLabel(BuildContext context, List<String> entryIds, {VoidCallback? onDone
   );
 }
 
+/// Chooses one label, or makes a new one, without putting it on anything yet.
+void chooseLabel(BuildContext context, {String? chosen, required ValueChanged<String> onChoose}) {
+  final store = MoneyScope.read(context);
+  final own = store.now.settings.ownLabels;
+  void open() => _addOwn(
+    context,
+    title: 'New label',
+    help: 'For things that belong together, such as a trip.',
+    hint: 'For example, Sylhet trip',
+    taken: own,
+    add: (settings, name) => settings.copyWith(ownLabels: [...settings.ownLabels, name]),
+    onAdded: onChoose,
+    tells: false,
+  );
+  if (own.isEmpty) return open();
+  showPicks(
+    context,
+    title: 'Label',
+    choices: [
+      for (final label in own)
+        SheetChoice(
+          name: label,
+          icon: store.now.iconOf(label),
+          isChosen: label == chosen,
+          onTap: () => onChoose(label),
+        ),
+    ],
+    onNew: open,
+  );
+}
+
 void _addOwn(
   BuildContext context, {
   required String title,
@@ -158,6 +189,7 @@ void _addOwn(
   required List<String> taken,
   required Settings Function(Settings settings, String name) add,
   required ValueChanged<String> onAdded,
+  bool tells = true,
 }) => openFullPage(
   context,
   AskNameAndIcon(
@@ -170,7 +202,8 @@ void _addOwn(
       final settings = add(store.now.settings, name);
       store.change(
         store.now.copyWith(settings: settings.copyWith(ownIcons: {...settings.ownIcons, name: icon})),
-        notice: '$name added',
+        // Without a notice when the label is only chosen, since it would cover the button that uses it.
+        notice: tells ? '$name added' : null,
       );
       onAdded(name);
     },

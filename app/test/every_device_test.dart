@@ -194,6 +194,11 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Select');
         await _fits(tester, 'several picked');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withTrip);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Label a trip');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
