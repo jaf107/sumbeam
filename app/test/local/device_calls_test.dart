@@ -69,6 +69,22 @@ void main() {
     expect(why['text'], contains('Sample Charity'));
   });
 
+  test('a message read with older rules is read again, and keeps its pieces as plain JSON', () async {
+    await device().post('/functions/v1/sms/paste', {'text': _sms});
+    final kept = jsonDecode((await copy.read('device'))!) as Map<String, Object?>;
+    Map<String, Object?> reading() =>
+        (((kept['tables']! as Map)['rows'] as Map)['readings'] as List).single as Map<String, Object?>;
+    reading()
+      ..['reader_version'] = 0
+      ..['pieces'] = null;
+    await copy.write('device', jsonEncode(kept));
+    await device().post('/functions/v1/gmail/rebuild');
+    final again = jsonDecode((await copy.read('device'))!) as Map<String, Object?>;
+    final row = (((again['tables']! as Map)['rows'] as Map)['readings'] as List).single as Map;
+    expect(row['reader_version'], greaterThan(0));
+    expect((jsonDecode(row['pieces'] as String) as List).first, containsPair('what', isA<String>()));
+  });
+
   test('Gmail’s key is kept on the device, never on the server, and goes when Gmail is turned off', () async {
     final calls = device();
     await calls.post('/functions/v1/gmail/start', {'choice': 'month'});
