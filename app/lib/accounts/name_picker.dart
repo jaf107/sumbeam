@@ -113,8 +113,8 @@ class NamePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final typed = name.text.trim();
     final isKnown = isKnownName(kind, typed);
-    final found = knownNames(kind, typed);
-    final names = isKnown ? [typed, ...found.where((n) => n != typed)] : found;
+    // A picked name stays first, with the most used under it, so another one is one tap away.
+    final names = isKnown ? [typed, ...knownNames(kind, '').where((n) => n != typed)] : knownNames(kind, typed);
     final keepsTyped = typed.isNotEmpty && !isKnown;
     final rows = <Widget>[
       for (final known in names.take(keepsTyped ? shownNames - 1 : shownNames))
