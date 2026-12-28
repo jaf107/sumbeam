@@ -39,11 +39,22 @@ class DeviceCalls extends ServerCalls {
 
   Future<_Kept>? _opening;
 
-  /// Reads what this device keeps, once. It starts empty for someone new, or for another person on this browser.
-  Future<_Kept> _open() => _opening ??= () async {
+  /// Reads what this device keeps, once. It starts empty for someone new, or for another person on this browser. A read
+  /// that fails is tried again on the next call.
+  Future<_Kept> _open() => _opening ??= _read().catchError((Object problem) {
+    _opening = null;
+    throw problem;
+  });
+
+  Future<_Kept> _read() async {
     final person = (await super.get('/auth/v1/user') as Row)['id']! as String;
-    final text = await copy.read(_name);
-    final json = text == null ? null : jsonDecode(text) as Row;
+    final json = switch (copy) {
+      final KeepsTables phone => await phone.readTables(),
+      _ => switch (await copy.read(_name)) {
+        final text? => jsonDecode(text) as Row,
+        null => null,
+      },
+    };
     final kept = json != null && (json['tables'] as Row)['person'] == person
         ? _Kept(DeviceTables.fromJson(json['tables']! as Row, clock: _clock), json)
         : _Kept(DeviceTables(person: person, clock: _clock), {});
@@ -55,9 +66,15 @@ class DeviceCalls extends ServerCalls {
       await _keep(kept);
     }
     return kept;
-  }();
+  }
 
-  Future<void> _keep(_Kept kept) => copy.write(_name, jsonEncode({...kept.state, 'tables': kept.tables.toJson()}));
+  Future<void> _keep(_Kept kept) async {
+    final whole = {...kept.state, 'tables': kept.tables.toJson()};
+    await switch (copy) {
+      final KeepsTables phone => phone.writeTables(whole),
+      _ => copy.write(_name, jsonEncode(whole)),
+    };
+  }
 
   @override
   void forgetSignIn() {

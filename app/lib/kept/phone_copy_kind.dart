@@ -26,3 +26,12 @@ class CopyWhileOpen implements PhoneCopy {
   @override
   Future<void> forget() async => _kept.clear();
 }
+
+/// A copy that keeps the device's tables as real tables, as the phone's database does, instead of as one long text.
+abstract interface class KeepsTables {
+  /// What [writeTables] wrote, or null.
+  Future<Map<String, Object?>?> readTables();
+
+  /// Keeps the device's state with its tables under `tables`, as `DeviceTables.toJson` writes them.
+  Future<bool> writeTables(Map<String, Object?> whole);
+}

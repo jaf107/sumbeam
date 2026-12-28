@@ -29,7 +29,7 @@ Future<void> main() async {
   // Reading the Keychain needs Flutter's link to iOS, so it must be ready first.
   WidgetsFlutterBinding.ensureInitialized();
   final kept = isReal ? await keptHere() : KeptWhileOpen();
-  final copy = phoneCopy();
+  final copy = phoneCopy(kept);
   runApp(
     SumbeamApp(
       server: isReal
