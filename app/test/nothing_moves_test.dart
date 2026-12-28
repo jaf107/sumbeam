@@ -212,6 +212,15 @@ void main() {
     await _staysPut(tester, 'a category', () => _press(tester, 'Household'), list);
   });
 
+  _onEveryWindow('a tap on a question’s bar moves no bar', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    await _bring(tester, _area(RegExp('^Moved to yourself')));
+    await tap(tester, RegExp('^Moved to yourself'));
+    final bars = {'the first bar': _area('Question 1 of 5'), 'the last bar': _area('Question 5 of 5')};
+    await _staysPut(tester, 'a bar', () => _press(tester, 'Question 3 of 5'), bars);
+  });
+
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));

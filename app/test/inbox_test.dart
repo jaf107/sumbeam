@@ -11,6 +11,8 @@ import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/taka.dart';
 
+import 'package:sumbeam/shared/tap_area.dart';
+
 import 'support.dart';
 
 MyMoney _with({List<Question>? questions, List<Account>? accounts, DateTime? today}) => MyMoney(
@@ -304,6 +306,42 @@ void main() {
       await tester.tap(button(RegExp('^${purchases.first.name}')).last);
       await tester.pumpAndSettle();
       expect(find.textContaining('${purchases.first.name}, now'), findsOneWidget);
+    });
+  });
+
+  group('the question page', () {
+    testWidgets('a tap on a bar opens that question, and the bars keep their order', (tester) async {
+      await openApp(tester);
+      await _openInbox(tester);
+      await tap(tester, RegExp('^Paid twice'));
+      final bars = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Question '));
+      final labels = [for (final bar in bars.evaluate()) (bar.widget as TapArea).label];
+      await tap(tester, labels.first);
+      expect(find.byWidgetPredicate((w) => w is TapArea && w.label == labels.first && w.isChosen == true), findsOne);
+      expect([for (final bar in bars.evaluate()) (bar.widget as TapArea).label], labels);
+    });
+
+    testWidgets('a shop question says which message it came from, and opens it', (tester) async {
+      final shop = december.entries.firstWhere((e) => e.name == 'M S Enterprise');
+      final withMessage = Entry(
+        id: shop.id,
+        kind: shop.kind,
+        day: shop.day,
+        name: shop.name,
+        category: shop.category,
+        amount: shop.amount,
+        account: shop.account,
+        source: EntrySource.sms,
+        messages: const ['m1'],
+      );
+      await openApp(
+        tester,
+        data: december.copyWith(entries: [for (final e in december.entries) e.id == shop.id ? withMessage : e]),
+      );
+      await _openInbox(tester);
+      await tap(tester, RegExp('^M S Enterprise'));
+      await tap(tester, RegExp('^From an SMS'));
+      expect(find.text('Why this entry'), findsOneWidget);
     });
   });
 
