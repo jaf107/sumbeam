@@ -4,6 +4,7 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../recovery/locked_key.dart';
 import '../server/email_start.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
@@ -170,6 +171,9 @@ class MadeUpServer implements Server {
 
   @override
   Future<void> signOut({bool evenIfUnsaved = false}) async {}
+
+  @override
+  Future<void> keepWayBack(LockedKey locked) async {}
 
   @override
   Future<void> deleteAccount() async {}

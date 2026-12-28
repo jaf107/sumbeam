@@ -9,6 +9,7 @@ import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../recovery/locked_key.dart';
 import '../saving/change.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
@@ -130,6 +131,12 @@ class RealServer implements Server {
     // First this phone, so nothing stays on it even without internet.
     await _keeper.forget();
     await _email.signOut();
+  }
+
+  @override
+  Future<void> keepWayBack(LockedKey locked) async {
+    final me = (await _calls.get('/auth/v1/user') as Row)['id'];
+    await _calls.put('/rest/v1/locked_keys?user_id=eq.$me', {'user_id': me, 'locked': locked.toJson()});
   }
 
   @override
