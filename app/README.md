@@ -34,6 +34,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/loading/` | Turns the rows the server sends into what the screens show |
 | `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |
 | `lib/kept/` | The encrypted copy on this phone |
+| `lib/local/` | The same tables as our database, kept on the device, and the same rebuild. Nothing uses it yet. `columns.dart` is made from the migrations by `test/device_columns.test.ts` |
 | `lib/settings/` | Settings and the pages behind it. `settings_screen.dart` lists the groups, and each group has its own page. `settings.dart` holds what the person chose |
 | `lib/look/` | Colours, fonts, text sizes, icons and which bank has which logo (the pictures are in `logos/`). Screens never name a colour themselves |
 | `lib/money/` | What an entry, an account and a bill are, and how amounts and days are written |
