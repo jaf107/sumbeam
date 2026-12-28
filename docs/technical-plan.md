@@ -90,6 +90,10 @@ The requirements say what must be protected. These rules say how.
 | G10 | Have an outside expert test the security before anyone but Mahin uses the app. | Decided |
 | G11 | For email sign-in, send a one-time code instead of asking for a password. Link Apple or Google only while the person is signed in, and never merge two accounts by themselves. | Suggested |
 
+| G12 | Keep the phone's data in SQLite, encrypted with SQLCipher. The web app keeps its copy in the browser's own storage, encrypted with the same key. | Suggested |
+| G13 | Make the key for the locked cloud copy from the 12-word recovery phrase. Keep it in the phone's secure storage, and never send the words or the key to our server. | Suggested |
+| G14 | Store the locked copy as encrypted changes, one row per change, with only the owner, a device and a time in plain text. Each device merges changes itself, and a change the person made is never undone by a sync. | Suggested |
+
 G5 matters because Claude is connected to the Supabase account now. Without it, Claude could read real entries while building.
 
 ## 5. Hosting and domain

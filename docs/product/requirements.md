@@ -16,6 +16,7 @@ This is what version 1 must do, not what is finished. [status.md](../status.md) 
 | T5, T10 | The person can add kinds of money in, and labels such as a trip, each with an icon. | 27 December |
 | C16 | A rise on a card is never income. The app asks if it was a refund or a paid bill. | 27 December |
 | A2 | The first reading adds the accounts it finds by itself. Later ones wait under “Finish setting up”. | 27 December |
+| P3, P9 | A phone-only user can turn on a locked cloud copy (P10 to P12). It needs a sign-in and sends locked data to our server, but our server can't read it. It gives a second phone and the web app. | 28 December |
 
 ## 1. Security and privacy
 
@@ -25,7 +26,7 @@ Sumbeam can read alerts about money, but it can never move money. It keeps as li
 - **From SMS:** an installed app sorts them on the phone. Login codes and personal messages never leave it.
 - **Kept on our server, encrypted and locked to the person:** entries (amount, shop, date and account), transaction messages with long numbers cut to four digits, and the Gmail key in a vault. That key can only read.
 
-That is cloud sync. The server is in Mumbai, India, so people in Bangladesh must agree to their data being kept abroad. With the phone-only choice, the phone does all of this and nothing reaches our server.
+That is cloud sync. The server is in Mumbai, India, so people in Bangladesh must agree to their data being kept abroad. With the phone-only choice, the phone does all of this and nothing reaches our server. A phone-only user can also keep a locked copy in the cloud, which only their own key opens.
 
 ### Two ways to keep your data
 
@@ -33,17 +34,18 @@ Each person chooses between cloud sync and keeping everything on their phone. Th
 
 Both are in version 1 (decided by Mahin). Cloud sync is built first, and phone-only is added before anyone else uses the app.
 
-|  | Cloud sync | On this phone only |
-| --- | --- | --- |
-| Signing in | With Apple or Google | Not needed |
-| Who can read the bank emails | The person and our server | Only the person |
-| Email entries on iPhone | About every five minutes, even with the app closed | When the app is opened, sometimes sooner |
-| Email entries on Android | About every five minutes, even with the app closed | Often with the app closed, but some phones delay it |
-| bKash and bank SMS | By themselves | By themselves |
-| Bill reminders | On time | On time |
-| Late salary and Inbox alerts | On time | Only after the phone has checked email |
-| New or lost phone | Sign in and everything is back | Restore a backup file, or start again |
-| Second phone, web app, and sharing in version 2 | Yes | No |
+|  | Cloud sync | On this phone only | On this phone, with a locked cloud copy |
+| --- | --- | --- | --- |
+| Signing in | With Apple or Google | Not needed | With email or Google |
+| Who can read the bank emails | The person and our server | Only the person | Only the person |
+| Email entries on iPhone | About every five minutes, even with the app closed | When the app is opened, sometimes sooner | As phone-only |
+| Email entries on Android | About every five minutes, even with the app closed | Often with the app closed, but some phones delay it | As phone-only |
+| bKash and bank SMS | By themselves | By themselves | By themselves |
+| Bill reminders | On time | On time | On time |
+| Late salary and Inbox alerts | On time | Only after the phone has checked email | As phone-only |
+| New or lost phone | Sign in and everything is back | Restore a backup file, or start again | Sign in and type the 12-word recovery phrase |
+| Second phone and web app | Yes | No | Yes |
+| Sharing in version 2 | Yes | No | Not worked out yet |
 
 iPhone decides when a closed app may run, and [Apple promises no schedule](https://developer.apple.com/forums/thread/685525). If the person swipes the app away, it stops checking until they open it again. Android allows a check [every 15 minutes at most](https://docs.expo.dev/versions/latest/sdk/background-task/). A timed iPhone Shortcut might check email a few times a day, but this needs a test on a real iPhone.
 
@@ -58,6 +60,9 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | P7 | Let a phone-only user move to cloud sync at any time. | Decided |
 | P8 | Use the same message reader for both, so the same messages give the same entries. | Decided |
 | P9 | Say why a feature needs cloud sync when a phone-only user reaches it. | Decided |
+| P10 | Let a phone-only user turn on a locked copy in the cloud. Encrypt everything on the device before it leaves, so our server can't read it. | Decided |
+| P11 | Let another phone and the web app open the locked copy with the person's key, and show and change the entries there. A change on one device reaches the others. | Decided |
+| P12 | When the locked copy is turned on, show a 12-word recovery phrase once and ask the person to write it down. Say plainly that nobody, Sumbeam included, can bring the data back without it. | Decided |
 | P10 | When moving to cloud sync, upload the existing history only after the person agrees. | Decided |
 | P11 | Let a cloud sync user move to phone-only. Delete the server copy only after the phone has everything. | Decided |
 | P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided |

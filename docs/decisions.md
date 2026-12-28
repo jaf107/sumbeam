@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 28 Dec | Phone-only can keep a locked copy in the cloud. The phone reads and encrypts, and the server stores only what it can't read. Another phone or the web app opens it with the person's key. A 12-word recovery phrase, shown once, brings it back on a new device. Cloud sync, where the server reads, stays a choice for whoever wants it. | With cloud sync, the owner of Sumbeam can read everyone's data. People need a way to sync that nobody at Sumbeam can read |
 | 28 Dec | "Last checked" with "Check now", and "Read a period again", in the Gmail card of Email and SMS. | Drawing approved. Emails that came late or were missed by older rules had no way in |
 | 28 Dec | "Ask for a passcode" in Privacy and security, off at first, with "Change passcode" below it. "Forgot it? Sign out" on the lock page asks "Sign out of this phone?" first. | Drawing approved |
 | 27 Dec | Settings opens with a few groups: Account, Email and SMS, Your money, Notifications, Appearance, and Privacy and security. Everything else is one tap further. | The one long list made no sense to go through |

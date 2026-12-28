@@ -8,6 +8,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 
 - The iPhone and Android apps. The code is shared, but neither has been built for or tried on a real phone.
 - Phone-only: keeping everything on the phone, with a locked backup file.
+- The locked cloud copy for phone-only (P10 to P12). The app has no database on the phone yet; every screen asks the server.
 - Reading SMS by itself on Android.
 - Notifications. The settings are there, but nothing is sent.
 - Face ID and fingerprint.
