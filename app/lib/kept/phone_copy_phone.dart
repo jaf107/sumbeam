@@ -49,12 +49,18 @@ class PhoneDatabase implements PhoneCopy, KeepsTables {
 
   Future<Database> _database() async {
     final (folder, wanted) = (await _folder(), await _keyFromDataKey());
+    // A new data key, made here or from another device, is stored before the file is locked with it.
+    await _kept.saved();
     final database = _open ??= _openFile('$folder/$_file', wanted);
     if (_lockedWith != wanted) {
       // The data key came from another device: the file is locked with it now.
       database.execute("pragma rekey = \"x'$wanted'\"");
       _lockedWith = wanted;
+    }
+    // Also tells `dataKeyIn` that this device had a data key.
+    if (_kept.read(_keyName) != wanted) {
       _kept.write(_keyName, wanted);
+      await _kept.saved();
     }
     return database;
   }
