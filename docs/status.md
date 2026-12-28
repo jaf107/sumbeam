@@ -7,7 +7,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Not built yet, but part of version 1
 
 - The iPhone and Android apps. The code is shared, but neither has been built for or tried on a real phone.
-- Phone-only: keeping everything on the phone, with a locked backup file.
+- Keeping everything on the device, with a locked backup file, and "Sync across devices" (P1 to P19). The web app already keeps a locked copy in the browser (`app/lib/kept/`), but only for opening without internet. The server still reads everything. [live-system.md](live-system.md#moving-off-server-reading) has the plan.
 - Reading SMS by itself on Android.
 - Notifications. The settings are there, but nothing is sent.
 - Face ID and fingerprint.
