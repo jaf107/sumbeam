@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sumbeam_reader/sumbeam_reader.dart';
 
 import '../loading/rows.dart';
+import 'columns.dart';
 import 'device_tables.dart';
 import 'join_typed.dart';
 
@@ -175,8 +176,24 @@ void _keepKeys(DeviceTables tables, List<Row> entries, Set<Object?> kept) {
         .firstOrNull;
     if (old == null) continue;
     renamed.add(old);
-    if (tables.find('entries', {'key': e['key']}) == null) tables.find('entries', {'key': old})?['key'] = e['key'];
+    if (tables.find('entries', {'key': e['key']}) == null) {
+      if (tables.find('entries', {'key': old}) case final row?) _rename(tables, row, e['key']! as String);
+    }
   }
+}
+
+/// Gives the entry its new key, and the id that goes with it, so another device that saw the messages in another order
+/// has the same id. What points at the entry follows it.
+void _rename(DeviceTables tables, Row entry, String key) {
+  final id = tables.idFromKey('entries', {...entry, 'key': key})!;
+  for (final link in links.where((l) => l.target == 'entries')) {
+    for (final row in tables[link.table].where((r) => r[link.column] == entry['id'])) {
+      row[link.column] = id;
+    }
+  }
+  entry
+    ..['key'] = key
+    ..['id'] = id;
 }
 
 /// When two entries turn out to be one payment, what the person did on the entry that goes moves to the one that stays.

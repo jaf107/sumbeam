@@ -175,6 +175,14 @@ class MadeUpServer implements Server {
   @override
   Future<void> keepWayBack(LockedKey locked) async {}
 
+  var _isSyncing = false;
+
+  @override
+  Future<bool> isSyncing() async => _isSyncing;
+
+  @override
+  Future<void> syncAcrossDevices({required bool on}) async => _isSyncing = on;
+
   @override
   Future<void> deleteAccount() async {}
 

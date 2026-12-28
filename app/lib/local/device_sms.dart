@@ -23,7 +23,7 @@ String? pasteSms(DeviceTables tables, Object? whole) {
     tables,
     channel: 'sms',
     sender: '',
-    externalId: 'pasted:${makeId()}',
+    externalId: 'pasted:${idFrom([kept])}',
     receivedAt: now,
     text: kept,
     result: result,

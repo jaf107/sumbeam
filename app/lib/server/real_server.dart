@@ -3,6 +3,7 @@ import 'dart:async';
 import '../kept/phone_copy_kind.dart';
 import '../loading/read_why.dart';
 import '../loading/rows.dart';
+import '../local/device_calls.dart';
 import '../lock/kept_on_phone.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
@@ -140,6 +141,15 @@ class RealServer implements Server {
   }
 
   @override
+  Future<bool> isSyncing() async => switch (_calls) {
+    final DeviceCalls device => await device.isSyncing(),
+    _ => false,
+  };
+
+  @override
+  Future<void> syncAcrossDevices({required bool on}) => (_calls as DeviceCalls).syncAcrossDevices(on: on);
+
+  @override
   Future<void> deleteAccount() async {
     await _calls.post('/functions/v1/account/delete');
     await _keeper.forget();
@@ -161,7 +171,13 @@ class RealServer implements Server {
   }
 
   @override
-  Future<bool> catchUp({bool isFirst = false}) => _keeper.catchUp(isFirst: isFirst);
+  Future<bool> catchUp({bool isFirst = false}) async {
+    // What the other devices changed shows with the rest. Without internet, the keeper finds that out by itself.
+    if (_calls case final DeviceCalls device) {
+      await device.syncNow().catchError((_) => false, test: (e) => e is ServerProblem);
+    }
+    return _keeper.catchUp(isFirst: isFirst);
+  }
 
   // Gmail
 

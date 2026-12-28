@@ -32,6 +32,9 @@ class ServerCalls {
 
   bool get isSignedIn => _kept.read(_longKeyName) != null;
 
+  /// The small things this phone keeps, such as the data key.
+  KeptOnPhone get kept => _kept;
+
   Future<Object?> get(String path) => _callSignedIn('GET', path);
   Future<Object?> post(String path, [Object? body]) => _callSignedIn('POST', path, body ?? const {});
   Future<Object?> put(String path, Object body) => _callSignedIn('PUT', path, body);
