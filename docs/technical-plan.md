@@ -30,7 +30,25 @@ Three things still need a trial on real phones: the iPhone Shortcut, reading SMS
 
 Each device reads the emails itself. With sync, our server passes locked changes between the person's devices and can't read them.
 
-A web app can’t read SMS. On the iPhone, an automation in Apple’s Shortcuts app can [start when a message arrives](https://support.apple.com/en-au/guide/shortcuts/apdd711f9dff/ios), [run without asking](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) and [send the text to our server](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios). It needs no iPhone app. It still has to be tried with bank messages, with the phone locked and without internet.
+A web app can’t read SMS. On the iPhone, an automation in Apple’s Shortcuts app can [start when a message arrives](https://support.apple.com/en-au/guide/shortcuts/apdd711f9dff/ios), [run without asking](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) and send the text on as an email to the person's own Gmail (P22). The Gmail reader then takes it in, so our server never sees it. Tried on Mahin's iPhone on 28 December 2026 with a real bKash SMS, a locked phone and no internet: every test passed.
+
+### The iPhone Shortcut for SMS
+
+It needs Apple Mail with the person's Gmail account in it, because Shortcuts sends email through Mail. Mail can stay hidden, with notifications off and Fetch New Data on Manual.
+
+1. A contact named "Sumbeam SMS" with the email `<you>+sumbeam@gmail.com`. The Send Email action doesn't take a typed address.
+2. In Shortcuts, Automation, **+**, **Message**. Filter: Message contains `TrxID`. Confirm Before Run off.
+3. **Format Date**: Current Date, ISO 8601, with the time.
+4. **Text**, with the trigger's message fields:
+   ```
+   From: [Sender]
+   At: [Formatted Date]
+   Message: [Content]
+   ```
+5. **Send Email**: the Text, subject `Sumbeam SMS`, to the "Sumbeam SMS" contact, from the person's Gmail. Save as Draft off, Show Compose Sheet off.
+6. In Gmail on a computer, a filter for that address: Skip the Inbox, the label "Sumbeam", Never send it to Spam.
+
+`reader/lib/src/forwarded_sms.dart` reads these emails. An `At:` time later than the email, or more than 7 days before it, is not believed, and the email's own time is used. A sender without letters is dropped, as in `server/sms.ts`. One automation per word, with words that don't overlap, so that one SMS sends one email. If an SMS still arrives twice, the TrxID or the balance joins the two into one entry.
 
 |  | Rule | Status |
 | --- | --- | --- |
@@ -96,7 +114,7 @@ The requirements say what must be protected. These rules say how.
 | G14 | Hand the key to a new device through the QR code: the new device shows a one-time public key, and the old one sends the person's key back locked with it. | Suggested |
 | G15 | Also lock the person's key with the passcode or the recovery key the person picked (P18), and keep that locked copy on our server. A passkey (its PRF value) is another way in (P17). | Suggested |
 | G16 | Store synced data as locked changes, one row per change, with only the owner, a device and a time readable. Each device merges changes itself, and a change the person made is never undone by a sync. | Suggested |
-| G17 | Lock each SMS from the iPhone Shortcut with the person's public key the moment it arrives, keep only the locked copy, and let the next device that opens take it in. | Suggested |
+| G17 | Lock each SMS from the iPhone Shortcut with the person's public key the moment it arrives, keep only the locked copy, and let the next device that opens take it in. | Replaced by P22 |
 
 G5 matters because Claude is connected to the Supabase account now. Without it, Claude could read real entries while building.
 

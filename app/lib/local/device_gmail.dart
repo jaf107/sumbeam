@@ -123,7 +123,7 @@ class DeviceGmail {
     final now = _tables.now();
     final seen = {
       for (final m in _tables['messages'])
-        if (m['channel'] == 'email') m['external_id']! as String,
+        if (m['channel'] == 'email' || m['channel'] == 'sms') m['external_id']! as String,
     };
     final GmailRun run;
     try {
@@ -144,7 +144,7 @@ class DeviceGmail {
     for (final e in run.emails) {
       saveMessage(
         _tables,
-        channel: 'email',
+        channel: e.channel,
         sender: e.sender,
         senderName: e.senderName,
         externalId: e.id,
