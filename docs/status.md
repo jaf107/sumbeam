@@ -21,7 +21,9 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Known faults
 
 - The list of banks and MFS in `app/lib/accounts/known_names.dart` was typed by hand. Banks merge and rename, so it needs a check each year.
-- These names on the list still have the plain icon, because no source had a sharp logo: Islami Bank Bangladesh, AB Bank, Bangladesh Krishi Bank, Bank Asia, Commercial Bank of Ceylon, Dhaka Bank, Global Islami Bank, Habib Bank, HSBC, Janata Bank, Mercantile Bank, Modhumoti Bank, National Bank, NCC Bank, One Bank, SBAC Bank, Shahjalal Islami Bank, Shimanto Bank, Social Islami Bank, Standard Bank, State Bank of India, Union Bank, LankaBangla Finance, Rocket, Upay, tap.
+- These names on the list still have the plain icon. Their own pages had no sharp logo, only a word mark, or a mark too small to crop: Islami Bank Bangladesh, Bangladesh Krishi Bank, Commercial Bank of Ceylon, Dhaka Bank, Global Islami Bank, Habib Bank, Janata Bank, Mercantile Bank, NCC Bank, One Bank, Shahjalal Islami Bank, Shimanto Bank, Social Islami Bank, Standard Bank, State Bank of India, LankaBangla Finance, Rocket, Upay, tap. A press kit from each bank would fix it; ask in the permission letter.
+- "Which card?" still offers any words, not the premium tiers of A24. The second card page waits for Mahin's yes on its drawing.
+- No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` are not sent.
 
 - The server test "nothing new appears on an account that was removed" fails on some machines and at some times of day, also on `main`. It seems to depend on the clock.
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.

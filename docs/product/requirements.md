@@ -228,6 +228,7 @@ These are suggested targets for a two-week trial on real messages:
 | A8 | Let the person correct an amount. If it goes down, offer to record the gap as spending. | Open |
 | A9 | Ask once a week how much cash the person has. Record any missing amount as cash spending after they confirm. Let them turn this off. | Decided |
 | A23 | When adding or editing an account, ask the kind first, then offer the banks or MFS of that kind in Bangladesh. Keep any name that isn't on the list. Use the list only on these pages, never to read messages. | Decided |
+| A24 | The account pages never show card fees. "Which card?" offers only premium tiers (Platinum, Signature, Infinite, Titanium, World, World Elite), and keeps any other name as typed. | Decided |
 | A22 | If the person has more cash than expected, ask whether it came from an account, came from someone, or just needs correcting. | Decided |
 
 ### Totals
