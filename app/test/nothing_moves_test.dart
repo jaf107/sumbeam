@@ -202,6 +202,16 @@ void main() {
     }
   });
 
+  _onEveryWindow('picking a category for a shop moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withShopsToPick, size: size, textScale: text);
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Pick categories'));
+    await _bring(tester, _area(RegExp('^Sample Shop A')));
+    await tap(tester, RegExp('^Sample Shop A'));
+    final list = {'the shop': _area(RegExp('^Sample Shop A')), 'the next shop': _area(RegExp('^Sample Shop B'))};
+    await _staysPut(tester, 'a category', () => _press(tester, 'Household'), list);
+  });
+
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));

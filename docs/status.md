@@ -19,7 +19,6 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Decided, not finished
 
 - Asking whether two similar cards are one card or two.
-- "Pick categories" in "Finish setting up", in place of "Sort your shops" (C28).
 - A tap on a question's bar opens that question, and a shop question links to its message.
 - "Select" in Activity and Pick categories (C29).
 - "Label a trip" and the Inbox's "Were you on a trip?" (C30).

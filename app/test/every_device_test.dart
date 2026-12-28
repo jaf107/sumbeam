@@ -182,6 +182,13 @@ void main() {
         await _tapAndLook(tester, 'See another email');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, picking categories', (tester) async {
+        await openApp(tester, size: whole, data: withShopsToPick);
+        await _tapAndLook(tester, RegExp('^Finish setting up'));
+        await _tapAndLook(tester, RegExp('^Pick categories'));
+        await _tapAndLook(tester, RegExp('^Sample Shop A'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

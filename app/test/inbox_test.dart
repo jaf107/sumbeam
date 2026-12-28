@@ -332,18 +332,20 @@ void main() {
       expect(shops[1].amount, taka(600));
     });
 
-    testWidgets('one tap sorts every entry of the shops with a category', (tester) async {
+    testWidgets('"Pick categories" in "Finish setting up" gives every entry of a shop its category', (tester) async {
       await openApp(tester, data: unsorted);
       await tap(tester, 'Settings and your account');
       await tap(tester, RegExp('^Inbox'));
-      await tap(tester, RegExp('^Sort your shops'));
-      await scrollTo(tester, button('Sort 2 shops'));
-      expect(button('Sort 2 shops'), findsOneWidget, reason: 'only guesses from the name');
+      expect(button(RegExp('^What was')), findsNothing, reason: 'six shops wait for "Pick categories"');
+      await tap(tester, RegExp('^Finish setting up'));
+      await tap(tester, RegExp('^Pick categories, 6 shops'));
+      await scrollTo(tester, button('Save 2 shops'));
+      expect(button('Save 2 shops'), findsOneWidget, reason: 'only guesses from the name');
       await tap(tester, RegExp('^M S Example'));
       await tester.tap(button('Household'));
       await tester.pumpAndSettle();
-      await scrollTo(tester, button('Sort 3 shops'));
-      await tap(tester, 'Sort 3 shops');
+      await scrollTo(tester, button('Save 3 shops'));
+      await tap(tester, 'Save 3 shops');
       expect(button(RegExp('^M S Example')), findsNothing);
       expect(button(RegExp('^A, Choose')), findsOneWidget);
     });

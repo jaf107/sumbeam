@@ -235,21 +235,33 @@ void main() {
     expect(money.entries, hasLength(1));
   });
 
-  test('five unknown shops at most, the biggest first, and never one asked about before', () {
-    final money = readMoney(
-      Tables({
-        'accounts': [
-          {'id': 'card', 'name': 'Card', 'type': 'card', 'status': 'open'},
-        ],
-        'shown_entries': [for (var i = 1; i < 9; i++) _entry('$i', 'spend', from: 'card', amount: i * 1000)],
-        'shops': [
-          {'name': 'SHOP 8', 'category_id': null},
-        ],
-      }),
-      today: day(2026, 12, 25),
-    );
-    expect(money.questions.map((q) => q.title), [for (var i = 7; i > 2; i--) 'What was Shop $i?']);
-    expect(money.entries, hasLength(8));
+  Tables shops(int count) => Tables({
+    'accounts': [
+      {'id': 'card', 'name': 'Card', 'type': 'card', 'status': 'open'},
+    ],
+    'shown_entries': [for (var i = 1; i <= count; i++) _entry('$i', 'spend', from: 'card', amount: i * 1000)],
+    'shops': [
+      {'name': 'SHOP $count', 'category_id': null},
+    ],
+  });
+
+  test('more than five unknown shops wait for "Pick categories", and none is asked in the Inbox', () {
+    final money = readMoney(shops(7), today: day(2026, 12, 25));
+    expect(money.questions, isEmpty);
+    expect(money.entries, hasLength(7));
+  });
+
+  test('five unknown shops or fewer are each asked, the biggest first, never one asked about before', () {
+    final money = readMoney(shops(6), today: day(2026, 12, 25));
+    expect(money.questions.map((q) => q.title), [for (var i = 5; i > 0; i--) 'What was Shop $i?']);
+  });
+
+  test('a shop that got its category on "Pick categories" has no question left', () {
+    final money = readMoney(shops(4), today: day(2026, 12, 25));
+    expect(money.openQuestions, hasLength(3));
+    final after = money.withShopsSorted({for (final shop in money.unsortedShops) shop: 'Food'});
+    expect(after.openQuestions, isEmpty);
+    expect(after.unsortedShops, isEmpty);
   });
 
   /// The balance changed between the 8th and the 10th.
