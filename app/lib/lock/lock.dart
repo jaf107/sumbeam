@@ -40,6 +40,7 @@ class Lock extends ChangeNotifier {
       ..write(_saltName, base64Encode(salt))
       ..write(_sumName, sum)
       ..remove(_wrongName);
+    notifyListeners();
   }
 
   void close() {
@@ -61,7 +62,7 @@ class Lock extends ChangeNotifier {
     return null;
   }
 
-  /// After signing out, there is nothing left to lock.
+  /// After signing out, or when the person turns the lock off, there is nothing left to lock.
   void forget() {
     for (final name in [_sumName, _saltName, _wrongName]) {
       _kept.remove(name);
@@ -75,4 +76,11 @@ class Lock extends ChangeNotifier {
     final key = await slow.deriveKeyFromPassword(password: passcode, nonce: salt);
     return base64Encode(await key.extractBytes());
   }
+}
+
+/// Lets Settings turn the lock on and off. Pages below it are drawn again when that changes.
+class LockScope extends InheritedNotifier<Lock> {
+  const LockScope({super.key, required Lock lock, required super.child}) : super(notifier: lock);
+
+  static Lock of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<LockScope>()!.notifier!;
 }

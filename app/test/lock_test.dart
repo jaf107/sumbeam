@@ -17,6 +17,12 @@ Future<void> _enter(WidgetTester tester, String passcode) async {
   await tester.pumpAndSettle();
 }
 
+/// The passcode's sum runs outside the test's clock.
+Future<void> _letTheSumFinish(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -128,5 +134,54 @@ void main() {
     await tap(tester, 'Delete everything');
     await tap(tester, 'Delete it');
     expect(button('Continue with email'), findsOneWidget);
+  });
+
+  testWidgets('the passcode is turned on, changed and off in Settings', (tester) async {
+    final lock = Lock(KeptWhileOpen(), rounds: 1);
+    await openApp(tester, lock: lock);
+    await tap(tester, 'Settings and your account');
+    await tap(tester, RegExp('^Privacy and security'));
+    await tap(tester, RegExp('^Ask for a passcode'));
+    expect(find.text('Choose a passcode'), findsOneWidget);
+    await _enter(tester, '274910');
+    // The sixth mark stays in sight for a moment before it asks again.
+    await tester.pump(const Duration(milliseconds: 200));
+    await _enter(tester, '274910');
+    await _letTheSumFinish(tester);
+    expect(lock.hasPasscode, isTrue);
+    expect(find.text('Sumbeam asks for it from now on'), findsOneWidget);
+
+    await tap(tester, RegExp('^Change passcode'));
+    await _enter(tester, '508316');
+    // The sixth mark stays in sight for a moment before it asks again.
+    await tester.pump(const Duration(milliseconds: 200));
+    await _enter(tester, '508316');
+    await _letTheSumFinish(tester);
+    lock.close();
+    await tester.pumpAndSettle();
+    await _enter(tester, '508316');
+    expect(find.text('Sumbeam is locked'), findsNothing, reason: 'the new one opens it');
+
+    await tap(tester, RegExp('^Ask for a passcode'));
+    expect(lock.hasPasscode, isFalse);
+    await tester.tap(find.text('Change passcode'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a passcode'), findsNothing, reason: 'it changes nothing while the lock is off');
+  });
+
+  testWidgets('a forgotten passcode signs out, after asking', (tester) async {
+    final lock = Lock(KeptWhileOpen(), rounds: 1);
+    await lock.choose('274910');
+    await openApp(tester, lock: lock);
+    lock.close();
+    await tester.pumpAndSettle();
+    await tap(tester, 'Forgot it? Sign out');
+    expect(find.text('Sign out of this phone?'), findsOneWidget);
+    await tap(tester, 'Keep trying');
+    expect(find.text('Sumbeam is locked'), findsOneWidget);
+    await tap(tester, 'Forgot it? Sign out');
+    await tap(tester, 'Sign out');
+    expect(button('Continue with email'), findsOneWidget);
+    expect(lock.hasPasscode, isFalse);
   });
 }

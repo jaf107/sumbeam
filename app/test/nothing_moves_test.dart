@@ -305,6 +305,23 @@ void main() {
     }
   });
 
+  _onEveryWindow('turning the passcode off moves nothing above it', (tester, size, text) async {
+    final lock = Lock(KeptWhileOpen(), rounds: 1);
+    await lock.choose('274910');
+    lock.open('274910');
+    await openApp(tester, size: size, textScale: text, lock: lock);
+    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    await _bring(tester, _area(RegExp('^Privacy and security')));
+    await _press(tester, RegExp('^Privacy and security'));
+    await tester.pumpAndSettle();
+    await _bring(tester, _area(RegExp('^Ask for a passcode')));
+    await _staysPut(tester, 'the switch', () => _press(tester, RegExp('^Ask for a passcode')), {
+      'the switch': _area(RegExp('^Ask for a passcode')),
+      'your data': _area(RegExp('^Download my entries')),
+    });
+    expect(lock.hasPasscode, isFalse);
+  });
+
   _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');

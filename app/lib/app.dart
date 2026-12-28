@@ -187,27 +187,30 @@ class _SumbeamAppState extends State<SumbeamApp> {
       return ServerScope(
         server: widget.server,
         onSignedOut: _signedOut,
-        child: MoneyScope(
-          store: _store,
-          // Draws again after a change, because the change may be a new theme.
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_store, _lock]),
-            child: page,
-            builder: (_, page) => LookScope(
-              look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
-              child: RoomScope(
-                // The setup is one page at a time, however wide the window is.
-                room: _isSignedIn ? Room.forWindow(MediaQuery.sizeOf(context)) : Room.phone,
-                isComputer: widget.device == DeviceKind.computer,
-                child: Stack(
-                  children: [
-                    // Behind the lock nothing is drawn or read out, but the open page stays as it was.
-                    Offstage(
-                      offstage: _lock.isLocked,
-                      child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
-                    ),
-                    if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
-                  ],
+        child: LockScope(
+          lock: _lock,
+          child: MoneyScope(
+            store: _store,
+            // Draws again after a change, because the change may be a new theme.
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_store, _lock]),
+              child: page,
+              builder: (_, page) => LookScope(
+                look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
+                child: RoomScope(
+                  // The setup is one page at a time, however wide the window is.
+                  room: _isSignedIn ? Room.forWindow(MediaQuery.sizeOf(context)) : Room.phone,
+                  isComputer: widget.device == DeviceKind.computer,
+                  child: Stack(
+                    children: [
+                      // Behind the lock nothing is drawn or read out, but the open page stays as it was.
+                      Offstage(
+                        offstage: _lock.isLocked,
+                        child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
+                      ),
+                      if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
+                    ],
+                  ),
                 ),
               ),
             ),
