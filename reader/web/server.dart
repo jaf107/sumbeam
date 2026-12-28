@@ -32,7 +32,7 @@ String _email(String gmailMessage, String receivedAt) {
   return jsonEncode({
     'sender': emailSender(message),
     'senderName': emailSenderName(message),
-    if (isWorthSaving(text, result)) ...{'text': text, 'result': result},
+    if (isWorthSaving(text, result)) ...{'text': partToKeep(text, result), 'result': result},
   });
 }
 
@@ -41,7 +41,7 @@ String _sms(String wholeText, String receivedAt) {
   final text = maskLongNumbers(cleanText(wholeText));
   final result = read(text, DateTime.parse(receivedAt).toUtc());
   return jsonEncode({
-    if (isWorthSaving(text, result)) ...{'text': text, 'result': result},
+    if (isWorthSaving(text, result)) ...{'text': partToKeep(text, result), 'result': result},
   });
 }
 

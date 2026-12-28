@@ -8,6 +8,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 | Date (2026) | Decision | Why |
 | --- | --- | --- |
+| 27 Dec | A receipt paid in cash, such as a ride, is asked about in the Inbox. | No bank writes about it, so it was missed |
 | 27 Dec | One first page for everyone: the app moving on top, "Continue with Google" and "Continue with email" right below, no "Get started". After signing in, Sumbeam checks whether the account is new. One that exists opens Home, a new one is offered the setup. Drawing: [first-page.png](pictures/first-page.png). | Two pages before signing in had no value |
 | 27 Dec | A new person can choose "Look around first" and set up later, or "Use another account". On a phone, a small link says how to add Sumbeam to the Home Screen. | |
 | 27 Dec | A real service always shows its real icon, such as Google's and Gmail's, by that service's own rules. | |
@@ -56,6 +57,7 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 - **Built:** refunds are always asked about, even when only one purchase fits.
 - **Built:** the app icon.
 - **Built:** clearer names. Accounts are called what the bank calls itself in its emails, shops lose the city, phone number and web address, a transfer shows the person, and paying a card says "bill". "Why it's here" keeps the bank's own words.
+- **Built:** receipts paid in cash are asked about for 14 days, so a long search of old mail doesn't fill the Inbox. Only the total, the cash line and the date are kept.
 - **Built:** on Months, "What changed" stands after the totals.
 - **Built:** for a card with a separate dollar limit, count about, at the last known rate, then correct it when the dollar bill is paid. `~৳` marks such an amount.
 - **Built:** one screen that sorts past spending by shop, biggest first. The Inbox offers it when more than five shops wait.

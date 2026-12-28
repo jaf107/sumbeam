@@ -200,9 +200,13 @@ class ReadQuestions {
 
   Question _check(String id, Entry entry) {
     final isIncome = entry.kind == EntryKind.income;
+    // No bank writes about cash, so this comes from a receipt.
+    final isCash =
+        entry.kind == EntryKind.spent && _accounts.any((a) => a.name == entry.account && a.kind == AccountKind.cash);
+    final guessed = isCash && entry.category == 'Not sorted' ? guessCategory(entry.name) : null;
     return Question(
       id: id,
-      title: 'Is this right?',
+      title: isCash ? 'Did you pay this in cash?' : 'Is this right?',
       short: entry.name,
       icon: AppIcon.help,
       tone: _toneOf(entry),
@@ -222,9 +226,9 @@ class ReadQuestions {
             _ => isIncome ? Effect.moreIncome : Effect.moreSpending,
           },
           done: 'Added',
-          adds: [entry],
+          adds: [guessed == null ? entry : entry.copyWith(category: guessed)],
         ),
-        const Answer('Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
+        Answer(isCash ? 'No' : 'Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
       ],
     );
   }

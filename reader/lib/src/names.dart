@@ -60,7 +60,7 @@ RegExpMatch? personIn(String remarks) => _personAfterAccount.firstMatch(remarks)
 
 final _companyEnding = _anyCase(r'[\s,]+(?:plc|ltd|limited|inc)\b\.?');
 final _aboutTheMail = _anyCase(
-  r'\b(?:no-?\s?reply|do not reply|(?:apps?|sms|e-?mail|transaction|txn)\s+(?=alerts?|notif)|alerts?|notifications?|notify|e-?statements?|customer (?:care|service)|support)\b',
+  r'\b(?:no-?\s?reply|do not reply|(?:apps?|sms|e-?mail|transaction|txn)\s+(?=alerts?|notif)|alerts?|notifications?|notify|e-?statements?|receipts?|customer (?:care|service)|support)\b',
 );
 
 /// The name a bank writes its emails under, without "PLC", "Alerts" and the like. Empty when it says nothing.

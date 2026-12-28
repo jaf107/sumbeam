@@ -52,7 +52,7 @@ A deleted entry can come back for 30 days. Then it is erased, and its message st
 3. The app, still signed in, sends the code to `POST /finish`. This stops anyone from attaching your Gmail to their account.
 4. `POST /sync` fetches mail, 100 messages a run, from the last 90 days at first. Call it until `more` is false. Google allows about 100 full emails a minute for each person; when that is used up, the run keeps what it read and answers `limited`, and the caller waits a little before the next one.
 
-`GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved.
+`GET /status`, `GET /message?id=` (the text behind an entry), `POST /rebuild` (after accounts change) and `POST /disconnect` do the rest. Access is read-only. Codes, bills, offers and receipts that show no account number are read in memory and not saved. A receipt that says it was paid in cash is the exception: only its total, its cash line and its date are saved.
 
 The functions need `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `MESSAGE_KEY` in Supabase's function secrets. Make the last one with `openssl rand -base64 32`. Losing it makes saved message text unreadable, but the entries stay. `APP_GMAIL_URL` changes the return address while testing. The check for new mail starts once the project's address is saved in the vault; see `supabase/migrations/20261225110100_gmail_schedule.sql`.
 

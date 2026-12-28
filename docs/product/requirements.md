@@ -176,6 +176,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C13 | Subtract a refund from the purchase it belongs to. Ask if several fit. | Decided |
 | C14 | Show everything in taka. | Decided |
 | C15 | For a foreign purchase, use the real drop in the taka balance. If there is none, show an estimate until the bill is paid. | Decided |
+| C28 | Ask about any receipt that says it was paid in cash. After a yes it is spending from Cash. A receipt paid any other way is left to the bank’s message, so it never counts twice. | Decided |
 | C27 | After the person confirms one, mark later moves between the same two accounts by itself, with Undo. | Suggested |
 
 ### Checking

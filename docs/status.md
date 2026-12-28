@@ -24,9 +24,12 @@ Last checked on 27 December 2026. Work in progress is in the [open pull requests
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
+- A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
+- A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 ## Not proven yet
 
+- A real receipt paid in cash, read by the live app.
 - A real Bangla message.
 - The iPhone Shortcut with real bank SMS, a locked phone and no internet.
 - Signing in with the real Google.
