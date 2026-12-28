@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../lock/choose_passcode.dart';
+import '../local/on_device.dart';
 import '../lock/lock.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
+import '../recovery/way_back_row.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/room.dart';
@@ -57,6 +59,7 @@ class PrivacyAndSecurityPage extends StatelessWidget {
               hasArrow: true,
               onTap: () => downloadEntries(context),
             ),
+            if (onDevice) const WayBackRow(),
           ],
         ),
         // Both rows are always there, so turning the lock on or off moves nothing, even when scrolled to the end.

@@ -25,6 +25,9 @@ class Lock extends ChangeNotifier {
 
   final KeptOnPhone _kept;
 
+  /// Where this device keeps small things, also for the way back in (`recovery/`).
+  KeptOnPhone get kept => _kept;
+
   /// How often the sum is repeated. More is slower for someone who tries every passcode.
   final int rounds;
 

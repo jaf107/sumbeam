@@ -1,0 +1,87 @@
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+
+/// How the person can open their data when every device is lost (P17, P18).
+enum WayBack { passkey, passcode, paper }
+
+/// The person's data key, locked with one way back. Only this goes to our server, and our server can't open it.
+///
+/// The way back never locks the data itself. It locks this one key, and the key locks the data (G15). So a new way
+/// back means locking one small key again, not all the data.
+class LockedKey {
+  const LockedKey({required this.way, required this.salt, required this.box, this.passkeyId});
+
+  factory LockedKey.fromJson(Map<String, Object?> json) => LockedKey(
+    way: WayBack.values.byName(json['way']! as String),
+    salt: base64Decode(json['salt']! as String),
+    box: base64Decode(json['box']! as String),
+    passkeyId: json['passkey'] as String?,
+  );
+
+  final WayBack way;
+
+  /// Random, and not secret. It makes the same passcode give a different lock for every person.
+  final List<int> salt;
+
+  /// The start, the locked key and its seal, in one piece.
+  final List<int> box;
+
+  /// Which passkey to ask for on a new device.
+  final String? passkeyId;
+
+  Map<String, Object?> toJson() => {
+    'way': way.name,
+    'salt': base64Encode(salt),
+    'box': base64Encode(box),
+    'passkey': ?passkeyId,
+  };
+}
+
+/// As slow as the device lock (`lock/lock.dart`). A stolen copy can be tried offline, so each guess has to cost.
+const passcodeRounds = 600000;
+
+final _aes = AesGcm.with256bits();
+
+/// Locks [dataKey] with [secret]: the passkey's PRF value, the recovery key, or the passcode's letters.
+Future<LockedKey> lockKey(
+  List<int> dataKey,
+  WayBack way,
+  List<int> secret, {
+  String? passkeyId,
+  int rounds = passcodeRounds,
+}) async {
+  final salt = SecretKeyData.random(length: 16).bytes;
+  final lock = await _lockFrom(way, secret, salt, rounds);
+  final box = await _aes.encrypt(dataKey, secretKey: lock);
+  return LockedKey(way: way, salt: salt, box: box.concatenation(), passkeyId: passkeyId);
+}
+
+/// The data key, or null when [secret] is wrong.
+Future<List<int>?> openKey(LockedKey locked, List<int> secret, {int rounds = passcodeRounds}) async {
+  final lock = await _lockFrom(locked.way, secret, locked.salt, rounds);
+  try {
+    final box = SecretBox.fromConcatenation(locked.box, nonceLength: 12, macLength: 16);
+    return await _aes.decrypt(box, secretKey: lock);
+  } on SecretBoxAuthenticationError {
+    return null;
+  }
+}
+
+Future<SecretKey> _lockFrom(WayBack way, List<int> secret, List<int> salt, int rounds) {
+  // A passcode is short and made by a person, so it is stretched slowly. The other two are long and random already.
+  if (way == WayBack.passcode) {
+    return Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: rounds,
+      bits: 256,
+    ).deriveKey(secretKey: SecretKey(secret), nonce: salt);
+  }
+  return Hkdf(
+    hmac: Hmac.sha256(),
+    outputLength: 32,
+  ).deriveKey(secretKey: SecretKey(secret), nonce: salt, info: utf8.encode('sumbeam ${way.name}'));
+}
+
+/// A new key for the person's data, made on their first device (G13).
+List<int> newDataKey() => SecretKeyData.random(length: 32).bytes;
