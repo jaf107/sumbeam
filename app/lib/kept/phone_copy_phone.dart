@@ -31,6 +31,7 @@ class PhoneDatabase implements PhoneCopy, KeepsTables {
   /// Holds the small things, such as the device's sync state and the copy for opening without internet.
   static const _texts = 'kept_texts';
   static const _device = 'device';
+  static const _notADatabase = 26;
 
   Database? _open;
   String? _lockedWith;
@@ -69,8 +70,11 @@ class PhoneDatabase implements PhoneCopy, KeepsTables {
         _lockedWith = key;
         _makeTables(database);
         return database;
-      } on SqliteException {
+      } on SqliteException catch (problem) {
         database.close();
+        // Only a wrong key says "not a database". Anything else, such as a file the phone keeps shut until it is
+        // unlocked, is tried again later, and the file stays as it is.
+        if (problem.resultCode != _notADatabase) rethrow;
       } catch (_) {
         database.close();
         rethrow;
@@ -116,12 +120,14 @@ class PhoneDatabase implements PhoneCopy, KeepsTables {
   }
 
   @override
+  // A failed read throws, never gives null: starting empty could later write over what is kept.
   Future<Map<String, Object?>?> readTables() async {
-    final text = await read(_device);
+    final database = await _database();
+    final found = database.select('select value from $_texts where name = ?', [_device]);
+    final text = found.firstOrNull?['value'] as String?;
     if (text == null) return null;
     final state = jsonDecode(text) as Map<String, Object?>;
     final person = state.remove('person');
-    final database = await _database();
     return {
       ...state,
       'tables': {

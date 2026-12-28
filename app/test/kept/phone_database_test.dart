@@ -107,6 +107,19 @@ void main() {
     expect(File('${file().path}.unopened').existsSync(), isTrue);
   });
 
+  test('a file that can’t be opened yet is left as it is, and nothing starts empty', () async {
+    await save(device(), 'add', 'accounts', _cash);
+    // As the phone keeps the file shut until it is unlocked.
+    Process.runSync('chmod', ['000', file().path]);
+    final calls = device();
+    await expectLater(accounts(calls), throwsA(isA<SqliteException>()));
+    expect(File('${file().path}.unopened').existsSync(), isFalse);
+    Process.runSync('chmod', ['600', file().path]);
+    expect(await accounts(calls), [
+      {'name': 'Invented Cash'},
+    ]);
+  });
+
   test('forgetting removes the file', () async {
     final copy = database();
     await save(device(copy: copy), 'add', 'accounts', _cash);
