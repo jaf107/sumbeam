@@ -64,8 +64,8 @@ class HomeChoice {
   /// Whether an entry passes every filter except the day.
   bool matches(Entry entry) =>
       (category == null || groupOf(entry) == category) &&
-      (shop == null || entry.name == shop) &&
-      filters.whereType<SmallerOnes>().every((f) => f.names.contains(f.areShops ? entry.name : groupOf(entry)));
+      (shop == null || entry.shownName == shop) &&
+      filters.whereType<SmallerOnes>().every((f) => f.names.contains(f.areShops ? entry.shownName : groupOf(entry)));
 }
 
 /// Spending is grouped by category, income by who it came from.

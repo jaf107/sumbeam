@@ -215,6 +215,29 @@ void main() {
     }
   });
 
+  _onEveryWindow('picking a category for a shop moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withShopsToPick, size: size, textScale: text);
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Pick categories'));
+    await _bring(tester, _area(RegExp('^Sample Shop A')));
+    await tap(tester, RegExp('^Sample Shop A'));
+    final list = {'the shop': _area(RegExp('^Sample Shop A')), 'the next shop': _area(RegExp('^Sample Shop B'))};
+    await _staysPut(tester, 'a category', () => _press(tester, 'Household'), list);
+  });
+
+  _onEveryWindow('a tap on a question’s bar moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    await _bring(tester, _area(RegExp('^Moved to yourself')));
+    await tap(tester, RegExp('^Moved to yourself'));
+    final bars = find.bySemanticsLabel(RegExp(r'^\d+ of 5 answered$'));
+    final place = tester.getRect(bars);
+    await _staysPut(tester, 'a bar', () => tester.tapAt(place.centerRight - const Offset(4, 0)), {
+      'the bars': bars,
+      'Later': _area('Later'),
+    });
+  });
+
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));

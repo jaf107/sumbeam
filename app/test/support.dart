@@ -122,6 +122,24 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
 
 final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 
+/// December with seven shops that have no category yet, so "Pick categories" is a step of the setup.
+final withShopsToPick = december.copyWith(
+  entries: [
+    ...december.entries,
+    for (var i = 0; i < 7; i++)
+      Entry(
+        id: 'pick $i',
+        kind: EntryKind.spent,
+        day: december.today,
+        name: 'SAMPLE SHOP ${String.fromCharCode(65 + i)}',
+        category: 'Not sorted',
+        amount: taka(100 * (i + 1)),
+        account: 'BRAC card',
+        source: EntrySource.email,
+      ),
+  ],
+);
+
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
   today: day(2027, 1, 31),

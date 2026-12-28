@@ -4,17 +4,21 @@ import '../entries/ask.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
+import '../money/days.dart';
+import '../money/entry.dart';
 import '../money/money_store.dart';
 import '../money/question.dart';
 import '../money/taka.dart';
 import '../shared/account_badge.dart';
 import '../shared/detail_page.dart';
+import '../shared/open_page.dart';
 import '../shared/page_frame.dart';
 import '../shared/room.dart';
 import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import '../shared/tap_area.dart';
+import '../why/why_page.dart';
 import 'answer_tiles.dart';
 import 'give_answer.dart';
 import 'related_card.dart';
@@ -162,33 +166,52 @@ class _QuestionPageState extends State<QuestionPage> {
       children: [
         if (!TopPage.of(context)) SquareButton(icon: AppIcon.left, label: 'Back', onTap: () => Navigator.pop(context)),
         Expanded(
-          child: Semantics(
-            container: true,
-            label: '$done of ${all.length} answered',
-            excludeSemantics: true,
-            // Very many pieces would be too thin to see.
-            child: all.length > 20
-                ? Words('$done of ${all.length}', heavy: true, color: look.quietInk)
-                : Row(
-                    spacing: 4,
-                    children: [
-                      for (final one in all)
-                        Expanded(
-                          child: Container(
-                            height: 5,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(3),
-                              color: one.isAnswered
-                                  ? look.main.color
-                                  : one.id == question.id
-                                  ? look.alert
-                                  : look.axis,
-                            ),
-                          ),
+          // Very many pieces would be too thin to see, or to tap.
+          child: all.length > 20
+              ? Semantics(
+                  container: true,
+                  label: '$done of ${all.length} answered',
+                  excludeSemantics: true,
+                  child: Words('$done of ${all.length}', heavy: true, color: look.quietInk),
+                )
+              // A tap opens the question under the finger. One place for the whole row, since a single bar can be
+              // narrower than a finger.
+              : Semantics(
+                  container: true,
+                  label: '$done of ${all.length} answered',
+                  excludeSemantics: true,
+                  child: LayoutBuilder(
+                    builder: (context, place) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (tap) {
+                        final i = (tap.localPosition.dx / place.maxWidth * all.length).floor();
+                        _show(all[i.clamp(0, all.length - 1)].id);
+                      },
+                      child: SizedBox(
+                        height: 44,
+                        child: Row(
+                          spacing: 4,
+                          children: [
+                            for (final one in all)
+                              Expanded(
+                                child: Container(
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(3),
+                                    color: one.isAnswered
+                                        ? look.main.color
+                                        : one.id == question.id
+                                        ? look.alert
+                                        : look.axis,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-          ),
+                ),
         ),
         // It keeps its place after an answer.
         Visibility.maintain(
@@ -259,6 +282,8 @@ class _QuestionPageState extends State<QuestionPage> {
             header: true,
             child: Text(question.title, textAlign: TextAlign.center, style: style, strutStyle: evenLines(style)),
           ),
+          if (_cameFrom(question) case final entry?)
+            Padding(padding: const EdgeInsets.only(top: 12), child: _message(entry)),
           if (question.related.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -268,6 +293,33 @@ class _QuestionPageState extends State<QuestionPage> {
             Padding(padding: const EdgeInsets.only(top: 6), child: _history(question, look)),
         ],
       ),
+    );
+  }
+
+  /// The entry a question is about, when a message says where it came from.
+  Entry? _cameFrom(Question question) {
+    final ids = {for (final answer in question.answers) ?answer.change?.entryId};
+    if (ids.length != 1) return null;
+    final entry = MoneyScope.of(context).now.entries.where((e) => e.id == ids.single).firstOrNull;
+    return entry == null || entry.messages.isEmpty ? null : entry;
+  }
+
+  /// Opens the message itself, or says that its text was deleted after 90 days.
+  Widget _message(Entry entry) {
+    final isSms = entry.source == EntrySource.sms;
+    final count = entry.messages.length;
+    return ListCard(
+      children: [
+        ListRow(
+          icon: isSms ? AppIcon.message : AppIcon.mail,
+          name: count > 1 ? 'From $count messages' : 'From ${isSms ? 'an SMS' : 'an email'}',
+          detail: 'About ${entry.account}, ${entry.day.shortName}',
+          amount: 'See it',
+          hasLine: false,
+          hasArrow: true,
+          onTap: () => openPage(context, WhyPage.entry(entry)),
+        ),
+      ],
     );
   }
 

@@ -307,6 +307,58 @@ void main() {
     });
   });
 
+  group('the question page', () {
+    testWidgets('a tap on a bar opens that question', (tester) async {
+      await openApp(tester);
+      await _openInbox(tester);
+      await tap(tester, RegExp('^Paid twice'));
+      final bars = tester.getRect(find.bySemanticsLabel(RegExp(r'^\d+ of 5 answered$')));
+      String title() => tester
+          .widget<Text>(
+            find
+                .descendant(
+                  of: find.byWidgetPredicate((w) => w is Semantics && w.properties.header == true),
+                  matching: find.byType(Text),
+                )
+                .last,
+          )
+          .data!;
+      Future<String> tapBar(int i) async {
+        await tester.tapAt(Offset(bars.left + bars.width * (i + 0.5) / 5, bars.center.dy));
+        await tester.pumpAndSettle();
+        return title();
+      }
+
+      final first = await tapBar(0);
+      final last = await tapBar(4);
+      expect(last, isNot(first));
+      expect(await tapBar(0), first, reason: 'the bars keep their order');
+    });
+
+    testWidgets('a shop question says which message it came from, and opens it', (tester) async {
+      final shop = december.entries.firstWhere((e) => e.name == 'M S Enterprise');
+      final withMessage = Entry(
+        id: shop.id,
+        kind: shop.kind,
+        day: shop.day,
+        name: shop.name,
+        category: shop.category,
+        amount: shop.amount,
+        account: shop.account,
+        source: EntrySource.sms,
+        messages: const ['m1'],
+      );
+      await openApp(
+        tester,
+        data: december.copyWith(entries: [for (final e in december.entries) e.id == shop.id ? withMessage : e]),
+      );
+      await _openInbox(tester);
+      await tap(tester, RegExp('^M S Enterprise'));
+      await tap(tester, RegExp('^From an SMS'));
+      expect(find.text('Why this entry'), findsOneWidget);
+    });
+  });
+
   group('sorting shops', () {
     final names = ['Sample Pharmacy', 'M S Example', 'Sample Grill', 'M S Example', 'A', 'B', 'C'];
     final unsorted = december.copyWith(
@@ -332,18 +384,20 @@ void main() {
       expect(shops[1].amount, taka(600));
     });
 
-    testWidgets('one tap sorts every entry of the shops with a category', (tester) async {
+    testWidgets('"Pick categories" in "Finish setting up" gives every entry of a shop its category', (tester) async {
       await openApp(tester, data: unsorted);
       await tap(tester, 'Settings and your account');
       await tap(tester, RegExp('^Inbox'));
-      await tap(tester, RegExp('^Sort your shops'));
-      await scrollTo(tester, button('Sort 2 shops'));
-      expect(button('Sort 2 shops'), findsOneWidget, reason: 'only guesses from the name');
+      expect(button(RegExp('^What was')), findsNothing, reason: 'six shops wait for "Pick categories"');
+      await tap(tester, RegExp('^Finish setting up'));
+      await tap(tester, RegExp('^Pick categories, 6 shops'));
+      await scrollTo(tester, button('Save 2 shops'));
+      expect(button('Save 2 shops'), findsOneWidget, reason: 'only guesses from the name');
       await tap(tester, RegExp('^M S Example'));
       await tester.tap(button('Household'));
       await tester.pumpAndSettle();
-      await scrollTo(tester, button('Sort 3 shops'));
-      await tap(tester, 'Sort 3 shops');
+      await scrollTo(tester, button('Save 3 shops'));
+      await tap(tester, 'Save 3 shops');
       expect(button(RegExp('^M S Example')), findsNothing);
       expect(button(RegExp('^A, Choose')), findsOneWidget);
     });

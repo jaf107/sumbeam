@@ -27,8 +27,8 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/halal/` | Interest kept apart until it is given away. The rules are in `lib/money/halal.dart` |
 | `lib/card_fee/` | How far a card is towards paying no yearly fee. `lib/money/fee_year.dart` works it out |
 | `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
-| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a to-do list with filters. A tap opens `question_page.dart`. `sort_shops_page.dart` sorts many shops at once |
-| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart` |
+| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a to-do list with filters. A tap opens `question_page.dart`. |
+| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart`, and `pick_categories_page.dart` gives many shops a category at once |
 | `lib/lock/` | The optional passcode: choosing it, checking it, and the page that covers everything. Nothing turns it on yet |
 | `lib/server/` | `server.dart` lists everything the app asks of our server. `real_server.dart` does it |
 | `lib/loading/` | Turns the rows the server sends into what the screens show |
