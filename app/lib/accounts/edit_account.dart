@@ -15,9 +15,9 @@ import '../shared/open_page.dart';
 import '../shared/same_height.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
-import '../shared/text_box.dart';
 import '../shared/typing_page.dart';
 import '../why/why_page.dart';
+import 'name_picker.dart';
 
 /// Changes an account's name or kind, or merges it into another one when the same account is there twice.
 class EditAccount extends StatefulWidget {
@@ -31,6 +31,7 @@ class EditAccount extends StatefulWidget {
 
 class _EditAccountState extends State<EditAccount> {
   late final _name = TextEditingController(text: widget.account.name);
+  final _card = TextEditingController();
   late AccountKind _kind = widget.account.kind;
 
   Account get _account => widget.account;
@@ -38,12 +39,13 @@ class _EditAccountState extends State<EditAccount> {
   @override
   void dispose() {
     _name.dispose();
+    _card.dispose();
     super.dispose();
   }
 
   void _save() {
     final store = MoneyScope.read(context);
-    final name = _name.text.trim();
+    final name = accountName(_kind, _name, _card);
     if (name != _account.name || _kind != _account.kind) {
       store.change(
         store.now.withEdited(_account, name: name, kind: _kind),
@@ -126,18 +128,13 @@ class _EditAccountState extends State<EditAccount> {
           ? 'It moves to “You have”, and ${showTaka(amount)} is no longer owed. $next'
           : 'It moves to “You owe”, and ${showTaka(amount)} is no longer yours. $next';
     }
-    return switch (kind) {
-      AccountKind.bank => 'Money in it counts as yours. A debit card spends from here too.',
-      AccountKind.card => 'What you spend on it counts as money you owe. If it’s a debit card, pick Bank.',
-      AccountKind.mobileWallet => 'For bKash, Nagad and others like them. Money in it counts as yours.',
-      AccountKind.cash => 'Money you carry. It counts as yours.',
-    };
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final name = _name.text.trim();
+    final name = accountName(_kind, _name, _card);
     final accounts = MoneyScope.of(context).now.accounts;
     final isTaken = accounts.any((a) => a.name != _account.name && a.name.toLowerCase() == name.toLowerCase());
     // Cash is in no message, so it is never there twice.
@@ -158,16 +155,26 @@ class _EditAccountState extends State<EditAccount> {
         ),
         _FoundCard(_account, onSeparate: _separate),
         Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            const Words('What do you call it?', heavy: true),
-            TextBox(
-              controller: _name,
-              label: 'What do you call it?',
-              hint: 'For example, City Bank savings',
-              onChanged: () => setState(() {}),
+            const Words('What is it?', heavy: true),
+            KindButtons(current: _kind, onChoose: (kind) => setState(() => _kind = kind)),
+            // Says what a new kind does to its amount. Room for the longest, so another choice moves nothing.
+            Semantics(
+              liveRegion: true,
+              child: SameHeight(
+                index: _kind.index,
+                children: [for (final kind in AccountKind.values) caption(_aboutKind(kind))],
+              ),
             ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            NamePicker(kind: _kind, name: _name, card: _card, onChanged: () => setState(() {})),
             SameHeight(
               index: isTaken
                   ? 0
@@ -175,30 +182,6 @@ class _EditAccountState extends State<EditAccount> {
                   ? 1
                   : 2,
               children: [caption(_takenName), caption(_aboutOldName), caption(_chosenName)],
-            ),
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            const Words('What is it?', heavy: true),
-            Row(
-              spacing: 8,
-              children: [
-                for (final kind in AccountKind.values)
-                  Expanded(
-                    child: _KindButton(kind, isChosen: kind == _kind, onTap: () => setState(() => _kind = kind)),
-                  ),
-              ],
-            ),
-            // Room for the longest, so another choice moves nothing.
-            Semantics(
-              liveRegion: true,
-              child: SameHeight(
-                index: _kind.index,
-                children: [for (final kind in AccountKind.values) caption(_aboutKind(kind))],
-              ),
             ),
           ],
         ),
@@ -322,42 +305,6 @@ class _FoundCard extends StatelessWidget {
                 separate,
               ],
             ),
-    );
-  }
-}
-
-class _KindButton extends StatelessWidget {
-  const _KindButton(this.kind, {required this.isChosen, required this.onTap});
-
-  final AccountKind kind;
-  final bool isChosen;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final fill = isChosen ? look.main : Fill(look.tint, look.ink);
-    final name = kind == AccountKind.card ? 'Credit card' : kind.name;
-    return TapArea(
-      onTap: onTap,
-      label: name,
-      isChosen: isChosen,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        decoration: look.box(fill.color),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 4,
-          children: [
-            LineIcon(kind.icon, size: 22, color: fill.text),
-            ShrinkToFit(
-              alignment: Alignment.center,
-              child: Words(name, size: WordSize.small, heavy: true, color: fill.text),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

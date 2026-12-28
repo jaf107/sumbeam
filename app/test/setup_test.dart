@@ -45,7 +45,7 @@ class _CountsSignOuts extends MadeUpServer {
 }
 
 Future<void> _type(WidgetTester tester, String text) async {
-  await tester.enterText(find.byType(EditableText), text);
+  await tester.enterText(find.byType(EditableText).first, text);
   await tester.pumpAndSettle();
 }
 

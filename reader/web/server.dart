@@ -16,7 +16,10 @@ extension type _Functions._(JSObject _) implements JSObject {
     JSFunction explain,
     JSFunction email,
     JSFunction sms,
-    JSFunction match,
+    JSFunction ledger,
+    JSFunction bankNames,
+    JSFunction betterNames,
+    JSFunction pairTyped,
   });
 }
 
@@ -45,12 +48,60 @@ String _sms(String wholeText, String receivedAt) {
   });
 }
 
-String _match(String messages, String accounts) {
-  List<Map<String, Object?>> rows(String json) => (jsonDecode(json) as List<Object?>).cast();
+List<Map<String, Object?>> _rows(Object? json) => (json! as List<Object?>).cast();
+Set<String> _texts(Object? json) => {...?(json as List<Object?>?)?.cast<String>()};
+
+/// Everything the ledger needs, in one JSON text: `messages`, `accounts`, `banks`, `answeredAccounts`, `answeredParts`.
+String _ledger(String input) {
+  final json = jsonDecode(input) as Map<String, Object?>;
   return jsonEncode(
-    match(rows(messages).map(Message.fromJson).toList(), rows(accounts).map(Account.fromJson).toList()),
+    ledger(
+      _rows(json['messages']).map(Message.fromJson).toList(),
+      _rows(json['accounts']).map(AccountRow.fromJson).toList(),
+      banks: (json['banks'] as Map<String, Object?>? ?? {}).cast(),
+      answeredAccounts: _texts(json['answeredAccounts']),
+      answeredParts: _texts(json['answeredParts']),
+    ),
   );
 }
+
+String _bankNames(String rows) => jsonEncode(
+  bankNames(_rows(jsonDecode(rows)).map((r) => (sender: r['sender']! as String, name: r['name']! as String))),
+);
+
+/// `accounts` as saved, and `banks` as [bankNames] gives them. Gives the accounts to rename.
+String _betterNames(String input) {
+  final json = jsonDecode(input) as Map<String, Object?>;
+  final accounts = _rows(json['accounts']).map(
+    (a) => (
+      id: a['id']! as String,
+      name: a['name']! as String,
+      firstName: a['first_name'] as String?,
+      tails: (a['tails'] as List<Object?>? ?? []).cast<String>(),
+    ),
+  );
+  final better = betterAccountNames(accounts.toList(), (json['banks']! as Map<String, Object?>).cast());
+  return jsonEncode([
+    for (final b in better) {'id': b.id, 'name': b.name},
+  ]);
+}
+
+/// `typed` and `read` as `shown_entries` gives them, and `accounts` with `id` and `merged_into`.
+String _pairTyped(String input) {
+  final json = jsonDecode(input) as Map<String, Object?>;
+  final finalId = finalAccount([
+    for (final a in _rows(json['accounts'])) (id: a['id']! as String, mergedInto: a['merged_into'] as String?),
+  ]);
+  final pairs = pairTyped(
+    _rows(json['typed']).map(ShownEntry.fromJson).toList(),
+    _rows(json['read']).map(ShownEntry.fromJson).toList(),
+    finalId,
+  );
+  return jsonEncode(pairs);
+}
+
+/// Lets JavaScript call a function that takes one text and returns one.
+JSFunction _oneToJs(String Function(String) work) => ((JSString input) => work(input.toDart).toJS).toJS;
 
 /// Lets JavaScript call a function that takes two texts and returns one.
 JSFunction _toJs(String Function(String, String) work) =>
@@ -63,6 +114,9 @@ void main() {
     explain: _toJs(_explain),
     email: _toJs(_email),
     sms: _toJs(_sms),
-    match: _toJs(_match),
+    ledger: _oneToJs(_ledger),
+    bankNames: _oneToJs(_bankNames),
+    betterNames: _oneToJs(_betterNames),
+    pairTyped: _oneToJs(_pairTyped),
   );
 }

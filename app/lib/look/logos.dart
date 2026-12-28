@@ -7,7 +7,42 @@ enum Logo {
   trust(r'(?<!mutual )\btrust\b(?! axiata)'),
   ebl(r'\bebl\b|\beastern bank\b'),
   // Many banks have a branch or a card with "city" in its name.
-  city(r'^(the )?city\b|\bcity bank\b|\bcitytouch\b');
+  city(r'^(the )?city\b|\bcity bank\b|\bcitytouch\b'),
+  // Added for the list of names. New ones go at the end, because an account keeps the place of its colour.
+  scb(r'\bstandard chartered\b|\bscb\b'),
+  mtb(r'\bmutual trust\b|\bmtb\b'),
+  agrani(r'\bagrani\b'),
+  aibl(r'\bal-arafah\b|\baibl\b'),
+  alfalah(r'\balfalah\b'),
+  basic(r'\bbasic bank\b'),
+  bcbl(r'\bbengal commercial\b|\bbcbl\b'),
+  citi(r'\bcitibank\b|\bciti\b'),
+  citizens(r'\bcitizens bank\b'),
+  community(r'\bcommunity bank\b'),
+  dbbl(r'\bdutch-bangla\b|\bdbbl\b'),
+  exim(r'\bexport import bank\b|\bexim\b'),
+  fsibl(r'\bfirst security\b|\bfsibl\b'),
+  icb(r'\bicb islamic\b'),
+  ific(r'\bific\b'),
+  jamuna(r'\bjamuna bank\b'),
+  mcash(r'\bmcash\b'),
+  meghna(r'\bmeghna bank\b'),
+  midland(r'\bmidland bank\b'),
+  nrb(r'\bnrb bank\b'),
+  nrbc(r'\bnrbc\b|\bnrb commercial\b'),
+  okwallet(r'\bok wallet\b'),
+  padma(r'\bpadma bank\b'),
+  premier(r'\bpremier bank\b'),
+  prime(r'\bprime bank\b'),
+  probashi(r'\bprobashi\b'),
+  pubali(r'\bpubali\b'),
+  rakub(r'\brajshahi krishi\b|\brakub\b'),
+  rupali(r'\brupali\b'),
+  sonali(r'\bsonali\b'),
+  southeast(r'\bsoutheast bank\b'),
+  ucb(r'\bunited commercial bank\b|\bucb\b'),
+  uttara(r'\buttara bank\b'),
+  woori(r'\bwoori\b');
 
   const Logo(this._names);
 

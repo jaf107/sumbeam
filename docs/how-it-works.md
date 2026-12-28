@@ -8,7 +8,7 @@ Banks already tell people about every payment by email or SMS. Sumbeam reads tho
 2. **It is cleaned.** `reader/lib/src/email.dart` makes plain text of an email and hides long numbers.
 3. **It is read.** `reader/lib/src/read.dart` finds the amount, direction, shop, date, balance and account ending. Login codes, offers and personal messages are dropped here and never saved. Anything uncertain is listed in `doubts`.
 4. **It is saved.** The text goes into `messages`, encrypted by `server/seal.ts`. What was read goes into `readings`.
-5. **Everything is matched again.** `server/ledger.ts` gives all of the person's readings to `reader/lib/src/match.dart`. That merges alerts about one payment, pairs moves between the person's own accounts, compares balances and raises questions.
+5. **Everything is matched again.** `server/ledger.ts` gives all of the person's readings to `reader/lib/src/ledger.dart`, which uses `match.dart`. That merges alerts about one payment, pairs moves between the person's own accounts, compares balances and raises questions. The Dart code decides what to save, and `server/ledger.ts` only reads and writes the rows, so a device can run the same code later.
 6. **The result is saved.** `entries`, `balances` and `questions` are rebuilt. What the person changed is in `corrections`, which a rebuild never touches.
 7. **The app loads it.** `app/lib/loading/` turns the rows into what the screens show. `app/lib/saving/` sends back what a tap changed.
 
@@ -33,8 +33,9 @@ Step 5 can run any number of times with the same result. That is why a better re
 | Fetching from Gmail | `server/sync.ts`, `server/google.ts` | `test/gmail.test.ts` |
 | Fetching from Gmail on the device | `app/lib/local/gmail_reader.dart` | `app/test/gmail_reader_test.dart` |
 | Handing Google keys to the device (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
-| Rebuilding | `server/ledger.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
-| Names of shops, people and banks | `reader/lib/src/names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `test/gmail.test.ts` |
+| What a rebuild saves | `reader/lib/src/ledger.dart`, `reader/lib/src/typed.dart` | `reader/test/ledger_test.dart`, `reader/test/typed_test.dart`, `test/gmail.test.ts`, `test/typed.test.ts` |
+| Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
+| Names of shops, people and banks | `reader/lib/src/names.dart`, `reader/lib/src/account_names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `reader/test/account_names_test.dart`, `test/gmail.test.ts` |
 | SMS | `server/sms.ts` | `test/sms.test.ts` |
 | Tables and who may read them | a new file in `supabase/migrations/` | `test/privacy.test.ts` |
 | A screen | its folder in `app/lib/` | the test with the same name in `app/test/` |

@@ -7,7 +7,7 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Not built yet, but part of version 1
 
 - The iPhone and Android apps. The code is shared, but neither has been built for or tried on a real phone.
-- Phone-only: keeping everything on the phone, with a locked backup file.
+- Keeping everything on the device, with a locked backup file, and "Sync across devices" (P1 to P19). The web app already keeps a locked copy in the browser (`app/lib/kept/`), but only for opening without internet. The server still reads everything. [live-system.md](live-system.md#moving-off-server-reading) has the plan.
 - Reading SMS by itself on Android.
 - Notifications. The settings are there, but nothing is sent.
 - Face ID and fingerprint.
@@ -19,6 +19,9 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 - Asking whether two similar cards are one card or two.
 
 ## Known faults
+
+- The list of banks and MFS in `app/lib/accounts/known_names.dart` was typed by hand. Banks merge and rename, so it needs a check each year.
+- These names on the list still have the plain icon, because no source had a sharp logo: Islami Bank Bangladesh, AB Bank, Bangladesh Krishi Bank, Bank Asia, Commercial Bank of Ceylon, Dhaka Bank, Global Islami Bank, Habib Bank, HSBC, Janata Bank, Mercantile Bank, Modhumoti Bank, National Bank, NCC Bank, One Bank, SBAC Bank, Shahjalal Islami Bank, Shimanto Bank, Social Islami Bank, Standard Bank, State Bank of India, Union Bank, LankaBangla Finance, Rocket, Upay, tap.
 
 - The server test "nothing new appears on an account that was removed" fails on some machines and at some times of day, also on `main`. It seems to depend on the clock.
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
