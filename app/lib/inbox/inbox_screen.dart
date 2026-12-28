@@ -33,6 +33,8 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
+import '../activity/label_trip_page.dart';
+import '../money/trips.dart';
 import 'about.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
@@ -97,6 +99,7 @@ class _InboxScreenState extends State<InboxScreen> {
           _lateCard(context, one, money.today),
         ),
       for (final one in money.worthToCheck) _Card(const About(), _worthCard(context, one)),
+      if (money.tripToAsk case final trip?) _Card(const About(), _tripCard(context, trip)),
       if (money.cashToCount case final cash?) _Card(About(accounts: {cash.name}), _cashCard(context, cash)),
     ];
     final found = [...cards.where((card) => card.about.fits(_filter, money.today))];
@@ -244,6 +247,29 @@ class _InboxScreenState extends State<InboxScreen> {
           onTap: () => store.change(store.now.notYet(one), notice: 'Sumbeam asks again in a week'),
         ),
         TodoButton('It changed', icon: AppIcon.note, tone: Tone.income, onTap: () => askWhatHappened(context, one)),
+      ],
+    );
+  }
+
+  /// Payments in one foreign currency close together. "Label them" opens the trip's page, filled in.
+  Widget _tripCard(BuildContext context, Trip trip) {
+    final store = MoneyScope.read(context);
+    final page = LabelTripPage(trip: trip);
+    return TodoCard(
+      icon: AppIcon.plane,
+      title: 'Were you on a trip?',
+      detail: '${trip.payments.length} payments in ${currencyName(trip.currency)}, ${trip.dates}',
+      amount: showTaka(trip.amount),
+      isOpen: Beside.isOpen(context, page),
+      openLabel: 'See the payments',
+      onOpen: () => openPage(context, page),
+      buttons: [
+        TodoButton('Label them', icon: AppIcon.tag, tone: Tone.moved, onTap: () => openPage(context, page)),
+        TodoButton(
+          'No',
+          icon: AppIcon.close,
+          onTap: () => store.change(store.now.withNotTrip(trip), notice: 'Sumbeam won’t ask again'),
+        ),
       ],
     );
   }

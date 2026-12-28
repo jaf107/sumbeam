@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/setup/device_kind.dart';
@@ -198,6 +199,19 @@ void main() {
         await tester.tap(button('Activity').hitTestable().last);
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Label a trip');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withTrip);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        if (words('Were you on a trip?').evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            words('Were you on a trip?'),
+            200,
+            scrollable: find.ancestor(of: find.byType(TodoCard).first, matching: find.byType(Scrollable)).first,
+          );
+        }
+        expect(words('Were you on a trip?'), findsOneWidget);
+        await _fits(tester, 'the trip question');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {

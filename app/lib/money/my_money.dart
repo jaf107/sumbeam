@@ -11,6 +11,7 @@ import 'monthly_bill.dart';
 import 'question.dart';
 import 'source.dart';
 import 'taka.dart';
+import 'trips.dart';
 
 /// Everything the screens show. They don't care where it came from: made-up data, the phone or the server.
 class MyMoney {
@@ -139,6 +140,7 @@ class MyMoney {
       withLockedBill.length +
       worthToCheck.length +
       lateToAsk.length +
+      (tripToAsk == null ? 0 : 1) +
       (cashToCount == null ? 0 : 1);
 
   /// The money in open questions, such as "৳21,700". It isn't in any total yet, and the screens say so.

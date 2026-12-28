@@ -16,6 +16,9 @@ class Trip {
   DateTime get to => payments.last.day;
   int get amount => payments.fold(0, (sum, e) => sum + e.amount);
 
+  /// Stays the same while the trip's later payments come in.
+  String get key => '$currency:${from.toIso8601String().substring(0, 10)}';
+
   /// "17 Oct to 1 Nov".
   String get dates => '${from.shortName} to ${to.shortName}';
 }
@@ -49,6 +52,18 @@ String currencyName(String code) =>
     code;
 
 extension Trips on MyMoney {
+  /// The latest trip that none of whose payments has a label yet, unless the person said it wasn't one.
+  Trip? get tripToAsk => trips
+      .where(
+        (trip) =>
+            trip.payments.length >= fewestOnATrip &&
+            trip.payments.every((e) => e.labels.isEmpty) &&
+            !settings.notTrips.contains(trip.key),
+      )
+      .firstOrNull;
+
+  MyMoney withNotTrip(Trip trip) => copyWith(settings: settings.copyWith(notTrips: {...settings.notTrips, trip.key}));
+
   /// Every foreign currency that was spent in, the latest first.
   List<String> get foreignCurrencies => {
     for (final entry in latestFirst(entries))
