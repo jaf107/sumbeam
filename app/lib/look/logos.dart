@@ -49,7 +49,26 @@ enum Logo {
   modhumoti(r'\bmodhumoti\b'),
   nbl(r'\bnational bank\b|\bnbl\b'),
   sbac(r'\bsbac\b|\bsouth bangla agriculture\b'),
-  union(r'\bunion bank\b');
+  union(r'\bunion bank\b'),
+  ibbl(r'\bislami bank bangladesh\b|\bibbl\b'),
+  bkb(r'\bbangladesh krishi\b|\bbkb\b'),
+  ceylon(r'\bbank of ceylon\b|\bcombank\b'),
+  dhaka(r'\bdhaka bank\b'),
+  global(r'\bglobal islami\b'),
+  hbl(r'\bhabib bank\b|\bhbl\b'),
+  janata(r'\bjanata\b'),
+  ncc(r'\bncc\b'),
+  one(r'\bone bank\b'),
+  sjibl(r'\bshahjalal\b|\bsjibl\b'),
+  shimanto(r'\bshimanto\b'),
+  sibl(r'\bsocial islami\b|\bsibl\b'),
+  // Now called Standard Islami Bank. Not Standard Chartered, which comes first.
+  standard(r'\bstandard (islami )?bank\b'),
+  sbi(r'\bstate bank of india\b|\bsbi\b'),
+  lankabangla(r'\blankabangla\b'),
+  rocket(r'\brocket\b'),
+  upay(r'\bupay\b'),
+  tap(r'^tap\b|\btrust axiata\b');
 
   const Logo(this._names);
 

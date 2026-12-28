@@ -21,8 +21,8 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 ## Known faults
 
 - The list of banks and MFS in `app/lib/accounts/known_names.dart` was typed by hand. Banks merge and rename, so it needs a check each year.
-- These names on the list still have the plain icon. Their own pages had no sharp logo, only a word mark, or a mark too small to crop: Islami Bank Bangladesh, Bangladesh Krishi Bank, Commercial Bank of Ceylon, Dhaka Bank, Global Islami Bank, Habib Bank, Janata Bank, Mercantile Bank, NCC Bank, One Bank, Shahjalal Islami Bank, Shimanto Bank, Social Islami Bank, Standard Bank, State Bank of India, LankaBangla Finance, Rocket, Upay, tap. A press kit from each bank would fix it; ask in the permission letter.
-- No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` are not sent.
+- Mercantile Bank still has the plain icon. Its site's mark is too small to enlarge, and its apps use product brands. Dhaka Bank and LankaBangla Finance show only their word marks, small, because they have no separate mark. Standard Bank's own site now calls it Standard Islami Bank; the list still says Standard Bank.
+- No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` wait until other people use the app.
 
 - The server test "nothing new appears on an account that was removed" fails on some machines and at some times of day, also on `main`. It seems to depend on the clock.
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
