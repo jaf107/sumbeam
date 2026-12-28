@@ -267,7 +267,7 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
         label: 'Code',
         hint: '6 digits',
         startsOpen: true,
-        typing: TextInputType.number,
+        typing: digitsOnly,
         // The keyboard then offers the code from the email.
         fillsIn: AutofillHints.oneTimeCode,
         onChanged: () => setState(() => problem = null),

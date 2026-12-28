@@ -5,6 +5,10 @@ import '../look/look.dart';
 import '../look/words.dart';
 
 /// A box to type words in. [before] and [after] sit inside it, such as a search icon.
+/// Digits only. iOS 27 crashes when its number pad opens with some other keyboards installed, such as SwiftKey. A signed
+/// number gets the usual keyboard with its row of digits instead.
+const digitsOnly = TextInputType.numberWithOptions(signed: true);
+
 class TextBox extends StatelessWidget {
   const TextBox({
     super.key,
