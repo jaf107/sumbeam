@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/setup/device_kind.dart';
@@ -182,6 +183,24 @@ void main() {
         await _tapAndLook(tester, 'See another email');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, picking categories', (tester) async {
+        await openApp(tester, size: whole, data: withShopsToPick);
+        await _tapAndLook(tester, RegExp('^Finish setting up'));
+        await _tapAndLook(tester, RegExp('^Pick categories'));
+        await _tapAndLook(tester, RegExp('^Sample Shop A'));
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Select');
+        await _fits(tester, 'several picked');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withTrip);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Label a trip');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);
@@ -206,6 +225,17 @@ void main() {
         await _tapAndLook(tester, RegExp('^Passcode,'));
         await _tapAndLook(tester, 'Choose a passcode');
         await _typeWithKeyboard(tester, 'river tea 42');
+        await _closeKeyboard(tester);
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, adding a device', (tester) async {
+        await openApp(tester, size: whole);
+        await openAddDevice(tester);
+        await _fits(tester, 'Add a device');
+        await openNewDevice(tester);
+        await _fits(tester, 'Add this device');
+        await _tapAndLook(tester, 'No other device? Use your recovery key');
+        await _typeWithKeyboard(tester, MadeUpServer.paperKey);
         await _closeKeyboard(tester);
       });
     }

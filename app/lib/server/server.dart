@@ -1,6 +1,8 @@
 import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../recovery/locked_key.dart';
+import '../sync/hand_over.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
 import '../why/why_message.dart';
@@ -100,6 +102,33 @@ abstract interface class Server {
 
   /// Removes everything the server keeps for this person, and ends the Gmail access.
   Future<void> deleteAccount();
+
+  /// Keeps the data key, locked with the person's way back in, on our server, which can't open it (G15). A new device
+  /// takes it from there when no other device is at hand.
+  Future<void> keepWayBack(LockedKey locked);
+
+  /// Whether this device syncs with the person's other devices.
+  Future<bool> isSyncing();
+
+  /// Turns syncing on or off for this device. On, it sends everything at once, locked so only the person's devices can
+  /// read it.
+  Future<void> syncAcrossDevices({required bool on});
+
+  /// Whether another device has to add this one first, because the person syncs already with their own data key.
+  Future<bool> needsAdding();
+
+  /// Looks once whether a device already in has sent the data key to [device]. True once it is here, and this device
+  /// syncs.
+  Future<bool> tookKey(NewDevice device);
+
+  /// Sends the data key to the new device that showed [request] in its QR code.
+  Future<void> addDevice(AddRequest request);
+
+  /// The data key, locked with the person's way back in, as kept on our server. Null when there is none.
+  Future<LockedKey?> lockedWayBack();
+
+  /// Uses [dataKey], opened with the way back in, on this device, and starts syncing.
+  Future<void> useDataKey(List<int> dataKey);
 }
 
 /// The server said no, or can't be reached. [message] is ready to show.

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/sync/add_device.dart';
+import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/app.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
@@ -120,6 +122,49 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
 
 final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 
+/// December with seven shops that have no category yet, so "Pick categories" is a step of the setup.
+final withShopsToPick = december.copyWith(
+  entries: [
+    ...december.entries,
+    for (var i = 0; i < 7; i++)
+      Entry(
+        id: 'pick $i',
+        kind: EntryKind.spent,
+        day: december.today,
+        name: 'SAMPLE SHOP ${String.fromCharCode(65 + i)}',
+        category: 'Not sorted',
+        amount: taka(100 * (i + 1)),
+        account: 'BRAC card',
+        source: EntrySource.email,
+      ),
+  ],
+);
+
+Entry _abroad(String id, DateTime day, String name, int sar) => Entry(
+  id: id,
+  kind: EntryKind.spent,
+  day: day,
+  name: name,
+  category: 'Not sorted',
+  amount: taka(sar * 32),
+  account: 'BRAC card',
+  source: EntrySource.email,
+  foreign: Foreign('SAR', sar * 100),
+);
+
+/// December with a trip in Saudi riyal, from 17 Oct to 1 Nov, and a music service paid in riyal each month.
+final withTrip = december.copyWith(
+  entries: [
+    ...december.entries,
+    _abroad('trip 1', day(2026, 10, 17), 'SAMPLE HOTEL', 1200),
+    _abroad('trip 2', day(2026, 10, 21), 'SAMPLE MARKET', 90),
+    _abroad('trip 3', day(2026, 10, 30), 'SAMPLE TAXI', 45),
+    _abroad('trip 4', day(2026, 11, 1), 'SAMPLE CAFE', 30),
+    _abroad('music 1', day(2026, 10, 25), 'SAMPLE MUSIC', 20),
+    _abroad('music 2', day(2026, 11, 25), 'SAMPLE MUSIC', 20),
+  ],
+);
+
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
   today: day(2027, 1, 31),
@@ -192,5 +237,17 @@ Future<void> openWayBack(WidgetTester tester) async {
     rounds: 10,
   );
   openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the page a new device of someone who syncs shows, over the app.
+Future<void> openNewDevice(WidgetTester tester) async {
+  openFullPage(tester.element(find.byType(Navigator).first), NewDevicePage(onBack: () {}, onAdded: () {}, rounds: 10));
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Add a device" over the app, as Privacy and security does in a build with `ON_DEVICE`.
+Future<void> openAddDevice(WidgetTester tester) async {
+  openFullPage(tester.element(find.byType(Navigator).first), AddDevicePage(onBack: () {}));
   await tester.pumpAndSettle();
 }

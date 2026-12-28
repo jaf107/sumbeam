@@ -215,11 +215,11 @@ class AskAboutGap {
           options: [
             for (final purchase in purchases.take(5))
               Answer(
-                purchase.name,
+                purchase.shownName,
                 icon: iconOf(purchase),
                 detail: purchase.day.shortName,
                 amount: showTaka(purchase.amount),
-                done: '${purchase.name}, now ${showTaka(purchase.amount - _gap.amount)}',
+                done: '${purchase.shownName}, now ${showTaka(purchase.amount - _gap.amount)}',
                 change: EntryChange(purchase.id, paidBack: _gap.amount),
               ),
             const Answer('Not here', icon: AppIcon.other, done: 'Refund, left out of your totals'),

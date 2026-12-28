@@ -134,7 +134,7 @@ class _ArrivedCard extends StatelessWidget {
         for (final entry in arrived)
           ListRow(
             icon: AppIcon.check,
-            name: entry.name,
+            name: entry.shownName,
             detail: [
               if (entry.day == today) 'Today' else entry.day.longName,
               if (entry.kind == EntryKind.moved) 'moved back' else 'income',

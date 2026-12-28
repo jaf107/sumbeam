@@ -11,6 +11,7 @@ import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/setup_left.dart';
 import 'package:sumbeam/money/source.dart';
+import 'package:sumbeam/recovery/locked_key.dart';
 import 'package:sumbeam/server/email_start.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server.dart';
@@ -489,6 +490,17 @@ void main() {
     expect(phones.map((phone) => (phone.name, phone.isThis)), [('iPhone', true), ('Mac', false)]);
     await server.signOutPhone(phones.last.id);
     expect((await server.phones()).map((phone) => phone.name), ['iPhone']);
+  });
+
+  test('the locked data key is kept on the server, and a new way back in replaces it', () async {
+    await signIn();
+    final key = newDataKey();
+    await server.keepWayBack(await lockKey(key, WayBack.paper, List.filled(20, 7)));
+    await server.keepWayBack(await lockKey(key, WayBack.passcode, 'a long passcode'.codeUnits, rounds: 1));
+    final kept = await supabase.sql("select locked->>'way' as way from public.locked_keys");
+    expect(kept, [
+      {'way': 'passcode'},
+    ]);
   });
 
   test('deleting the account leaves nothing', () async {

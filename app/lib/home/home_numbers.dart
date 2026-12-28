@@ -106,7 +106,7 @@ class HomeNumbers {
     for (final entry in entries) {
       // In "Both", the income tile would dwarf the rest. What was kept takes its place.
       if (isBoth && entry.kind == EntryKind.income) continue;
-      final name = choice.category == null ? groupOf(entry) : entry.name;
+      final name = choice.category == null ? groupOf(entry) : entry.shownName;
       totals[name] = (totals[name] ?? 0) + entry.amount;
     }
     final isFiltered = choice.category != null || choice.smallerOnes != null || choice.shop != null;

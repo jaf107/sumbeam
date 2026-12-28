@@ -154,6 +154,11 @@ void main() {
         testWidgets('${look.name}, ${size.width.round()} wide, text $scale times as large', (tester) async {
           await openApp(tester, look: look, size: size, textScale: scale);
           await tap(tester, 'Activity');
+          await tester.scrollUntilVisible(
+            button(RegExp('^Shwapno, Food, ৳1,860')),
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
           await tap(tester, RegExp('^Shwapno, Food, ৳1,860'));
           await tap(tester, RegExp('^Date'));
           await tester.tapAt(const Offset(5, 5));

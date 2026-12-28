@@ -124,6 +124,9 @@ class Entry {
 
   bool get wasTyped => source == EntrySource.typed;
 
+  /// The name as it shows. A name the person typed is never changed.
+  String get shownName => wasTyped ? name : showName(name);
+
   /// The payment that gave interest away. It left the person's accounts, so there is no second one.
   Entry asGivenAway() => Entry(
     id: id,
@@ -226,3 +229,15 @@ AppIcon iconForCategory(String category) => switch (category) {
   'Not sorted' => AppIcon.help,
   _ => AppIcon.tag,
 };
+
+/// "BLUE BIRD CAFE" and "blue bird cafe" show as "Blue Bird Cafe". The saved name stays as it was.
+///
+/// A name that already mixes cases is kept, and so is a short all-capital word without a vowel, such as "KFC".
+String showName(String name) {
+  if (name.contains(RegExp('[a-z]')) && name.contains(RegExp('[A-Z]'))) return name;
+  return name.replaceAllMapped(RegExp("[A-Za-z][A-Za-z']*"), (match) {
+    final word = match[0]!;
+    final isShort = RegExp(r'^[A-Z]{2,4}$').hasMatch(word) && !word.contains(RegExp('[AEIOUY]'));
+    return isShort ? word : word[0].toUpperCase() + word.substring(1).toLowerCase();
+  });
+}

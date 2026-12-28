@@ -44,7 +44,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
         ? ''
         : '. ${showTaka(entry.paidBack)} of ${showTaka(entry.wholeAmount)} was paid back.';
     return DetailPage(
-      title: entry.name,
+      title: entry.shownName,
       amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
       subtitle: '$day, $where$back${_inOtherMoney(entry)}',
       children: [
@@ -70,7 +70,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
               hasArrow: true,
               onTap: () {
                 final store = MoneyScope.read(context);
-                store.change(store.now.withoutEntry(entry), notice: '${entry.name} deleted');
+                store.change(store.now.withoutEntry(entry), notice: '${entry.shownName} deleted');
                 Navigator.pop(context);
               },
             ),
@@ -100,13 +100,13 @@ class EntryPage extends StatelessWidget implements AboutOne {
           hasArrow: true,
           onTap: () => askCategory(
             context,
-            text: 'Sumbeam remembers this for ${entry.name}.',
+            text: 'Sumbeam remembers this for ${entry.shownName}.',
             chosen: entry.category,
             onChoose: (category) {
               final store = MoneyScope.read(context);
               store.change(
                 store.now.withChanged(entry, entry.copyWith(category: category)).remembering(entry.name, category),
-                notice: 'New ${entry.name} entries will be $category',
+                notice: 'New ${entry.shownName} entries will be $category',
               );
             },
           ),
@@ -133,7 +133,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
         onTap: () => openFullPage(
           context,
           AskAmount(
-            title: '${entry.name}, the right amount',
+            title: '${entry.shownName}, the right amount',
             start: entry.wholeAmount,
             help: (_) => '${entry.wasTyped ? 'You typed' : 'The message said'} ${showTaka(entry.wholeAmount)}.',
             onSave: (amount) => save(
@@ -193,7 +193,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
           onTap: () => openFullPage(
             context,
             AskAmount(
-              title: 'Paid back for ${entry.name}',
+              title: 'Paid back for ${entry.shownName}',
               start: entry.paidBack == 0 ? null : entry.paidBack,
               mayBeZero: true,
               most: entry.wholeAmount,
@@ -210,7 +210,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
         name: 'Labels',
         detail: entry.labels.isEmpty ? 'Such as a trip' : entry.labels.join(', '),
         hasArrow: true,
-        onTap: () => askLabel(context, entry.id),
+        onTap: () => askLabel(context, [entry.id]),
       ),
       ListRow(
         icon: AppIcon.note,
@@ -333,7 +333,7 @@ class _SourceCard extends StatelessWidget {
       EntrySource.emailAndSms => ('One entry from 2 messages', ''),
       _ => ('Where this came from', ''),
     };
-    final read = '${showTaka(entry.wholeAmount)}, ${entry.name}';
+    final read = '${showTaka(entry.wholeAmount)}, ${entry.shownName}';
     final hasProof = entry.messages.isNotEmpty;
     final see = hasProof ? () => openPage(context, WhyPage.entry(entry)) : null;
     return ListCard(

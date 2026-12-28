@@ -97,7 +97,7 @@ class WhatCountsPage extends StatelessWidget {
     final counts = !fee.leftOut.contains(entry.id);
     return SwitchRow(
       icon: store.now.iconFor(entry),
-      name: entry.name,
+      name: entry.shownName,
       detail: '${showTaka(entry.wholeAmount)}, ${entry.day.shortName}',
       isOn: counts,
       onChange: (isOn) => store.change(

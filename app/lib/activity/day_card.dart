@@ -13,11 +13,15 @@ import 'activity_days.dart';
 
 /// One day: its name, what it adds up to, and its entries.
 class DayCard extends StatelessWidget {
-  const DayCard({super.key, required this.day, required this.today, required this.choice});
+  const DayCard({super.key, required this.day, required this.today, required this.choice, this.picked, this.onTick});
 
   final ActivityDay day;
   final DateTime today;
   final ActivityChoice choice;
+
+  /// The ticked entries while several are picked, and null otherwise.
+  final Set<String>? picked;
+  final ValueChanged<Entry>? onTick;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,13 @@ class DayCard extends StatelessWidget {
             if (choice.kind == EntryKind.moved) Badge('${showTaka(day.moved)} moved', Fill(look.tint, look.ink)),
           ],
         ),
-        for (final entry in day.entries) EntryRow(entry, detail: _detail(entry, money)),
+        for (final entry in day.entries)
+          EntryRow(
+            entry,
+            detail: _detail(entry, money),
+            isTicked: picked?.contains(entry.id),
+            onTick: picked == null ? null : () => onTick!(entry),
+          ),
       ],
     );
   }

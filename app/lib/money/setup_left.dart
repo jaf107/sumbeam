@@ -5,12 +5,16 @@ import 'question.dart';
 import 'source.dart';
 
 /// What a person does once, whenever they like. It is kept apart from the daily questions in the Inbox.
-enum SetupTask { amounts, sms, interest }
+enum SetupTask { amounts, categories, sms, interest }
+
+/// With this many shops or fewer left without a category, the Inbox asks about each one instead.
+const fewShops = 5;
 
 extension SetupLeft on MyMoney {
   /// Empty when everything is done. The line on Home and in the Inbox is then gone.
   List<SetupTask> get setupLeft => [
     if (accountsToCheck.isNotEmpty) SetupTask.amounts,
+    if (unsortedShops.length > fewShops) SetupTask.categories,
     if (_asksAboutSms) SetupTask.sms,
     if (settings.interestIs == null) SetupTask.interest,
   ];

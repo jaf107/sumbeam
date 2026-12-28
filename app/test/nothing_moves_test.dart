@@ -18,6 +18,8 @@ import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
 
+import 'package:sumbeam/shared/tick_box.dart';
+
 import 'support.dart';
 
 /// Phones, one with larger text, a tablet and a computer.
@@ -133,6 +135,19 @@ void main() {
     }
   });
 
+  _onEveryWindow('a wrong recovery key on a new device moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openNewDevice(tester);
+    await tap(tester, 'No other device? Use your recovery key');
+    await tester.enterText(find.byType(EditableText).first, 'AAAA BBBB');
+    await _staysPut(tester, 'a wrong key', () => _press(tester, 'Open my data'), {
+      'the title': find.text('Type your recovery key'),
+      'the box': find.byType(TextBox),
+      'the button': find.byType(BigButton),
+    });
+    expect(find.text('That key doesn’t open your data.'), findsOneWidget);
+  });
+
   _onEveryWindow('choosing a month moves nothing', (tester, size, text) async {
     await openApp(tester, data: _months, size: size, textScale: text);
     await _openMonths(tester, size);
@@ -200,6 +215,52 @@ void main() {
       await _press(tester, answer);
       await tester.pumpAndSettle();
     }
+  });
+
+  _onEveryWindow('picking a category for a shop moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withShopsToPick, size: size, textScale: text);
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Pick categories'));
+    await _bring(tester, _area(RegExp('^Sample Shop A')));
+    await tap(tester, RegExp('^Sample Shop A'));
+    final list = {'the shop': _area(RegExp('^Sample Shop A')), 'the next shop': _area(RegExp('^Sample Shop B'))};
+    await _staysPut(tester, 'a category', () => _press(tester, 'Household'), list);
+  });
+
+  _onEveryWindow('a tap on a question’s bar moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    await _bring(tester, _area(RegExp('^Moved to yourself')));
+    await tap(tester, RegExp('^Moved to yourself'));
+    final bars = find.bySemanticsLabel(RegExp(r'^\d+ of 5 answered$'));
+    final place = tester.getRect(bars);
+    await _staysPut(tester, 'a bar', () => tester.tapAt(place.centerRight - const Offset(4, 0)), {
+      'the bars': bars,
+      'Later': _area('Later'),
+    });
+  });
+
+  _onEveryWindow('picking several entries in Activity moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    final list = {'the first card': words('Today'), 'the kinds': _segments};
+    await _staysPut(tester, 'Select', () => _press(tester, 'Select'), list);
+    await _staysPut(
+      tester,
+      'a tick',
+      () => tester.tap(find.ancestor(of: find.byType(TickBox).first, matching: find.byType(TapArea)).first),
+      list,
+    );
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
+  });
+
+  _onEveryWindow('ticking a trip’s payment moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withTrip, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    await tap(tester, 'Label a trip');
+    await _bring(tester, _area(RegExp('^Sample Market')));
+    final list = {'the payment': _area(RegExp('^Sample Market')), 'the next one': _area(RegExp('^Sample Taxi'))};
+    await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Sample Market')), list);
   });
 
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {

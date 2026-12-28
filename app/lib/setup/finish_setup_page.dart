@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
+import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/setup_left.dart';
 import '../money/source.dart';
@@ -11,6 +12,7 @@ import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import 'pick_categories_page.dart';
 import 'starting_amounts_page.dart';
 
 /// Everything a person does once, in any order and whenever they like.
@@ -40,6 +42,13 @@ class FinishSetupPage extends StatelessWidget {
                   'Type what’s in each, or say it isn’t yours',
                   const StartingAmountsPage(),
                 ),
+                SetupTask.categories => _row(
+                  context,
+                  AppIcon.tag,
+                  'Pick categories',
+                  '${money.unsortedShops.length} shops have none yet',
+                  const PickCategoriesPage(),
+                ),
                 SetupTask.sms => _row(
                   context,
                   AppIcon.message,
@@ -63,6 +72,8 @@ class FinishSetupPage extends StatelessWidget {
               const CardHeading('Done'),
               if (!left.contains(SetupTask.amounts))
                 const ListRow(icon: AppIcon.check, name: 'Starting amounts', detail: 'Every account has one'),
+              if (!left.contains(SetupTask.categories))
+                const ListRow(icon: AppIcon.check, name: 'Categories', detail: 'Picked for your shops'),
               if (!left.contains(SetupTask.sms))
                 ListRow(icon: AppIcon.check, name: 'bKash SMS', detail: usesSms ? 'Working' : 'Not used'),
               if (money.settings.interestIs case final chosen?)

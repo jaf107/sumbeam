@@ -19,7 +19,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | Folder | Holds |
 | --- | --- |
 | `lib/home/` | Home. `home_numbers.dart` works out the numbers and the other files draw them |
-| `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days |
+| `lib/activity/` | Activity. `activity_days.dart` searches the entries and groups them into days. `label_trip_page.dart` labels a trip, found by `money/trips.dart` |
 | `lib/accounts/` | Accounts, cards and investments: their pages, and the questions behind each change. `edit_account.dart` renames and merges. `name_picker.dart` and `known_names.dart` offer the banks and MFS of Bangladesh |
 | `lib/why/` | The message behind an account or entry. `reasons.dart` says what each marked word decided |
 | `lib/coming_up/` | Bills, salary and other money still to come. `lib/money/coming_up.dart` works the list out |
@@ -27,14 +27,15 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/halal/` | Interest kept apart until it is given away. The rules are in `lib/money/halal.dart` |
 | `lib/card_fee/` | How far a card is towards paying no yearly fee. `lib/money/fee_year.dart` works it out |
 | `lib/entries/` | Adding an entry, and changing, splitting or deleting one |
-| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a to-do list with filters. A tap opens `question_page.dart`. `sort_shops_page.dart` sorts many shops at once |
-| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart` |
+| `lib/inbox/` | The questions Sumbeam asks when it isn't sure, as a to-do list with filters. A tap opens `question_page.dart`. |
+| `lib/setup/` | The first pages a new person sees. `setup_flow.dart` lists every step and what comes after it. What can wait is in `finish_setup_page.dart`, and `pick_categories_page.dart` gives many shops a category at once |
 | `lib/lock/` | The optional passcode: choosing it, checking it, and the page that covers everything. Nothing turns it on yet |
 | `lib/server/` | `server.dart` lists everything the app asks of our server. `real_server.dart` does it |
 | `lib/loading/` | Turns the rows the server sends into what the screens show |
 | `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |
 | `lib/kept/` | The encrypted copy on this phone |
 | `lib/recovery/` | "A way back in": the person's data key, locked with a passkey, a passcode or a recovery key on paper. Shown in Privacy and security only with `ON_DEVICE` |
+| `lib/sync/` | "Sync across devices": `merge.dart` finds what changed and merges the other devices' changes, `locked_change.dart` locks each change, `hand_over.dart` and the two pages add a new device. Shown only with `ON_DEVICE` |
 | `lib/local/` | The same tables as our database, kept on the device, and the same rebuild. `device_calls.dart` answers the app's calls from them when the app is built with `--dart-define=ON_DEVICE=true`; it is off otherwise. `columns.dart` is made from the migrations by `test/device_columns.test.ts` |
 | `lib/settings/` | Settings and the pages behind it. `settings_screen.dart` lists the groups, and each group has its own page. `settings.dart` holds what the person chose |
 | `lib/look/` | Colours, fonts, text sizes, icons and which bank has which logo (the pictures are in `logos/`). Screens never name a colour themselves |
