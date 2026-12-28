@@ -236,10 +236,19 @@ void main() {
     expect(find.textContaining('That isn’t it'), findsOneWidget);
   });
 
+  _onEveryWindow('the first page’s picture moves nothing while it plays', (tester, size, text) async {
+    await openSetup(tester, size: size, textScale: text, settle: false);
+    await tester.pump();
+    await _staysPut(tester, 'the picture', () => tester.pump(const Duration(seconds: 2)), {
+      'the name': find.text('Sumbeam'),
+      'Google': button('Continue with Google'),
+      'email': button('Continue with email'),
+    });
+  });
+
   _onEveryWindow('a problem with an email address moves nothing', (tester, size, text) async {
     await openSetup(tester, size: size, textScale: text);
-    await tap(tester, 'Get started');
-    await tap(tester, 'Sign up with email');
+    await tap(tester, 'Continue with email');
     await _staysPut(tester, 'half an address', () => tester.tap(button('Send the code')), {
       'the box': find.byType(TextBox),
       'the button': button('Send the code'),

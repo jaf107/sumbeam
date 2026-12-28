@@ -172,21 +172,19 @@ void main() {
     expect(find.text('Sign in to open Sumbeam'), findsOneWidget);
   });
 
-  testWidgets('back from Google, someone new goes on with Gmail', (tester) async {
-    await _open(tester, _BackFromGoogle(const SignedIn(isNew: true)), step: 'signUp');
-    expect(find.text('Connect your email'), findsOneWidget);
+  testWidgets('back from Google, a new account is offered the setup', (tester) async {
+    for (final step in ['welcome', 'signIn']) {
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, _BackFromGoogle(const SignedIn(isNew: true)), step: step);
+      expect(find.text('You’re new here'), findsOneWidget, reason: step);
+    }
   });
 
-  testWidgets('back from Google, someone who used Sumbeam before gets everything', (tester) async {
+  testWidgets('back from Google, an account that exists opens Home', (tester) async {
     const who = SignedIn(isNew: false, hasGmail: true, justConnected: SignIn.google);
-    await _open(tester, _BackFromGoogle(who), step: 'signIn');
-    expect(find.text('Everything is back'), findsOneWidget);
-    expect(find.text('Google is now connected'), findsOneWidget);
-  });
-
-  testWidgets('signing in with a Google that has no account says so', (tester) async {
-    await _open(tester, _BackFromGoogle(const SignedIn(isNew: true)), step: 'signIn');
-    expect(find.text('We can’t find your account'), findsOneWidget);
+    await _open(tester, _BackFromGoogle(who), step: 'welcome');
+    expect(words('You have'), findsOneWidget);
+    expect(find.text('Google is now connected to this account'), findsOneWidget);
   });
 
   testWidgets('after cancelling at Google, the same page says so and leads back', (tester) async {
@@ -194,17 +192,16 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Google didn’t finish.'), findsOneWidget);
     await tap(tester, 'Back');
-    expect(button('Get started'), findsOneWidget);
+    expect(button('Continue with email'), findsOneWidget);
   });
 
   testWidgets('going back to use Google signs the first account out, and finds the page again', (tester) async {
     final server = _LeavesForGoogle();
-    final kept = await _open(tester, server, step: 'noAccount');
-    await tap(tester, 'Back');
+    final kept = await _open(tester, server, step: 'newHere');
     await tap(tester, 'Use another account');
     await tap(tester, 'Continue with Google');
     expect(server.asked, ['sign out', 'Google']);
-    expect(kept.read('setup-step'), 'signIn');
+    expect(kept.read('setup-step'), 'welcome');
   });
 
   testWidgets('back from connecting Google, it opens behind the lock and says how it went', (tester) async {

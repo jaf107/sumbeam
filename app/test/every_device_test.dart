@@ -94,14 +94,18 @@ Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) asyn
   if (device == DeviceKind.iphoneBrowser) tester.view.padding = FakeViewPadding.zero;
   await tester.pumpAndSettle();
   await _fits(tester, 'Welcome');
-  await _tapAndLook(tester, 'Get started');
-  if (device == DeviceKind.iphoneBrowser) await _tapAndLook(tester, 'Carry on in this browser');
-  await _tapAndLook(tester, 'Sign up with email');
+  if (device == DeviceKind.iphoneBrowser) {
+    await _tapAndLook(tester, 'Add it to your Home Screen first');
+    await _tapAndLook(tester, 'Carry on in this browser');
+  }
+  await _tapAndLook(tester, 'Continue with email');
   await _typeWithKeyboard(tester, 'new@example.com');
   await _tapAndLook(tester, 'Send the code');
   await _typeWithKeyboard(tester, '123456');
   await tap(tester, 'Continue');
   await _closeKeyboard(tester);
+  await _fits(tester, 'You’re new here');
+  await _tapAndLook(tester, 'Set up Sumbeam');
   await _fits(tester, 'Connect Gmail');
   await _tapAndLook(tester, 'Connect Gmail');
   expect(button(RegExp('^Finish setting up')), findsWidgets, reason: 'Home has to be there');

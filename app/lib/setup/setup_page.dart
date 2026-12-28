@@ -56,7 +56,9 @@ class SetupPage extends StatelessWidget {
     final look = Look.of(context);
     final onBack = this.onBack;
     final keyboard = InWindow.of(context) ? 0.0 : MediaQuery.viewInsetsOf(context).bottom;
-    return PageFrame(
+    // A wide window has room for the picture beside the words, as in the drawing of the first page.
+    final isBeside = picture != null && AboveButtons.isWide(context) && !InWindow.of(context);
+    final page = PageFrame(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -84,7 +86,7 @@ class SetupPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 20,
                         children: [
-                          ?picture,
+                          if (!isBeside) ?picture,
                           if (icon case final icon?) _Badge(icon, look),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,6 +131,26 @@ class SetupPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (!isBeside) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ColoredBox(
+            color: look.card,
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              // Smaller in a low window, such as a phone on its side.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(width: 380, child: picture),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: page),
+      ],
     );
   }
 }

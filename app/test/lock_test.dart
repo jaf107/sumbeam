@@ -114,7 +114,7 @@ void main() {
     await tap(tester, RegExp('^Sign out'));
     await tester.tap(button('Sign out').last);
     await tester.pumpAndSettle();
-    expect(find.text('Get started'), findsOneWidget);
+    expect(button('Continue with email'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     await openApp(tester);
@@ -124,9 +124,9 @@ void main() {
     await tap(tester, RegExp('^Delete my account'));
     await tap(tester, 'Delete everything');
     await tap(tester, 'Keep my account');
-    expect(find.text('Get started'), findsNothing);
+    expect(button('Continue with email'), findsNothing);
     await tap(tester, 'Delete everything');
     await tap(tester, 'Delete it');
-    expect(find.text('Get started'), findsOneWidget);
+    expect(button('Continue with email'), findsOneWidget);
   });
 }
