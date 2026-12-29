@@ -10,10 +10,14 @@ final _hints = {
   'Transport': RegExp(r'uber|pathao|railway|\bbus\b|petrol|filling|fuel|cng|parking'),
   'Donation': RegExp(r'welfare|charity|foundation|trust fund|masjid|mosque|madrasa|orphan|zakat|sadaqah|donat'),
   'Learning': RegExp(r'school|college|universit|academy|\bexams?\b|course|book|education|\btest'),
-  'Bills': RegExp(r'electric|desco|dpdc|wasa|\bgas\b|internet|telecom|broadband|recharge|insurance|utility'),
-  'Household': RegExp(r'furniture|hardware|electronics|home\b'),
+  'Bills': RegExp(
+    r'electric|desco|dpdc|wasa|\bgas\b|internet|telecom|broadband|recharge|insurance|utility|'
+    r'\bfees?\b|charge|excise|maintenance',
+  ),
+  // Groceries for the home the person lives in are Household (T15), so a grocery shop or "mart" comes before Shopping.
+  'Household': RegExp(r'grocer|supermarket|super ?shop|super ?store|(?<!s)mart\b|bazaa?r|furniture|hardware|home\b'),
   'Fun': RegExp(r'cinema|theatre|game|netflix|spotify|ticket'),
-  'Shopping': RegExp(r'mart|store|shop|fashion|bazar|bazaar|mall|lifestyle|market'),
+  'Shopping': RegExp(r'store|shop|fashion|mall|lifestyle|market'),
 };
 
 /// Null when the name says nothing.

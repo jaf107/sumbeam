@@ -6,6 +6,23 @@ const categories = [
   'Fun', 'Gifts', 'Family', 'Learning', 'Travel', 'Donation', 'Other',
 ];
 
+/// What goes in each category, in a few words, shown under its name (T15 in docs/product/requirements.md).
+const categoryHelp = {
+  'Food': 'Eating out',
+  'Shopping': 'Things for you',
+  'Bills': 'Bank fees, phone',
+  'Transport': 'Rides, fuel',
+  'Health': 'Doctor, medicine',
+  'Household': 'Home groceries',
+  'Fun': 'Films, games',
+  'Gifts': 'For a person',
+  'Family': 'Relatives elsewhere',
+  'Learning': 'Courses, books',
+  'Travel': 'Trips, hotels',
+  'Donation': 'Charity, zakat',
+  'Other': 'Anything else',
+};
+
 /// What kind of money can come in, each with its icon. An income entry without a name of its own is called this.
 const incomeKinds = {
   'Salary': AppIcon.work,

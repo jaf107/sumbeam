@@ -17,10 +17,14 @@ class SheetChoice {
     this.account,
     this.fill,
     this.isChosen = false,
+    this.help,
     required this.onTap,
   });
 
   final String name;
+
+  /// A few words under the name that say what it is for.
+  final String? help;
 
   /// Null leaves its place empty.
   final AppIcon? icon;

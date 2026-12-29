@@ -22,6 +22,7 @@ Future<void> showPicks(
   content: (sheet) {
     final all = [...choices, if (onNew != null) SheetChoice(name: 'New', icon: AppIcon.plus, onTap: onNew)];
     final inRow = hasLargeText(sheet) ? 2 : 3;
+    final hasHelp = choices.any((choice) => choice.help != null);
     return Column(
       spacing: 8,
       children: [
@@ -32,7 +33,7 @@ Future<void> showPicks(
               for (var j = i; j < i + inRow; j++)
                 Expanded(
                   child: j < all.length
-                      ? _Pick(all[j], tone: j < choices.length ? tone : Tone.nothing, sheet: sheet)
+                      ? _Pick(all[j], tone: j < choices.length ? tone : Tone.nothing, hasHelp: hasHelp, sheet: sheet)
                       : const SizedBox(),
                 ),
             ],
@@ -43,10 +44,13 @@ Future<void> showPicks(
 );
 
 class _Pick extends StatelessWidget {
-  const _Pick(this.choice, {required this.tone, required this.sheet});
+  const _Pick(this.choice, {required this.tone, required this.hasHelp, required this.sheet});
 
   final SheetChoice choice;
   final Tone tone;
+
+  /// Every pick keeps room for two lines of help, even without any, so the rows stay even.
+  final bool hasHelp;
 
   /// The sheet closes before the choice does its own work, which may open the next one.
   final BuildContext sheet;
@@ -75,9 +79,34 @@ class _Pick extends StatelessWidget {
               alignment: Alignment.center,
               child: Words(choice.name, heavy: true, color: fill.text),
             ),
+            if (hasHelp)
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(2 * 18),
+                child: _Help(choice.help ?? '', color: fill.text),
+              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Help extends StatelessWidget {
+  const _Help(this.text, {required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = wordsStyle(context, WordSize.small, color: color);
+    return Text(
+      text,
+      style: style,
+      strutStyle: evenLines(style),
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }
