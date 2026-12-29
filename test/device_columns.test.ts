@@ -40,8 +40,8 @@ async function columnsDart(): Promise<string> {
      from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey) and a.attname <> 'user_id'
      where c.contype = 'f' and c.connamespace = 'public'::regnamespace and (select relnamespace from pg_class where oid = c.confrelid) = 'public'::regnamespace order by 1, 2`);
   const name = (table: string) => table.replace(/^public\./, '');
-  // The locked boxes of sync stay on our server. The device never keeps them as tables.
-  const tables = [...new Set(columns.map((c) => c.table_name))].filter((t) => !t.startsWith('locked_') && t !== 'device_handoffs');
+  // The locked boxes of sync and the hashes of device Gmail keys stay on our server. The device never keeps them as tables.
+  const tables = [...new Set(columns.map((c) => c.table_name))].filter((t) => !t.startsWith('locked_') && t !== 'device_handoffs' && t !== 'device_gmail_keys');
   const lines = [
     '// Made by test/device_columns.test.ts from the migrations. Don\'t change it by hand.',
     '',
