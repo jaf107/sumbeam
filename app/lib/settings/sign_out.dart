@@ -12,6 +12,7 @@ void askToSignOut(BuildContext context) => showQuestion(
   text:
       'Your entries leave this ${RoomScope.deviceName(context)} and stay in your account. New emails and SMS keep coming in.',
   firstIsMain: true,
+  destructive: 'Sign out',
   answers: [('Sign out', () => _leaveAfter(context, ServerScope.of(context).signOut)), ('Stay signed in', () {})],
 );
 
@@ -20,6 +21,7 @@ void askToDelete(BuildContext context) => showQuestion(
   title: 'Delete everything for good?',
   text: 'There is no copy to get back afterwards.',
   firstIsMain: true,
+  destructive: 'Delete it',
   answers: [
     ('Keep my account', () {}),
     ('Delete it', () => _leaveAfter(context, ServerScope.of(context).deleteAccount)),

@@ -99,6 +99,7 @@ class _AccountPageState extends State<AccountPage> {
               name: 'Remove this account',
               detail: 'You choose what happens to its entries',
               hasArrow: true,
+              isDestructive: true,
               onTap: () => askToRemove(context, account),
             ),
           ],

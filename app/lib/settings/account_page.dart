@@ -14,7 +14,6 @@ import 'delete_page.dart';
 import 'phones_card.dart';
 import 'settings.dart';
 import 'sign_in_card.dart';
-import 'sign_out.dart';
 import 'signed_in_phone.dart';
 
 /// How the person signs in, where the account is open, and the ways out.
@@ -71,16 +70,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           ListCard(
             children: [
               ListRow(
-                icon: AppIcon.back,
-                name: 'Sign out',
-                hasLine: false,
-                hasArrow: true,
-                onTap: () => askToSignOut(context),
-              ),
-              ListRow(
                 icon: AppIcon.trash,
                 name: 'Delete my account',
+                hasLine: false,
                 hasArrow: true,
+                isDestructive: true,
                 onTap: () => openPage(context, const DeletePage()),
               ),
             ],

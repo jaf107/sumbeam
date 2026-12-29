@@ -487,3 +487,4 @@ Home answers “what do I have, and where did it go?” at a glance. The prototy
 | N20 | Let the person choose the time of that summary, and turn off each kind of notification. | Decided |
 | N21 | Tell the person when Gmail or SMS stops working, because entries would be missed. | Decided |
 | N24 | Make reminders on the phone or Mac, never on our server: bills 1 day before, money that is late, the Inbox once a day, and a bank that goes quiet (off unless turned on). Ask with Sumbeam's own sheet first, and ask the system only after "Allow". On the web, keep the switches and say that reminders work in the phone and Mac apps. | Decided |
+| N25 | On a wide screen, show Settings at the bottom of the side menu with the sign-in email. Let a computer make the menu narrow, and keep that choice on the device. Put Sign out at the bottom of Settings, and show actions that end or remove something in red. | Decided |
