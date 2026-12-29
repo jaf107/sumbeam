@@ -10,6 +10,8 @@ import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
 import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/loading/read_money.dart';
+import 'package:sumbeam/loading/rows.dart' show Tables;
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
@@ -32,6 +34,7 @@ import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/side_menu.dart';
 import 'package:sumbeam/shared/small_parts.dart';
+import 'package:sumbeam/shared/taka_box.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
 
@@ -370,6 +373,50 @@ void main() {
     await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
   });
 
+  _onEveryWindow('saying a new card is the same card moves nothing above it', (tester, size, text) async {
+    Map<String, Object?> found(String id, String tail, {required bool isCard}) => {
+      'id': id,
+      'key': 'new_account:$tail',
+      'type': 'new_account',
+      'detail': {
+        'tail': tail,
+        'sender': 'alerts@bank.example',
+        'messages': 4,
+        'name': isCard ? 'Sample card' : 'Sample bank',
+        'isCard': isCard,
+        if (isCard) 'sameSender': ['card'],
+      },
+    };
+    final asked = readMoney(
+      Tables({
+        'accounts': [
+          {
+            'id': 'card',
+            'name': 'BRAC card',
+            'type': 'card',
+            'status': 'open',
+            'tails': ['1234'],
+          },
+        ],
+        'questions': [found('bank', '5555', isCard: false), found('new card', '9876', isCard: true)],
+      }),
+      today: day(2026, 12, 29),
+    ).questions;
+    await openApp(
+      tester,
+      data: december.copyWith(questions: [...december.questions, ...asked]),
+      size: size,
+      textScale: text,
+    );
+    await tap(tester, RegExp('^Finish setting up'));
+    await tap(tester, RegExp('^Check '));
+    // Pressed where it is: scrolling first would make a shorter page move up.
+    final link = RegExp('^Same card as BRAC card');
+    final above = {'the title': words('Starting amounts'), 'the first box': find.byType(TakaBox)};
+    await _staysPut(tester, 'Same card', () => _press(tester, link), above);
+    await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), above);
+  });
+
   _onEveryWindow('picking several entries in Activity moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, 'Activity');
@@ -665,5 +712,22 @@ void main() {
       await _staysPut(tester, 'answering with 1', () => tester.sendKeyEvent(LogicalKeyboardKey.digit1), top);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('the Settings row in the menu is filled only while Settings is open', (tester) async {
+    await openApp(tester, size: const Size(1280, 800), device: DeviceKind.computer);
+    // The circle has its own colour, so look at the row only: the outermost Container.
+    Color? rowFill() =>
+        (tester
+                    .widget<Container>(
+                      find.descendant(of: _area(RegExp('^Settings')), matching: find.byType(Container)).first,
+                    )
+                    .decoration
+                as BoxDecoration?)
+            ?.color;
+    expect(rowFill(), isNull, reason: 'Home is open, so Settings must not look chosen');
+    await _press(tester, RegExp('^Settings'));
+    await tester.pumpAndSettle();
+    expect(rowFill(), isNotNull);
   });
 }

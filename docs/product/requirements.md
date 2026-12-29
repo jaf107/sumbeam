@@ -243,6 +243,7 @@ These are suggested targets for a two-week trial on real messages:
 | A8 | Let the person correct an amount. If it goes down, offer to record the gap as spending. | Open |
 | A9 | Ask once a week how much cash the person has. Record any missing amount as cash spending after they confirm. Let them turn this off. | Decided |
 | A23 | When adding or editing an account, ask the kind first, then offer the banks or MFS of that kind in Bangladesh. Keep any name that isn't on the list. Use the list only on these pages, never to read messages. | Decided |
+| A26 | When a new card number comes from a sender that already writes about one of the person's cards, the app asks whether it is the same card, and never guesses. "Same card as [card] ••[digits]" (up to three) on the new card's row in Starting amounts merges it, as Edit account does. Undo brings both back. Decided by the moderator for Mahin, 29 December 2026. | Decided |
 | A25 | Never ask for a full card or account number, a PIN, a CVV, an expiry date, a photo of a card or a bill password. A name box with five digits or more cannot be saved. | Decided |
 | A24 | The account pages never show card fees. "Which card?" offers only premium tiers (Platinum, Signature, Infinite, Titanium, World, World Elite), and keeps any other name as typed. | Decided |
 | A22 | If the person has more cash than expected, ask whether it came from an account, came from someone, or just needs correcting. | Decided |

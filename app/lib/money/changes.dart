@@ -71,6 +71,8 @@ extension Changes on MyMoney {
       next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
     }
     if (answer.account case final account?) next = next.withAccount(account);
+    final into = answer.sameAs == null ? null : accountCalled(answer.sameAs!);
+    if (into != null) next = next.withMerged(next.accountCalled(answer.account!.name)!, into: into);
     final card = answer.billOf;
     final bill = card == null ? null : accountCalled(card)?.bill;
     if (card != null && answer.dueOn != null) next = next.withBillDue(card, answer.dueOn!);
@@ -83,6 +85,7 @@ extension Changes on MyMoney {
       expected: expected,
       investments: investments,
       bill: bill,
+      into: into,
     );
     return next._answering(questionId, given);
   }
@@ -112,7 +115,10 @@ extension Changes on MyMoney {
         for (final MapEntry(key: shop, value: category) in learned.entries)
           if (!forgotten.contains(shop)) shop: category,
       },
-      accounts: [...accounts.where((a) => a.name != given.answer.account?.name)],
+      accounts: [
+        for (final a in accounts)
+          if (a.name != given.answer.account?.name) a.name == given.into?.name ? given.into! : a,
+      ],
     )._answering(questionId, null);
     var moved = left;
     if (given.answer.countedIn case final counted?) {

@@ -28,12 +28,14 @@ class SaveAccounts {
       for (final MapEntry(key: mark, value: (part, into)) in now.entries)
         if (old[mark]?.$2.mark != into.mark)
           Change.put('accounts', {
-            'id': _saved.merged(part),
+            'id': _saved.merged(part, isNew: !_isKnown(part)),
             'status': 'merged',
             'status_at': _now,
             'merged_into': _saved.account(into.name),
+            // An answer can add a card and merge it at once. Its digits must still lead its messages here.
+            if (!_isKnown(part)) ..._newRow(part),
           }),
-      for (final MapEntry(key: mark, value: (part, _)) in old.entries)
+      for (final MapEntry(key: mark, value: (part, into)) in old.entries)
         if (!now.containsKey(mark))
           if (_after.accounts.where((a) => a.mark == mark).firstOrNull case final own?)
             Change.put('accounts', {
@@ -42,7 +44,10 @@ class SaveAccounts {
               'status': 'open',
               'status_at': null,
               'merged_into': null,
-            }),
+            })
+          // Undo of that answer.
+          else if (_after.accountCalled(into.name) != null)
+            Change.put('accounts', {'id': _saved.merged(part), 'status': 'removed', 'status_at': _now}),
       // A merged card's fee rule goes along.
       if (old.length != now.length)
         for (final account in _after.accounts)
@@ -53,6 +58,19 @@ class SaveAccounts {
           ..._edited(was, account),
     ];
   }
+
+  bool _isKnown(Account part) => _before.accounts.any((a) => a.parts.any((p) => p.mark == part.mark));
+
+  Map<String, Object?> _newRow(Account account) => {
+    'name': account.name,
+    'type': _typeOf(account.kind),
+    'islamic': account.isIslamic,
+    if (account.messagesSay case final say?) ...{
+      'tails': [if (say.tail.isNotEmpty) say.tail],
+      // With digits to go by, the sender would claim the bank's other accounts too.
+      'senders': [if (say.tail.isEmpty) say.sender],
+    },
+  };
 
   List<Change> _edited(Account was, Account account) {
     final id = was.name == account.name ? _saved.account(was.name) : _saved.renamed(was.name, account.name);
@@ -101,15 +119,8 @@ class SaveAccounts {
       ] else
         Change.put('accounts', {
           'id': _saved.account(account.name, key: account.key),
-          'name': account.name,
-          'type': _typeOf(account.kind),
-          'islamic': account.isIslamic,
+          ..._newRow(account),
           'status': 'open',
-          if (account.messagesSay case final say?) ...{
-            'tails': [if (say.tail.isNotEmpty) say.tail],
-            // With digits to go by, the sender would claim the bank's other accounts too.
-            'senders': [if (say.tail.isEmpty) say.sender],
-          },
         }),
     for (final account in _before.accounts)
       if (_after.accountCalled(account.name) == null)

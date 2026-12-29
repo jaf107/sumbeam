@@ -255,6 +255,7 @@ class Answer {
     this.billOf,
     this.dueOn,
     this.countedIn,
+    this.sameAs,
   });
 
   final String name;
@@ -302,6 +303,9 @@ class Answer {
   /// The account whose amount already holds what [adds] moves. The other account gains or loses it.
   final String? countedIn;
 
+  /// The person's account that [account] is part of. It was there twice.
+  final String? sameAs;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -331,6 +335,7 @@ class Answer {
     account: account,
     billOf: billOf,
     dueOn: dueOn,
+    sameAs: sameAs,
     countedIn: countedIn,
   );
 
@@ -444,9 +449,13 @@ class GivenAnswer {
     this.expected,
     this.investments,
     this.bill,
+    this.into,
   });
 
   final Answer answer;
+
+  /// The account as it was, when the answer merged [Answer.account] into it.
+  final Account? into;
 
   /// The card's bill as it was, when the answer gave it a due day.
   final CardBill? bill;

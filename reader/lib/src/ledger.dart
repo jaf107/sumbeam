@@ -138,7 +138,7 @@ Ledger ledger(
     for (final q in _stillShared(result.questions, answeredParts))
       if (_about(q).every(kept.contains) && !isAboutGone(q))
         {'key': _questionKey(q), 'type': q.type, 'detail': q.toJson(), 'about': _about(q)},
-    ..._newAccounts(unknown, byId, answeredAccounts, banks),
+    ..._newAccounts(unknown, byId, answeredAccounts, banks, _cardsBySender(entries, byId, accounts)),
     for (final i in result.ignored.where((i) => i.unclear))
       {
         'key': 'unclear:${i.message}',
@@ -293,6 +293,7 @@ List<Map<String, Object?>> _newAccounts(
   Map<String, Message> byId,
   Set<String> answered,
   BankNames banks,
+  Map<String, Set<String>> cardsBySender,
 ) {
   final seen = <String, _NewAccount>{};
   for (final e in entries) {
@@ -325,8 +326,26 @@ List<Map<String, Object?>> _newAccounts(
     }
   }
   return [
-    for (final n in _joinEndings([...seen.values], answered, byId)) n.toJson(),
+    for (final n in _joinEndings([...seen.values], answered, byId))
+      n.toJson(sameSender: n.isCard ? cardsBySender[domainOf(n.sender)] ?? const {} : const {}),
   ];
+}
+
+/// The person's cards that each sender writes about. A new card from one of them may be the same card: the app asks.
+Map<String, Set<String>> _cardsBySender(List<Entry> entries, Map<String, Message> byId, List<Account> accounts) {
+  final cards = {
+    for (final a in accounts)
+      if (a.type == 'card') a.id: a,
+  };
+  final found = <String, Set<String>>{};
+  for (final e in entries) {
+    for (final card in [e.from, e.to].map((id) => cards[id]).whereType<Account>()) {
+      for (final m in e.messages.map((id) => byId[id]!)) {
+        if (card.tails.any((tail) => _isAbout(m, tail))) (found[domainOf(m.sender)] ??= {}).add(card.id);
+      }
+    }
+  }
+  return found;
 }
 
 /// Whether a message is about the account ending in [tail], and doesn't only name it as the other side.
@@ -347,10 +366,18 @@ class _NewAccount {
   String name;
   bool isCard;
 
-  Map<String, Object?> toJson() => {
+  Map<String, Object?> toJson({Set<String> sameSender = const {}}) => {
     'key': key,
     'type': 'new_account',
-    'detail': {'tail': tail, 'sender': sender, 'messages': messages, 'newest': newest, 'name': name, 'isCard': isCard},
+    'detail': {
+      'tail': tail,
+      'sender': sender,
+      'messages': messages,
+      'newest': newest,
+      'name': name,
+      'isCard': isCard,
+      if (sameSender.isNotEmpty) 'sameSender': [...sameSender]..sort(),
+    },
   };
 }
 

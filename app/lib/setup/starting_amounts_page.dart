@@ -5,6 +5,7 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/money_store.dart';
+import '../money/question.dart';
 import '../money/setup_left.dart';
 import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
@@ -56,6 +57,11 @@ class _StartingAmountsPageState extends State<StartingAmountsPage> {
   void _notMine(AccountToCheck one) {
     final store = MoneyScope.read(context);
     store.change(store.now.withNotMine(one), notice: '${one.account.name} removed');
+  }
+
+  void _sameCard(AccountToCheck one, Answer answer) {
+    final store = MoneyScope.read(context);
+    store.change(store.now.withSameCard(one, answer), notice: answer.done);
   }
 
   @override
@@ -128,6 +134,9 @@ class _StartingAmountsPageState extends State<StartingAmountsPage> {
             Flexible(child: _small(remove, account, () => _notMine(one))),
           ],
         ),
+        // The sender writes about a card the person has. A new number can be that card.
+        for (final answer in [...?one.question?.answers.where((a) => a.sameAs != null)])
+          _small(answer.name, account, () => _sameCard(one, answer)),
       ],
     );
     final box = TakaBox(
