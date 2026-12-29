@@ -12,6 +12,7 @@ void askToSignOut(BuildContext context) => showQuestion(
   text:
       'Your entries leave this ${RoomScope.deviceName(context)} and stay in your account. New emails and SMS keep coming in.',
   firstIsMain: true,
+  destructive: 'Sign out',
   answers: [('Sign out', () => _leaveAfter(context, ServerScope.of(context).signOut)), ('Stay signed in', () {})],
 );
 

@@ -8,6 +8,7 @@ import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
 import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -23,7 +24,9 @@ import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/number_keys.dart';
 import 'package:sumbeam/shared/progress_bar.dart';
 import 'package:sumbeam/shared/same_height.dart';
+import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/shared/segments.dart';
+import 'package:sumbeam/shared/side_menu.dart';
 import 'package:sumbeam/shared/small_parts.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
@@ -527,7 +530,7 @@ void main() {
       ('Your money, ', ['Cash. ', 'Investment values. '], 'Investment values. '),
       ('Reminders, ', ['Bills, 1 day before. ', 'Inbox once a day. '], 'A bank goes quiet. '),
     ]) {
-      await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+      await tap(tester, size.width < 600 ? 'Settings and your account' : RegExp('^Settings'));
       await _bring(tester, _area(RegExp(page)));
       await _press(tester, RegExp(page));
       await tester.pumpAndSettle();
@@ -547,7 +550,7 @@ void main() {
 
   _onEveryWindow('checking Gmail now moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
-    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    await tap(tester, size.width < 600 ? 'Settings and your account' : RegExp('^Settings'));
     await _bring(tester, _area(RegExp('^Email and SMS')));
     await _press(tester, RegExp('^Email and SMS'));
     await tester.pumpAndSettle();
@@ -562,7 +565,7 @@ void main() {
     await lock.choose('274910');
     lock.open('274910');
     await openApp(tester, size: size, textScale: text, lock: lock);
-    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    await tap(tester, size.width < 600 ? 'Settings and your account' : RegExp('^Settings'));
     await _bring(tester, _area(RegExp('^Privacy and security')));
     await _press(tester, RegExp('^Privacy and security'));
     await tester.pumpAndSettle();
@@ -576,7 +579,7 @@ void main() {
 
   _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
-    await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
+    await tap(tester, size.width < 600 ? 'Settings and your account' : RegExp('^Settings'));
     for (final page in ['Appearance, ', 'Your own colours']) {
       await _bring(tester, _area(RegExp(page)));
       await _press(tester, RegExp(page));
@@ -606,6 +609,26 @@ void main() {
     };
     for (final shown in moveSteps.skip(3).take(4)) {
       await _staysPut(tester, '${shown.runtimeType}', () async => step.value = shown, steady);
+    }
+  });
+
+  testWidgets('making the menu narrow or wide, and opening Settings from it, moves nothing in the menu', (
+    tester,
+  ) async {
+    for (final size in const [Size(1280, 800), Size(1440, 900)]) {
+      await openApp(tester, size: size, device: DeviceKind.computer);
+      Finder icon(AppIcon icon) => find.descendant(
+        of: find.byType(SideMenu),
+        matching: find.byWidgetPredicate((w) => w is LineIcon && w.icon == icon),
+      );
+      final places = {'the collapse button': icon(AppIcon.panel), 'the Settings circle': icon(AppIcon.person)};
+      await _staysPut(tester, 'collapsing', () => _press(tester, 'Collapse the menu'), places);
+      await _staysPut(tester, 'opening Settings', () => _press(tester, RegExp('^Settings')), {
+        ...places,
+        'Add an entry': _area('Add an entry'),
+      });
+      await _staysPut(tester, 'expanding', () => _press(tester, 'Expand the menu'), places);
+      await tester.pumpWidget(const SizedBox());
     }
   });
 }

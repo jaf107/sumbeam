@@ -267,7 +267,11 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
       if (widget.deletes == null)
         BigButton('Continue', onTap: isBusy ? null : _check)
       else
-        BigButton(isBusy ? 'Deleting everything…' : 'Delete everything', onTap: isBusy ? null : _check),
+        BigButton(
+          isBusy ? 'Deleting everything…' : 'Delete everything',
+          isDestructive: true,
+          onTap: isBusy ? null : _check,
+        ),
       LinkButton('Send it again', onTap: _sendAgain),
       if (widget.deletes != null) LinkButton('Keep my account', onTap: widget.onBack),
     ],
