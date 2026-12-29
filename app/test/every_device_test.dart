@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/sync/hand_over.dart';
 import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/inbox/todo_card.dart';
@@ -375,7 +376,9 @@ void main() {
         await openAddDevice(tester);
         await _fits(tester, 'Add a device');
         final request = readAddLink(Uri.parse((await NewDevice.start()).link(Uri.base, 'phone')).fragment)!;
-        askToAddDevice(tester.element(find.byType(Navigator).last), request);
+        final here = tester.element(find.byType(Navigator).last);
+        markAddingDevice(LockScope.of(here).kept);
+        askToAddDevice(here, request);
         await tester.pumpAndSettle();
         await _fits(tester, 'Does it show ${request.code}?');
         await _tapAndLook(tester, 'Not now');
