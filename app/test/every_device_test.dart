@@ -195,6 +195,13 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Select');
         await _fits(tester, 'several picked');
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Choose');
+        // On a short screen the bar covers it, as in Activity, so it is pressed without a finger.
+        tester.widget<TapArea>(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Choose all'))).onTap();
+        await tester.pumpAndSettle();
+        await _fits(tester, 'several chosen');
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole, data: withTrip);
         await tester.tap(button('Activity').hitTestable().last);

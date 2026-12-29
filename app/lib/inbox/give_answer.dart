@@ -7,6 +7,7 @@ import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/coming_up.dart';
 import '../money/money_store.dart';
+import '../money/my_money.dart';
 import '../money/question.dart';
 import '../shared/account_badge.dart';
 import '../shared/ask_amount.dart';
@@ -15,28 +16,37 @@ import '../shared/open_page.dart';
 import '../shared/tap_area.dart';
 
 /// Saves an answer. When it needs one thing more, such as a category, that is asked first.
+///
+/// When other open questions from the same shop have this answer too, a notice offers to give it to them.
 void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCallback? onSaved}) {
   final store = MoneyScope.read(context);
-  void save(Answer complete) {
+  void save(Answer complete, [Answer Function(Answer)? fill]) {
     final one = complete.settles == null ? null : store.now.expectedCalled(complete.settles!);
-    store.change(store.now.withAnswer(question.id, complete));
+    final more = fill == null ? const <Question>[] : _sameFrom(store.now, question, answer);
+    final next = store.now.withAnswer(question.id, complete);
+    if (more.isEmpty) {
+      store.change(next);
+    } else {
+      store.change(
+        next,
+        notice: 'Same for ${more.length} more from ${question.from}?',
+        yes: () {
+          // Only those still open, in case one was answered while the notice showed.
+          final open = {for (final q in store.now.openQuestions) q.id};
+          final left = [...more.where((q) => open.contains(q.id))];
+          store.change(
+            store.now.withAnswers({for (final q in left) q.id: fill!(q.sameAs(answer)!)}),
+            notice: '${left.length} more answered',
+          );
+        },
+      );
+    }
     final amount = complete.adds.fold(0, (sum, entry) => sum + entry.amount);
     if (one != null && amount > 0 && context.mounted) askIfFromNowOn(context, one, amount);
     onSaved?.call();
   }
 
   switch (answer.needs) {
-    case Needs.nothing:
-      save(answer);
-    case Needs.category:
-      askCategory(
-        context,
-        title: 'What was it for?',
-        tone: answer.tone,
-        onChoose: (category) => save(answer.withCategory(category)),
-      );
-    case Needs.incomeKind:
-      askIncomeKind(context, tone: answer.tone, onChoose: (kind) => save(answer.withKind(kind)));
     case Needs.amount:
       openFullPage(
         context,
@@ -64,7 +74,47 @@ void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCal
           ],
         ),
       );
+    default:
+      _complete(context, answer, (fill) => save(fill(answer), fill));
   }
+}
+
+/// Gives one answer to all [questions], asking what it needs only once. Each gets it as if answered by hand.
+void giveSameAnswer(BuildContext context, List<Question> questions, Answer answer, {VoidCallback? onSaved}) {
+  final store = MoneyScope.read(context);
+  _complete(context, answer, (fill) {
+    store.change(
+      store.now.withAnswers({for (final q in questions) q.id: fill(q.sameAs(answer)!)}),
+      notice: questions.length == 1 ? '1 answered' : '${questions.length} answered',
+    );
+    onSaved?.call();
+  });
+}
+
+/// Asks for the category or the kind of income an answer needs, and says how to fill it into any answer of its kind.
+void _complete(BuildContext context, Answer answer, ValueChanged<Answer Function(Answer)> onDone) {
+  switch (answer.needs) {
+    case Needs.category:
+      askCategory(
+        context,
+        title: 'What was it for?',
+        tone: answer.tone,
+        onChoose: (category) => onDone((one) => one.withCategory(category)),
+      );
+    case Needs.incomeKind:
+      askIncomeKind(context, tone: answer.tone, onChoose: (kind) => onDone((one) => one.withKind(kind)));
+    default:
+      onDone((one) => one);
+  }
+}
+
+/// The other open questions from the same shop that have an answer of the same kind.
+List<Question> _sameFrom(MyMoney money, Question question, Answer answer) {
+  if (question.from == null || question.sameAs(answer) == null) return const [];
+  return [
+    for (final other in money.openQuestions)
+      if (other.id != question.id && other.from == question.from && other.sameAs(answer) != null) other,
+  ];
 }
 
 void takeBack(BuildContext context, Question question) {

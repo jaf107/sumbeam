@@ -11,6 +11,7 @@ import '../shared/same_height.dart';
 import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
+import '../shared/tick_box.dart';
 
 /// One thing to do in the Inbox: what it is about, on which account, how much, and two or three buttons.
 class TodoCard extends StatelessWidget {
@@ -30,6 +31,8 @@ class TodoCard extends StatelessWidget {
     required this.buttons,
     this.onUndo,
     this.onLabel,
+    this.isChosen,
+    this.onChoose,
   });
 
   final AppIcon icon;
@@ -63,13 +66,29 @@ class TodoCard extends StatelessWidget {
   /// Null when there is no entry a label could go on.
   final VoidCallback? onLabel;
 
+  /// Whether it is ticked while several are chosen. Null when nothing is being chosen, or it can't be.
+  final bool? isChosen;
+  final VoidCallback? onChoose;
+
   @override
-  Widget build(BuildContext context) => ListCard(
-    isOpen: isOpen,
-    children: [
-      SameHeight(index: done == null ? 0 : 1, children: [_todo(context), if (done != null) _done(context)]),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final isChosen = this.isChosen;
+    final card = SameHeight(index: done == null ? 0 : 1, children: [_todo(context), if (done != null) _done(context)]);
+    return ListCard(
+      isOpen: isOpen,
+      children: [
+        if (isChosen == null)
+          card
+        else
+          TapArea(
+            onTap: onChoose!,
+            label: [title, ?account, detail, amount].where((part) => part.isNotEmpty).join(', '),
+            isChosen: isChosen,
+            child: IgnorePointer(child: ExcludeSemantics(child: card)),
+          ),
+      ],
+    );
+  }
 
   Widget _todo(BuildContext context) {
     final look = Look.of(context);
@@ -89,7 +108,10 @@ class TodoCard extends StatelessWidget {
             child: Row(
               spacing: 10,
               children: [
-                if (logo case final logo?)
+                // The tick takes the icon's place, so nothing moves when choosing starts.
+                if (isChosen case final isChosen?)
+                  SizedBox(width: 40, child: TickBox(isChosen))
+                else if (logo case final logo?)
                   ServiceTile(logo, size: 40, isRound: true)
                 else
                   RoundIcon(icon, tone.soft(look)),
@@ -129,10 +151,13 @@ class TodoCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        if (isLarge)
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: buttons)
-        else
-          Row(spacing: 6, children: [for (final button in buttons) Expanded(child: button)]),
+        // While choosing, the card is a row, and the answers are in the bar below.
+        Visibility.maintain(
+          visible: isChosen == null,
+          child: isLarge
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: buttons)
+              : Row(spacing: 6, children: [for (final button in buttons) Expanded(child: button)]),
+        ),
         const SizedBox(height: 8),
       ],
     );
