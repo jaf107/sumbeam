@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -10,12 +12,14 @@ const _store = FlutterSecureStorage(
   aOptions: AndroidOptions(resetOnError: false),
 );
 
-/// The Keychain answers slowly, so everything is read once when Sumbeam opens.
-Future<KeptOnPhone> keptHere() async => _KeptInKeychain({
+/// The Keychain answers slowly, so everything is read once when Sumbeam opens. [whileShut] shows "Unlock your iPhone
+/// once" (`unlock_once_page.dart`) while the Keychain is shut.
+Future<KeptOnPhone> keptHere({void Function(VoidCallback tryAgain)? whileShut}) async => _KeptInKeychain({
   ...await readWhenOpen(
     _store.readAll,
     isOpen: _store.isCupertinoProtectedDataAvailable,
     opens: () => _store.onCupertinoProtectedDataAvailabilityChanged!.firstWhere((isOpen) => isOpen),
+    whileShut: whileShut,
   ),
 });
 
@@ -26,14 +30,28 @@ Future<Map<String, String>> readWhenOpen(
   Future<Map<String, String>> Function() read, {
   required Future<bool?> Function() isOpen,
   required Future<void> Function() opens,
+  void Function(VoidCallback tryAgain)? whileShut,
 }) async {
-  if (await isOpen() == false) await opens();
+  // Try again asks the phone at once, in case it missed telling Sumbeam about the unlock.
+  Future<void> waitForUnlock() async {
+    final tries = StreamController<void>();
+    whileShut?.call(() {
+      if (!tries.isClosed) tries.add(null);
+    });
+    try {
+      await Future.any([opens(), tries.stream.asyncMap((_) => isOpen()).firstWhere((open) => open != false)]);
+    } finally {
+      unawaited(tries.close());
+    }
+  }
+
+  if (await isOpen() == false) await waitForUnlock();
   try {
     return await read();
   } catch (_) {
     // Android, or the phone locked again just now.
     if (await isOpen() != false) rethrow;
-    await opens();
+    await waitForUnlock();
     return read();
   }
 }

@@ -8,6 +8,7 @@ import 'local/device_calls.dart';
 import 'local/on_device.dart';
 import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
+import 'lock/unlock_once_page.dart';
 import 'made_up/made_up_server.dart';
 import 'server/outside_page.dart';
 import 'server/real_server.dart';
@@ -28,7 +29,10 @@ Future<void> main() async {
   final isReal = _address.isNotEmpty;
   // Reading the Keychain needs Flutter's link to iOS, so it must be ready first.
   WidgetsFlutterBinding.ensureInitialized();
-  final kept = isReal ? await keptHere() : KeptWhileOpen();
+  // Right after a restart, until the first unlock, "Unlock your iPhone once" shows. The next runApp replaces it.
+  final kept = isReal
+      ? await keptHere(whileShut: (tryAgain) => runApp(UnlockOnceApp(onTryAgain: tryAgain)))
+      : KeptWhileOpen();
   final copy = phoneCopy(kept);
   runApp(
     SumbeamApp(

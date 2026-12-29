@@ -4,6 +4,7 @@ import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
+import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -14,6 +15,8 @@ import 'package:sumbeam/money/taka.dart';
 import 'package:sumbeam/months/kept_bars.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/number_keys.dart';
+import 'package:sumbeam/shared/progress_bar.dart';
+import 'package:sumbeam/shared/same_height.dart';
 import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
@@ -456,6 +459,21 @@ void main() {
           skipOffstage: false,
         ),
       });
+    }
+  });
+
+  _onEveryWindow('moving the money here keeps the bar, its line and the buttons in place', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    final step = ValueNotifier<MoveStep>(moveSteps[2]);
+    await openMoveHere(tester, step);
+    final steady = {
+      'bar': find.byType(ProgressBar),
+      'line': find.byType(SteadyText),
+      'Cancel or Later': find.byType(BigButton).last,
+      'title': find.text('Moving your money here'),
+    };
+    for (final shown in moveSteps.skip(3).take(4)) {
+      await _staysPut(tester, '${shown.runtimeType}', () async => step.value = shown, steady);
     }
   });
 }
