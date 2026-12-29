@@ -2,10 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/expected.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/question.dart';
+import 'package:sumbeam/money/quiet.dart';
 import 'package:sumbeam/notify/keep_reminders.dart';
 import 'package:sumbeam/notify/reminder_list.dart';
 import 'package:sumbeam/saving/save_settings.dart';
@@ -103,18 +105,46 @@ void main() {
       expect(phone.plans, hasLength(count));
     });
 
-    test('a bank that goes quiet is told only with its switch on', () {
-      final store = MoneyStore(_money());
+    test('a quiet bank is told once per quiet spell, and only with its switch on', () {
+      MyMoney quiet({bool isOn = true}) =>
+          withQuiet.copyWith(settings: withQuiet.settings.copyWith(notices: isOn ? {NoticeAbout.bankQuiet} : const {}));
+      final kept = KeptWhileOpen();
+      final store = MoneyStore(quiet(isOn: false));
       final phone = FakePhone();
-      final reminders = KeepReminders(store, phone, KeptWhileOpen(), clock: () => _noon);
-      expect(KeepReminders.onThisPhone, reminders);
-      reminders.bankWentQuiet('Bank A');
+      KeepReminders(store, phone, kept, clock: () => _noon);
+      expect(phone.shown, isEmpty, reason: 'the switch is off');
+
+      store.change(quiet());
+      expect(phone.shown, ['No messages from Sample Bank for 9 days. Payments may be missing.']);
+      store.change(quiet().copyWith(questions: [_ask('other')]));
+      expect(phone.shown, hasLength(1), reason: 'the same spell, after another change');
+
+      KeepReminders(MoneyStore(quiet()), phone, kept, clock: () => _noon);
+      expect(phone.shown, hasLength(1), reason: 'a restart doesn’t tell again');
+
+      // One more message on 17 December, and still nothing for 8 days since: a new quiet spell.
+      final wroteAgain = quiet().copyWith(
+        entries: [
+          ...withQuiet.entries,
+          withQuiet.entries.last.copyWith(id: 'again', day: day(2026, 12, 17)),
+        ],
+      );
+      store.change(wroteAgain);
+      expect(phone.shown, hasLength(2), reason: 'a new quiet spell after a new message');
+      expect(phone.shown.last, startsWith('No messages from Sample Bank for 8 days'));
+    });
+
+    test('a quiet spell the person answered is never told', () {
+      final spell = withQuiet.quietSources(withQuiet.today).single;
+      final answered = withQuiet.withQuietAnswered(spell, forGood: false);
+      final phone = FakePhone();
+      KeepReminders(
+        MoneyStore(answered.copyWith(settings: answered.settings.copyWith(notices: {NoticeAbout.bankQuiet}))),
+        phone,
+        KeptWhileOpen(),
+        clock: () => _noon,
+      );
       expect(phone.shown, isEmpty);
-      store.change(_money(notices: {NoticeAbout.bankQuiet}));
-      reminders.bankWentQuiet('Bank A');
-      expect(phone.shown.single, contains('Bank A'));
-      reminders.dispose();
-      expect(KeepReminders.onThisPhone, isNull);
     });
   });
 
