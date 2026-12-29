@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -6,16 +8,20 @@ import 'kept_on_phone.dart';
 /// The iPhone's Keychain, or Android's own locked store. Only this phone can read it, and it is left out of backups.
 const _store = FlutterSecureStorage(
   iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  // The Mac's own Keychain for apps (the one the iPhone has), so it needs the keychain-access-groups entitlement.
+  mOptions: MacOsOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   // By default Android wipes the whole store when it can't read it, and the data key with it.
   aOptions: AndroidOptions(resetOnError: false),
 );
 
-/// The Keychain answers slowly, so everything is read once when Sumbeam opens.
-Future<KeptOnPhone> keptHere() async => _KeptInKeychain({
+/// The Keychain answers slowly, so everything is read once when Sumbeam opens. [whileShut] shows "Unlock your iPhone
+/// once" (`unlock_once_page.dart`) while the Keychain is shut.
+Future<KeptOnPhone> keptHere({void Function(VoidCallback tryAgain)? whileShut}) async => _KeptInKeychain({
   ...await readWhenOpen(
     _store.readAll,
     isOpen: _store.isCupertinoProtectedDataAvailable,
     opens: () => _store.onCupertinoProtectedDataAvailabilityChanged!.firstWhere((isOpen) => isOpen),
+    whileShut: whileShut,
   ),
 });
 
@@ -26,14 +32,28 @@ Future<Map<String, String>> readWhenOpen(
   Future<Map<String, String>> Function() read, {
   required Future<bool?> Function() isOpen,
   required Future<void> Function() opens,
+  void Function(VoidCallback tryAgain)? whileShut,
 }) async {
-  if (await isOpen() == false) await opens();
+  // Try again asks the phone at once, in case it missed telling Sumbeam about the unlock.
+  Future<void> waitForUnlock() async {
+    final tries = StreamController<void>();
+    whileShut?.call(() {
+      if (!tries.isClosed) tries.add(null);
+    });
+    try {
+      await Future.any([opens(), tries.stream.asyncMap((_) => isOpen()).firstWhere((open) => open != false)]);
+    } finally {
+      unawaited(tries.close());
+    }
+  }
+
+  if (await isOpen() == false) await waitForUnlock();
   try {
     return await read();
   } catch (_) {
     // Android, or the phone locked again just now.
     if (await isOpen() != false) rethrow;
-    await opens();
+    await waitForUnlock();
     return read();
   }
 }
