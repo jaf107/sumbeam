@@ -55,12 +55,12 @@ class _SideMenuState extends State<SideMenu> {
           children: [
             if (isComputer) ...[_top(look, kept, hasNames: hasNames), const SizedBox(height: 12)],
             _add(look, hasName: hasNames),
-            const SizedBox(height: 16),
+            SizedBox(height: hasNames ? 12 : 16),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 4,
+                  spacing: hasNames ? 0 : 4,
                   children: [
                     for (final tab in AppTab.values)
                       if (tab != AppTab.settings)
@@ -121,81 +121,87 @@ class _SideMenuState extends State<SideMenu> {
     final isCurrent = tab == widget.current;
     final color = isCurrent ? look.chosenTab.text : look.ink;
     final isSettings = tab == AppTab.settings;
-    final iconSize = hasName ? 22.0 : 24.0;
+    final iconSize = hasName ? 20.0 : 24.0;
     final icon = isSettings
         ? Container(
-            width: 40,
-            height: 40,
+            width: 32,
+            height: 32,
             alignment: Alignment.center,
-            decoration: look.box(look.tint, corner: 20),
-            child: LineIcon(AppIcon.person, size: 20, color: look.ink, thickness: isCurrent ? 2.2 : 1.7),
+            decoration: look.box(look.tint, corner: 16),
+            child: LineIcon(AppIcon.person, size: 18, color: look.ink, thickness: isCurrent ? 2.2 : 1.7),
           )
         : LineIcon(tab.icon, size: iconSize, color: color, thickness: isCurrent ? 2.2 : 1.7);
-    final name = Words(tab.name, heavy: isCurrent || isSettings, color: color);
+    final name = Words(tab.name, size: hasName ? WordSize.small : WordSize.body, heavy: isCurrent, color: color);
     return TapArea(
       onTap: () => widget.onTab(tab),
       label: [tab.name, if (count > 0) '$count waiting', ?email].join(', '),
       isChosen: isCurrent,
-      child: Container(
-        constraints: BoxConstraints(minHeight: hasName && !isSettings ? 44 : 60),
-        padding: hasName ? EdgeInsets.only(left: isSettings ? 10 : 19, right: 12) : const EdgeInsets.all(4),
-        decoration: isCurrent
-            ? look.box(look.chosenTab.color)
-            : BoxDecoration(borderRadius: BorderRadius.circular(look.corner)),
-        child: hasName
-            ? Row(
-                spacing: 12,
-                children: [
-                  icon,
-                  Expanded(
-                    child: Column(
+      // A row with a name is drawn 40 high, and the 2 above and below still answer a tap, so the tap area is 44.
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: hasName && !isSettings ? 2 : 0),
+        child: Container(
+          constraints: BoxConstraints(minHeight: isSettings ? 52 : (hasName ? 40 : 60)),
+          padding: hasName ? EdgeInsets.only(left: isSettings ? 14 : 19, right: 12) : const EdgeInsets.all(4),
+          decoration: isCurrent
+              ? look.box(look.chosenTab.color)
+              : BoxDecoration(borderRadius: BorderRadius.circular(look.corner)),
+          child: hasName
+              ? Row(
+                  spacing: 12,
+                  children: [
+                    icon,
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          name,
+                          if (email != null) Words(email, size: WordSize.small, color: look.quietInk),
+                        ],
+                      ),
+                    ),
+                    if (count > 0) CountBadge(count),
+                  ],
+                )
+              : Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
                       children: [
-                        name,
-                        if (email != null) Words(email, size: WordSize.small, color: look.quietInk),
+                        icon,
+                        if (!isSettings)
+                          ShrinkToFit(
+                            child: Words(tab.name, size: WordSize.small, heavy: isCurrent, color: color),
+                          ),
                       ],
                     ),
-                  ),
-                  if (count > 0) CountBadge(count),
-                ],
-              )
-            : Stack(
-                alignment: Alignment.center,
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 2,
-                    children: [
-                      icon,
-                      if (!isSettings)
-                        ShrinkToFit(
-                          child: Words(tab.name, size: WordSize.small, heavy: isCurrent, color: color),
-                        ),
-                    ],
-                  ),
-                  if (count > 0) Positioned(top: 2, right: 4, child: CountBadge(count)),
-                ],
-              ),
+                    if (count > 0) Positioned(top: 2, right: 4, child: CountBadge(count)),
+                  ],
+                ),
+        ),
       ),
     );
   }
 
   Widget _add(Look look, {required bool hasName}) {
-    final plus = LineIcon(AppIcon.plus, size: hasName ? 20 : 26, color: look.main.text, thickness: 2);
+    final plus = LineIcon(AppIcon.plus, size: hasName ? 18 : 26, color: look.main.text, thickness: 2);
     return TapArea(
       onTap: widget.onAdd,
       label: 'Add an entry',
       child: hasName
           ? Container(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 44),
               decoration: look.box(look.main.color),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: 8,
                 children: [
                   plus,
-                  Flexible(child: Words('Add an entry', heavy: true, color: look.main.text)),
+                  Flexible(
+                    child: Words('Add an entry', size: WordSize.small, heavy: true, color: look.main.text),
+                  ),
                 ],
               ),
             )
