@@ -34,7 +34,7 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Asking whether two similar cards are one card or two.
 
-- What each category means (T15). Built on 29 December 2026: a help line under each built-in category in the picker and in Settings, Categories (`categoryHelp` in `app/lib/money/categories.dart`). Every picker tile keeps room for two lines, so the rows stay even. Still missing: the shop guesses in `app/lib/loading/shop_answers.dart` still guess Shopping for a grocery mart and Household for electronics; a separate change fixes them.
+- What each category means (T15). Built on 29 December 2026: a help line under each built-in category in the picker and in Settings, Categories (`categoryHelp` in `app/lib/money/categories.dart`). Every picker tile keeps room for two lines, so the rows stay even. Still missing: the shop guesses in `app/lib/loading/shop_answers.dart` still guess Shopping for a grocery mart and Household for electronics; pull request 117 fixes them.
 
 ## Known faults
 
