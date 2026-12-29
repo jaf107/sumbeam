@@ -109,6 +109,7 @@ These are Claude's ideas. Some are built already, so they can be tried. Any of t
 
 - **Built:** on the web, the data key is kept locked with a non-extractable WebCrypto key in IndexedDB, not plain in localStorage. If the browser loses that key, Sumbeam stops with "The data key is missing" and never makes a new one; the way back in opens the data again.
 - **Built:** the recovery passcode is stretched with Argon2id (64 MB, 3 passes, from the `cryptography` package, which runs it on the web too), not PBKDF2, so it stays at 8 letters or digits. A stolen copy then costs 64 MB of memory per guess, which slows a graphics card far more than PBKDF2 does.
+- **Built:** a sign-in may delete rows only of the 9 tables the app deletes from itself (balances it typed, shops, a split's categories, investment moves and values, card fee rules, years and choices, and the handover). Accounts, categories, corrections, settings and the rest are closed, so a stolen sign-in can't empty them in one call. `test/privacy.test.ts` keeps the list, so a new table is closed unless someone adds it there.
 - **Built:** refunds are always asked about, even when only one purchase fits.
 - **Built:** the app icon.
 - **Built:** clearer names. Accounts are called what the bank calls itself in its emails, shops lose the city, phone number and web address, a transfer shows the person, and paying a card says "bill". "Why it's here" keeps the bank's own words.

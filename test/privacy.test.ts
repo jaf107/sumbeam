@@ -148,6 +148,15 @@ test('the Halal or Regular choice can’t be saved without consent', async () =>
   assert.notEqual(await as(ANN, "update public.settings set money_style = 'halal', money_style_consent_at = now()"), 'refused');
 });
 
+test('a sign-in may delete only the rows the app deletes itself, so a stolen one can’t empty the account', async () => {
+  const rows = await pg.query<{ name: string }>(`select table_name as name from information_schema.role_table_grants
+    where grantee = 'authenticated' and table_schema = 'public' and privilege_type = 'DELETE' order by 1`);
+  // What `Change.delete` in `app/lib/saving/` and `real_server.dart` delete. A new table is closed unless it is added here.
+  assert.deepEqual(rows.rows.map((row) => row.name), ['balances', 'card_fee_choices', 'card_fee_rules', 'card_fee_years',
+    'device_handoffs', 'entry_categories', 'investment_moves', 'investment_values', 'shops']);
+  for (const table of ['accounts', 'settings', 'corrections', 'investments']) assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
+});
+
 test('a category with entries can’t be deleted by accident', async () => {
   assert.equal(await as(ANN, 'delete from public.categories'), 'refused');
 });
