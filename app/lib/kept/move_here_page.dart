@@ -75,7 +75,7 @@ class MoveHerePage extends StatelessWidget {
       ),
       MoveStopped(:final share) => _progress(
         share,
-        'It stopped at ${(share * 100).floor()}%. Your money is still safe online.',
+        'It stopped at ${(share * 100).round()}%. Your money is still safe online.',
         isStopped: true,
       ),
       Moved(:final entries, :final accounts) => _page(
