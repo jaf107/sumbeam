@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import '../money/account.dart';
 import '../money/entry.dart';
+import '../money/loans.dart';
 import '../money/make_id.dart';
 import '../money/my_money.dart';
 import '../money/question.dart';
@@ -55,6 +56,13 @@ class SaveEntries {
         if (!identical(old.given, question.given)) ..._answer(question),
   ];
 
+  /// Money the person said returns no loan. 'other' remembers that, so the Inbox doesn't ask again.
+  late final _newMoney = {
+    for (final question in _after.questions)
+      if (isPaybackQuestion(question.id) && question.given != null && question.given!.answer.change == null)
+        for (final entry in question.holds) entry.id,
+  };
+
   late final _wereHeld = {
     for (final question in _after.questions)
       for (final entry in question.holds) entry.id,
@@ -65,7 +73,7 @@ class SaveEntries {
     final shown = {for (final entry in _after.entries) entry.id};
     return [
       // Unknown shops are the app's own question. The shop's category is the answer.
-      if (!question.id.startsWith('shop:'))
+      if (!question.id.startsWith('shop:') && !isPaybackQuestion(question.id))
         Change.put('questions', {
           'id': question.id,
           'answer': answer == null ? null : {'chose': answer.name},
@@ -148,7 +156,8 @@ class SaveEntries {
       if (known.name != entry.name) 'party': entry.name,
       if (known.note != entry.note) 'note': entry.note,
       // A friend's share may be money in again, and then that label has to go.
-      if (_label(known) != _label(entry) || _wereHeld.contains(entry.id)) 'label': _label(entry),
+      if (_label(known) != _label(entry) || _wereHeld.contains(entry.id))
+        'label': _newMoney.contains(entry.id) ? 'other' : _label(entry),
     };
     // The shop's own row says so already, for this entry and every other one from there.
     final isSortedByShop = known.category == 'Not sorted' && _after.learned[entry.name] == entry.category;
@@ -212,7 +221,7 @@ class SaveEntries {
     (Interest.givenAway, _) => 'interest_given',
     (_, Fee.yearly) => 'yearly_fee',
     (_, Fee.other) => 'other_fee',
-    _ => null,
+    _ => entry.loan?.name,
   };
 
   /// Noon in Dhaka, so the day is the same whichever way it is read.

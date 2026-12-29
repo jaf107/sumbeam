@@ -57,6 +57,7 @@ void askAccount(
   String? chosen,
   String? except,
   bool withCards = true,
+  bool onlyCards = false,
   required ValueChanged<String> onChoose,
 }) => showChoices(
   context,
@@ -64,7 +65,7 @@ void askAccount(
   text: text,
   choices: [
     for (final account in MoneyScope.read(context).now.accounts)
-      if (account.name != except && (withCards || !account.isCard))
+      if (account.name != except && (withCards || !account.isCard) && (!onlyCards || account.isCard))
         SheetChoice(
           name: account.name,
           icon: account.kind.icon,

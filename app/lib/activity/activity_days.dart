@@ -37,6 +37,7 @@ class ActivityChoice {
       entry.account,
       ?entry.toAccount,
       ...entry.labels,
+      ?entry.loanNote,
       amount,
       amount.replaceAll(',', ''),
     ];
@@ -55,7 +56,7 @@ class ActivityDay {
   /// Newest first.
   final List<Entry> entries;
 
-  /// Without interest that is kept apart.
+  /// Without interest that is kept apart, or loans.
   final int income;
 
   /// This day's spending next to the month's most expensive day, from 0 to 1. Decides how strong the badge is.
@@ -64,7 +65,9 @@ class ActivityDay {
   late final int spent = _sum(EntryKind.spent);
   late final int moved = _sum(EntryKind.moved);
 
-  int _sum(EntryKind kind) => entries.where((e) => e.kind == kind).fold(0, (sum, e) => sum + e.amount);
+  /// Loans are never spending.
+  int _sum(EntryKind kind) =>
+      entries.where((e) => e.kind == kind && e.loan == null).fold(0, (sum, e) => sum + e.amount);
 }
 
 /// Groups the entries that match into days, newest day first.
@@ -72,7 +75,7 @@ List<ActivityDay> daysFor(MyMoney money, ActivityChoice choice) {
   final entries = money.entries;
   // Counted over all entries, so a day keeps its shade while the person searches.
   final spentOn = <DateTime, int>{};
-  for (final entry in entries.where((e) => e.kind == EntryKind.spent)) {
+  for (final entry in entries.where((e) => e.kind == EntryKind.spent && e.loan == null)) {
     spentOn[entry.day] = (spentOn[entry.day] ?? 0) + entry.amount;
   }
   final topOfMonth = <DateTime, int>{};
@@ -96,5 +99,6 @@ List<ActivityDay> daysFor(MyMoney money, ActivityChoice choice) {
   ];
 }
 
-int _incomeIn(List<Entry> entries, MyMoney money) =>
-    entries.where((e) => e.kind == EntryKind.income && !money.isKeptApart(e)).fold(0, (sum, e) => sum + e.amount);
+int _incomeIn(List<Entry> entries, MyMoney money) => entries
+    .where((e) => e.kind == EntryKind.income && e.loan == null && !money.isKeptApart(e))
+    .fold(0, (sum, e) => sum + e.amount);
