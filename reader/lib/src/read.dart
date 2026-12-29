@@ -13,7 +13,7 @@ import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 8;
+const readerVersion = 10;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -222,7 +222,7 @@ DateTime? findDate(String flat, DateTime receivedAt) => _findDate(flat, received
 const _maskedNumber = r'[\dXx][\dXx-]*[*X]{2,}[\dXx*-]*?\d{3,4}|[*Xx]{2,}-?\d{3,4}';
 const _fullNumber = r'\d[\d-]{8,}\d';
 final _accountNumber = RegExp('(?<![\\w*])(?:$_maskedNumber|$_fullNumber)(?!\\d)');
-final _accountWordBefore = _anyCase(r'(?:a\/c|account|\bac\b|card)[^.;]{0,34}$');
+final _accountWordBefore = _anyCase(r'(?:a\/c|account|\bac\b|card|হিসাব|অ্যাকাউন্ট|একাউন্ট|কার্ড)[^.;।]{0,34}$');
 final _fromBefore = _anyCase(r'\bfrom\b[^.;]*$');
 final _sideWord = _anyCase(r'\b(from|to|debited|using|your)\b');
 
@@ -268,6 +268,9 @@ final _partyPatterns = [
   RegExp(r'\bfrom (?!your\b|A\/C|any\b|account)([A-Z][^.]+?)(?: PLC)?\.'),
   RegExp(r'\bto (?!your\b|A\/C|Card\b|avail|account)([A-Z0-9][^.]*?) (?:is\b|successful|on \d)'),
   RegExp(r'\bat ([A-Z][^.]+?)\.'),
+  // Bangla puts the name before its ending: "300 টাকা SAMPLE SHOP এ", "01700000000 নম্বরে".
+  RegExp(r'টাকা ([A-Z][A-Za-z0-9&.\x27 -]*?) ?-?(?:এ|কে) '),
+  RegExp(r'(01\d{9}) (?:নম্বরে|নম্বর থেকে)'),
 ];
 
 /// The shop or person, and the words it was read from.
@@ -312,16 +315,20 @@ String? _findNote(String text) {
 }
 
 final _qr = _anyCase(r'\b[a-z]?qr\b|scan to pay');
-final _creditWord = _anyCase(r'\bcredit(?:ed)?\b(?! ?card)|\breceived\b|\bdeposit(?:ed)?\b|\badd money\b|জমা');
+final _creditWord = _anyCase(
+  r'\bcredit(?:ed)?\b(?! ?card)|\breceived\b|\bdeposit(?:ed)?\b|\badd money\b|জমা|ক্যাশ ইন|রিসিভ|গ্রহণ করেছেন|পেয়েছেন',
+);
 final _debitWord = _anyCase(
-  r'\bdebit(?:ed)?\b(?! ?card)|transacted|purchase|\bspent\b|\bpaid\b|charged|used at|payment|transaction was made|transferred|transfer|cash ?out|withdraw|\bsent\b|send money|পেমেন্ট|খরচ|উত্তোলন',
+  r'\bdebit(?:ed)?\b(?! ?card)|transacted|purchase|\bspent\b|\bpaid\b|charged|used at|payment|transaction was made|transferred|transfer|cash ?out|withdraw|\bsent\b|send money|পেমেন্ট|খরচ|উত্তোলন|সেন্ড মানি|ক্যাশ আউট|ট্রান্সফার|পাঠানো',
 );
 final _exactDebitWord = _anyCase(r'\bdebit(?:ed)?\b(?! ?card)');
 final _toCard = _anyCase(
   r'credited to (?:your [\w ]*credit )?card|payment was made for your credit card|transaction type: payment\b',
 );
-final _cashWord = _anyCase(r'\batm\b|cash ?out|withdraw|উত্তোলন');
-final _transferWord = _anyCase(r'transfer|\beft\b|beftn|npsb|send money|\bsent\b|ibanking|trust money');
+final _cashWord = _anyCase(r'\batm\b|cash ?out|withdraw|উত্তোলন|ক্যাশ আউট');
+final _transferWord = _anyCase(
+  r'transfer|\beft\b|beftn|npsb|send money|\bsent\b|ibanking|trust money|সেন্ড মানি|ট্রান্সফার|পাঠানো',
+);
 
 /// What the message is about, and the words that say so.
 (Kind, Direction, RegExpMatch)? _classify(String flat) {
@@ -531,7 +538,7 @@ Understood _readCash(CashReceipt receipt, DateTime receivedAt, Use use) {
       amount: Money(receipt.minor, receipt.currency),
       printedAt: _findDate(lines, receivedAt)?.$1,
       isCash: true,
-      doubts: const ['The receipt says it was paid in cash.'],
+      doubts: ['The receipt says it was paid in cash.', if (!receipt.hasCurrency) 'No currency was stated.'],
     ),
   );
 }

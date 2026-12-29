@@ -51,7 +51,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
-- A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 - Found in the security review (29 December), to fix before Mahin's data moves to his devices:
@@ -80,6 +79,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Card bills read from the bill email (reader version 8, `_readBill` in `reader/lib/src/read.dart`, `_bills` in `reader/lib/src/ledger.dart`). The reader keeps the card's last digits, the total, the minimum and the due date; the server and the phone save them in `card_bills` with `came_by` 'email'. A bill the person typed or skipped, or one from a locked file, within 25 days of the email's bill is never changed. Tested only with invented bills: no real bank's bill email was tried yet, so the wording may miss some banks. A bill for a card with no saved digits, or for two cards with the same digits, is left out.
 
 - A real receipt paid in cash, read by the live app.
-- A real Bangla message.
+- A real Bangla message. Since reader version 10 the reader knows Bangla words for sending money (সেন্ড মানি), cash in and cash out, an account (হিসাব, অ্যাকাউন্ট), a shop before "এ", and cash receipts with নগদ or ক্যাশ, মোট or সর্বমোট, and Bangla digits. A receipt with no currency is found and asked about with "No currency was stated." Tested only with invented messages; a real bank's or wallet's Bangla wording may differ. "নগদ" is also the Nagad wallet's name, so "পরিশোধ: নগদ" on a receipt is read as cash and asked about.
 - The iPhone Shortcut's message automation with real bank SMS, a locked phone and no internet. Sending old SMS by hand with "Find Messages" worked on 28 December.
 - Signing in with the real Google in the web app. On the iPhone it works.

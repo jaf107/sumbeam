@@ -237,4 +237,48 @@ void main() {
       expect(ReadResult.fromJson(b.toJson()).toJson(), b.toJson());
     });
   });
+
+  group('Bangla messages from a bank or a wallet', () {
+    test('sending money from a wallet is a transfer out, with its fee, balance and TrxID', () {
+      final r = ok(
+        'সেন্ড মানি ৫০০.০০ টাকা ০১৭০০০০০০০০ নম্বরে সফল হয়েছে। ফি ৫.০০ টাকা। ব্যালেন্স ১,২০০.০০ টাকা। '
+        'TrxID AAA1BBB2CC ১০/১২/২০২৬ ১৬:০০',
+      );
+      expect(
+        (r.kind, r.direction, r.amount, r.fee, r.balance, r.ref),
+        (
+          Kind.transferOut,
+          Direction.moneyOut,
+          const Money(50000, 'BDT'),
+          const Money(500, 'BDT'),
+          const Money(120000, 'BDT'),
+          'AAA1BBB2CC',
+        ),
+      );
+    });
+
+    test('cash in to a wallet is money in, and cash out is a withdrawal', () {
+      final cashIn = ok('ক্যাশ ইন ১,০০০.০০ টাকা সফল হয়েছে। ব্যালেন্স ২,২০০.০০ টাকা। TrxID AAA1BBB2CD');
+      expect((cashIn.direction, cashIn.amount), (Direction.moneyIn, const Money(100000, 'BDT')));
+      final cashOut = ok('ক্যাশ আউট ২,০০০.০০ টাকা সফল হয়েছে। ফি ৩৭.০০ টাকা। ব্যালেন্স ২০০.০০ টাকা। TrxID AAA1BBB2CE');
+      expect((cashOut.kind, cashOut.amount), (Kind.cashWithdrawal, const Money(200000, 'BDT')));
+    });
+
+    test('a payment names the shop', () {
+      final r = ok('পেমেন্ট ৩০০.০০ টাকা SAMPLE SHOP এ সফল হয়েছে। ব্যালেন্স ৯০০.০০ টাকা। TrxID AAA1BBB2CF');
+      expect((r.kind, r.amount, r.party), (Kind.spend, const Money(30000, 'BDT'), 'SAMPLE SHOP'));
+    });
+
+    test('a bank names the account in Bangla, for money out and in', () {
+      final out = ok(
+        'প্রিয় গ্রাহক, আপনার হিসাব নং XXXX1234 থেকে ৳২,০০০.০০ উত্তোলন করা হয়েছে, ১০-১২-২০২৬। বর্তমান স্থিতি ৳১৮,০০০.০০',
+      );
+      expect(
+        (out.kind, out.fromTail, out.amount, out.balance),
+        (Kind.cashWithdrawal, '1234', const Money(200000, 'BDT'), const Money(1800000, 'BDT')),
+      );
+      final into = ok('আপনার অ্যাকাউন্ট ***5678 এ ৳১০,০০০.০০ জমা হয়েছে। বর্তমান স্থিতি ৳২৮,০০০.০০');
+      expect((into.direction, into.toTail, into.amount), (Direction.moneyIn, '5678', const Money(1000000, 'BDT')));
+    });
+  });
 }
