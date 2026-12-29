@@ -5,6 +5,7 @@ import '../entries/ask.dart';
 import '../look/icons.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/halal.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/bottom_bar.dart';
@@ -20,7 +21,7 @@ class CategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
     final spent = <String, int>{};
-    for (final entry in money.entries) {
+    for (final entry in money.counted) {
       if (entry.kind != EntryKind.spent || entry.day.isBefore(money.today.firstOfMonth)) continue;
       spent[entry.category] = (spent[entry.category] ?? 0) + entry.amount;
     }

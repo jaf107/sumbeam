@@ -234,6 +234,57 @@ void main() {
         await _fits(tester, 'the trip question');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, lent and borrowed', (tester) async {
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).first, 'Sample Friend');
+        await tester.pumpAndSettle();
+        await tap(tester, RegExp('^Sample Friend, Lent'));
+        await _fits(tester, 'a lent entry');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        Finder area(String start) => find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start)).last;
+        Future<void> press(String start) async {
+          final found = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start));
+          final list = find.ancestor(of: find.byType(TodoCard).first, matching: find.byType(Scrollable)).first;
+          for (var i = 0; i < 30 && found.evaluate().isEmpty; i++) {
+            await tester.drag(list, const Offset(0, -150), warnIfMissed: false);
+            await tester.pumpAndSettle();
+          }
+          await Scrollable.ensureVisible(tester.element(area(start)), alignment: 0.5);
+          await tester.pumpAndSettle();
+          await tester.tap(area(start));
+          await tester.pumpAndSettle();
+        }
+
+        await press('Yes, paid back');
+        await _fits(tester, 'a friend paid back');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await press('Sample Friend paying back');
+        await _fits(tester, 'whether a friend paid back');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        final lookBack = button('Look back at other months').hitTestable();
+        await tester.tap(lookBack.evaluate().isEmpty ? button('Months').hitTestable().last : lookBack.last);
+        await tester.pumpAndSettle();
+        final owed = button(RegExp('^Owed to you'));
+        final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+        for (var i = 0; i < 30 && owed.evaluate().isEmpty; i++) {
+          await tester.drag(page, const Offset(0, -150), warnIfMissed: false);
+          await tester.pumpAndSettle();
+        }
+        expect(owed, findsOneWidget);
+        await _fits(tester, 'what is owed');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

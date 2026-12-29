@@ -18,8 +18,8 @@ extension Halal on MyMoney {
   /// Interest a card charged. It is still spending, because the money is gone.
   bool isInterestPaid(Entry entry) => isHalal && entry.interest == Interest.charged && !isIslamic(entry.account);
 
-  /// The entries that may count as income or spending. Every total starts from these.
-  List<Entry> get counted => isHalal ? [...entries.where((e) => !isKeptApart(e))] : entries;
+  /// The entries that may count as income or spending. Every total starts from these. Loans and their returns never do.
+  List<Entry> get counted => [...entries.where((e) => e.loan == null && !isKeptApart(e))];
 
   /// Newest first.
   List<Entry> get keptApart => latestFirst(entries.where(isKeptApart));
@@ -40,8 +40,10 @@ extension Halal on MyMoney {
     entries.where((e) => e.account == card && isInterestPaid(e) && e.day.firstOfMonth == today.firstOfMonth),
   );
 
-  /// What a list says about an entry that has to do with interest. Null for every other entry.
-  String? interestNote(Entry entry) => entry.interest == Interest.givenAway
+  /// What a list says about an entry that has to do with interest or a loan. Null for every other entry.
+  String? kindNote(Entry entry) => entry.loanNote ?? _kindNote(entry);
+
+  String? _kindNote(Entry entry) => entry.interest == Interest.givenAway
       ? 'Given away, not spending'
       : isKeptApart(entry)
       ? 'Interest to give away'

@@ -5,6 +5,7 @@ import '../money/categories.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
+import '../money/loans.dart';
 import '../money/question.dart';
 import '../money/setup_left.dart';
 import '../money/taka.dart';
@@ -51,17 +52,29 @@ class ReadQuestions {
   /// When each entry happened, by its id. The entries themselves only know the day.
   final _momentOf = <String, DateTime>{};
 
+  /// Entries the person said were no loan's return. `SaveEntries` writes this label for them.
+  late final _newMoney = {
+    for (final row in _tables['shown_entries'])
+      if (row.list('changed').contains('label') && row['label'] == 'other') row.text('id'),
+  };
+
   /// Ids of the entries that are a shop giving money back.
   final _refunds = <String>{};
 
   /// A question about something the app can't show, such as foreign money without its cost, waits.
   List<Question> get all {
     final asked = [for (final row in _tables['questions']) ?_question(row)];
-    final held = {
-      for (final question in asked)
+    Set<String> heldBy(List<Question> questions) => {
+      for (final question in questions)
         for (final entry in question.holds) entry.id,
     };
-    return [...asked, ..._unknownShops(held)];
+    final wasHeld = heldBy(asked);
+    final paybacks = paybackQuestions([..._entries.where((e) => !wasHeld.contains(e.id))], decided: _newMoney);
+    return [
+      ...asked,
+      ...paybacks,
+      ..._unknownShops({...wasHeld, ...heldBy(paybacks)}),
+    ];
   }
 
   Question? _question(Row row) {
@@ -472,7 +485,11 @@ class ReadQuestions {
     final askedBefore = {for (final row in _tables['shops']) row.text('name')};
     final unsorted = [
       for (final e in _entries)
-        if (e.kind == EntryKind.spent && e.category == 'Not sorted' && !e.wasTyped && !held.contains(e.id))
+        if (e.kind == EntryKind.spent &&
+            e.loan == null &&
+            e.category == 'Not sorted' &&
+            !e.wasTyped &&
+            !held.contains(e.id))
           if (!askedBefore.contains(e.name.toUpperCase())) e,
     ]..sort((a, b) => b.amount.compareTo(a.amount));
     final byShop = <String, Entry>{};

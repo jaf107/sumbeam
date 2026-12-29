@@ -4,10 +4,10 @@ import type { Db } from '../server/db.ts';
 import { google } from '../server/google.ts';
 import { handle, type Env } from '../server/routes.ts';
 import { seal } from '../server/seal.ts';
-import { ANN, database } from './database.ts';
+import { ANN, BEN, database } from './database.ts';
 import { FakeGoogle } from './fake_google.ts';
 
-// The device keeps the Google refresh token. The server only swaps it for an access token and keeps nothing.
+// The device keeps the Google refresh token. The server keeps only its sha256, and swaps it only for the person it was given to.
 
 let db: Db, fake: FakeGoogle, env: Env;
 
@@ -19,7 +19,13 @@ async function call(who: string | undefined, path: string, body?: object) {
 const count = async (table: string) => Number((await db.query<{ n: number }>(`select count(*) n from ${table}`))[0]!.n);
 const nothingKept = async () => {
   for (const table of ['vault.secrets', 'public.gmail_connections', 'public.gmail_states']) assert.equal(await count(table), 0, table);
+  assert.equal(JSON.stringify(await db.query('select * from public.device_gmail_keys')).includes('refresh-1'), false);
 };
+/** Connects [who] for the device, as the app does. */
+async function connect(who: string) {
+  const state = new URL((await call(who, '/start')).body.url).searchParams.get('state');
+  return await call(who, '/finish', { code: 'good-code', state, keep: 'device' });
+}
 
 beforeEach(async () => {
   ({ db } = await database());
@@ -30,9 +36,9 @@ beforeEach(async () => {
   };
 });
 
-test('connecting for the device hands the refresh token back and keeps nothing', async () => {
-  const state = new URL((await call(ANN, '/start')).body.url).searchParams.get('state');
-  assert.deepEqual(await call(ANN, '/finish', { code: 'good-code', state, keep: 'device' }), { status: 200, body: { email: 'ann@example.com', refreshToken: 'refresh-1' } });
+test('connecting for the device hands the refresh token back and keeps only its hash', async () => {
+  assert.deepEqual(await connect(ANN), { status: 200, body: { email: 'ann@example.com', refreshToken: 'refresh-1' } });
+  assert.equal(await count('public.device_gmail_keys'), 1);
   await nothingKept();
 });
 
@@ -41,6 +47,7 @@ test('a pass swaps the refresh token for an hour of access, and keeps and logs n
   const [error, warn, log] = [console.error, console.warn, console.log];
   console.error = console.warn = console.log = (...line: unknown[]) => { logged.push(...line); };
   try {
+    await connect(ANN);
     const { status, body } = await call(ANN, '/pass', { refreshToken: 'refresh-1' });
     assert.equal(status, 200);
     assert.equal(body.access, 'access');
@@ -57,4 +64,20 @@ test('a pass swaps the refresh token for an hour of access, and keeps and logs n
 test('a pass needs a signed-in person and a token', async () => {
   assert.equal((await call(undefined, '/pass', { refreshToken: 'refresh-1' })).status, 401);
   assert.equal((await call(ANN, '/pass', {})).status, 400);
+});
+
+test('a pass is only for a token given to this person', async () => {
+  await connect(ANN);
+  // Someone who took the token from Ann's device and signs in as Ben gets nothing, and Google is never asked.
+  fake.withdrawn = true;
+  assert.deepEqual(await call(BEN, '/pass', { refreshToken: 'refresh-1' }), { status: 409, body: { error: 'reconnect' } });
+  assert.deepEqual(await call(ANN, '/pass', { refreshToken: 'made-up' }), { status: 409, body: { error: 'reconnect' } });
+});
+
+test('passes are limited to 20 an hour, and the count starts again after an hour', async () => {
+  await connect(ANN);
+  for (let i = 0; i < 20; i++) assert.equal((await call(ANN, '/pass', { refreshToken: 'refresh-1' })).status, 200);
+  assert.deepEqual(await call(ANN, '/pass', { refreshToken: 'refresh-1' }), { status: 429, body: { error: 'try_again' } });
+  await db.query("update public.device_gmail_keys set counted_from = now() - interval '61 minutes'");
+  assert.equal((await call(ANN, '/pass', { refreshToken: 'refresh-1' })).status, 200);
 });

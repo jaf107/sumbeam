@@ -130,6 +130,9 @@ void main() {
     await _press(tester, 'Save');
     await _press(tester, 'Erase');
     await _press(tester, 'Save');
+    expect(button('Paid back by friends, ৳200'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+    await tester.pumpAndSettle();
     expect(words('৳1,660'), findsOneWidget);
   });
 
@@ -160,6 +163,7 @@ void main() {
             scrollable: find.byType(Scrollable).first,
           );
           await tap(tester, RegExp('^Shwapno, Food, ৳1,860'));
+          await scrollTo(tester, button(RegExp('^Date')));
           await tap(tester, RegExp('^Date'));
           await tester.tapAt(const Offset(5, 5));
           await tester.pumpAndSettle();

@@ -277,6 +277,34 @@ void main() {
     });
   });
 
+  _onEveryWindow('choosing what an entry was moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    await tap(tester, RegExp('^Shwapno, Food, ৳1,860'));
+    final choices = {
+      'Spending': _area('Spending'),
+      'I lent it': _area('I lent it'),
+      'My own account': _area('My own account'),
+    };
+    await _staysPut(tester, 'I lent it', () => _press(tester, 'I lent it'), choices);
+    expect(words('Not counted as spending. Shows under “Owed to you”.'), findsOneWidget);
+    await _staysPut(tester, 'Spending', () => _press(tester, 'Spending'), choices);
+  });
+
+  _onEveryWindow('answering whether a friend paid back leaves the next question where it is', (
+    tester,
+    size,
+    text,
+  ) async {
+    await openApp(tester, data: withLoan, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final answer = RegExp('^Yes, paid back');
+    await _bring(tester, _area(answer));
+    final below = {'the question': _area(answer)};
+    await _staysPut(tester, 'Yes', () => _press(tester, answer), below);
+    await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
+  });
+
   _onEveryWindow('picking several entries in Activity moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, 'Activity');

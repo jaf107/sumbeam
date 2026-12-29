@@ -119,6 +119,7 @@ extension Changes on MyMoney {
 
   static bool _isUnsortedAt(Entry entry, String shop) =>
       entry.kind == EntryKind.spent &&
+      entry.loan == null &&
       entry.category == 'Not sorted' &&
       !entry.wasTyped &&
       entry.name.toUpperCase() == shop.toUpperCase();
