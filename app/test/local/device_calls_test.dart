@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:sumbeam/kept/phone_copy_kind.dart';
 import 'package:sumbeam/local/device_calls.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/saving/change.dart';
 import 'package:sumbeam/server/server_calls.dart';
 
 /// Everything here is invented.
@@ -63,6 +64,16 @@ void main() {
       {'id': row['id'], 'name': 'Cash'},
     ]);
     expect(asked.where((a) => !a.startsWith('POST /auth') && a != 'GET /auth/v1/user'), isEmpty);
+  });
+
+  test('a save made of Change objects, as the app sends it, is saved like the server would', () async {
+    const row = {'id': '00000000-0000-4000-8000-0000000000a2', 'name': 'Cash', 'type': 'cash'};
+    await device().post('/rest/v1/rpc/save_changes', {
+      'changes': [const Change.add('accounts', row)],
+    });
+    expect(await device().get('/rest/v1/accounts?select=id,name'), [
+      {'id': row['id'], 'name': 'Cash'},
+    ]);
   });
 
   test('a pasted SMS asks about its new account, and the same one again is the same message', () async {
