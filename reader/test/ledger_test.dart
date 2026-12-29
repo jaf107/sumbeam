@@ -81,6 +81,39 @@ void main() {
     expect(other.questions.singleWhere((q) => q['type'] == 'new_account')['detail'], isNot(contains('sameSender')));
   });
 
+  test('a shop seen with and without a place after its name gets one name', () {
+    final result = ledger([
+      cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE CAFE', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+      cardPurchase('2026-12-09T10:00:00Z', 'SAMPLE CAFE UTTARKHAN', '500', '09/12/26, 04:00:00 PM', '94,500'),
+    ], rows);
+    expect([for (final e in result.entries) e['party']], ['SAMPLE CAFE', 'SAMPLE CAFE']);
+    final alone = ledger([
+      cardPurchase('2026-12-09T10:00:00Z', 'SAMPLE CAFE UTTARKHAN', '500', '09/12/26, 04:00:00 PM', '94,500'),
+    ], rows);
+    expect(alone.entries.single['party'], 'SAMPLE CAFE UTTARKHAN', reason: 'nothing says the last word is a place');
+  });
+
+  test('when unsure, two names stay two shops: a business word, a one-word name, or another category', () {
+    List<Object?> parties(String short, String long, {Map<String, String> shops = const {}}) => [
+      for (final e in ledger(
+        [
+          cardPurchase('2026-12-08T10:00:00Z', short, '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+          cardPurchase('2026-12-09T10:00:00Z', long, '500', '09/12/26, 04:00:00 PM', '94,500'),
+        ],
+        rows,
+        shops: shops,
+      ).entries)
+        e['party'],
+    ];
+    expect(parties('SAMPLE', 'SAMPLE DAIRY'), ['SAMPLE', 'SAMPLE DAIRY']);
+    expect(parties('SAMPLE MART', 'SAMPLE MART PHARMACY'), ['SAMPLE MART', 'SAMPLE MART PHARMACY']);
+    expect(parties('SAMPLE', 'SAMPLE UTTARKHAN'), ['SAMPLE', 'SAMPLE UTTARKHAN']);
+    final apart = {'SAMPLE CAFE': 'food', 'SAMPLE CAFE UTTARKHAN': 'household'};
+    expect(parties('SAMPLE CAFE', 'SAMPLE CAFE UTTARKHAN', shops: apart), ['SAMPLE CAFE', 'SAMPLE CAFE UTTARKHAN']);
+    final same = {'SAMPLE CAFE': 'food', 'SAMPLE CAFE UTTARKHAN': 'food'};
+    expect(parties('SAMPLE CAFE', 'SAMPLE CAFE UTTARKHAN', shops: same), ['SAMPLE CAFE', 'SAMPLE CAFE']);
+  });
+
   test('a card nobody added is asked about once, with its last digits', () {
     final result = ledger([
       cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),

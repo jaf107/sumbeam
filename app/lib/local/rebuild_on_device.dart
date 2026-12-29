@@ -46,6 +46,10 @@ import 'join_typed.dart';
       for (final q in tables['questions'])
         if (q['type'] == 'shared_payment' && q['answer'] != null) ...((q['detail']! as Row)['parts']! as List).cast(),
     },
+    shops: {
+      for (final s in tables['shops'])
+        if (s['category_id'] != null) (s['name']! as String).toUpperCase(): s['category_id']! as String,
+    },
   );
   final kept = {for (final e in result.entries) e['key']};
   _keepKeys(tables, result.entries, kept);

@@ -87,11 +87,13 @@ Ledger ledger(
   BankNames banks = const {},
   Set<String> answeredAccounts = const {},
   Set<String> answeredParts = const {},
+  Map<String, String> shops = const {},
 }) {
   final rows = joinMerged(accountRows);
   final accounts = [for (final r in rows) r.account];
   final named = [for (final m in messages) _withShop(m, banks)];
   final result = match(named, accounts);
+  _joinPlaces(result.entries, shops);
 
   final known = {for (final a in accounts) a.id};
   bool isOwn(String? id) => id != null && known.contains(id);
@@ -229,6 +231,41 @@ Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId)
 }
 
 /// A receipt paid in cash comes from the shop itself, so its sender says who was paid.
+/// "SAMPLE CAFE" and "SAMPLE CAFE GULSHAN" are one shop: the word after it is a place, even one no list knows.
+/// Only for shops. "RAHIM UDDIN" and "RAHIM UDDIN KHAN" are two people. When unsure, they stay apart: "SAMPLE" and
+/// "SAMPLE DAIRY" are two shops of one brand, and so are two names the person gave different categories. [categories]
+/// are the person's, by the shop's name in capitals.
+// ponytail: one word at a time and only when the short name is seen too. A shop seen only with its place keeps it.
+void _joinPlaces(List<Entry> entries, Map<String, String> categories) {
+  final kinds = {Kind.spend, Kind.refund};
+  final names = {
+    for (final e in entries)
+      if (kinds.contains(e.kind) && e.party != null) e.party!.toUpperCase(),
+  };
+  final place = RegExp(r'\s+(\p{L}{3,})$', unicode: true);
+  for (final e in entries) {
+    final party = e.party;
+    if (!kinds.contains(e.kind) || party == null) continue;
+    final word = place.firstMatch(party)?[1];
+    if (word == null || _businessWords.contains(word.toLowerCase())) continue;
+    final short = party.substring(0, party.length - word.length).trimRight();
+    final (long, base) = (party.toUpperCase(), short.toUpperCase());
+    final isOneWord = !base.contains(' ');
+    final hasOtherCategory =
+        categories[long] != null && categories[base] != null && categories[long] != categories[base];
+    if (!isOneWord && !hasOtherCategory && names.contains(base)) e.party = short;
+  }
+}
+
+/// Words that name what a shop is, not where. "SAMPLE MART PHARMACY" is another shop than "SAMPLE MART".
+const _businessWords = {
+  'store', 'stores', 'shop', 'shopping', 'mart', 'supershop', 'super', 'market', 'mall', 'bazar', 'bazaar', //
+  'pharmacy', 'pharma', 'dairy', 'food', 'foods', 'kabab', 'kebab', 'cafe', 'coffee', 'tea', 'restaurant', 'kitchen',
+  'grill', 'bakery', 'bakers', 'sweets', 'pizza', 'burger', 'chicken', 'juice', 'grocery', 'express', 'plus', 'online',
+  'ltd', 'limited', 'plc', 'enterprise', 'traders', 'house', 'center', 'centre', 'corner', 'hotel', 'fashion',
+  'electronics', 'telecom', 'hospital', 'clinic', 'diagnostic', 'lab', 'salon', 'parlour', 'gym', 'books', 'outlet',
+};
+
 Message _withShop(Message m, BankNames banks) {
   final result = m.result;
   if (result is! Understood || !result.reading.isCash || result.reading.party != null || m.sender.isEmpty) return m;
