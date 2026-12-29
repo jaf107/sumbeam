@@ -84,7 +84,9 @@ void main() {
     for (final box in [0, 1]) {
       await tester.enterText(find.byType(EditableText).at(box), 'river 42 tea');
     }
-    await tester.runAsync(() => tester.tap(find.text('Lock with this passcode')));
+    await tester.tap(find.text('Lock with this passcode'));
+    await tester.pump();
+    expect(find.text('Locking with this passcode…'), findsOneWidget);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     expect(locked?.memory, 8);
   });

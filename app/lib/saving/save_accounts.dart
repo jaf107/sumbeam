@@ -165,17 +165,19 @@ class SaveAccounts {
     final bill = account.bill;
     final arrivedOn = bill?.arrivedOn ?? old?.lockedBillOn ?? old?.bill?.arrivedOn;
     final isTyped = bill != null && bill.from == BillFrom.person && !_isSame(bill, old?.bill);
+    // Undo of a picked due day puts the email's bill back.
+    final isUntyped = bill != null && bill.from == BillFrom.email && old?.bill?.from == BillFrom.person;
     final hasSkipped = account.hasSkippedBill != (old?.hasSkippedBill ?? false);
     final isLockedAgain = account.lockedBillOn != null && old?.lockedBillOn == null && old?.bill != null;
     return [
-      if (isTyped || isLockedAgain || (hasSkipped && arrivedOn != null))
+      if (isTyped || isUntyped || isLockedAgain || (hasSkipped && arrivedOn != null))
         Change.put('card_bills', {
           'card_id': card,
           'billed_on': dateText(account.lockedBillOn ?? arrivedOn),
           'currency': 'BDT',
           'amount_minor': bill?.amount,
           'minimum_minor': bill?.minimum,
-          'due_on': dateText(bill?.dueOn),
+          'due_on': bill?.isDueGuessed ?? false ? null : dateText(bill?.dueOn),
           'came_by': bill?.from == BillFrom.person ? 'person' : 'email',
           'skipped': account.hasSkippedBill,
         }),

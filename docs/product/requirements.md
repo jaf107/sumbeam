@@ -272,7 +272,7 @@ The person always sees what they owe on each card, when to pay it, and how close
 | CC1 | Show what the person owes on each card: everything spent and not yet paid, never the limit. | Decided |
 | CC2 | Show the latest bill apart from newer spending, with its due date. | Decided |
 | CC3 | Show the full bill first. Show the minimum payment smaller, and say that paying only that can bring interest. | Decided |
-| CC4 | If the bill message has no due date, ask once and use the same day each month. | Decided |
+| CC4 | If the bill message has no due date, ask once and use the same day each month. | Built |
 | CC5 | When a card payment arrives, take it off what is owed. Say how much is left if it was only part of the bill. | Decided |
 | CC6 | Remind the person 5 days and 1 day before the due date, only if the bill isn’t fully paid. | Decided |
 | CC7 | Count card fees, VAT and interest as spending, each under its own name. | Decided |

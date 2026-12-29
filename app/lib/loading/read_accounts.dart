@@ -1,5 +1,6 @@
 import '../money/account.dart';
 import '../money/card_fee.dart';
+import '../money/monthly.dart';
 import 'rows.dart';
 
 /// Turns the account tables into the accounts the screens show.
@@ -145,17 +146,24 @@ class ReadAccounts {
   Row? _latestBill(String card) =>
       _tables['card_bills'].where((b) => _isOn(card, b['card_id']) && b['currency'] == 'BDT').firstOrNull;
 
+  /// A bill that doesn't say when it is due is due on the same day of the month as the card's last bill that did (CC4).
+  DateTime? _sameDay(String card, DateTime arrivedOn) {
+    final known = _tables['card_bills'].where((b) => _isOn(card, b['card_id']) && b['due_on'] != null).firstOrNull;
+    return known == null ? null : nextMonthly(known.date('due_on')!.day, after: arrivedOn);
+  }
+
   CardBill _bill(String card, Row row) {
     final arrivedOn = row.date('billed_on')!;
     return CardBill(
       amount: row.amount('amount_minor')!,
       minimum: row.amount('minimum_minor'),
       arrivedOn: arrivedOn,
-      dueOn: row.date('due_on') ?? arrivedOn,
+      dueOn: row.date('due_on') ?? _sameDay(card, arrivedOn) ?? arrivedOn,
       paid: [
         for (final e in _tables['shown_entries'])
           if (_isOn(card, e['to_account']) && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
       ].fold(0, (sum, paid) => sum + paid),
+      isDueGuessed: row['due_on'] == null,
       from: switch (row.text('came_by')) {
         'locked_file' => BillFrom.lockedFile,
         'person' => BillFrom.person,
