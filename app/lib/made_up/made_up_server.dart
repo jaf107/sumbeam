@@ -215,6 +215,17 @@ class MadeUpServer implements Server {
   @override
   Future<void> useDataKey(List<int> dataKey) async => _isSyncing = true;
 
+  var _movedHere = false;
+
+  @override
+  Future<bool> canMoveHere() async => !_movedHere;
+
+  @override
+  Future<({int entries, int accounts})> moveHere() async {
+    _movedHere = true;
+    return (entries: 347, accounts: 9);
+  }
+
   @override
   Future<void> deleteAccount() async {}
 

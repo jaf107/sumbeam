@@ -132,6 +132,13 @@ abstract interface class Server {
 
   /// Uses [dataKey], opened with the way back in, on this device, and starts syncing.
   Future<void> useDataKey(List<int> dataKey);
+
+  /// Whether the one-time move from our server can start: only on a device that keeps everything itself, and keeps
+  /// none of the person's data yet.
+  Future<bool> canMoveHere();
+
+  /// The one-time move of the person's data from our server onto this device (`docs/live-system.md`, step 4).
+  Future<({int entries, int accounts})> moveHere();
 }
 
 /// The server said no, or can't be reached. [message] is ready to show.

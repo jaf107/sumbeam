@@ -226,6 +226,23 @@ class RealServer implements Server {
   };
 
   @override
+  Future<bool> canMoveHere() async {
+    if (_calls is! DeviceCalls) return false;
+    for (final table in ['accounts', 'messages', 'entries']) {
+      if ((await _calls.get('/rest/v1/$table?select=id&limit=1') as List).isNotEmpty) return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<({int entries, int accounts})> moveHere() async {
+    final device = _calls as DeviceCalls;
+    await device.moveHere();
+    Future<int> count(String table) async => (await device.get('/rest/v1/$table?select=id') as List).length;
+    return (entries: await count('entries'), accounts: await count('accounts'));
+  }
+
+  @override
   Future<void> syncAcrossDevices({required bool on}) => (_calls as DeviceCalls).syncAcrossDevices(on: on);
 
   @override
