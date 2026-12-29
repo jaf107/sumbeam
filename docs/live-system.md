@@ -26,7 +26,7 @@ Don't merge code into `main` that needs a migration before that migration is liv
 ## Traps we have met
 
 - **Never run `supabase db push` on the live project.** Its list of migrations has other numbers and names than the files here, and some files were run together as one. The command would try to run them again. Compare what is in the database, not the list.
-- **To run one migration on the live project,** first check with `supabase db query --remote=<ref> --read-only "…"` that its change isn't there yet. Then run only that file: `supabase db query --remote=<ref> --yes --file supabase/migrations/<file>.sql`. `20261228130000_not_trips.sql` ran this way on 28 December. `20261229140000_not_quiet.sql` ran this way on 29 December, with Mahin's yes.
+- **To run one migration on the live project,** first check with `supabase db query --remote=<ref> --read-only "…"` that its change isn't there yet. Then run only that file: `supabase db query --remote=<ref> --yes --file supabase/migrations/<file>.sql`. `20261228130000_not_trips.sql` ran this way on 28 December. `20261229140000_not_quiet.sql` ran this way on 29 December, with Mahin's yes. `20261229160000_provident_fund.sql` and `20261229170000_no_needless_deletes.sql` ran on 29 December, with Mahin's yes, and a read-only query checked both afterwards.
 - **Gmail has a limit.** It allows about 100 full emails a minute for each person. The server then answers `limited`, and the app waits.
 - **Supabase's email templates** can take about ten minutes to change.
 - **Some keys end.** The Supabase token in GitHub ends about 26 March 2027. The Cloudflare token may end around the same time.
