@@ -2,10 +2,13 @@
  * A stand-in for Supabase on this machine, for the app's own tests: the real tables, rules and functions, with nothing
  * online. There is one person, Ann. Her sign-in code is always 123456, and her Gmail is invented.
  *
- *   node dev/small_supabase.ts 8765
+ *   node dev/small_supabase.ts [port]
+ *
+ * Without a port it takes a free one. It prints `ready <port>` once it answers.
  */
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { handleAccount } from '../server/account.ts';
 import { google } from '../server/google.ts';
 import { handle } from '../server/routes.ts';
@@ -16,8 +19,10 @@ import { ANN, database } from '../test/database.ts';
 import { FakeGoogle } from '../test/fake_google.ts';
 import { cardPurchase, type Sample } from '../test/samples.ts';
 
-const port = Number(process.argv[2]);
 const app = process.argv[3] ?? 'http://127.0.0.1:8766';
+const server = createServer();
+await new Promise<void>((done) => server.listen(Number(process.argv[2] ?? 0), '127.0.0.1', done));
+const port = (server.address() as AddressInfo).port;
 const here = `http://127.0.0.1:${port}`;
 const { db } = await database();
 
@@ -173,7 +178,7 @@ async function rows(table: string, query: URLSearchParams) {
 /** Supabase itself lets any site ask, because it answers nothing without a sign-in. Our functions decide for themselves. */
 const anySite = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type', 'access-control-allow-methods': '*' };
 
-createServer(async (req, res) => {
+server.on('request', async (req, res) => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const isFunction = req.url!.startsWith('/functions/');
@@ -186,4 +191,5 @@ createServer(async (req, res) => {
     : await answer(request).catch((error: unknown) => Response.json({ code: String(error) }, { status: 400 }));
   res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...(!isFunction && anySite) });
   res.end(Buffer.from(await response.arrayBuffer()));
-}).listen(port, '127.0.0.1', () => console.log('ready'));
+});
+console.log(`ready ${port}`);

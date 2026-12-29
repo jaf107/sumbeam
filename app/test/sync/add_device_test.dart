@@ -43,7 +43,7 @@ void main() {
   Future<List<Object?>> categories(DeviceCalls calls) async =>
       await calls.get('/rest/v1/categories?select=name') as List;
 
-  setUp(() async => supabase = await SmallSupabase.start(8772));
+  setUp(() async => supabase = await SmallSupabase.start());
   tearDown(() => supabase.stop());
 
   test('a new device shows a QR code, the old one sends the key, and the new one has everything', () async {
