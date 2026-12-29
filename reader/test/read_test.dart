@@ -101,10 +101,18 @@ void main() {
     );
   });
 
-  test('declines, bills, offers and messages without money are ignored', () {
+  test('declines, bills, offers, forms and messages without money are ignored', () {
     expect(skipped('Transaction declined for credit card ***3333. Limit of USD 300 exceeded.'), 'declined');
     expect(skipped('Credit card 00000000, Dec 26 bill - Total BDT 5,000. Minimum due BDT 500.'), 'bill');
     expect(skipped('Get up to Tk 500 cashback this weekend!'), 'promotion');
+    expect(
+      skipped(
+        'Thanks for filling out Sample Reinvestment\nHere’s what was received.\n'
+        'Current balance: BDT 150,000\nSample Farm price per unit: BDT 300,000\nReturn: 9.25%',
+      ),
+      'form',
+    );
+    expect(skipped('Payment received for your order. Sample Farm price per unit: BDT 300,000.'), 'no_account');
     expect(
       skipped('Your request for Payment Update has been placed as per sl no: 202600000000. Help line: 00000'),
       'no_amount',
