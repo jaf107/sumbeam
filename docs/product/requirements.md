@@ -415,6 +415,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | T3 | Ask once for each new shop it can’t sort. Until then, count the entry as “Not sorted”. | Decided |
 | T4 | Let the person add, rename and remove categories. Entries in a removed one move to a category they pick. | Decided |
 | T14 | Start with these categories: Food, Shopping, Bills, Transport, Health, Household, Fun, Gifts, Family, Learning, Travel, Donation and Other. | Decided |
+| T15 | Use these meanings. Food: eating out. Household: the home the person lives in, with its groceries. Family: relatives who live elsewhere. Bills: repeating charges and bank fees. Gifts: for another person, labelled with whom. When asking about a new shop, offer Food first. | Decided |
 
 ### Special kinds of money
 
