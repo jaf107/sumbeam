@@ -19,7 +19,11 @@ class LockedKey {
     salt: base64Decode(json['salt']! as String),
     box: base64Decode(json['box']! as String),
     passkeyId: json['passkey'] as String?,
-    memory: json['argon2id'] as int?,
+    memory: switch (json['argon2id']) {
+      final int memory => memory,
+      null => null,
+      _ => -1, // not a number: opens nothing
+    },
   );
 
   final WayBack way;
@@ -71,8 +75,9 @@ Future<LockedKey> lockKey(
 
 /// The data key, or null when [secret] is wrong. [rounds] is only for a passcode locked before Argon2id.
 Future<List<int>?> openKey(LockedKey locked, List<int> secret, {int rounds = passcodeRounds}) async {
-  // The copy comes from our server. A huge number would stop the device, and Sumbeam never makes one.
-  if ((locked.memory ?? 0) > passcodeMemory) return null;
+  // The copy comes from our server. Argon2id refuses less than 8, a huge number would stop the device, and Sumbeam
+  // never makes either.
+  if (locked.memory case final memory? when memory < 8 || memory > passcodeMemory) return null;
   final lock = await _lockFrom(locked.way, secret, locked.salt, locked.memory, rounds);
   try {
     final box = SecretBox.fromConcatenation(locked.box, nonceLength: 12, macLength: 16);

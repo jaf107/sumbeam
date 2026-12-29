@@ -50,10 +50,12 @@ void main() {
     expect(await openKey(old, utf8.encode('another passcode'), rounds: 10), isNull);
   });
 
-  test('a copy that asks for too much memory opens nothing', () async {
+  test('a copy with a wrong memory opens nothing, and nothing breaks', () async {
     final locked = await lockKey(dataKey, WayBack.passcode, utf8.encode('river 42 tea'), memory: 8);
-    final huge = LockedKey.fromJson({...locked.toJson(), 'argon2id': 1 << 30});
-    expect(await openKey(huge, utf8.encode('river 42 tea')), isNull);
+    for (final memory in [1 << 30, 0, -1, '8', 8.5]) {
+      final wrong = LockedKey.fromJson({...locked.toJson(), 'argon2id': memory});
+      expect(await openKey(wrong, utf8.encode('river 42 tea')), isNull, reason: '$memory');
+    }
   });
 
   test('a recovery key reads back as written, also typed carelessly', () {
