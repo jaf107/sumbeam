@@ -435,6 +435,32 @@ void main() {
     });
   });
 
+  test('"Moved to Cash" raises Cash after loading again, and Undo lowers it', () async {
+    await change(money.withAmount('Cash', 100000));
+    await supabase.sql("""
+      insert into public.questions (user_id, type, key, detail)
+        select user_id, 'missing_money', 'k', jsonb_build_object('account', id, 'currency', 'BDT', 'minor', -50000,
+          'after', 1796688000000, 'before', 1796860800000)
+        from public.accounts where name = 'Bank';
+    """);
+    int cash() => money.accountCalled('Cash')!.amount!;
+    Future<String> answer() async {
+      await load();
+      final question = money.questions.single;
+      await change(money.withAnswer(question.id, question.answers.firstWhere((a) => a.name == 'Cash')));
+      return question.id;
+    }
+
+    // Undo right after the answer, as the app offers it.
+    final id = await answer();
+    await change(money.withoutAnswer(id));
+    await load();
+    expect((cash(), money.questions.length), (100000, 1));
+    await answer();
+    await load();
+    expect((cash(), money.accountCalled('Bank')!.amount), (150000, 1000000));
+  });
+
   test('a bank payment that was the card’s bill comes back as a move, and Undo makes it spending', () async {
     await supabase.sql("""
       insert into public.entries (user_id, key, kind, from_account, amount_minor, happened_at, party)

@@ -90,6 +90,9 @@ Future<void> showQuestion(
   required String title,
   required String text,
   bool firstIsMain = false,
+
+  /// The answer that deletes or ends something, shown in red.
+  String? destructive,
   required List<(String, VoidCallback)> answers,
 }) => showSheet(
   context,
@@ -103,6 +106,7 @@ Future<void> showQuestion(
         BigButton(
           name,
           isMain: firstIsMain && i == 0,
+          isDestructive: name == destructive,
           onTap: () {
             Navigator.pop(sheet);
             onTap();

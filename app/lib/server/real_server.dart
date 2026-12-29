@@ -250,8 +250,28 @@ class RealServer implements Server {
   Future<void> syncAcrossDevices({required bool on}) => (_calls as DeviceCalls).syncAcrossDevices(on: on);
 
   @override
-  Future<void> deleteAccount() async {
-    await _calls.post('/functions/v1/account/delete');
+  Future<String> sendDeleteCode() async {
+    if (await _calls.get('/auth/v1/user') case {'email': final String email} when email.isNotEmpty) {
+      await _email.sendCode(email);
+      return email;
+    }
+    throw const ServerProblem('That didn’t work. Try again in a moment.');
+  }
+
+  @override
+  Future<void> deleteAccount(String email, String code) async {
+    // Checking the code starts a new sign-in, and `server/account.ts` deletes only for one that began with a code.
+    await _email.checkCode(email, code);
+    try {
+      await _calls.post('/functions/v1/account/delete');
+    } on ServerProblem catch (problem) {
+      // The code is used up now, so typing it again would only say it's wrong.
+      await _email.sendCode(email).catchError((_) {});
+      throw ServerProblem(switch (problem) {
+        ServerSaidNo(why: 'fresh_code') => 'That code is too old. A new one is on its way.',
+        _ => '${problem.message} A new code is on its way.',
+      });
+    }
     await _keeper.forget();
     _calls.forgetSignIn();
   }

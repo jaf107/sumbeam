@@ -103,6 +103,7 @@ class _SignInCardState extends State<SignInCard> {
       title: 'Disconnect ${way.name}?',
       text: 'You can still sign in with $others. Your entries stay as they are.',
       firstIsMain: true,
+      destructive: 'Disconnect',
       answers: [('Disconnect', () => _disconnect(way)), ('Keep it', () {})],
     );
   }

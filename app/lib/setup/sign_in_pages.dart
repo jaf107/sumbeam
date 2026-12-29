@@ -213,13 +213,18 @@ class TypeCodePage extends StatefulWidget {
     required this.email,
     this.forThisAccount = false,
     required this.onBack,
-    required this.onSignedIn,
+    this.onSignedIn,
+    this.deletes,
   });
 
   final String email;
   final bool forThisAccount;
   final VoidCallback onBack;
-  final Future<void> Function(SignedIn who) onSignedIn;
+  final Future<void> Function(SignedIn who)? onSignedIn;
+
+  /// For deleting the account (`settings/delete_page.dart`): the button deletes with the code, and "Keep my account"
+  /// goes back.
+  final Future<void> Function(String code)? deletes;
 
   @override
   State<TypeCodePage> createState() => _TypeCodePageState();
@@ -239,8 +244,9 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
     final code = _typed.text.replaceAll(RegExp(r'\D'), '');
     if (code.length != 6) return setState(() => problem = 'Type all 6 digits.');
     ask(() async {
+      if (widget.deletes case final deletes?) return deletes(code);
       final who = await ServerScope.of(context).checkCode(widget.email, code, forThisAccount: widget.forThisAccount);
-      if (mounted) await widget.onSignedIn(who);
+      if (mounted) await widget.onSignedIn?.call(who);
     });
   }
 
@@ -258,8 +264,16 @@ class _TypeCodePageState extends State<TypeCodePage> with Busy {
     problem: problem,
     mayFail: true,
     buttons: [
-      BigButton('Continue', onTap: isBusy ? null : _check),
+      if (widget.deletes == null)
+        BigButton('Continue', onTap: isBusy ? null : _check)
+      else
+        BigButton(
+          isBusy ? 'Deleting everything…' : 'Delete everything',
+          isDestructive: true,
+          onTap: isBusy ? null : _check,
+        ),
       LinkButton('Send it again', onTap: _sendAgain),
+      if (widget.deletes != null) LinkButton('Keep my account', onTap: widget.onBack),
     ],
     children: [
       TextBox(

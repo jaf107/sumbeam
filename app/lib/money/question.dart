@@ -254,6 +254,7 @@ class Answer {
     this.account,
     this.billOf,
     this.dueOn,
+    this.countedIn,
   });
 
   final String name;
@@ -298,6 +299,9 @@ class Answer {
   /// The due day the person picked for [billOf]'s bill.
   final DateTime? dueOn;
 
+  /// The account whose amount already holds what [adds] moves. The other account gains or loses it.
+  final String? countedIn;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -327,6 +331,7 @@ class Answer {
     account: account,
     billOf: billOf,
     dueOn: dueOn,
+    countedIn: countedIn,
   );
 
   Answer calling(String old, String name) => _copy(
