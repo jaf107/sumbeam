@@ -10,6 +10,10 @@ import 'types.dart';
 
 const _duplicateWindow = Duration(minutes: 10);
 const _lateCopyWindow = Duration(days: 1);
+const _receiptWindow = Duration(days: 3);
+
+/// A receipt with no order number and no printed time is taken as a correction only this soon after the first.
+const _unsureReceiptWindow = Duration(hours: 2);
 const _transferWorkingDays = 3;
 const _paybackWindow = Duration(days: 7);
 const _refundWindow = Duration(days: 60);
@@ -386,6 +390,7 @@ class _Matcher {
       doubts: reading.doubts,
     );
 
+    if (reading.isCash && _correctedReceipt(entry)) return;
     final (:twin, :unsure) = _findTwin(entry, message);
     if (twin != null) {
       _join(twin, entry);
@@ -393,6 +398,51 @@ class _Matcher {
       entries.add(entry);
       if (unsure != null) questions.add(PossibleDuplicate([unsure.id, entry.id]));
     }
+  }
+
+  /// A shop can send the receipt again with another amount, such as after a tip. With the same order number, or the
+  /// same printed time and no other order number, the newer one corrects the older: one entry, with the newer amount
+  /// and the older entry's id, so what the person changed stays.
+  bool _correctedReceipt(Entry next) {
+    final party = next.party?.toLowerCase();
+    if (party == null) return false;
+    for (final old in entries.reversed) {
+      if (next.at.difference(old.at) > _receiptWindow) break;
+      if (old.from != next.from || old.party?.toLowerCase() != party) continue;
+      final bothRefs = old.refs.isNotEmpty && next.refs.isNotEmpty;
+      final sameRef = bothRefs && old.refs.any(next.refs.contains);
+      final sameClock = old.clocks.isNotEmpty && old.clocks.any(next.clocks.contains);
+      final nothingToTell =
+          old.refs.isEmpty &&
+          next.refs.isEmpty &&
+          old.clocks.isEmpty &&
+          next.clocks.isEmpty &&
+          old.amount != next.amount;
+      final isUnsure = nothingToTell && next.at.difference(old.at) <= _unsureReceiptWindow;
+      if (!sameRef && !(sameClock && !bothRefs) && !isUnsure) continue;
+      entries[entries.indexOf(old)] = Entry(
+        id: old.id,
+        kind: next.kind,
+        from: next.from,
+        to: next.to,
+        amount: next.amount,
+        at: old.at,
+        party: old.party,
+        note: next.note ?? old.note,
+        messages: [...old.messages, ...next.messages],
+        stated: [...old.stated, ...next.stated],
+        clocks: [...old.clocks, ...next.clocks],
+        refs: {...old.refs, ...next.refs}.toList(),
+        doubts: [
+          ...next.doubts,
+          // ponytail: two real payments in two hours with nothing to tell them apart become one. The person sees both
+          // receipts on the entry; a way to split them again would fix it.
+          if (isUnsure) 'A second receipt from the same shop changed the amount. If you paid twice, add the other one.',
+        ],
+      );
+      return true;
+    }
+    return false;
   }
 
   /// Looks for an entry about the same payment. [unsure] is one that might be, with nothing to prove it.

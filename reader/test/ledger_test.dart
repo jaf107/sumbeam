@@ -92,4 +92,51 @@ void main() {
     expect(result.bills.single, containsPair('card', 'card'));
     expect(result.bills.single, containsPair('due_on', '2026-12-28'));
   });
+
+  group('a shop that sends a corrected receipt', () {
+    final withCash = [...rows, AccountRow(const Account(id: 'cash', name: 'Cash', type: 'cash'))];
+    String receipt(String total, {String order = '', String time = '10/12/2026 08:30 PM'}) =>
+        'Sample Rides\n${order.isEmpty ? '' : 'Order No: $order\n'}Date: $time\nTrip fare: Tk 300.00\n'
+        'Total: Tk $total\nPayment method: Cash';
+    List<String> asked(Ledger l) => [for (final q in l.questions) q['type']! as String];
+
+    test('keeps one entry with the newer amount, when the order or the time is the same', () {
+      for (final (first, second) in [
+        (receipt('300.00', order: 'AB12345'), receipt('350.00', order: 'AB12345', time: '10/12/2026 09:10 PM')),
+        (receipt('300.00'), receipt('350.00')),
+      ]) {
+        final l = ledger([
+          message('receipts@rides.example', '2026-12-10T14:35:00Z', first),
+          message('receipts@rides.example', '2026-12-10T15:20:00Z', second),
+        ], withCash);
+        expect([for (final e in l.entries) e['amount_minor']], [35000]);
+        expect(l.entries.single['messages'], hasLength(2));
+        expect(asked(l), ['check_reading']);
+      }
+    });
+
+    test('keeps two entries for two orders, or two rides at other times', () {
+      for (final (first, second) in [
+        (receipt('300.00', order: 'AB12345'), receipt('350.00', order: 'CD67890')),
+        (receipt('300.00'), receipt('350.00', time: '10/12/2026 11:45 PM')),
+      ]) {
+        final l = ledger([
+          message('receipts@rides.example', '2026-12-10T14:35:00Z', first),
+          message('receipts@rides.example', '2026-12-10T18:00:00Z', second),
+        ], withCash);
+        expect(l.entries, hasLength(2));
+      }
+    });
+
+    test('with no order number and no time to go by, a quick second receipt is one entry and one question', () {
+      String dated(String total) => 'Sample Rides\nDate: 10/12/2026\nTotal: Tk $total\nPayment method: Cash';
+      final l = ledger([
+        message('receipts@rides.example', '2026-12-10T14:35:00Z', dated('300.00')),
+        message('receipts@rides.example', '2026-12-10T15:20:00Z', dated('350.00')),
+      ], withCash);
+      expect([for (final e in l.entries) e['amount_minor']], [35000]);
+      expect(asked(l), ['check_reading']);
+      expect((l.questions.single['detail']! as Map)['why'], contains('second receipt'));
+    });
+  });
 }

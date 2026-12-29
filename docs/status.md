@@ -53,7 +53,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
 - A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
-- A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 - Found in the security review (29 December), to fix before Mahin's data moves to his devices:
   - Deleting the account needs only an open session, not a fresh email code.
@@ -75,6 +74,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
+
+- A corrected receipt (reader version 9, `_correctedReceipt` in `reader/lib/src/match.dart`). A second cash receipt from the same shop within 3 days, with the same order number, or the same printed time and no other order number, corrects the first: one entry, with the newer amount and the first entry's id, and one question. With no order number and no time on either, a second receipt with another amount within 2 hours is taken as a correction too. Its question keeps a doubt that says so, but the cash question on screen doesn't show doubts yet. Limit: two real payments like that become one, and the app can't split them yet. Only receipts whose text is still kept are read again for their order number. Tested only with invented receipts.
 
 - Card bills read from the bill email (reader version 8, `_readBill` in `reader/lib/src/read.dart`, `_bills` in `reader/lib/src/ledger.dart`). The reader keeps the card's last digits, the total, the minimum and the due date; the server and the phone save them in `card_bills` with `came_by` 'email'. A bill the person typed or skipped, or one from a locked file, within 25 days of the email's bill is never changed. Tested only with invented bills: no real bank's bill email was tried yet, so the wording may miss some banks. A bill for a card with no saved digits, or for two cards with the same digits, is left out.
 
