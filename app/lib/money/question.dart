@@ -254,6 +254,7 @@ class Answer {
     this.isIslamic,
     this.account,
     this.billOf,
+    this.dueOn,
   });
 
   final String name;
@@ -292,6 +293,9 @@ class Answer {
   /// The card whose bill this answer gives a due day to.
   final String? billOf;
 
+  /// The due day the person picked for [billOf]'s bill.
+  final DateTime? dueOn;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -319,6 +323,7 @@ class Answer {
     isIslamic: isIslamic,
     account: account,
     billOf: billOf,
+    dueOn: dueOn,
   );
 
   Answer calling(String old, String name) => _copy(
@@ -327,6 +332,8 @@ class Answer {
     options: [for (final option in options) option.calling(old, name)],
     needs: needs,
   );
+
+  Answer withDueOn(DateTime day) => Answer(name, icon: icon, tone: tone, done: done, billOf: billOf, dueOn: day);
 
   Answer withCategory(String category) => _copy(
     done: change?.isForShop ?? false ? '$category, from now on' : '$category$_sum',
@@ -428,9 +435,13 @@ class GivenAnswer {
     this.bills,
     this.expected,
     this.investments,
+    this.bill,
   });
 
   final Answer answer;
+
+  /// The card's bill as it was, when the answer gave it a due day.
+  final CardBill? bill;
 
   /// The changed entries as they were. One answer about a shop changes all that aren't sorted yet.
   final List<Entry> before;

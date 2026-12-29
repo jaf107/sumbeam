@@ -89,7 +89,7 @@ void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCal
         onChoose: (date) {
           final dueOn = nextMonthly(date, after: bill.arrivedOn.plusDays(-1));
           store.change(
-            store.now.withBillDue(card.name, dueOn).withAnswer(question.id, answer),
+            store.now.withAnswer(question.id, answer.withDueOn(dueOn)),
             notice: 'Due on the ${ordinal(date)}. Next bills use the same day.',
           );
           onSaved?.call();

@@ -320,6 +320,7 @@ class CardBill {
     required this.arrivedOn,
     this.paid = 0,
     this.from = BillFrom.email,
+    this.isDueGuessed = false,
   });
 
   final int amount;
@@ -331,8 +332,18 @@ class CardBill {
   final int paid;
   final BillFrom from;
 
-  CardBill withPayment(int payment) =>
-      CardBill(amount: amount, minimum: minimum, dueOn: dueOn, arrivedOn: arrivedOn, paid: paid + payment, from: from);
+  /// The bill didn't say when it is due, so [dueOn] is the card's usual day or the bill's own day.
+  final bool isDueGuessed;
+
+  CardBill withPayment(int payment) => CardBill(
+    amount: amount,
+    minimum: minimum,
+    dueOn: dueOn,
+    arrivedOn: arrivedOn,
+    paid: paid + payment,
+    from: from,
+    isDueGuessed: isDueGuessed,
+  );
 
   String get progress => paid == 0 ? '' : '${showTaka(paid)} paid so far. ';
 }

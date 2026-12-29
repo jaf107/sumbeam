@@ -163,6 +163,7 @@ class ReadAccounts {
         for (final e in _tables['shown_entries'])
           if (_isOn(card, e['to_account']) && !e.dayOf('happened_at')!.isBefore(arrivedOn)) e.amount('amount_minor')!,
       ].fold(0, (sum, paid) => sum + paid),
+      isDueGuessed: row['due_on'] == null,
       from: switch (row.text('came_by')) {
         'locked_file' => BillFrom.lockedFile,
         'person' => BillFrom.person,
