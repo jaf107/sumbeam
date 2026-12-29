@@ -37,8 +37,8 @@ const rows = (who: string): Record<string, string> => ({
   gmail_connections: `(user_id, email, token_secret_id) values ('${who}', 'a@example.com', '${id(who, 8)}')`,
   sms_keys: `(user_id, fingerprint) values ('${who}', '${who}')`,
   gmail_states: `(user_id, state, expires_at) values ('${who}', '${who}', now())`,
-  locked_changes: `(user_id, device_id, box) values ('${who}', '${id(who, 9)}', 'locked')`,
-  locked_keys: `(user_id, locked) values ('${who}', '{}')`,
+  locked_changes: `(user_id, device_id, box, key_check) values ('${who}', '${id(who, 9)}', 'locked', 'check')`,
+  locked_keys: `(user_id, locked, key_check) values ('${who}', '{}', 'check')`,
   device_handoffs: `(id, user_id, box) values ('${id(who, 10)}', '${who}', 'locked')`,
 });
 
@@ -53,7 +53,7 @@ async function as(who: string | null, sql: string): Promise<{ rows: any[]; chang
     return { rows: result.rows as any[], changed: result.affectedRows ?? 0 };
   } catch (error) {
     // Only a refusal counts. Anything else is a mistake in this test.
-    if (/permission denied|row-level security|foreign key/.test((error as Error).message)) return 'refused';
+    if (/permission denied|row-level security|foreign key|another data key/.test((error as Error).message)) return 'refused';
     throw error;
   } finally {
     await pg.exec('rollback');
@@ -117,6 +117,14 @@ test('nobody can point their own row at another person’s record', async () => 
 
 test('a locked change is never edited, not even by its owner', async () => {
   assert.equal(await as(ANN, "update public.locked_changes set box = 'other'"), 'refused');
+});
+
+test('a device can lock the data key again, but never replace it with another or delete what sync keeps', async () => {
+  assert.notEqual(await as(ANN, `update public.locked_keys set locked = '{"way":"paper"}'`), 'refused');
+  assert.equal(await as(ANN, "update public.locked_keys set key_check = 'another'"), 'refused');
+  assert.equal(await as(ANN, 'update public.locked_keys set key_check = null'), 'refused');
+  for (const table of ['locked_keys', 'locked_changes']) assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
+  await assert.rejects(as(ANN, "insert into public.locked_changes (device_id, box) values (gen_random_uuid(), 'x')"), /check constraint/);
 });
 
 test('the app can’t open message text or change what was read', async () => {

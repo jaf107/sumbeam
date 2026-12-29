@@ -14,6 +14,7 @@ import '../money/source.dart';
 import '../recovery/locked_key.dart';
 import '../recovery/way_back_row.dart';
 import '../sync/hand_over.dart';
+import '../sync/locked_change.dart';
 import '../saving/change.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
@@ -156,7 +157,12 @@ class RealServer implements Server {
     // A device that isn't added yet has a key of its own. It must never replace the person's.
     if (await needsAdding()) throw const SyncNeedsKey();
     final me = (await _calls.get('/auth/v1/user') as Row)['id'];
-    await _calls.put('/rest/v1/locked_keys?user_id=eq.$me', {'user_id': me, 'locked': locked.toJson()});
+    // The server refuses it too when the key there is another data key, also when two devices race here.
+    await _calls.put('/rest/v1/locked_keys?user_id=eq.$me', {
+      'user_id': me,
+      'locked': locked.toJson(),
+      'key_check': await keyCheck(dataKeyIn(_calls.kept)),
+    });
     _calls.kept.write(_keyIsTheirs, 'yes');
   }
 
@@ -170,11 +176,30 @@ class RealServer implements Server {
   Future<bool> tookKey(NewDevice device) async {
     final found = await _calls.get('/rest/v1/device_handoffs?select=box&id=eq.${device.id}') as List;
     if (found.isEmpty) return false;
-    await _calls.delete('/rest/v1/device_handoffs?id=eq.${device.id}');
     final key = await device.open((found.single as Row)['box']! as String);
-    if (key == null) return false;
+    // A key that isn't the person's is never used. The row stays, so nobody can swap in another by deleting it.
+    if (key == null || !await _isTheirs(key)) return false;
+    await _calls.delete('/rest/v1/device_handoffs?id=eq.${device.id}');
     await useDataKey(key);
     return true;
+  }
+
+  /// True when [key] is the person's data key: their locked key on the server says so, or else it opens their locked
+  /// changes. With neither there, any key is theirs, because there is nothing yet to lock it out of.
+  Future<bool> _isTheirs(List<int> key) async {
+    final check = await keyCheck(key);
+    final row = switch (await _calls.get('/rest/v1/locked_keys?select=key_check')) {
+      [final Row row] => row,
+      _ => null,
+    };
+    if (row?['key_check'] case final String theirs) return theirs == check;
+    // The oldest, which the person's first device made before anyone else could add rows.
+    final changes = await _calls.get('/rest/v1/locked_changes?select=box,key_check&order=made_at&limit=20') as List;
+    if (changes.isEmpty) return true;
+    for (final change in changes.cast<Row>()) {
+      if (change['key_check'] == check || await openChange(change['box']! as String, key) != null) return true;
+    }
+    return false;
   }
 
   @override

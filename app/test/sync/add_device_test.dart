@@ -5,7 +5,9 @@ import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/recovery/locked_key.dart';
 import 'package:sumbeam/recovery/paper_key.dart';
 import 'package:sumbeam/server/real_server.dart';
+import 'package:sumbeam/server/server_calls.dart';
 import 'package:sumbeam/sync/hand_over.dart';
+import 'package:sumbeam/sync/locked_change.dart';
 
 import '../small_supabase.dart';
 
@@ -90,6 +92,36 @@ void main() {
     final waiting = await NewDevice.start();
     final request = readAddLink(Uri.parse(waiting.link(Uri.parse('https://sumbeam.app'), 'phone')).fragment)!;
     await expectLater(laptop.server.addDevice(request), throwsA(isA<SyncNeedsKey>()));
+    expect(await supabase.sql("select locked->>'way' as way from public.locked_keys"), [
+      {'way': 'paper'},
+    ]);
+  });
+
+  test('a new device refuses a handed-over key that isn’t the person’s, and the server refuses a race', () async {
+    await firstDevice();
+    final laptop = device();
+    final waiting = await NewDevice.start();
+    final request = readAddLink(Uri.parse(waiting.link(Uri.parse('https://sumbeam.app'), 'computer')).fragment)!;
+    // A signed-in device that isn't added hands over a key of its own.
+    final me = (await laptop.calls.get('/auth/v1/user') as Map)['id'];
+    await supabase.sql(
+      "insert into public.device_handoffs (id, user_id, box) values ('${request.id}', '$me', "
+      "'${await lockForNewDevice(newDataKey(), request)}')",
+    );
+    expect(await laptop.server.tookKey(waiting), isFalse);
+    expect(await laptop.server.needsAdding(), isTrue);
+    expect(await supabase.sql('select 1 from public.device_handoffs'), hasLength(1), reason: 'kept, not deleted');
+
+    // It skips the app's own check and writes its locked key straight away.
+    await expectLater(
+      laptop.calls.put('/rest/v1/locked_keys?user_id=eq.$me', {
+        'user_id': me,
+        'locked': {'way': 'passcode'},
+        'key_check': await keyCheck(dataKeyIn(laptop.calls.kept)),
+      }),
+      throwsA(isA<ServerSaidNo>()),
+    );
+    await expectLater(laptop.calls.delete('/rest/v1/locked_keys?user_id=eq.$me'), throwsA(isA<ServerSaidNo>()));
     expect(await supabase.sql("select locked->>'way' as way from public.locked_keys"), [
       {'way': 'paper'},
     ]);
