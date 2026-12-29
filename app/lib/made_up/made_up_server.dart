@@ -119,6 +119,9 @@ class MadeUpServer implements Server {
   Future<String> newSmsKey() async => 'made-up-key';
 
   @override
+  Future<bool> hadOldShortcut() async => false;
+
+  @override
   Future<Account?> firstSms() async {
     await Future<void>.delayed(speed * 20);
     return _smsAccount;

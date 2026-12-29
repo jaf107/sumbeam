@@ -67,10 +67,13 @@ abstract interface class Server {
   /// twice. Call [catchUp] next to start at once.
   Future<EmailStart> readAgain(DateTime day);
 
-  /// The key that lets the person's Shortcut add messages. It can't open the account.
+  /// The key that lets the person's old Shortcut add messages. It can't open the account.
   Future<String> newSmsKey();
 
-  /// Waits for the first SMS and gives the account it is about, or null when nothing came for a while.
+  /// Whether the old Shortcut, which sends SMS to our server with a key, ever sent one.
+  Future<bool> hadOldShortcut();
+
+  /// Waits for the next SMS and gives the account it is about, or null when nothing came for a while.
   Future<Account?> firstSms();
 
   /// Reads one SMS the person pasted and gives its account, or null when it isn't about money.

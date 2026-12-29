@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/home/category_tiles.dart';
@@ -7,12 +9,15 @@ import 'package:sumbeam/inbox/answer_tiles.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/made_up/made_up_server.dart';
+import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/made_up/questions.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/taka.dart';
 import 'package:sumbeam/months/kept_bars.dart';
 import 'package:sumbeam/shared/big_button.dart';
+import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/number_keys.dart';
 import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -120,8 +125,33 @@ Future<void> _openMonths(WidgetTester tester, Size size) async {
   await tap(tester, 'Look back at other months');
 }
 
+/// Lets the test say when the SMS arrives.
+class _SmsLater extends MadeUpServer {
+  _SmsLater() : super(speed: Duration.zero);
+
+  final sms = Completer<Account?>();
+
+  @override
+  Future<Account?> firstSms() => sms.future;
+}
+
 void main() {
   setUpAll(loadFonts);
+
+  _onEveryWindow('waiting for an SMS moves nothing', (tester, size, text) async {
+    final server = _SmsLater();
+    await openApp(tester, size: size, textScale: text, server: server);
+    await openSmsSetup(tester);
+    final all = {
+      'the title': find.text('Send bank SMS to your Gmail'),
+      'the last step': find.text('Choose Run Immediately.'),
+      'the second button': find.byWidgetPredicate((w) => w is BigButton && w.name == 'Paste SMS instead'),
+      'the link': find.byType(LinkButton),
+    };
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done, wait for one'), all);
+    await _staysPut(tester, '3 minutes', () => tester.pump(const Duration(minutes: 3)), all);
+    await _staysPut(tester, 'an SMS', () async => server.sms.complete(december.accountCalled('bKash')), all);
+  });
 
   _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);

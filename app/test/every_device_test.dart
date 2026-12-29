@@ -242,6 +242,18 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, SMS by email', (tester) async {
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester, gmailWorks: false);
+        await _fits(tester, 'Connect Gmail first');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester);
+        await _fits(tester, 'Send bank SMS to your Gmail');
+        await _tapAndLook(tester, 'Done, wait for one');
+        expect(button('Continue'), findsOneWidget, reason: 'the SMS arrived');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a device', (tester) async {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
