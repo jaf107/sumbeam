@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/look/telling_apart.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/categories.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/settings/entries_file.dart';
@@ -147,6 +148,24 @@ void main() {
     expect(words('Your colours are on'), findsOneWidget);
     await tap(tester, RegExp('^Go back to Sumbeam’s colours'));
     expect(button(RegExp('^Go back to')), findsNothing);
+  });
+
+  testWidgets('every category says what goes in it, where it is picked and in Settings', (tester) async {
+    await openApp(tester);
+    await _press(tester, 'Add an entry');
+    await _press(tester, RegExp('^Category'));
+    for (final MapEntry(key: name, value: help) in categoryHelp.entries) {
+      expect(button(name), findsOneWidget);
+      expect(find.text(help, skipOffstage: false), findsOneWidget, reason: name);
+    }
+    expect(categoryHelp.keys, categories, reason: 'every built-in category has a help line');
+    await tester.pumpWidget(const SizedBox());
+    await openApp(tester);
+    await _openSettings(tester);
+    await tap(tester, RegExp('^Your money'));
+    await tap(tester, RegExp('^Categories'));
+    expect(words('Spent this month'), findsOneWidget);
+    expect(find.textContaining('Home groceries', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('a new category can be chosen for an entry', (tester) async {

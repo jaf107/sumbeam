@@ -36,6 +36,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Asking whether two similar cards are one card or two.
 
+- What each category means (T15). Built on 29 December 2026: a help line under each built-in category in the picker and in Settings, Categories (`categoryHelp` in `app/lib/money/categories.dart`). Every picker tile keeps room for two lines, so the rows stay even. Still missing: the shop guesses in `app/lib/loading/shop_answers.dart` still guess Shopping for a grocery mart and Household for electronics; pull request 117 fixes them.
+
 ## Known faults
 
 - The SMS setup's warning about the old key Shortcut also shows for someone who only pasted SMS, because a pasted SMS is saved the moment it comes too (`hadOldShortcut` in `app/lib/server/real_server.dart`). Accepted for now: a false warning is safer than a missed duplicate. A server answer from `external_id` would fix it.
