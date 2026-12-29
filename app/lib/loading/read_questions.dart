@@ -471,6 +471,25 @@ class ReadQuestions {
     final messages = detail.amount('messages') ?? 0;
     final name = _freeName(detail.text('name'), tail);
     final isSms = !detail.text('sender').contains('@');
+    final account = Account(
+      name: name,
+      kind: isCard
+          ? AccountKind.card
+          : isSms && tail.isEmpty
+          ? AccountKind.mobileWallet
+          : AccountKind.bank,
+      amount: null,
+      updatedBy: isSms ? UpdatedBy.sms : UpdatedBy.email,
+      endings: [if (tail.isNotEmpty) tail],
+      found: isSms ? Found(sms: messages) : Found(emails: messages),
+      messagesSay: MessagesSay(tail: tail, sender: detail.text('sender')),
+    );
+    // Cards the same sender writes about. A new number can be the same card, so the person says which.
+    final names = {for (final id in detail.list('sameSender')) ?_names[id]};
+    final sameSender = [
+      for (final a in _accounts)
+        if (a.isCard && names.contains(a.name)) a,
+    ].take(3);
     return Question(
       id: id,
       title: 'Is this ${isCard ? 'card' : 'account'} yours?',
@@ -483,23 +502,15 @@ class ReadQuestions {
         ),
       ],
       answers: [
-        Answer(
-          'Yes, add it',
-          done: 'Added to your accounts',
-          account: Account(
-            name: name,
-            kind: isCard
-                ? AccountKind.card
-                : isSms && tail.isEmpty
-                ? AccountKind.mobileWallet
-                : AccountKind.bank,
-            amount: null,
-            updatedBy: isSms ? UpdatedBy.sms : UpdatedBy.email,
-            endings: [if (tail.isNotEmpty) tail],
-            found: isSms ? Found(sms: messages) : Found(emails: messages),
-            messagesSay: MessagesSay(tail: tail, sender: detail.text('sender')),
+        Answer('Yes, add it', done: 'Added to your accounts', account: account),
+        for (final card in sameSender)
+          Answer(
+            'Same card as ${card.name}${card.endings.isEmpty ? '' : ', ••${card.endings.first}'}',
+            icon: AppIcon.same,
+            done: 'Joined with ${card.name}',
+            account: account,
+            sameAs: card.name,
           ),
-        ),
         const Answer('Not mine', done: 'Its messages are left out'),
       ],
     );

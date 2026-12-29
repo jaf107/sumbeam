@@ -127,6 +127,7 @@ class Account {
     isIslamic: isIslamic,
     hasPlainIcon: hasPlainIcon,
     iconColour: iconColour,
+    messagesSay: messagesSay,
   );
 
   /// The person wants the simple icon, even when we have the logo.

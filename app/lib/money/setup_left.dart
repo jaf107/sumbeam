@@ -45,6 +45,9 @@ extension SetupLeft on MyMoney {
         : withAnswer(question.id, question.answers.last);
   }
 
+  /// The new card is one the person has, with another number. Its sender writes about both.
+  MyMoney withSameCard(AccountToCheck one, Answer answer) => withAnswer(one.question!.id, answer);
+
   /// Someone who just connected Gmail gets every account from their emails, and checks them later.
   MyMoney get withFoundAccounts {
     var next = this;
