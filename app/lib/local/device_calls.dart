@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../kept/move_step.dart';
 import '../kept/phone_copy_kind.dart';
 import '../loading/rows.dart';
 import '../money/make_id.dart';
@@ -49,13 +50,7 @@ class DeviceCalls extends ServerCalls {
 
   Future<_Kept> _read() async {
     final person = (await super.get('/auth/v1/user') as Row)['id']! as String;
-    final json = switch (copy) {
-      final KeepsTables phone => await phone.readTables(),
-      _ => switch (await copy.read(_name)) {
-        final text? => jsonDecode(text) as Row,
-        null => null,
-      },
-    };
+    final json = await _readCopy();
     final kept = json != null && (json['tables'] as Row)['person'] == person
         ? _Kept(DeviceTables.fromJson(json['tables']! as Row, clock: _clock), json)
         : _Kept(DeviceTables(person: person, clock: _clock), {});
@@ -70,6 +65,14 @@ class DeviceCalls extends ServerCalls {
     if (await revokeWaiting(kept.state, _http)) await _keep(kept);
     return kept;
   }
+
+  Future<Row?> _readCopy() async => switch (copy) {
+    final KeepsTables phone => await phone.readTables(),
+    _ => switch (await copy.read(_name)) {
+      final text? => jsonDecode(text) as Row,
+      null => null,
+    },
+  };
 
   Future<void> _keep(_Kept kept) async {
     final whole = {...kept.state, 'tables': kept.tables.toJson()};
@@ -137,17 +140,36 @@ class DeviceCalls extends ServerCalls {
   }
 
   /// The one-time move: fills this device with the person's data from our server. Only while the device keeps none of
-  /// it, so it can never write over what was made here.
-  Future<void> moveHere() async {
+  /// it, so it can never write over what was made here. [onPart] hears each part as it starts. When [isCancelled]
+  /// says so, nothing is kept, and it gives false.
+  Future<bool> moveHere({void Function(MovePart part)? onPart, bool Function()? isCancelled}) async {
+    bool cancelled() => isCancelled?.call() ?? false;
+    onPart?.call(MovePart.downloading);
     final kept = await _open();
     final download = await super.get('/functions/v1/gmail/download') as Row;
     final moved = fromServer(kept.tables.person, download, clock: _clock);
     final filled = (download['tables']! as Row).keys;
     if (filled.any((table) => kept.tables[table].isNotEmpty)) throw StateError('This device keeps data already.');
+    if (cancelled()) return false;
+
+    onPart?.call(MovePart.locking);
     for (final table in filled) {
       kept.tables[table].addAll(moved[table]);
     }
     await _keep(kept);
+
+    // The locked copy must open again and hold every row.
+    onPart?.call(MovePart.checking);
+    final back = (await _readCopy())?['tables'] as Row?;
+    final rows = back?['rows'] as Row?;
+    final isWhole = filled.every((table) => ((rows?[table] as List?) ?? const []).length == moved[table].length);
+    if (isWhole && !cancelled()) return true;
+    for (final table in filled) {
+      kept.tables[table].clear();
+    }
+    await _keep(kept);
+    if (!isWhole) throw StateError('The locked copy did not hold everything.');
+    return false;
   }
 
   // Sync across devices

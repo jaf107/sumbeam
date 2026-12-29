@@ -1,6 +1,7 @@
 import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
+import '../kept/move_step.dart';
 import '../recovery/locked_key.dart';
 import '../sync/hand_over.dart';
 import '../settings/settings.dart';
@@ -132,6 +133,14 @@ abstract interface class Server {
 
   /// Uses [dataKey], opened with the way back in, on this device, and starts syncing.
   Future<void> useDataKey(List<int> dataKey);
+
+  /// Whether the one-time move from our server can start: only on a device that keeps everything itself, and keeps
+  /// none of the person's data yet.
+  Future<bool> canMoveHere();
+
+  /// The one-time move of the person's data from our server onto this device (`docs/live-system.md`, step 4).
+  /// [onPart] hears each part as it starts. Null when [isCancelled] said so: then nothing is kept.
+  Future<({int entries, int accounts})?> moveHere({void Function(MovePart part)? onPart, bool Function()? isCancelled});
 }
 
 /// The server said no, or can't be reached. [message] is ready to show.

@@ -1,9 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/kept/move_here.dart' show MoveHereRow;
 import 'package:sumbeam/kept/move_here_page.dart';
 import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/lock/unlock_once_page.dart';
+import 'package:sumbeam/settings/privacy_and_security_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
+import 'package:sumbeam/shared/small_parts.dart';
 
 import 'support.dart';
 
@@ -41,11 +45,7 @@ void main() {
         ['About 2 minutes. Plug in if your battery is low.'],
         ['Start moving'],
       ),
-      const Moving(MovePart.downloading, share: 0.4, done: 2420, total: 3900): (
-        'Moving your money here',
-        ['Downloading… 2,420 of 3,900 messages'],
-        ['Cancel'],
-      ),
+      const Moving(MovePart.downloading, share: 0.4): ('Moving your money here', ['Downloading…'], ['Cancel']),
       const Moving(MovePart.locking, share: 0.8): ('Moving your money here', ['Locking…'], ['Cancel']),
       const Moving(MovePart.checking, share: 0.95): ('Moving your money here', ['Checking…'], ['Cancel']),
       const Moving(MovePart.locking, share: 0.8, isPaused: true): (
@@ -99,7 +99,7 @@ void main() {
       for (final (shown, name) in [
         (const UnlockToMove(), 'Unlock'),
         (const ReadyToMove(), 'Start moving'),
-        (const Moving(MovePart.downloading, share: 0.1, done: 1, total: 10), 'Cancel'),
+        (const Moving(MovePart.downloading, share: 0.1), 'Cancel'),
         (const MoveStopped(0.5), 'Try again'),
         (const MoveStopped(0.5), 'Later'),
         (const Moved(entries: 1, accounts: 1), 'Open Sumbeam'),
@@ -111,6 +111,47 @@ void main() {
       expect(tapped, ['unlock', 'start', 'stop', 'try again', 'stop', 'open']);
       expect(step.value, isA<Moved>());
       expect(words('1 entry, 1 account'), findsOneWidget);
+    });
+  });
+
+  group('Move your money here', () {
+    Future<void> openRow(WidgetTester tester) async {
+      openFullPage(tester.element(find.byType(Navigator).first), const ListCard(children: [MoveHereRow()]));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the row starts the move, and is gone once the money is here', (tester) async {
+      await openApp(tester);
+      await openRow(tester);
+      expect(find.text('Once, from our server to this phone'), findsOneWidget);
+      await tap(tester, RegExp('^Move your money here'));
+      expect(find.text('Keep Sumbeam open and your phone unlocked'), findsOneWidget);
+      await tap(tester, 'Start moving');
+      expect(find.text('Your money is on this phone now'), findsOneWidget);
+      expect(words('347 entries, 9 accounts'), findsOneWidget);
+      await tap(tester, 'Open Sumbeam');
+      expect(find.text('Move your money here'), findsNothing);
+    });
+
+    testWidgets('with a passcode, Unlock asks for it first', (tester) async {
+      await openApp(tester);
+      await openRow(tester);
+      final lock = LockScope.of(tester.element(find.byType(MoveHereRow)));
+      await tester.runAsync(() => lock.choose('123456'));
+      await tap(tester, RegExp('^Move your money here'));
+      expect(find.text('Unlock to move your money here'), findsOneWidget);
+      await tap(tester, 'Unlock');
+      expect(lock.isLocked, isTrue);
+      await tester.runAsync(() => lock.open('123456'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep Sumbeam open and your phone unlocked'), findsOneWidget);
+    });
+
+    testWidgets('a build that reads from our server has no row', (tester) async {
+      await openApp(tester);
+      openFullPage(tester.element(find.byType(Navigator).first), const PrivacyAndSecurityPage());
+      await tester.pumpAndSettle();
+      expect(find.text('Move your money here'), findsNothing);
     });
   });
 }
