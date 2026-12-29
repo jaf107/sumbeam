@@ -390,22 +390,31 @@ class _Matcher {
       doubts: reading.doubts,
     );
 
-    if (reading.isCash && _correctedReceipt(entry)) return;
-    final (:twin, :unsure) = _findTwin(entry, message);
+    final corrected = reading.isCash ? _correctedReceipt(entry) : null;
+    if (corrected == entry) return;
+    final (:twin, :unsure) = corrected == null ? _findTwin(entry, message) : (twin: null, unsure: corrected);
     if (twin != null) {
       _join(twin, entry);
     } else {
       entries.add(entry);
-      if (unsure != null) questions.add(PossibleDuplicate([unsure.id, entry.id]));
+      if (unsure != null && corrected != null) {
+        // The newer receipt comes first, so "Just one" keeps its amount. The older one is asked about here instead.
+        unsure.doubts = [];
+        questions.add(PossibleDuplicate([entry.id, unsure.id]));
+      } else if (unsure != null) {
+        questions.add(PossibleDuplicate([unsure.id, entry.id]));
+      }
     }
   }
 
   /// A shop can send the receipt again with another amount, such as after a tip. With the same order number, or the
   /// same printed time and no other order number, the newer one corrects the older: one entry, with the newer amount
-  /// and the older entry's id, so what the person changed stays.
-  bool _correctedReceipt(Entry next) {
+  /// and the older entry's id, so what the person changed stays. Then [next] is given back.
+  ///
+  /// With nothing to tell them apart, the older receipt is given back, and the person is asked.
+  Entry? _correctedReceipt(Entry next) {
     final party = next.party?.toLowerCase();
-    if (party == null) return false;
+    if (party == null) return null;
     for (final old in entries.reversed) {
       if (next.at.difference(old.at) > _receiptWindow) break;
       if (old.from != next.from || old.party?.toLowerCase() != party) continue;
@@ -418,8 +427,8 @@ class _Matcher {
           old.clocks.isEmpty &&
           next.clocks.isEmpty &&
           old.amount != next.amount;
-      final isUnsure = nothingToTell && next.at.difference(old.at) <= _unsureReceiptWindow;
-      if (!sameRef && !(sameClock && !bothRefs) && !isUnsure) continue;
+      if (nothingToTell && next.at.difference(old.at) <= _unsureReceiptWindow) return old;
+      if (!sameRef && !(sameClock && !bothRefs)) continue;
       entries[entries.indexOf(old)] = Entry(
         id: old.id,
         kind: next.kind,
@@ -433,16 +442,11 @@ class _Matcher {
         stated: [...old.stated, ...next.stated],
         clocks: [...old.clocks, ...next.clocks],
         refs: {...old.refs, ...next.refs}.toList(),
-        doubts: [
-          ...next.doubts,
-          // ponytail: two real payments in two hours with nothing to tell them apart become one. The person sees both
-          // receipts on the entry; a way to split them again would fix it.
-          if (isUnsure) 'A second receipt from the same shop changed the amount. If you paid twice, add the other one.',
-        ],
+        doubts: next.doubts,
       );
-      return true;
+      return next;
     }
-    return false;
+    return null;
   }
 
   /// Looks for an entry about the same payment. [unsure] is one that might be, with nothing to prove it.

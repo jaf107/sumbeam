@@ -128,15 +128,19 @@ void main() {
       }
     });
 
-    test('with no order number and no time to go by, a quick second receipt is one entry and one question', () {
+    test('with no order number and no time to go by, both receipts stay and the older one is asked about', () {
       String dated(String total) => 'Sample Rides\nDate: 10/12/2026\nTotal: Tk $total\nPayment method: Cash';
       final l = ledger([
         message('receipts@rides.example', '2026-12-10T14:35:00Z', dated('300.00')),
         message('receipts@rides.example', '2026-12-10T15:20:00Z', dated('350.00')),
       ], withCash);
-      expect([for (final e in l.entries) e['amount_minor']], [35000]);
-      expect(asked(l), ['check_reading']);
-      expect((l.questions.single['detail']! as Map)['why'], contains('second receipt'));
+      expect([for (final e in l.entries) e['amount_minor']]..sort(), [30000, 35000]);
+      final ask = l.questions.where((q) => q['type'] == 'possible_duplicate').single;
+      final newer = l.entries.firstWhere((e) => e['amount_minor'] == 35000)['key'];
+      final older = l.entries.firstWhere((e) => e['amount_minor'] == 30000)['key'];
+      // The app holds the last one until answered: "Just one" keeps the newer amount, "Two payments" adds the older.
+      expect(ask['about'], [newer, older]);
+      expect(asked(l)..sort(), ['check_reading', 'possible_duplicate']);
     });
   });
 }
