@@ -14,6 +14,7 @@ String skipped(String text) => switch (read(text, arrived)) {
   Ignored(:final why) => why,
   Unclear() => 'unclear',
   Understood() => 'read',
+  Bill() => 'bill',
 };
 
 void main() {
@@ -190,5 +191,50 @@ void main() {
   test('a charge of zero is not an entry, but a second amount beside it is asked about', () {
     expect(skipped('BDT 0.00 debited from card ***1234'), 'no_amount');
     expect(skipped('BDT 0.00 debited from card ***1234 and BDT 500.00 paid'), 'unclear');
+  });
+
+  group('a card bill', () {
+    Bill bill(String text) => read(text, arrived) as Bill;
+
+    test('keeps the card, the total, the minimum and the due date', () {
+      final b = bill(
+        'Dear Customer, the statement of your Credit Card ending 4321 is ready.\n'
+        'Total Amount Due: BDT 12,345.67\nMinimum Amount Due: BDT 617.28\nPayment Due Date: 05 Jan 2027',
+      );
+      expect(b.cardTail, '4321');
+      expect(b.total, const Money(1234567, 'BDT'));
+      expect(b.minimum, const Money(61728, 'BDT'));
+      expect(b.dueOn, DateTime.utc(2027, 1, 5));
+      expect(b.billedOn, DateTime.utc(2026, 12, 10));
+    });
+
+    test('reads a bill in one sentence, and a dollar bill in dollars', () {
+      final b = bill('Card 1234-56XX-XXXX-9876 bill - Total USD 210.50, Minimum due USD 25.00. Pay by 28/12/2026.');
+      expect(
+        (b.cardTail, b.total, b.minimum, b.dueOn),
+        ('9876', const Money(21050, 'USD'), const Money(2500, 'USD'), DateTime.utc(2026, 12, 28)),
+      );
+    });
+
+    test('a bill without a due date keeps the rest', () {
+      final b = bill('Your credit card **5555 statement: Statement balance Tk 3,000.00. Minimum due Tk 500.00.');
+      expect((b.total, b.dueOn), (const Money(300000, 'BDT'), null));
+    });
+
+    test('a bill that names no card or no total is skipped, and the person types it', () {
+      expect(skipped('Your e-statement for December is attached. Minimum due BDT 500.'), 'bill');
+      expect(read('Your e-statement for December is attached. Minimum due BDT 500.', arrived), isA<Ignored>());
+      expect(
+        read('Credit card ending 4321: your statement is attached. Minimum due BDT 500.', arrived),
+        isA<Ignored>(),
+      );
+    });
+
+    test('is saved, and comes back the same from JSON', () {
+      const text = 'Credit Card ending 4321. Total Amount Due: BDT 1,000.00. Payment Due Date: 05 Jan 2027';
+      final b = bill(text);
+      expect(isWorthSaving(text, b), isTrue);
+      expect(ReadResult.fromJson(b.toJson()).toJson(), b.toJson());
+    });
   });
 }

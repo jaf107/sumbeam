@@ -91,7 +91,9 @@ class DeviceCalls extends ServerCalls {
   @override
   Future<Object?> post(String path, [Object? body]) => _answer('POST', path, body ?? const {});
 
-  Future<Object?> _answer(String method, String path, [Object? body]) async {
+  Future<Object?> _answer(String method, String path, [Object? sent]) async {
+    // As ServerCalls sends it, so objects such as `Change` arrive as the same plain JSON the server gets.
+    final body = sent == null ? null : jsonDecode(jsonEncode(sent));
     final uri = Uri.parse(path);
     final where = uri.path;
     // Sync's own tables hold only locked boxes, and live on the server.

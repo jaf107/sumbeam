@@ -24,7 +24,7 @@ class WayBackPage extends StatefulWidget {
     required this.hasPasskey,
     required this.onBack,
     required this.onLocked,
-    this.rounds = passcodeRounds,
+    this.memory = passcodeMemory,
   });
 
   final List<int> dataKey;
@@ -35,7 +35,7 @@ class WayBackPage extends StatefulWidget {
   final Future<void> Function(LockedKey locked) onLocked;
 
   /// Fewer only in tests.
-  final int rounds;
+  final int memory;
 
   @override
   State<WayBackPage> createState() => _WayBackPageState();
@@ -60,7 +60,7 @@ class _WayBackPageState extends State<WayBackPage> {
   }
 
   Future<void> _lock(List<int> secret, {String? passkeyId}) async {
-    final locked = await lockKey(widget.dataKey, _way, secret, passkeyId: passkeyId, rounds: widget.rounds);
+    final locked = await lockKey(widget.dataKey, _way, secret, passkeyId: passkeyId, memory: widget.memory);
     await widget.onLocked(locked);
   }
 

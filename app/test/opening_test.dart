@@ -17,7 +17,7 @@ class _SignedIn extends MadeUpServer {
 
   GmailAnswer? gmail;
   ({SignIn way, String? problem})? connected;
-  ServerProblem? problem;
+  Object? problem;
   bool _isSignedIn = true;
   late void Function(String because) _onSignInEnded;
 
@@ -40,7 +40,7 @@ class _SignedIn extends MadeUpServer {
 
   @override
   Future<MyMoney> loadMoney() async {
-    if (problem case final problem?) throw problem;
+    if (problem case final problem?) throw problem; // ignore: only_throw_errors
     return super.loadMoney();
   }
 }
@@ -149,6 +149,16 @@ void main() {
     await _open(tester, server, hasPasscode: true);
     await _unlock(tester);
     expect(find.text('Sumbeam can’t open yet'), findsOneWidget);
+    server.problem = null;
+    await tap(tester, 'Try again');
+    expect(words('You have'), findsOneWidget);
+  });
+
+  testWidgets('a fault on the device shows a problem and can be tried again', (tester) async {
+    final server = _SignedIn(problem: StateError('invented fault'));
+    await _open(tester, server);
+    expect(find.text('Sumbeam can’t open yet'), findsOneWidget);
+    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     server.problem = null;
     await tap(tester, 'Try again');
     expect(words('You have'), findsOneWidget);

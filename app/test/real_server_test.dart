@@ -501,7 +501,7 @@ void main() {
     await signIn();
     final key = newDataKey();
     await server.keepWayBack(await lockKey(key, WayBack.paper, List.filled(20, 7)));
-    await server.keepWayBack(await lockKey(key, WayBack.passcode, 'a long passcode'.codeUnits, rounds: 1));
+    await server.keepWayBack(await lockKey(key, WayBack.passcode, 'a long passcode'.codeUnits, memory: 8));
     final kept = await supabase.sql("select locked->>'way' as way from public.locked_keys");
     expect(kept, [
       {'way': 'passcode'},
