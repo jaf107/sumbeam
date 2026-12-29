@@ -56,10 +56,10 @@ class NewDevice {
 typedef AddRequest = ({String id, List<int> publicKey, String kind, String code});
 
 AddRequest? readAddLink(String fragment) {
-  final parts = RegExp(r'^add=(([0-9a-f-]{36})\.([A-Za-z0-9_-]+=*)\.(\w+))$').firstMatch(fragment);
+  // 32 bytes are 43 letters and one "=". Exactly that, so one key has one link and one code, and nothing throws.
+  final parts = RegExp(r'^add=(([0-9a-f-]{36})\.([A-Za-z0-9_-]{43}=)\.(\w+))$').firstMatch(fragment);
   if (parts == null) return null;
   final publicKey = base64Url.decode(parts[3]!);
-  if (publicKey.length != 32) return null;
   return (id: parts[2]!, publicKey: publicKey, kind: parts[4]!, code: compareCode(parts[1]!));
 }
 

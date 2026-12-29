@@ -135,6 +135,12 @@ void main() {
     expect(await other.open(box), isNull);
     expect(readAddLink('add=not-an-id.abc.phone'), isNull);
     expect(readAddLink('somewhere-else'), isNull);
+    final [id, key, _] = Uri.parse(one.link(Uri.parse('https://sumbeam.app'), 'tablet')).fragment
+        .substring(4)
+        .split('.');
+    for (final wrong in ['$key==', key.substring(0, 43), '${key.substring(0, 42)}===', 'A$key']) {
+      expect(readAddLink('add=$id.$wrong.tablet'), isNull, reason: wrong);
+    }
   });
 
   test('both devices show the same code, and a link with another key, id or kind shows another', () async {
