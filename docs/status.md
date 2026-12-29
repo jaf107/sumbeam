@@ -54,7 +54,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 - Found in the security review (29 December), to fix before Mahin's data moves to his devices:
-  - Deleting the account needs only an open session, not a fresh email code.
   - A link opened from anywhere can start a hand-over to a new device, and nothing asks the person to compare the two devices.
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:

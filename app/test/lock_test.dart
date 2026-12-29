@@ -130,11 +130,18 @@ void main() {
     await scrollTo(tester, button(RegExp('^Delete my account')));
     await tap(tester, RegExp('^Delete my account'));
     await tap(tester, 'Delete everything');
+    expect(find.text('Enter the code'), findsOneWidget);
     await tap(tester, 'Keep my account');
     expect(button('Continue with email'), findsNothing);
     await tap(tester, 'Delete everything');
-    expect(tester.widget<BigButton>(find.widgetWithText(BigButton, 'Delete it')).isDestructive, isTrue);
-    await tap(tester, 'Delete it');
+    // Deleting needs the code from the account's email, so a stolen sign-in alone can't.
+    await tester.enterText(find.byType(EditableText), '000000');
+    await tap(tester, 'Delete everything');
+    expect(find.textContaining('That code isn’t right'), findsOneWidget);
+    expect(button('Continue with email'), findsNothing);
+    await tester.enterText(find.byType(EditableText), '123456');
+    expect(tester.widget<BigButton>(find.widgetWithText(BigButton, 'Delete everything')).isDestructive, isTrue);
+    await tap(tester, 'Delete everything');
     expect(button('Continue with email'), findsOneWidget);
   });
 

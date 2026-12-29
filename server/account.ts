@@ -18,6 +18,8 @@ export async function handleAccount(req: Request, env: AccountEnv): Promise<Resp
     if (!userId) return json({ error: 'sign_in' }, 401);
     if (action === 'GET /phones') return json(await phones(env.db, userId, thisSignIn(req)));
     if (action === 'POST /sign-out') return await signOutPhone(req, env.db, userId);
+    // A stolen sign-in mustn't be enough: the person typed a code from their email just now (`codeIsFresh`).
+    if (!codeIsFresh(req)) return json({ error: 'fresh_code' }, 403);
     // Every table hangs on the person's row, so nothing of theirs stays behind.
     await endGmail(env, userId);
     await env.db.query('delete from auth.users where id = $1', [userId]);
@@ -45,12 +47,30 @@ async function signOutPhone(req: Request, db: Db, userId: string): Promise<Respo
 
 /** Which sign-in is asking. Supabase wrote this in the key, and `env.user` has already checked that the key is real. */
 function thisSignIn(req: Request): string | undefined {
+  return keyPart(req)?.session_id;
+}
+
+/** What Supabase wrote in the key. Only read after `env.user` has checked the key. */
+function keyPart(req: Request): any {
   try {
     const middle = req.headers.get('authorization')!.split('.')[1]!;
-    return JSON.parse(atob(middle.replaceAll('-', '+').replaceAll('_', '/'))).session_id;
+    return JSON.parse(atob(middle.replaceAll('-', '+').replaceAll('_', '/')));
   } catch {
     return undefined;
   }
+}
+
+/** How long after an email code the account may be deleted. The app deletes right after checking the code. */
+const freshFor = 5 * 60;
+
+/**
+ * Whether this sign-in began with an email code or link in the last [freshFor] seconds. Supabase writes how and when in
+ * the key's `amr`, and keeps that time when the key is renewed, so a stolen sign-in can't make it new without the inbox.
+ */
+function codeIsFresh(req: Request, now = Date.now() / 1000): boolean {
+  const ways = keyPart(req)?.amr;
+  if (!Array.isArray(ways)) return false;
+  return ways.some((way) => ['otp', 'magiclink'].includes(way?.method) && typeof way.timestamp === 'number' && now - way.timestamp < freshFor);
 }
 
 /** Browsers send a long line about themselves. The iPhone's also mentions Mac, so it goes first. */
