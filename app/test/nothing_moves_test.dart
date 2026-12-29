@@ -342,6 +342,13 @@ void main() {
     await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Sample Market')), list);
   });
 
+  _onEveryWindow('answering a quiet bank moves nothing above it', (tester, size, text) async {
+    await openApp(tester, data: withQuiet, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final list = {'the first card': find.byType(TodoCard).first};
+    await _staysPut(tester, 'Didn’t use it', () => _press(tester, 'Didn’t use it'), list);
+  });
+
   _onEveryWindow('answers stay under the thumb from question to question', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));
