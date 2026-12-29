@@ -251,6 +251,7 @@ const columns = <String, Map<String, String?>>{
     'own_labels': '[]',
     'own_icons': '{}',
     'not_trips': '[]',
+    'not_quiet': '[]',
   },
   'shops': {'id': 'id', 'user_id': 'person', 'name': null, 'category_id': null},
   'sms_keys': {'user_id': null, 'fingerprint': null, 'made_at': 'now', 'counted_on': 'today', 'count': '0'},

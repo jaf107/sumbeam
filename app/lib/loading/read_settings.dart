@@ -47,6 +47,7 @@ Settings readSettings(Tables tables) {
     },
     notMonthly: row.list('not_monthly').toSet(),
     notTrips: row.list('not_trips').toSet(),
+    notQuiet: row.list('not_quiet').toSet(),
     hasSaidSalary: row.yes('salary_answered'),
     inboxFilters: row['inbox_filters'] == null
         ? usual.inboxFilters

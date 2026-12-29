@@ -186,7 +186,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C16 | Compare each balance a bank states with the one the app expects. Ask about any gap. | Decided |
 | C17 | Notice when a balance goes back up by exactly a recent charge, and ask if it failed. Banks may send no message for this. | Decided |
 | C18 | Never count a card’s unused limit as the person’s money. | Decided |
-| C19 | Say so when a bank’s messages stop arriving. | Decided |
+| C19 | Say so when a bank’s messages stop arriving: ask in the Inbox when a bank with at least 6 days of messages has been quiet for 3 times its usual gap, and at least 7 days. One question per bank and way (email or SMS). "I didn't use it" waits for a new quiet spell; "Stop asking" and removed accounts never ask. | Decided |
 
 ### Asking and correcting
 

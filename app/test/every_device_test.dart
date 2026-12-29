@@ -230,6 +230,17 @@ void main() {
         }
         expect(words('Were you on a trip?'), findsOneWidget);
         await _fits(tester, 'the trip question');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withQuiet);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        expect(words('No messages from Sample Bank for 9 days'), findsOneWidget);
+        await _fits(tester, 'the quiet bank question');
+        // A wide window has its page open beside the list already.
+        if (button(RegExp('^Last message')).evaluate().isEmpty) {
+          await _tapAndLook(tester, RegExp('^No messages from Sample Bank'));
+        }
+        await _fits(tester, 'the quiet bank page');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {

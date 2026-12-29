@@ -9,6 +9,7 @@ import 'investment.dart';
 import 'make_id.dart';
 import 'monthly_bill.dart';
 import 'question.dart';
+import 'quiet.dart';
 import 'source.dart';
 import 'taka.dart';
 import 'trips.dart';
@@ -136,6 +137,7 @@ class MyMoney {
   /// What is only done once isn't counted. See `setup_left.dart`.
   int get waitingInInbox =>
       sources.where((s) => s.state.needsPerson).length +
+      quietSources(today).length +
       openQuestions.length +
       withLockedBill.length +
       worthToCheck.length +

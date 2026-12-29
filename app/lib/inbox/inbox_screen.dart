@@ -23,6 +23,7 @@ import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/plan_changes.dart';
 import '../money/question.dart';
+import '../money/quiet.dart';
 import '../money/setup_left.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
@@ -44,6 +45,7 @@ import 'about.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
 import 'question_page.dart';
+import 'quiet_page.dart';
 import 'todo_card.dart';
 
 /// Everything that waits for an answer. What is only set up once is behind a line of its own at the top.
@@ -53,6 +55,7 @@ class InboxScreen extends StatefulWidget {
   /// What is behind the first card, which is open beside the list at first. The order is the one in `build`.
   static Widget? firstOf(MyMoney money) {
     if (money.problem case final source?) return SourcePage(source.kind);
+    if (money.quietSources(money.today).firstOrNull case final quiet?) return QuietPage(quiet.id);
     if (money.withLockedBill.firstOrNull case final card?) return AccountPage(card.name);
     if (money.openQuestions.firstOrNull case final question?) {
       return QuestionPage(question.id, all: [for (final q in money.openQuestions) q.id]);
@@ -97,6 +100,8 @@ class _InboxScreenState extends State<InboxScreen> {
     ];
     final setupLeft = money.setupLeft.length;
     final cards = <_Card>[
+      for (final quiet in money.quietSources(money.today))
+        _Card(About(accounts: {quiet.account.name}, day: quiet.last), _quietCard(context, quiet)),
       for (final card in money.withLockedBill)
         _Card(About(accounts: {card.name}, day: card.lockedBillOn), _lockedBillCard(context, card)),
       for (final question in shown)
@@ -340,6 +345,24 @@ class _InboxScreenState extends State<InboxScreen> {
       openLabel: 'See details',
       onOpen: open,
       buttons: [TodoButton(isGmail ? 'Reconnect' : 'Check it', icon: AppIcon.link, tone: Tone.moved, onTap: open)],
+    );
+  }
+
+  /// A bank that writes often went quiet. Its setup may be broken.
+  Widget _quietCard(BuildContext context, Quiet quiet) {
+    final page = QuietPage(quiet.id);
+    return TodoCard(
+      icon: quiet.kind == SourceKind.sms ? AppIcon.message : AppIcon.mail,
+      title: quiet.title,
+      detail: quiet.usually,
+      isOpen: Beside.isOpen(context, page),
+      openLabel: 'See details',
+      onOpen: () => openPage(context, page),
+      buttons: [
+        TodoButton('Check setup', icon: AppIcon.link, tone: Tone.moved, onTap: () => openPage(context, page)),
+        TodoButton('Didn’t use it', icon: AppIcon.skip, onTap: () => answerQuiet(context, quiet, forGood: false)),
+        TodoButton('Stop asking', icon: AppIcon.close, onTap: () => answerQuiet(context, quiet, forGood: true)),
+      ],
     );
   }
 
