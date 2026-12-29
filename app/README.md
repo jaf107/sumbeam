@@ -8,6 +8,8 @@ Built with Flutter 3.50. The screens work, with made-up data.
 | Test it | `flutter test` |
 | Tidy the code | `dart format --page-width 120 .` |
 
+Tests that need a server start `dev/small_supabase.ts` through `test/small_supabase.dart`. It takes a free port each time, so two test runs on one machine never meet. Don't give it a fixed port.
+
 While `flutter run` is open, save a file and press `r`. The change shows in about a second.
 
 ## Where to start reading

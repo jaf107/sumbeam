@@ -136,7 +136,7 @@ void main() {
 
   group('sync', () {
     late SmallSupabase supabase;
-    setUp(() async => supabase = await SmallSupabase.start(8772));
+    setUp(() async => supabase = await SmallSupabase.start());
     tearDown(() => supabase.stop());
 
     test('a device takes in what another device saved, and keeps it after a restart', () async {

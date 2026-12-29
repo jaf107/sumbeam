@@ -103,7 +103,7 @@ void main() {
   );
 
   setUp(() async {
-    supabase = await SmallSupabase.start(8764);
+    supabase = await SmallSupabase.start();
     internet = _Internet();
     kept = KeptWhileOpen();
     copy = CopyWhileOpen();
