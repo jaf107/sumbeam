@@ -60,6 +60,8 @@ class _WayBackPageState extends State<WayBackPage> {
   }
 
   Future<void> _lock(List<int> secret, {String? passkeyId}) async {
+    // On the web the passcode holds the page still for up to 8 seconds, so the button must say so first.
+    await WidgetsBinding.instance.endOfFrame;
     final locked = await lockKey(widget.dataKey, _way, secret, passkeyId: passkeyId, memory: widget.memory);
     await widget.onLocked(locked);
   }
@@ -118,7 +120,12 @@ class _WayBackPageState extends State<WayBackPage> {
       text: 'At least 8 letters or digits. Nobody can reset it.',
       problem: _problem,
       mayFail: true,
-      buttons: [BigButton('Lock with this passcode', onTap: _isBusy ? null : _choosePasscode)],
+      buttons: [
+        BigButton(
+          _isBusy ? 'Locking with this passcode…' : 'Lock with this passcode',
+          onTap: _isBusy ? null : _choosePasscode,
+        ),
+      ],
       children: [
         TextBox(controller: _passcode, label: 'Passcode', hint: 'Passcode', isSecret: true, onChanged: () {}),
         TextBox(controller: _again, label: 'Once more', hint: 'Once more', isSecret: true, onChanged: () {}),
