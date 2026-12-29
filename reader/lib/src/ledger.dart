@@ -62,7 +62,7 @@ List<AccountRow> joinMerged(List<AccountRow> rows) {
 
 /// What one rebuild saves. [questions] still include those about entries the person deleted; leave those out.
 class Ledger {
-  Ledger._(this.entries, this.balances, this.questions);
+  Ledger._(this.entries, this.balances, this.questions, this.bills);
 
   /// Ready to save, with the messages of each and the last digits each message shows.
   final List<Map<String, Object?>> entries;
@@ -73,7 +73,10 @@ class Ledger {
   /// Each has a `key`, a `type` and a `detail`. Those about entries also list them in `about`.
   final List<Map<String, Object?>> questions;
 
-  Map<String, Object?> toJson() => {'entries': entries, 'balances': balances, 'questions': questions};
+  /// Card bills read from the bank's email, one for each card and day. The person's own bill always wins over these.
+  final List<Map<String, Object?>> bills;
+
+  Map<String, Object?> toJson() => {'entries': entries, 'balances': balances, 'questions': questions, 'bills': bills};
 }
 
 /// Matches all of a person's messages again. [answeredAccounts] are the keys of new-account questions that were
@@ -143,7 +146,34 @@ Ledger ledger(
         'detail': {'message': i.message, 'why': i.why, ..._whereFrom(byId[i.message]!, accounts)},
       },
   ];
-  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, questions);
+  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, questions, _bills(named, accounts, gone));
+}
+
+/// A bill belongs to the one open card whose digits it shows. With none or two, it is left for the person to type.
+List<Map<String, Object?>> _bills(List<Message> messages, List<Account> accounts, Map<String, DateTime> gone) {
+  final rows = <String, Map<String, Object?>>{};
+  for (final m in [...messages]..sort((a, b) => a.receivedAt.compareTo(b.receivedAt))) {
+    if (m.result case final Bill bill) {
+      final cards = accounts.where(
+        (a) =>
+            a.type == 'card' &&
+            !gone.containsKey(a.id) &&
+            a.tails.any((t) => t.endsWith(bill.cardTail) || bill.cardTail.endsWith(t)),
+      );
+      if (cards.length != 1) continue;
+      // The newest message about the same bill wins.
+      rows['${cards.single.id} ${dayText(bill.billedOn)} ${bill.total.currency}'] = {
+        'card': cards.single.id,
+        'billed_on': dayText(bill.billedOn),
+        'due_on': bill.dueOn == null ? null : dayText(bill.dueOn!),
+        'amount_minor': bill.total.minor,
+        'minimum_minor': bill.minimum?.minor,
+        'currency': bill.total.currency,
+        'message': m.id,
+      };
+    }
+  }
+  return rows.values.toList();
 }
 
 Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId) {

@@ -6,7 +6,7 @@ import './reader-globals.ts';
 import './compiled/reader.js';
 
 /** What the reader found in one message. The server only stores it and hands it back. */
-export type ReadResult = { status: 'read' | 'ignored' | 'unclear'; reading?: { direction: 'in' | 'out'; party?: string; isCard?: boolean; isCash?: boolean; fromTail?: string; toTail?: string } };
+export type ReadResult = { status: 'read' | 'ignored' | 'unclear' | 'bill'; reading?: { direction: 'in' | 'out'; party?: string; isCard?: boolean; isCash?: boolean; fromTail?: string; toTail?: string } };
 
 /** One entry ready to save, as `reader/lib/src/ledger.dart` makes it, with each message and the last digits it shows. */
 export interface EntryRow {
@@ -20,6 +20,7 @@ export interface Ledger {
   entries: EntryRow[];
   balances: { account: string; minor: number; currency: string; at: string; message: string }[];
   questions: { key: string; type: string; detail: object; about?: string[] }[];
+  bills: { card: string; billed_on: string; due_on: string | null; amount_minor: number; minimum_minor: number | null; currency: string; message: string }[];
 }
 
 export interface LedgerInput {

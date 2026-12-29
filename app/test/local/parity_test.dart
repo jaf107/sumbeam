@@ -91,6 +91,21 @@ Row _saved(DeviceTables tables) {
           'message': b['message_id'],
         },
     ],
+    'bills': [
+      for (final b in [
+        ...tables['card_bills'],
+      ]..sort((x, y) => byText('${x['card_id']}${x['billed_on']}', '${y['card_id']}${y['billed_on']}')))
+        {
+          'card': b['card_id'],
+          'billed': b['billed_on'],
+          'due': b['due_on'],
+          'amount': b['amount_minor'],
+          'minimum': b['minimum_minor'],
+          'currency': b['currency'],
+          'message': b['message_id'],
+          'by': b['came_by'],
+        },
+    ],
     'questions': [
       for (final q in [...tables['questions']]..sort((x, y) => byText(x['key']!, y['key']!)))
         {'key': q['key'], 'type': q['type'], 'detail': q['detail'], 'answer': q['answer']},

@@ -2,6 +2,8 @@
 /// Anything uncertain is reported in `doubts` instead of being guessed.
 library;
 
+import 'dart:math';
+
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'email.dart';
@@ -11,7 +13,7 @@ import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 7;
+const readerVersion = 8;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -408,7 +410,9 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   _Found? first(_Role role) => money.where((m) => m.role == role).firstOrNull;
   final amount = first(_Role.amount);
   final balance = first(_Role.balance);
-  if (first(_Role.due) != null || _billWords.hasMatch(flat)) return const Ignored('bill');
+  if (first(_Role.due) != null || _billWords.hasMatch(flat)) {
+    return _readBill(flatText, receivedAt, use) ?? const Ignored('bill');
+  }
   if (amount == null) return const Ignored('no_amount');
   if (amount.minor == 0) {
     // A shop checking a card charges 0. If the message holds another amount too, a person should look.
@@ -469,6 +473,52 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   );
 }
 
+const _billMoney = '[^\\d.;]{0,24}?($currencyWord)?\\.?\\s*($numberWord)';
+final _billTotal = _anyCase(
+  '(?:total (?:amount )?(?:due|outstanding|payable)|(?:statement|closing) balance|bill - total|amount due)$_billMoney',
+);
+final _billMinimum = _anyCase('\\bmin(?:imum)?\\.? (?:amount )?(?:due|payment|payable)?$_billMoney');
+final _billCard = _anyCase('\\bcard\\b[^.;\\d]{0,30}?($_maskedNumber|\\b\\d{4}\\b)');
+final _dueDate = _anyCase(r'(?:payment )?due (?:date|on|by)|pay(?:ment)? by|last date of payment');
+
+/// A card's bill. Without the card's digits or the total it can't be kept, and the person types it as before.
+Bill? _readBill(Flat flatText, DateTime receivedAt, Use use) {
+  final flat = flatText.words;
+  final card = _billCard.firstMatch(flat);
+  final total = _billTotal.firstMatch(flat);
+  if (card == null || total == null) return null;
+  final stated = _statedCurrency.firstMatch(flat)?[1]?.toUpperCase();
+  Money money(RegExpMatch m) => Money(toMinor(m[2]!), m[1] == null ? stated ?? _home : currencyCode(m[1]!));
+  final minimum = _billMinimum.firstMatch(flat);
+  // The due date is the first date after the words that name it. Dates are kept as days in Dhaka.
+  final dueWords = _dueDate.firstMatch(flat);
+  final due = dueWords == null
+      ? null
+      : _findDate(flat.substring(dueWords.end, min(flat.length, dueWords.end + 40)), receivedAt);
+  DateTime day(DateTime at) {
+    final dhaka = at.add(const Duration(minutes: _dhakaOffsetMinutes));
+    return DateTime.utc(dhaka.year, dhaka.month, dhaka.day);
+  }
+
+  // The group's own words stand at the end of the match.
+  Place group(RegExpMatch m, int i) {
+    final start = m.start + m[0]!.lastIndexOf(m[i]!);
+    return flatText.place(start, start + m[i]!.length);
+  }
+
+  final digits = card[1]!.replaceAll(RegExp(r'\D'), '');
+  use(PieceKind.account, group(card, 1));
+  use(PieceKind.amount, group(total, 2));
+  if (due != null) use(PieceKind.date, flatText.place(dueWords!.end + due.$2.start, dueWords.end + due.$2.end));
+  return Bill(
+    cardTail: digits.substring(max(0, digits.length - 4)),
+    total: money(total),
+    minimum: minimum == null ? null : money(minimum),
+    billedOn: day(receivedAt),
+    dueOn: due == null ? null : day(due.$1),
+  );
+}
+
 /// The person checks every one, because a receipt can be wrong about how it was paid.
 Understood _readCash(CashReceipt receipt, DateTime receivedAt, Use use) {
   use(PieceKind.amount, receipt.amount);
@@ -501,6 +551,7 @@ RegExpMatch? _cardWord(String flat, String? own) => own == null
 /// was paid in cash.
 bool isWorthSaving(String text, ReadResult result) => switch (result) {
   Ignored() => false,
+  Bill() => true,
   Unclear() => _maskedAccount.hasMatch(text),
   Understood(:final reading) =>
     reading.isCash || reading.fromTail != null || reading.toTail != null || reading.balance != null,
