@@ -36,17 +36,18 @@ A web app can’t read SMS. On the iPhone, an automation in Apple’s Shortcuts 
 
 It needs Apple Mail with the person's Gmail account in it, because Shortcuts sends email through Mail. Mail can stay hidden, with notifications off and Fetch New Data on Manual.
 
-1. A contact named "Sumbeam SMS" with the email `<you>+sumbeam@gmail.com`. The Send Email action doesn't take a typed address.
-2. In Shortcuts, Automation, **+**, **Message**. Filter: Message contains `TrxID`. Confirm Before Run off.
-3. **Format Date**: Current Date, ISO 8601, with the time.
-4. **Text**, with the trigger's message fields:
+The setup page (`app/lib/setup/shortcut_page.dart`) shows these steps, with Copy for the exact words.
+
+1. In Shortcuts, Automation, **+**, **Message**. Filter: Message contains `Tk`. Run Immediately, so it doesn't ask first.
+2. For Bangla SMS, a second automation the same way, with Message contains `টাকা`.
+3. **Send Email**, to the person's own Gmail (their own contact card, because the action may not take a typed address), from that Gmail, subject `Sumbeam SMS`. The body has these first lines, each with the trigger's field after it, and Current Date set to ISO 8601:
    ```
    From: [Sender]
-   At: [Formatted Date]
+   At: [Current Date]
    Message: [Content]
    ```
-5. **Send Email**: the Text, subject `Sumbeam SMS`, to the "Sumbeam SMS" contact, from the person's Gmail. Save as Draft off, Show Compose Sheet off.
-6. In Gmail on a computer, a filter for that address: Skip the Inbox, the label "Sumbeam", Never send it to Spam.
+   Save as Draft off, Show Compose Sheet off.
+4. Optional, in Gmail on a computer: a filter on the subject `Sumbeam SMS` that skips the Inbox.
 
 `reader/lib/src/forwarded_sms.dart` reads these emails. An `At:` time later than the email, or more than 7 days before it, is not believed, and the email's own time is used. A sender without letters is dropped, as in `server/sms.ts`. One automation per word, with words that don't overlap, so that one SMS sends one email. If an SMS still arrives twice, the TrxID or the balance joins the two into one entry.
 
