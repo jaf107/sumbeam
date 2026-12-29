@@ -192,6 +192,21 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'^Code \d{3}\u00A0\d{3}$')), findsOneWidget);
   });
 
+  _onEveryWindow('deleting with a code moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openDeleteCode(tester);
+    await tester.enterText(find.byType(EditableText), '482');
+    final places = {
+      'the title': find.text('Enter the code'),
+      'the box': find.byType(TextBox),
+      'the button': find.byType(BigButton),
+    };
+    await _staysPut(tester, 'too few digits', () => _press(tester, 'Delete everything'), places);
+    expect(find.text('Type all 6 digits.'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '482913');
+    await _staysPut(tester, 'Deleting everything…', () => _press(tester, 'Delete everything'), places);
+  });
+
   _onEveryWindow('locking with a passcode moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await openWayBack(tester);

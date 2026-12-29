@@ -49,13 +49,9 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` wait until other people use the app.
 
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
-- Answering "Moved to Cash" doesn't raise the amount of cash. The weekly cash question finds the difference.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
 - A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
 - A shop that sends a corrected receipt, for example after a tip, is asked about twice.
-
-- Found in the security review (29 December), to fix before Mahin's data moves to his devices:
-  - Deleting the account needs only an open session, not a fresh email code.
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
@@ -73,6 +69,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
+
+- Answering "Moved to Cash", or to another account, for money that left without a message (`countedIn` in `app/lib/money/question.dart`). The other account gains the amount and Undo takes it off; the app saves the new amount as worked out, not as counted, so the weekly cash question still knows when cash was last counted. Tested with invented data on the local server (`app/test/whole_trip_test.dart`) and the phone (`app/test/local/moved_to_cash_test.dart`). An account with no amount yet stays without one.
 
 - Asking for a card bill's due day (CC4). When a card's bills from email never say when they are due, the ledger (`_dueDays` in `reader/lib/src/ledger.dart`) asks once, keyed by the card, so a later bill never asks again. "Pick the day" uses the existing day sheet and saves the bill as the person's, so a rebuild never changes it; "Not sure" leaves the bill on its own day. A later bill without a due day is due on the same day of the month (`_sameDay` in `app/lib/loading/read_accounts.dart`). Tested with invented data on the server and the phone.
 

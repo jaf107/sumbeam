@@ -9,8 +9,8 @@ const id = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
 let db: Db;
 
 /** `inUse` is the sign-in written in the key. */
-async function call(action: string, user?: string, body?: unknown, inUse = id(11)) {
-  const key = `a.${Buffer.from(JSON.stringify({ session_id: inUse })).toString('base64url')}.b`;
+async function call(action: string, user?: string, body?: unknown, inUse = id(11), amr: unknown = []) {
+  const key = `a.${Buffer.from(JSON.stringify({ session_id: inUse, amr })).toString('base64url')}.b`;
   const headers = { authorization: `Bearer ${key}`, ...(user && { 'x-user': user }) };
   const req = new Request(`https://x.example/functions/v1/account/${action}`, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const env = { db, google: google({ clientId: 'id', clientSecret: 's', redirectUri: 'https://x.example' }), user: async (r: Request) => r.headers.get('x-user') ?? undefined };
@@ -44,4 +44,18 @@ test('signing out a phone ends only that sign-in, and only the person’s own', 
   assert.equal((await left()).length, 4);
   assert.equal((await call('sign-out', ANN, { id: id(12) })).status, 200);
   assert.deepEqual(await left(), [id(11), id(13), id(14)]);
+});
+
+test('deleting needs an email code from the last 5 minutes, not only a sign-in', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const people = async () => (await db.query<{ id: string }>('select id from auth.users order by id')).map((row) => row.id);
+  const before = await people();
+  for (const amr of [[], [{ method: 'oauth', timestamp: now }], [{ method: 'otp', timestamp: now - 6 * 60 }], 'otp', [{ method: 'otp', timestamp: `${now}` }]]) {
+    const res = await call('delete', ANN, {}, id(11), amr);
+    assert.deepEqual([res.status, res.body], [403, { error: 'fresh_code' }], JSON.stringify(amr));
+  }
+  assert.deepEqual(await people(), before);
+  assert.equal((await call('delete', undefined, {}, id(11), [{ method: 'otp', timestamp: now }])).status, 401);
+  assert.equal((await call('delete', ANN, {}, id(11), [{ method: 'password', timestamp: now - 9999 }, { method: 'otp', timestamp: now - 10 }])).status, 200);
+  assert.deepEqual(await people(), before.filter((person) => person !== ANN));
 });

@@ -124,6 +124,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | S20 | Let the person download all their entries. | Decided |
 | S21 | When Gmail is disconnected, stop reading and delete the key at once. Keep the entries. | Decided |
 | S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. Wipe the copy on each device too. | Required |
+| S27 | Ask for a fresh code from the account's email before deleting the account, so a stolen sign-in alone can't delete it. | Built, 29 December |
 | S23 | If data leaks and could cause harm, tell the authority and the people affected. | Required |
 
 ### Before other people can use it

@@ -328,6 +328,7 @@ class AskAboutGap {
       tone: Tone.moved,
       group: 'Moved',
       done: 'Moved ${_gap.isOut ? 'to' : 'from'} ${other.name}',
+      countedIn: _account.name,
       adds: [_found(EntryKind.moved, name: 'Move to $to', from: from, to: to)],
     );
   }
