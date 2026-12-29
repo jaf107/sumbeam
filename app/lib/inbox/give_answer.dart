@@ -6,14 +6,18 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/coming_up.dart';
+import '../money/days.dart';
 import '../money/money_store.dart';
+import '../money/monthly.dart';
 import '../money/my_money.dart';
 import '../money/question.dart';
+import '../money/taka.dart';
 import '../shared/account_badge.dart';
 import '../shared/ask_amount.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/open_page.dart';
 import '../shared/tap_area.dart';
+import '../shared/when_sheet.dart';
 
 /// Saves an answer. When it needs one thing more, such as a category, that is asked first.
 ///
@@ -73,6 +77,23 @@ void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCal
               ),
           ],
         ),
+      );
+    case Needs.dueDay:
+      final card = store.now.accounts.where((a) => a.name == answer.billOf).firstOrNull;
+      final bill = card?.bill;
+      if (card == null || bill == null) return;
+      askDateOfMonth(
+        context,
+        title: 'When is it due?',
+        text: '${showTaka(bill.amount)}, on which day of the month?',
+        onChoose: (date) {
+          final dueOn = nextMonthly(date, after: bill.arrivedOn.plusDays(-1));
+          store.change(
+            store.now.withAnswer(question.id, answer.withDueOn(dueOn)),
+            notice: 'Due on the ${ordinal(date)}. Next bills use the same day.',
+          );
+          onSaved?.call();
+        },
       );
     default:
       _complete(context, answer, (fill) => save(fill(answer), fill));
