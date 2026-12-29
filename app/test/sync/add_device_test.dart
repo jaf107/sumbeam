@@ -135,5 +135,24 @@ void main() {
     expect(await other.open(box), isNull);
     expect(readAddLink('add=not-an-id.abc.phone'), isNull);
     expect(readAddLink('somewhere-else'), isNull);
+    final [id, key, _] = Uri.parse(one.link(Uri.parse('https://sumbeam.app'), 'tablet')).fragment
+        .substring(4)
+        .split('.');
+    for (final wrong in ['$key==', key.substring(0, 43), '${key.substring(0, 42)}===', 'A$key']) {
+      expect(readAddLink('add=$id.$wrong.tablet'), isNull, reason: wrong);
+    }
+  });
+
+  test('both devices show the same code, and a link with another key, id or kind shows another', () async {
+    final (one, other) = (await NewDevice.start(), await NewDevice.start());
+    final link = Uri.parse(one.link(Uri.parse('https://sumbeam.app'), 'tablet')).fragment;
+    final code = readAddLink(link)!.code;
+    expect(code, matches(RegExp('^\\d{3}\u00A0\\d{3}\$')));
+    expect(one.code('tablet'), code);
+    expect(one.code('phone'), isNot(code));
+    expect(other.code('tablet'), isNot(code));
+    final [id, key, _] = link.substring(4).split('.');
+    final otherId = '${id.substring(0, 35)}${id.endsWith('0') ? '1' : '0'}';
+    expect(readAddLink('add=$otherId.$key.tablet')!.code, isNot(code));
   });
 }
