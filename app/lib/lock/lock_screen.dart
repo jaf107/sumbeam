@@ -70,9 +70,14 @@ class _LockScreenState extends State<LockScreen> {
     _isAskingFace = true;
     final answer = await widget.lock.openWithFace();
     _isAskingFace = false;
-    if (answer == FaceAnswer.lockedOut && mounted) {
-      setState(() => _soFar = PasscodeSoFar(problem: '$name is off for now. Type your passcode.'));
-    }
+    // "Fingerprint" starts the sentence on Android.
+    final named = name[0].toUpperCase() + name.substring(1);
+    final problem = switch (answer) {
+      FaceAnswer.lockedOut => '$named is off for now. Type your passcode.',
+      FaceAnswer.changed => '$named changed, so it is off. Type your passcode.',
+      _ => null,
+    };
+    if (problem != null && mounted) setState(() => _soFar = PasscodeSoFar(problem: problem));
   }
 
   Future<void> _onDigit(String digit) async {

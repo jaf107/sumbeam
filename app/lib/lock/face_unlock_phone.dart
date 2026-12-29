@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_darwin/local_auth_darwin.dart';
 
@@ -10,6 +12,29 @@ class DeviceFaceUnlock implements FaceUnlock {
   const DeviceFaceUnlock();
 
   static final _auth = LocalAuthentication();
+
+  /// Apple drops a `biometryCurrentSet` item when a face or finger is added or removed. Kept apart from the other
+  /// Keychain items (`kept_here_phone.dart`), so reading those never asks for a face.
+  static const _secret = 'face-set';
+  static const _options = [AccessControlFlag.biometryCurrentSet];
+  static const _store = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accountName: 'sumbeam_face',
+      accessibility: KeychainAccessibility.unlocked_this_device,
+      accessControlFlags: _options,
+      // kSecUseAuthenticationUIFail: answer at once instead of asking for a face.
+      authenticationUIBehavior: 'u_AuthUIF',
+    ),
+    mOptions: MacOsOptions(
+      accountName: 'sumbeam_face',
+      accessibility: KeychainAccessibility.unlocked_this_device,
+      accessControlFlags: _options,
+      authenticationUIBehavior: 'u_AuthUIF',
+    ),
+  );
+
+  /// The Keychain's errSecInteractionNotAllowed: the secret is there, and only a current face could read it.
+  static const _isThere = -25308;
 
   @override
   Future<String?> name() async {
@@ -44,6 +69,35 @@ class DeviceFaceUnlock implements FaceUnlock {
       };
     } on Object {
       return FaceAnswer.no;
+    }
+  }
+
+  // ponytail: Android always answers yes. It needs a key with setInvalidatedByBiometricEnrollment and
+  // BIOMETRIC_STRONG, which waits for the Android build.
+  @override
+  Future<bool> remember() async {
+    if (Platform.isAndroid) return true;
+    try {
+      // A fresh item each time, since changing one that is there would ask for a face.
+      await _store.delete(key: _secret);
+      await _store.write(key: _secret, value: 'on');
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> sameFaces() async {
+    if (Platform.isAndroid) return true;
+    try {
+      // A dropped item reads as nothing. Reading one that is there would need a face, so the Keychain says no.
+      await _store.read(key: _secret);
+      return false;
+    } on PlatformException catch (problem) {
+      return problem.details == _isThere;
+    } on Object {
+      return false;
     }
   }
 }
