@@ -101,6 +101,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 These are Claude's ideas. Some are built already, so they can be tried. Any of them can still be cut.
 
+- **Built:** on the web, the data key is kept locked with a non-extractable WebCrypto key in IndexedDB, not plain in localStorage. If the browser loses that key, Sumbeam stops with "The data key is missing" and never makes a new one; the way back in opens the data again.
 - **Built:** refunds are always asked about, even when only one purchase fits.
 - **Built:** the app icon.
 - **Built:** clearer names. Accounts are called what the bank calls itself in its emails, shops lose the city, phone number and web address, a transfer shows the person, and paying a card says "bill". "Why it's here" keeps the bank's own words.

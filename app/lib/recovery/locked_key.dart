@@ -91,13 +91,13 @@ List<int> newDataKey() => SecretKeyData.random(length: 32).bytes;
 /// Where [dataKeyIn] keeps the data key.
 const dataKeyName = 'data-key';
 
-/// What only a device that had a data key keeps: the phone database's key (`kept/phone_copy_phone.dart`) and the mark
-/// that the key is the person's (`server/real_server.dart`).
-const _hadDataKey = ['database-key', 'data-key-in'];
+/// What only a device that had a data key keeps: the phone database's key (`kept/phone_copy_phone.dart`), the mark
+/// that the key is the person's (`server/real_server.dart`), and the web's locked data key (`lock/key_kept_locked.dart`).
+const _hadDataKey = ['database-key', 'data-key-in', 'data-key-locked'];
 
 /// The person's data key, made the first time it is needed (G13).
-// ponytail: kept with the other small things (in the browser's storage on the web). The phone apps keep it in the
-// iPhone's Keychain or Android's Keystore. Sync locks every change with it.
+// The phone apps keep it in the iPhone's Keychain or Android's Keystore. The web keeps it in the browser's storage,
+// locked with a key that can't be read out (`lock/key_kept_locked.dart`). Sync locks every change with it.
 List<int> dataKeyIn(KeptOnPhone kept) {
   final found = kept.read(dataKeyName);
   if (found != null) return base64Decode(found);
