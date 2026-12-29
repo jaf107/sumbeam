@@ -1,5 +1,6 @@
 package app.sumbeam
 
-import io.flutter.embedding.android.FlutterActivity
+// Fingerprint unlock (local_auth) needs a FragmentActivity.
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterFragmentActivity()

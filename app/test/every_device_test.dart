@@ -370,6 +370,15 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, the lock with Face ID', (tester) async {
+        await openApp(tester, size: whole, lock: await lockedWithFace());
+        for (final link in ['Use Face ID', 'Forgot it? Sign out']) {
+          await tester.ensureVisible(button(link));
+          await tester.pumpAndSettle();
+          expect(button(link).hitTestable(), findsOneWidget, reason: link);
+        }
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, the code for deleting the account', (tester) async {
         await openApp(tester, size: whole);
         await openDeleteCode(tester);

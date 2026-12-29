@@ -38,6 +38,17 @@ class PrivacyAndSecurityPage extends StatelessWidget {
     );
   }
 
+  /// Face ID only ever comes next to a passcode, and only after it worked once.
+  Future<void> _turnFace(BuildContext context, String name, {required bool on}) async {
+    final (lock, store) = (LockScope.of(context), MoneyScope.read(context));
+    if (!on) {
+      lock.turnFaceOff();
+      return store.say('Sumbeam asks for the passcode only');
+    }
+    if (!lock.hasPasscode) return store.say('Turn on the passcode first');
+    if (await lock.turnFaceOn()) store.say('Sumbeam opens with $name from now on');
+  }
+
   @override
   Widget build(BuildContext context) {
     final lock = LockScope.of(context);
@@ -65,7 +76,8 @@ class PrivacyAndSecurityPage extends StatelessWidget {
             if (onDevice) const MoveHereRow(),
           ],
         ),
-        // Both rows are always there, so turning the lock on or off moves nothing, even when scrolled to the end.
+        // The rows are always there, so turning the lock or Face ID on or off moves nothing, even when scrolled to the
+        // end. Face ID is there only where the device has it.
         ListCard(
           children: [
             CardHeading('This ${RoomScope.deviceName(context)}'),
@@ -89,6 +101,14 @@ class PrivacyAndSecurityPage extends StatelessWidget {
               hasArrow: lock.hasPasscode,
               onTap: lock.hasPasscode ? () => _choose(context, isNew: false) : null,
             ),
+            if (lock.faceName case final name?)
+              SwitchRow(
+                icon: AppIcon.face,
+                name: 'Unlock with $name',
+                detail: 'Your passcode works too',
+                isOn: lock.faceUnlock != null,
+                onChange: (on) => _turnFace(context, name, on: on),
+              ),
           ],
         ),
       ],
