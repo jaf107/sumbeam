@@ -21,6 +21,9 @@ import 'money/days.dart';
 import 'money/money_store.dart';
 import 'money/my_money.dart';
 import 'months/months_page.dart';
+import 'notify/ask_reminders.dart';
+import 'notify/keep_reminders.dart';
+import 'notify/phone_reminders.dart';
 import 'server/server.dart';
 import 'server/server_scope.dart';
 import 'settings/account_page.dart';
@@ -49,6 +52,7 @@ class SumbeamApp extends StatefulWidget {
     this.kept,
     this.device = DeviceKind.iphoneIcon,
     this.addRequest,
+    this.reminders,
   });
 
   final Server server;
@@ -66,6 +70,9 @@ class SumbeamApp extends StatefulWidget {
   /// A new device's QR code that this phone's camera opened Sumbeam with.
   final AddRequest? addRequest;
 
+  /// Null on the web and in tests, where nothing is planned.
+  final PhoneReminders? reminders;
+
   @override
   State<SumbeamApp> createState() => _SumbeamAppState();
 }
@@ -76,6 +83,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late final _lock = widget.lock ?? Lock(_kept);
   late final _setup = SetupMemory(_kept);
   late final AppLifecycleListener _comesAndGoes;
+  KeepReminders? _reminders;
   final _pages = GlobalKey<NavigatorState>();
 
   /// Whether the setup is behind the person, so the tabs are shown.
@@ -100,11 +108,13 @@ class _SumbeamAppState extends State<SumbeamApp> {
     super.initState();
     widget.server.follow(_store, onSignInEnded: (because) => _signedOut(because: because));
     _comesAndGoes = AppLifecycleListener(onHide: () => _leftAt = DateTime.now(), onShow: _lockIfAway);
+    if (widget.reminders case final phone?) _reminders = KeepReminders(_store, phone, _kept);
   }
 
   @override
   void dispose() {
     _comesAndGoes.dispose();
+    _reminders?.dispose();
     _store.dispose();
     super.dispose();
   }
@@ -236,7 +246,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
             onSignInEnded: (because) => _signedOut(because: because),
           )
         : _isSignedIn
-        ? _Tabs(addRequest: _addRequest, onAsked: () => _addRequest = null)
+        ? _Tabs(addRequest: _addRequest, onAsked: () => _addRequest = null, reminders: _reminders)
         : SetupFlow(
             // A new key starts the setup from the beginning after signing out.
             key: ValueKey(_signedOutBecause),
@@ -267,10 +277,11 @@ class _SumbeamAppState extends State<SumbeamApp> {
 
 /// The bottom bar or the menu, and a navigator of its own. That is why the bar stays when a page opens.
 class _Tabs extends StatefulWidget {
-  const _Tabs({this.addRequest, required this.onAsked});
+  const _Tabs({this.addRequest, required this.onAsked, this.reminders});
 
   final AddRequest? addRequest;
   final VoidCallback onAsked;
+  final KeepReminders? reminders;
 
   @override
   State<_Tabs> createState() => _TabsState();
@@ -285,6 +296,9 @@ class _TabsState extends State<_Tabs> {
   void initState() {
     super.initState();
     if (onDevice) WidgetsBinding.instance.addPostFrameCallback((_) => _addDevices());
+    if (widget.reminders case final reminders? when reminders.shouldAsk && widget.addRequest == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => askForReminders(_pages.currentContext!, reminders));
+    }
   }
 
   /// This phone's camera opened Sumbeam with a new device's QR code, or this is the new device of someone who syncs
