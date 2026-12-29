@@ -14,13 +14,16 @@ import 'what_happened.dart';
 /// Payments that may belong to the question, and why they were picked. Each person's part of a shared bill can be left
 /// out.
 class RelatedCard extends StatelessWidget {
-  const RelatedCard(this.question, {super.key, required this.leftOut, required this.onTick});
+  const RelatedCard(this.question, {super.key, required this.leftOut, required this.onTick, this.message});
 
   final Question question;
 
   /// Ids of the parts the person took out.
   final Set<String> leftOut;
   final ValueChanged<Entry> onTick;
+
+  /// The message about the payment above it, so that it is clear which one it belongs to.
+  final Widget? message;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,7 @@ class RelatedCard extends StatelessWidget {
             children: [
               LineIcon(AppIcon.link, size: 17, color: look.quietInk),
               Expanded(
-                child: Words('Related', size: WordSize.small, heavy: true, color: look.quietInk),
+                child: Words(question.relatedName, size: WordSize.small, heavy: true, color: look.quietInk),
               ),
               Badge(question.why, Fill(look.tint, look.ink)),
             ],
@@ -42,6 +45,7 @@ class RelatedCard extends StatelessWidget {
         ),
         ...seenRows(context, question.related),
         if (question.parts.isNotEmpty) ...[_bar(look), for (final part in question.parts) _part(context, part)],
+        ?message,
       ],
     );
   }
