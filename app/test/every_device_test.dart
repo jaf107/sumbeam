@@ -269,11 +269,16 @@ void main() {
         await openApp(tester, size: whole, data: withLoan);
         await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
         await tester.pumpAndSettle();
-        Finder area(String start) => find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start)).last;
+        // Only in the loan's card: the payback card from an invented friend has a "Yes, paid back" too.
+        final loanCard = find.ancestor(of: find.textContaining('Sample Friend'), matching: find.byType(TodoCard));
+        Finder found(String start) => find.descendant(
+          of: loanCard,
+          matching: find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start)),
+        );
+        Finder area(String start) => found(start).last;
         Future<void> press(String start) async {
-          final found = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start));
           final list = find.ancestor(of: find.byType(TodoCard).first, matching: find.byType(Scrollable)).first;
-          for (var i = 0; i < 30 && found.evaluate().isEmpty; i++) {
+          for (var i = 0; i < 30 && found(start).evaluate().isEmpty; i++) {
             await tester.drag(list, const Offset(0, -150), warnIfMissed: false);
             await tester.pumpAndSettle();
           }

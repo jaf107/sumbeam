@@ -203,7 +203,7 @@ List<Question> commonQuestions({required String shop, required String dinner}) {
     ),
     Question(
       id: 'friend',
-      title: 'Is this their share of Sultan’s Dine?',
+      title: 'Is someone paying you back for part of Sultan’s Dine?',
       short: 'For Sultan’s Dine?',
       icon: AppIcon.food,
       tone: Tone.income,
@@ -213,6 +213,7 @@ List<Question> commonQuestions({required String shop, required String dinner}) {
       account: 'bKash',
       waiting: taka(600),
       why: 'Just before it',
+      relatedName: 'You paid',
       related: [Seen(AppIcon.food, 'Sultan’s Dine', '16 Dec, 9:10 pm', '−৳1,200', Tone.spending, dinner)],
       seen: [
         Seen(AppIcon.food, 'Sultan’s Dine', '16 Dec, 9:10 pm', '−৳1,200', Tone.spending, dinner),
@@ -220,17 +221,19 @@ List<Question> commonQuestions({required String shop, required String dinner}) {
       ],
       answers: [
         Answer(
-          'Yes',
+          'Yes, paid back',
           tone: Tone.moved,
           effect: Effect.lessSpending,
+          result: 'Purchase becomes ৳600',
           done: 'Sultan’s Dine, now ৳600',
           change: EntryChange(dinner, paidBack: taka(600)),
         ),
         Answer(
-          'No',
+          'No, new money',
           icon: AppIcon.close,
           tone: Tone.income,
           effect: Effect.moreIncome,
+          result: '+৳600 income',
           done: 'Money in, +৳600',
           adds: [
             _entry(
