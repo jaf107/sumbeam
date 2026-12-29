@@ -14,6 +14,8 @@ void main() {
       'SAMPLE HOSTING 800-555-0100 US': 'SAMPLE HOSTING',
       'SAMPLE UNIVERSITY ******1111 US': 'SAMPLE UNIVERSITY',
       "SAMPLE HOTEL Cox's Bazar": 'SAMPLE HOTEL',
+      'SAMPLE SWEETS TANGAIL': 'SAMPLE SWEETS',
+      'SAMPLE PHARMA Moulvibazar BD': 'SAMPLE PHARMA',
     };
     for (final MapEntry(key: written, value: name) in names.entries) {
       expect(shopName(written), name);
@@ -29,6 +31,8 @@ void main() {
       'Route 66',
       'Taste of London',
       'SAMPLE CAFE 24',
+      'Feni', // the district is the whole name
+      'SAMPLE FARID', // a district cut short is a person's name
     ]) {
       expect(shopName(name), name);
     }

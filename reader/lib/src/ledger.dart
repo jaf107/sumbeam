@@ -92,6 +92,7 @@ Ledger ledger(
   final accounts = [for (final r in rows) r.account];
   final named = [for (final m in messages) _withShop(m, banks)];
   final result = match(named, accounts);
+  _joinPlaces(result.entries);
 
   final known = {for (final a in accounts) a.id};
   bool isOwn(String? id) => id != null && known.contains(id);
@@ -229,6 +230,24 @@ Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId)
 }
 
 /// A receipt paid in cash comes from the shop itself, so its sender says who was paid.
+/// "SAMPLE CAFE" and "SAMPLE CAFE GULSHAN" are one shop: the word after it is a place, even one no list knows.
+/// Only for shops. "RAHIM UDDIN" and "RAHIM UDDIN KHAN" are two people.
+// ponytail: one word at a time and only when the short name is seen too. A shop seen only with its place keeps it.
+void _joinPlaces(List<Entry> entries) {
+  final shops = {Kind.spend, Kind.refund};
+  final names = {
+    for (final e in entries)
+      if (shops.contains(e.kind) && e.party != null) e.party!.toUpperCase(),
+  };
+  final place = RegExp(r'\s+\p{L}{3,}$', unicode: true);
+  for (final e in entries) {
+    final party = e.party;
+    if (!shops.contains(e.kind) || party == null) continue;
+    final short = party.replaceFirst(place, '');
+    if (short != party && names.contains(short.toUpperCase())) e.party = short;
+  }
+}
+
 Message _withShop(Message m, BankNames banks) {
   final result = m.result;
   if (result is! Understood || !result.reading.isCash || result.reading.party != null || m.sender.isEmpty) return m;
