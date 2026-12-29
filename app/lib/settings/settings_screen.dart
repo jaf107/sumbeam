@@ -14,6 +14,7 @@ import 'email_and_sms_page.dart';
 import 'notices_page.dart';
 import 'privacy_and_security_page.dart';
 import 'settings.dart';
+import 'sign_out.dart';
 import 'your_money_page.dart';
 
 /// The groups of settings. A new setting goes on the page of its group, not here.
@@ -65,6 +66,17 @@ class SettingsScreen extends StatelessWidget {
             _row(context, AppIcon.bell, 'Reminders', _notices(remindersOn(settings)), const NoticesPage()),
             _row(context, AppIcon.paint, 'Appearance', 'Theme and icons', const AppearancePage()),
             _row(context, AppIcon.lock, 'Privacy and security', 'Your data', const PrivacyAndSecurityPage()),
+          ],
+        ),
+        ListCard(
+          children: [
+            ListRow(
+              icon: AppIcon.back,
+              name: 'Sign out',
+              hasLine: false,
+              isDestructive: true,
+              onTap: () => askToSignOut(context),
+            ),
           ],
         ),
       ],
