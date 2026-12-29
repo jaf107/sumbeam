@@ -177,19 +177,23 @@ void _keepKeys(DeviceTables tables, List<Row> entries, Set<Object?> kept) {
     if (old == null) continue;
     renamed.add(old);
     if (tables.find('entries', {'key': e['key']}) == null) {
-      if (tables.find('entries', {'key': old}) case final row?) _rename(tables, row, e['key']! as String);
+      if (tables.find('entries', {'key': old}) case final row?) giveKey(tables, row, e['key']! as String);
     }
   }
 }
 
 /// Gives the entry its new key, and the id that goes with it, so another device that saw the messages in another order
 /// has the same id. What points at the entry follows it.
-void _rename(DeviceTables tables, Row entry, String key) {
+void giveKey(DeviceTables tables, Row entry, String key) {
   final id = tables.idFromKey('entries', {...entry, 'key': key})!;
   for (final link in links.where((l) => l.target == 'entries')) {
     for (final row in tables[link.table].where((r) => r[link.column] == entry['id'])) {
       row[link.column] = id;
     }
+  }
+  // The fee charge the person kept names an entry too, without a link in the database.
+  for (final year in tables['card_fee_years'].where((y) => y['kept_charge'] == entry['id'])) {
+    year['kept_charge'] = id;
   }
   entry
     ..['key'] = key
