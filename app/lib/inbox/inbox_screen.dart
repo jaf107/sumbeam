@@ -29,6 +29,11 @@ import '../money/taka.dart';
 import '../settings/source_page.dart';
 import '../setup/finish_setup_page.dart';
 import '../shared/big_button.dart';
+import '../shared/bottom_bar.dart';
+import '../shared/room.dart';
+import '../shared/same_height.dart';
+import '../shared/small_button.dart';
+import '../shared/tap_area.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -67,6 +72,9 @@ class _InboxScreenState extends State<InboxScreen> {
   late final Set<String> _old;
   ChosenFilter _filter = ChosenFilter.all;
 
+  /// The ids of the ticked questions while several are chosen, and null otherwise.
+  Set<String>? _chosen;
+
   @override
   void initState() {
     super.initState();
@@ -104,23 +112,47 @@ class _InboxScreenState extends State<InboxScreen> {
     ];
     final found = [...cards.where((card) => card.about.fits(_filter, money.today))];
     final count = money.waitingInInbox;
-    return DetailPage(
+    final hasFilters = cards.length > 2 || _filter.filter != null;
+    final canChoose = hasFilters && waiting.length > 1;
+    final chosen = _chosen;
+    final page = DetailPage(
       title: 'Inbox',
-      corner: count == 0
-          ? null
-          : Semantics(container: true, label: '$count to answer', excludeSemantics: true, child: CountBadge(count)),
+      // As high when Choose comes or goes, so the cards stay where they are.
+      corner: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            if (canChoose || chosen != null)
+              SmallButton(
+                chosen == null ? 'Choose' : 'Done',
+                onTap: () => setState(() => _chosen = chosen == null ? {} : null),
+              ),
+            if (count > 0)
+              Semantics(container: true, label: '$count to answer', excludeSemantics: true, child: CountBadge(count)),
+          ],
+        ),
+      ),
       children: [
         if (setupLeft > 0) _setupCard(context, setupLeft),
-        if (cards.length > 2 || _filter.filter != null)
-          FilterBar(
-            chosen: _filter,
-            waiting: [
-              for (final card in cards)
-                if (!card.isAnswered) card.about,
+        // While choosing, "Choose all" takes the place of the filters, so the cards stay where they are.
+        if (hasFilters)
+          SameHeight(
+            index: chosen == null ? 0 : 1,
+            children: [
+              FilterBar(
+                chosen: _filter,
+                waiting: [
+                  for (final card in cards)
+                    if (!card.isAnswered) card.about,
+                ],
+                shown: [for (final card in cards) card.about],
+                today: money.today,
+                onChoose: (filter) => setState(() => _filter = filter),
+              ),
+              _chooseAll(chosen ?? const {}, waiting),
             ],
-            shown: [for (final card in cards) card.about],
-            today: money.today,
-            onChoose: (filter) => setState(() => _filter = filter),
           ),
         // It stops everything else, so no filter hides it.
         if (money.problem case final source?) _sourceCard(context, source),
@@ -129,7 +161,106 @@ class _InboxScreenState extends State<InboxScreen> {
           _nothingFound()
         else if (found.isEmpty && money.problem == null)
           _AllClear(isSetUp: setupLeft == 0),
+        // Room for the bar, so the last question can still be ticked.
+        if (chosen != null) const SizedBox(height: 220),
       ],
+    );
+    if (chosen == null) return page;
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        Positioned(left: 0, right: 0, bottom: _barSpace(context), child: _chosenBar(money, chosen)),
+      ],
+    );
+  }
+
+  Widget _chooseAll(Set<String> chosen, List<String> waiting) {
+    final isAll = waiting.isNotEmpty && waiting.every(chosen.contains);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TapArea(
+        onTap: () => setState(() => _chosen = isAll ? {} : {...waiting}),
+        label: isAll ? 'Choose none' : 'Choose all ${waiting.length}',
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Words(
+              isAll ? 'Choose none' : 'Choose all ${waiting.length}',
+              heavy: true,
+              color: Look.of(context).main.color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Above the bottom bar, where the notices show. A notice only comes once the choosing is done.
+  double _barSpace(BuildContext context) => Room.of(context).isWide
+      ? MediaQuery.paddingOf(context).bottom + 24
+      : BottomBar.spaceBelow(context) + BottomBar.height + 12;
+
+  /// How many are chosen, the answers that fit every one of them, and Later.
+  Widget _chosenBar(MyMoney money, Set<String> chosen) {
+    final look = Look.of(context);
+    final questions = [...money.openQuestions.where((q) => chosen.contains(q.id))];
+    final shared = sharedAnswers(questions);
+    final buttons = [
+      for (final answer in shared)
+        TodoButton(
+          answer.name,
+          icon: answer.icon,
+          tone: answer.tone,
+          onTap: () => giveSameAnswer(context, questions, answer, onSaved: () => setState(() => _chosen = null)),
+        ),
+      TodoButton('Later', icon: AppIcon.clock, onTap: () => setState(() => _chosen = {})),
+    ];
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: look.card,
+              borderRadius: BorderRadius.circular(look.corner),
+              border: Border.all(color: look.line, width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(liveRegion: true, child: Words('${questions.length} chosen', color: look.quietInk)),
+                if (questions.isNotEmpty && shared.isEmpty)
+                  TapArea(
+                    onTap: () => _open(context, QuestionPage(questions.first.id, all: [...questions.map((q) => q.id)])),
+                    label: 'No answer fits all. Open them one by one.',
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Paragraph('No answer fits all. Open them one by one.', color: look.ink),
+                      ),
+                    ),
+                  )
+                else if (questions.isNotEmpty) ...[
+                  if (hasLargeText(context))
+                    ...buttons
+                  else
+                    for (var i = 0; i < buttons.length; i += 3)
+                      Row(
+                        spacing: 6,
+                        children: [for (final button in buttons.skip(i).take(3)) Expanded(child: button)],
+                      ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -166,8 +297,12 @@ class _InboxScreenState extends State<InboxScreen> {
     void open() => _open(context, QuestionPage(question.id, all: waiting));
     final answers = question.answers;
     final given = question.given?.answer;
+    final chosen = _chosen;
     return TodoCard(
       key: ValueKey(question.id),
+      isChosen: chosen == null || question.isAnswered ? null : chosen.contains(question.id),
+      onChoose: () =>
+          setState(() => chosen!.contains(question.id) ? chosen.remove(question.id) : chosen.add(question.id)),
       icon: question.icon,
       tone: question.tone,
       title: question.short,

@@ -1,6 +1,6 @@
 # Status
 
-Last checked on 28 December 2026. Work in progress is in the [open pull requests](https://github.com/jaf107/sumbeam/pulls), not here.
+Last checked on 29 December 2026. Work in progress is in the [open pull requests](https://github.com/jaf107/sumbeam/pulls), not here.
 
 **The web app is live at sumbeam.app, and one person uses it: Mahin.** It has the setup, Home, Activity, Accounts, Inbox, Months and Settings, on phones, tablets and computers. It reads Gmail and takes in SMS.
 
@@ -22,6 +22,8 @@ Last checked on 28 December 2026. Work in progress is in the [open pull requests
 - Reading the amount and due date from a card's bill email. The person types them.
 
 ## Decided, not finished
+
+- Choosing several questions in the Inbox (C32, `app/lib/inbox/inbox_screen.dart`, `give_answer.dart`). Built on 29 December 2026 with invented data; not tried on Mahin's real questions yet. The tick takes the place of the card's icon, not a 44-point column that is always there as drawn: that column left a crowded card in the split view too narrow for its account. "Choose all" takes the place of the filters while choosing, so the cards don't move. Limits: "Choose" shows only with 3 or more cards, since "Choose all" takes the place of the filters. Answers that need their own amount, a pick from a list, or that settle a bill are never offered for many. A "Same for N more" answer doesn't ask whether an expected payment changes from now on. On a short sideways phone the bar covers the top of the list, as in Activity. The question page's "3 of 74" count is the one that was already there, and it shows only for more than 20 questions; fewer show bars.
 
 - Asking whether two similar cards are one card or two.
 
