@@ -209,6 +209,9 @@ enum Needs {
 
   /// One of the answer's own [Answer.options].
   option,
+
+  /// The day of the month a card's bill is due. [Answer.billOf] names the card.
+  dueDay,
 }
 
 /// What an answer does to the totals.
@@ -250,6 +253,7 @@ class Answer {
     this.settles,
     this.isIslamic,
     this.account,
+    this.billOf,
   });
 
   final String name;
@@ -285,6 +289,9 @@ class Answer {
   /// An account the answer says is the person's.
   final Account? account;
 
+  /// The card whose bill this answer gives a due day to.
+  final String? billOf;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -311,6 +318,7 @@ class Answer {
     settles: settles,
     isIslamic: isIslamic,
     account: account,
+    billOf: billOf,
   );
 
   Answer calling(String old, String name) => _copy(

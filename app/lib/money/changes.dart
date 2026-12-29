@@ -234,6 +234,23 @@ extension Changes on MyMoney {
     ),
   );
 
+  /// The bill came by email without a due day, and the person gave one. It is the person's from now on.
+  MyMoney withBillDue(String card, DateTime dueOn) => _changing(
+    card,
+    (c) => c.bill == null
+        ? c
+        : c.withBill(
+            CardBill(
+              amount: c.bill!.amount,
+              minimum: c.bill!.minimum,
+              dueOn: dueOn,
+              arrivedOn: c.bill!.arrivedOn,
+              paid: c.bill!.paid,
+              from: BillFrom.person,
+            ),
+          ),
+  );
+
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
 
   MyMoney withAccount(Account account) => copyWith(

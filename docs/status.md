@@ -20,7 +20,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Face ID and fingerprint.
 - Signing in with Apple, and later with Facebook.
 - A card bill that arrives only as a PDF, locked or not (CC18). The email's own words are read; a bill whose words name no card digits or no total is still typed by the person.
-- Asking once for the due day when a bill email has none (CC4). The bill is kept with no due date, and the app shows the bill's own day.
 
 ## Decided, not finished
 
@@ -74,6 +73,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
+
+- Asking for a card bill's due day (CC4). When a card's bills from email never say when they are due, the ledger (`_dueDays` in `reader/lib/src/ledger.dart`) asks once, keyed by the card, so a later bill never asks again. "Pick the day" uses the existing day sheet and saves the bill as the person's, so a rebuild never changes it; "Not sure" leaves the bill on its own day. A later bill without a due day is due on the same day of the month (`_sameDay` in `app/lib/loading/read_accounts.dart`). Tested with invented data on the server and the phone. Limit: Undo takes back the answer but not the picked day.
 
 - Card bills read from the bill email (reader version 8, `_readBill` in `reader/lib/src/read.dart`, `_bills` in `reader/lib/src/ledger.dart`). The reader keeps the card's last digits, the total, the minimum and the due date; the server and the phone save them in `card_bills` with `came_by` 'email'. A bill the person typed or skipped, or one from a locked file, within 25 days of the email's bill is never changed. Tested only with invented bills: no real bank's bill email was tried yet, so the wording may miss some banks. A bill for a card with no saved digits, or for two cards with the same digits, is left out.
 
