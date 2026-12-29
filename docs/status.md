@@ -18,7 +18,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - The passkey choice is hidden where the device can't lock data with a passkey. As of December 2026: Android with Google Password Manager, Safari 18 or later with iCloud Keychain, Chrome and Edge 128 or later, Firefox 149 or later, and Windows Hello since the February 2026 update can. Chrome's own Mac profile passkeys can't, and some password managers make a passkey but give no secret; then the page says so and offers the other two ways. A browser that can't tell is given a try. The phone apps hide it until they are built, because a passkey there needs Android's Credential Manager and the iPhone's AuthenticationServices, plus files on sumbeam.app that tie the apps to the site.
 - Face ID and fingerprint.
 - Signing in with Apple, and later with Facebook.
-- Reading the amount and due date from a card's bill email. The person types them.
+- A card bill that arrives only as a PDF, locked or not (CC18). The email's own words are read; a bill whose words name no card digits or no total is still typed by the person.
+- Asking once for the due day when a bill email has none (CC4). The bill is kept with no due date, and the app shows the bill's own day.
 
 ## Decided, not finished
 
@@ -63,6 +64,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
+
+- Card bills read from the bill email (reader version 8, `_readBill` in `reader/lib/src/read.dart`, `_bills` in `reader/lib/src/ledger.dart`). The reader keeps the card's last digits, the total, the minimum and the due date; the server and the phone save them in `card_bills` with `came_by` 'email'. A bill the person typed or skipped, or one from a locked file, within 25 days of the email's bill is never changed. Tested only with invented bills: no real bank's bill email was tried yet, so the wording may miss some banks. A bill for a card with no saved digits, or for two cards with the same digits, is left out.
 
 - A real receipt paid in cash, read by the live app.
 - A real Bangla message.
