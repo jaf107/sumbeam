@@ -155,6 +155,22 @@ void main() {
     }
   });
 
+  testWidgets('the Inbox keys window fits on a computer, with large text too', (tester) async {
+    for (final (size, text) in const [(Size(1440, 900), 1.0), (Size(1440, 900), 2.0), (Size(1024, 640), 2.0)]) {
+      await openApp(tester, size: size, textScale: text, device: DeviceKind.computer);
+      final inbox = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox'));
+      await tester.tap(inbox.hitTestable().first);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Keys');
+      for (final row in ['Give that answer', 'Close this']) {
+        final place = tester.getRect(words(row));
+        expect(place.top, greaterThanOrEqualTo(0), reason: '$row, $size, text $text');
+        expect(place.bottom, lessThanOrEqualTo(size.height), reason: '$row, $size, text $text');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;

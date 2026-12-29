@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../entries/ask.dart';
@@ -21,6 +22,7 @@ import '../shared/tap_area.dart';
 import '../why/why_page.dart';
 import 'answer_tiles.dart';
 import 'give_answer.dart';
+import 'inbox_keys.dart';
 import 'related_card.dart';
 import 'swipe_card.dart';
 import 'what_happened.dart';
@@ -116,7 +118,7 @@ class _QuestionPageState extends State<QuestionPage> {
     if (question == null) return const DetailPage(title: 'This question is gone');
     final room = Room.of(context);
     final padding = MediaQuery.paddingOf(context);
-    return PageFrame(
+    final page = PageFrame(
       width: 560,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -156,6 +158,36 @@ class _QuestionPageState extends State<QuestionPage> {
         ),
       ),
     );
+    if (!RoomScope.hasNumberKeys(context)) return page;
+    return CallbackShortcuts(
+      bindings: _keys(question, byId[_last]),
+      child: Focus(autofocus: true, child: page),
+    );
+  }
+
+  /// On a computer: 1 to 9 answer, the arrows go from question to question, L is Later, ⌘Z or Ctrl+Z undo, and ?
+  /// shows the keys.
+  Map<ShortcutActivator, VoidCallback> _keys(Question question, Question? last) {
+    final answers = question.isAnswered ? const <Answer>[] : inTileOrder(question);
+    final at = widget.all.indexOf(_id);
+    final undone = question.isAnswered ? question : last;
+    void undo() {
+      if (undone?.given != null) _undo(undone!);
+    }
+
+    return {
+      for (final (i, answer) in answers.take(9).indexed) ...{
+        SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i)): () => _answer(question, answer),
+        SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.numpad1.keyId + i)): () => _answer(question, answer),
+      },
+      if (at + 1 < widget.all.length)
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _show(widget.all[at + 1]),
+      if (at > 0) const SingleActivator(LogicalKeyboardKey.arrowUp): () => _show(widget.all[at - 1]),
+      if (!question.isAnswered) const SingleActivator(LogicalKeyboardKey.keyL): _later,
+      const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): undo,
+      const SingleActivator(LogicalKeyboardKey.keyZ, control: true): undo,
+      const CharacterActivator('?'): () => showInboxKeys(context),
+    };
   }
 
   Widget _top(Question question, List<Question> all) {
@@ -218,6 +250,7 @@ class _QuestionPageState extends State<QuestionPage> {
           visible: !question.isAnswered,
           child: SmallButton('Later', icon: AppIcon.clock, onTap: _later),
         ),
+        if (RoomScope.hasNumberKeys(context)) SmallButton('?', label: 'Keys', onTap: () => showInboxKeys(context)),
       ],
     );
   }
