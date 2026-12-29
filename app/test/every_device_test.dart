@@ -139,6 +139,17 @@ void main() {
     });
   }
 
+  testWidgets('a large Mac window with the menu made narrow, every tab', (tester) async {
+    await openApp(tester, size: _macWindows['a large Mac window']!, device: DeviceKind.computer);
+    await tap(tester, 'Collapse the menu');
+    for (final tab in ['Activity', 'Accounts', 'Months', RegExp('^Inbox'), RegExp('^Settings'), 'Home']) {
+      final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
+      await tester.tap(place.hitTestable().first);
+      await tester.pumpAndSettle();
+      await _fits(tester, '$tab');
+    }
+  });
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;

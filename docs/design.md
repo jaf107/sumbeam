@@ -18,7 +18,7 @@ The exact colours, sizes and fonts are in `app/lib/look/`. Run the app to see th
 
 ## How to follow them
 
-- **Colours:** screens never name one. They use the names in `look.dart`, so all four themes (Sumbeam, Bold, Tide, Dusk) work, light and dark. A shade is only ever used for an amount.
+- **Colours:** screens never name one. They use the names in `look.dart`, so all four themes (Sumbeam, Bold, Tide, Dusk) work, light and dark. A shade is only ever used for an amount. The one exception: a row that ends or removes something, such as Sign out, has its icon and name in the money-out colour (`ListRow(isDestructive: true)`).
 - **Never colour alone:** money in also has a plus sign or words.
 - **One signal:** the "needs you" colour always means that the person has something to do.
 - **Text:** `words.dart` holds the only sizes, in two weights. What a person types into is at least 16 points, or iPhones zoom the page in.

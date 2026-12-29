@@ -1,16 +1,20 @@
 import 'package:flutter/widgets.dart';
 
+import '../lock/kept_on_phone.dart';
+import '../lock/lock.dart';
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/money_store.dart';
+import '../settings/settings.dart';
 import 'bottom_bar.dart';
 import 'room.dart';
 import 'small_parts.dart';
 import 'tap_area.dart';
 
-/// Takes the place of the bottom bar where there is room: the Add button, and every part of the app.
-class SideMenu extends StatelessWidget {
+/// Takes the place of the bottom bar where there is room: the Add button, every part of the app, and Settings at the
+/// bottom. A tablet always has the narrow menu. A computer has names, and the person can make it narrow.
+class SideMenu extends StatefulWidget {
   const SideMenu({super.key, required this.current, required this.onTab, required this.onAdd});
 
   final AppTab current;
@@ -18,21 +22,30 @@ class SideMenu extends StatelessWidget {
   final VoidCallback onAdd;
 
   @override
+  State<SideMenu> createState() => _SideMenuState();
+}
+
+class _SideMenuState extends State<SideMenu> {
+  /// Kept on this device only, so a phone and a computer of the same person can each have their own.
+  static const _narrowName = 'side_menu_narrow';
+
+  @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final system = MediaQuery.paddingOf(context);
-    final hasNames = Room.of(context) == Room.computer;
-    final waiting = MoneyScope.of(context).now.waitingInInbox;
+    final kept = LockScope.of(context).kept;
+    final isComputer = Room.of(context) == Room.computer;
+    final hasNames = isComputer && kept.read(_narrowName) == null;
+    final money = MoneyScope.of(context).now;
+    // The narrow menu centres everything at 46, and the menu with names puts its icons there too. So the
+    // collapse button and the Settings circle stay where they are when the menu changes.
+    final side = hasNames ? 16.0 : 8.0;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
       child: Container(
         width: (hasNames ? 236 : 92) + system.left,
-        padding: EdgeInsets.fromLTRB(
-          (hasNames ? 16 : 8) + system.left,
-          system.top + 32,
-          hasNames ? 16 : 8,
-          system.bottom + 24,
-        ),
+        // The line at the right takes 1 of the space.
+        padding: EdgeInsets.fromLTRB(side + system.left, system.top + 32, side - 1, system.bottom + 24),
         decoration: BoxDecoration(
           color: look.page,
           border: Border(right: BorderSide(color: look.line)),
@@ -40,11 +53,7 @@ class SideMenu extends StatelessWidget {
         child: Column(
           crossAxisAlignment: hasNames ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
           children: [
-            if (hasNames)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
-                child: Words('Sumbeam', size: WordSize.sheet, heavy: true),
-              ),
+            if (isComputer) ...[_top(look, kept, hasNames: hasNames), const SizedBox(height: 12)],
             _add(look, hasName: hasNames),
             const SizedBox(height: 16),
             Expanded(
@@ -54,9 +63,24 @@ class SideMenu extends StatelessWidget {
                   spacing: 4,
                   children: [
                     for (final tab in AppTab.values)
-                      _place(look, tab, hasName: hasNames, count: tab == AppTab.inbox ? waiting : 0),
+                      if (tab != AppTab.settings)
+                        _place(look, tab, hasName: hasNames, count: tab == AppTab.inbox ? money.waitingInInbox : 0),
                   ],
                 ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(top: 8),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: look.line)),
+              ),
+              child: _place(
+                look,
+                AppTab.settings,
+                hasName: hasNames,
+                count: 0,
+                email: money.settings.signIns[SignIn.email],
               ),
             ),
           ],
@@ -65,17 +89,56 @@ class SideMenu extends StatelessWidget {
     );
   }
 
-  Widget _place(Look look, AppTab tab, {required bool hasName, required int count}) {
-    final isCurrent = tab == current;
+  /// The collapse button, and the name of the app beside it while there is room.
+  Widget _top(Look look, KeptOnPhone kept, {required bool hasNames}) {
+    final button = TapArea(
+      onTap: () => setState(() => hasNames ? kept.write(_narrowName, 'yes') : kept.remove(_narrowName)),
+      label: hasNames ? 'Collapse the menu' : 'Expand the menu',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: LineIcon(AppIcon.panel, size: 22, color: look.ink)),
+      ),
+    );
+    if (!hasNames) return button;
+    return SizedBox(
+      height: 44,
+      child: Row(
+        spacing: 4,
+        children: [
+          const SizedBox(width: 4),
+          button,
+          const Flexible(
+            child: ShrinkToFit(child: Words('Sumbeam', size: WordSize.sheet, heavy: true)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One part of the app. Settings also shows the email the person signs in with, so they know which account is open.
+  Widget _place(Look look, AppTab tab, {required bool hasName, required int count, String? email}) {
+    final isCurrent = tab == widget.current;
     final color = isCurrent ? look.chosenTab.text : look.ink;
-    final icon = LineIcon(tab.icon, size: hasName ? 22 : 24, color: color, thickness: isCurrent ? 2.2 : 1.7);
+    final isSettings = tab == AppTab.settings;
+    final iconSize = hasName ? 22.0 : 24.0;
+    final icon = isSettings
+        ? Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: look.box(look.tint, corner: 20),
+            child: LineIcon(AppIcon.person, size: 20, color: look.ink, thickness: isCurrent ? 2.2 : 1.7),
+          )
+        : LineIcon(tab.icon, size: iconSize, color: color, thickness: isCurrent ? 2.2 : 1.7);
+    final name = Words(tab.name, heavy: isCurrent || isSettings, color: color);
     return TapArea(
-      onTap: () => onTab(tab),
-      label: count == 0 ? tab.name : '${tab.name}, $count waiting',
+      onTap: () => widget.onTab(tab),
+      label: [tab.name, if (count > 0) '$count waiting', ?email].join(', '),
       isChosen: isCurrent,
       child: Container(
-        constraints: BoxConstraints(minHeight: hasName ? 44 : 60),
-        padding: EdgeInsets.symmetric(horizontal: hasName ? 12 : 4),
+        constraints: BoxConstraints(minHeight: hasName && !isSettings ? 44 : 60),
+        padding: hasName ? EdgeInsets.only(left: isSettings ? 10 : 19, right: 12) : const EdgeInsets.all(4),
         decoration: isCurrent
             ? look.box(look.chosenTab.color)
             : BoxDecoration(borderRadius: BorderRadius.circular(look.corner)),
@@ -85,7 +148,14 @@ class SideMenu extends StatelessWidget {
                 children: [
                   icon,
                   Expanded(
-                    child: Words(tab.name, heavy: isCurrent, color: color),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        name,
+                        if (email != null) Words(email, size: WordSize.small, color: look.quietInk),
+                      ],
+                    ),
                   ),
                   if (count > 0) CountBadge(count),
                 ],
@@ -98,9 +168,10 @@ class SideMenu extends StatelessWidget {
                     spacing: 2,
                     children: [
                       icon,
-                      ShrinkToFit(
-                        child: Words(tab.name, size: WordSize.small, heavy: isCurrent, color: color),
-                      ),
+                      if (!isSettings)
+                        ShrinkToFit(
+                          child: Words(tab.name, size: WordSize.small, heavy: isCurrent, color: color),
+                        ),
                     ],
                   ),
                   if (count > 0) Positioned(top: 2, right: 4, child: CountBadge(count)),
@@ -113,7 +184,7 @@ class SideMenu extends StatelessWidget {
   Widget _add(Look look, {required bool hasName}) {
     final plus = LineIcon(AppIcon.plus, size: hasName ? 20 : 26, color: look.main.text, thickness: 2);
     return TapArea(
-      onTap: onAdd,
+      onTap: widget.onAdd,
       label: 'Add an entry',
       child: hasName
           ? Container(
