@@ -219,7 +219,7 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole);
-        await tap(tester, RegExp(r'^Settings( and your account)?$'));
+        await tap(tester, RegExp(r'^Settings( and your account)?($|, )'));
         await _tapAndLook(tester, RegExp('^Your money'));
         await _tapAndLook(tester, RegExp('^Categories'));
         await tester.pumpWidget(const SizedBox());
