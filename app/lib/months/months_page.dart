@@ -8,6 +8,8 @@ import '../look/words.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/halal.dart';
+import '../money/loans.dart';
+import '../money/my_money.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../shared/bottom_bar.dart';
@@ -61,6 +63,7 @@ class _MonthsPageState extends State<MonthsPage> {
           if (hasKeptApart) steady(_keptApart),
         ],
       ),
+      if (money.owedToYou > 0 || money.youOwe > 0) _loans(money),
     ];
     // Their length differs from month to month, so nothing stands below them.
     final lists = steady(_lists);
@@ -213,6 +216,34 @@ class _MonthsPageState extends State<MonthsPage> {
       detail: total.income == 0 ? '' : '${(total.spent / total.income * 100).round()}% of your income',
       amount: showTaka(total.spent),
       onTap: _seeEntries(numbers, EntryKind.spent),
+    );
+  }
+
+  /// What is owed today, whichever month is chosen. Loans are never income or spending, so they stand apart.
+  Widget _loans(MyMoney money) {
+    final look = Look.of(context);
+    void see(String search) => TabScope.of(context).goTo(AppTab.activity, activity: ActivityChoice(search: search));
+    return ListCard(
+      children: [
+        const CardHeading('Lent and borrowed'),
+        ListRow(
+          icon: AppIcon.people,
+          name: 'Owed to you',
+          detail: 'Lent, not spending',
+          amount: showTaka(money.owedToYou),
+          amountColor: look.incomeText,
+          hasLine: false,
+          onTap: () => see('Lent'),
+        ),
+        ListRow(
+          icon: AppIcon.person,
+          name: 'You owe',
+          detail: 'Borrowed, not income',
+          amount: showTaka(money.youOwe),
+          amountColor: look.spendingText,
+          onTap: () => see('Borrowed'),
+        ),
+      ],
     );
   }
 

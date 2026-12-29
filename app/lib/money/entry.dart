@@ -25,6 +25,12 @@ enum Interest {
   givenAway,
 }
 
+/// Money lent to someone or borrowed from someone. It is never spending or income, and neither is its return (T6).
+///
+/// Money out marked [lent] is a loan the person gave, and money in marked [lent] is that loan coming back. Money in
+/// marked [borrowed] is a loan the person took, and money out marked [borrowed] is paying it back.
+enum Loan { lent, borrowed }
+
 /// A fee, which is spending but no purchase.
 enum Fee {
   /// A card's yearly fee, with its VAT.
@@ -73,6 +79,7 @@ class Entry {
     this.labels = const [],
     this.foreign,
     this.isRough = false,
+    this.loan,
   }) : wholeAmount = amount;
 
   final String id;
@@ -86,11 +93,11 @@ class Entry {
   /// In poisha, and never below zero. [kind] says which way the money went.
   final int wholeAmount;
 
-  /// What friends gave back, so only the person's own share counts.
+  /// What friends gave back, so only the person's own share counts. For a loan: what came back of it so far.
   final int paidBack;
 
-  /// What counts in every total.
-  int get amount => wholeAmount - paidBack;
+  /// What counts in every total. A loan's return arrives as an entry of its own, so the loan keeps its whole amount.
+  int get amount => loan != null ? wholeAmount : wholeAmount - paidBack;
 
   /// Where the money came from or, for income, where it arrived.
   final String account;
@@ -118,6 +125,28 @@ class Entry {
 
   /// The taka amount is worked out from the latest rate, until the card's bill in that currency is paid.
   final bool isRough;
+
+  /// Null for almost every entry.
+  final Loan? loan;
+
+  /// The loan itself, not its return: money out that was lent, or money in that was borrowed.
+  bool get isLoan => switch (loan) {
+    Loan.lent => kind == EntryKind.spent,
+    Loan.borrowed => kind == EntryKind.income,
+    null => false,
+  };
+
+  /// What a list says instead of the category. Null when it isn't about a loan.
+  String? get loanNote => switch ((loan, kind)) {
+    (Loan.lent, EntryKind.income) => 'Paid back to you',
+    (Loan.lent, _) => 'Lent, not spending',
+    (Loan.borrowed, EntryKind.income) => 'Borrowed, not income',
+    (Loan.borrowed, _) => 'You paid it back',
+    (null, _) => null,
+  };
+
+  /// What is still owed of a loan.
+  int get owed => isLoan ? wholeAmount - paidBack : 0;
 
   /// "৳7,500", or "~৳15,000" while it isn't final.
   String get amountText => '${isRough ? '~' : ''}${showTaka(amount)}';
@@ -181,6 +210,7 @@ class Entry {
     EntrySource? source,
     Interest? interest,
     List<String>? labels,
+    Object? loan = _same,
   }) => Entry(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -201,8 +231,12 @@ class Entry {
     foreign: foreign,
     // An amount the person typed is exact.
     isRough: isRough && (amount == null || amount == wholeAmount),
+    loan: identical(loan, _same) ? this.loan : loan as Loan?,
   );
 }
+
+/// Says that [Entry.copyWith] keeps the loan as it is, because null takes it off.
+const _same = Object();
 
 /// Newest day first. Within a day, the entry added last comes first.
 List<Entry> latestFirst(Iterable<Entry> entries) {

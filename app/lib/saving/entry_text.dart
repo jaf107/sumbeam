@@ -17,6 +17,7 @@ extension EntryText on Entry {
     'interest': interest?.name,
     'fee': fee?.name,
     'labels': labels,
+    'loan': loan?.name,
   };
 
   static Entry fromKept(Map<String, Object?> kept) => Entry(
@@ -34,5 +35,6 @@ extension EntryText on Entry {
     interest: Interest.values.asNameMap()[kept['interest']],
     fee: Fee.values.asNameMap()[kept['fee']],
     labels: [...?(kept['labels'] as List?)?.cast<String>()],
+    loan: Loan.values.asNameMap()[kept['loan']],
   );
 }

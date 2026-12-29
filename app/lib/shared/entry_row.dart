@@ -38,7 +38,7 @@ class EntryRow extends StatelessWidget {
       name: entry.shownName,
       detail:
           detail ??
-          '${money.interestNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}'
+          '${money.kindNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}'
               '${entry.foreign == null ? '' : ', ${entry.foreign!.text}'}',
       amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
       amountColor: switch (entry.kind) {

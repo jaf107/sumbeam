@@ -8,6 +8,7 @@ import '../look/look.dart';
 import '../look/words.dart';
 import '../money/changes.dart';
 import '../money/entry.dart';
+import '../money/loans.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/taka.dart';
@@ -112,7 +113,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget _pickedBar(MyMoney money, Set<String> picked) {
     final look = Look.of(context);
     final entries = [...money.entries.where((e) => picked.contains(e.id))];
-    final spent = entries.where((e) => e.kind == EntryKind.spent).fold(0, (sum, e) => sum + e.amount);
+    final spent = entries.where((e) => e.kind == EntryKind.spent && e.loan == null).fold(0, (sum, e) => sum + e.amount);
     final count = '${entries.length} picked${spent > 0 ? ', ${showTaka(spent)}' : ''}';
     return Center(
       child: ConstrainedBox(
@@ -156,12 +157,35 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     ),
                   ],
                 ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final (name, loan, icon) in const [
+                      ('Lent', Loan.lent, AppIcon.people),
+                      ('Borrowed', Loan.borrowed, AppIcon.person),
+                    ])
+                      Expanded(
+                        child: SmallButton(name, icon: icon, onTap: () => _markLoan(entries, loan)),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Money out becomes lent and money in borrowed. The others stay as they were.
+  void _markLoan(List<Entry> entries, Loan loan) {
+    final isLent = loan == Loan.lent;
+    final fits = entries.where((e) => e.kind == (isLent ? EntryKind.spent : EntryKind.income)).length;
+    if (fits == 0) return;
+    final store = MoneyScope.read(context);
+    final word = isLent ? 'lent' : 'borrowed';
+    store.change(store.now.withLoanFor(entries, loan), notice: fits == 1 ? '1 entry $word' : '$fits entries $word');
+    setState(() => _picked = null);
   }
 
   void _giveCategory(List<Entry> entries) => askCategory(

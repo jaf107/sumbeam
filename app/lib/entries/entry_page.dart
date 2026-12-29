@@ -22,6 +22,7 @@ import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import '../why/why_page.dart';
 import 'ask.dart';
+import 'what_was_it.dart';
 
 /// One entry: every part can be changed, and it says where it came from.
 class EntryPage extends StatelessWidget implements AboutOne {
@@ -48,13 +49,13 @@ class EntryPage extends StatelessWidget implements AboutOne {
       amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
       subtitle: '$day, $where$back${_inOtherMoney(entry)}',
       children: [
+        if (entry.interest != Interest.givenAway) WhatWasIt(entry),
         ListCard(children: _parts(context, entry, money.today)),
         ..._aboutInterest(context, entry),
         _SourceCard(entry),
         ListCard(
           children: [
             const CardHeading('Not right?'),
-            if (entry.kind != EntryKind.income) _otherKind(context, entry),
             if (entry.kind == EntryKind.spent && money.leftToGive > 0 && !money.isInterestPaid(entry))
               ListRow(
                 icon: AppIcon.gift,
@@ -90,8 +91,10 @@ class EntryPage extends StatelessWidget implements AboutOne {
   List<Widget> _parts(BuildContext context, Entry entry, DateTime today) {
     void save(Entry changed, String notice) => _save(context, entry, changed, notice);
     final isMoved = entry.kind == EntryKind.moved;
+    final isReturn = entry.loan != null && !entry.isLoan;
     return [
-      if (entry.kind == EntryKind.spent)
+      if (entry.isLoan) PaidBackRow(entry),
+      if (entry.kind == EntryKind.spent && entry.loan == null)
         ListRow(
           icon: MoneyScope.of(context).now.iconOf(entry.category),
           name: 'Category',
@@ -111,7 +114,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
             },
           ),
         ),
-      if (entry.kind == EntryKind.income)
+      if (entry.kind == EntryKind.income && entry.loan == null)
         ListRow(
           icon: MoneyScope.of(context).now.iconOfKind(entry.name),
           name: 'Kind',
@@ -128,7 +131,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
         icon: AppIcon.wallet,
         name: 'Amount',
         detail: showTaka(entry.wholeAmount),
-        hasLine: !isMoved,
+        hasLine: !isMoved && !isReturn,
         hasArrow: true,
         onTap: () => openFullPage(
           context,
@@ -184,7 +187,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
             onChoose: (name) => save(entry.copyWith(toAccount: name), 'Account changed'),
           ),
         ),
-      if (entry.kind == EntryKind.spent)
+      if (entry.kind == EntryKind.spent && entry.loan == null)
         ListRow(
           icon: AppIcon.people,
           name: 'Paid back by friends',
@@ -277,36 +280,6 @@ class EntryPage extends StatelessWidget implements AboutOne {
         ],
       ),
     ];
-  }
-
-  /// Turns spending into a move between own accounts, or back.
-  Widget _otherKind(BuildContext context, Entry entry) {
-    if (entry.kind == EntryKind.moved) {
-      return ListRow(
-        icon: AppIcon.swap,
-        name: 'This was spending',
-        detail: 'Count it in your totals',
-        hasArrow: true,
-        onTap: () => _save(context, entry, entry.asSpending(category: 'Other'), 'Counted as spending'),
-      );
-    }
-    return ListRow(
-      icon: AppIcon.swap,
-      name: 'I moved this between my accounts',
-      detail: 'Don’t count it as spending',
-      hasArrow: true,
-      onTap: () => askAccount(
-        context,
-        title: 'To which account?',
-        except: entry.account,
-        onChoose: (name) => _save(
-          context,
-          entry,
-          entry.copyWith(kind: EntryKind.moved, category: 'Transfer', toAccount: name, paidBack: 0),
-          'No longer counted as spending',
-        ),
-      ),
-    );
   }
 
   void _save(BuildContext context, Entry old, Entry changed, String notice) {
