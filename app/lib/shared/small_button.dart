@@ -7,9 +7,12 @@ import 'tap_area.dart';
 
 /// A button as wide as its word. It looks 34 high, but a finger can hit 44.
 class SmallButton extends StatelessWidget {
-  const SmallButton(this.name, {super.key, this.isMain = false, this.icon, required this.onTap});
+  const SmallButton(this.name, {super.key, this.isMain = false, this.icon, this.label, required this.onTap});
 
   final String name;
+
+  /// What a screen reader says, when the name alone says too little.
+  final String? label;
   final bool isMain;
   final AppIcon? icon;
   final VoidCallback onTap;
@@ -20,7 +23,7 @@ class SmallButton extends StatelessWidget {
     final fill = isMain ? look.main : Fill(look.tint, look.ink);
     return TapArea(
       onTap: onTap,
-      label: name,
+      label: label ?? name,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
         child: Align(

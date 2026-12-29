@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -645,6 +647,22 @@ void main() {
         'Add an entry': _area('Add an entry'),
       });
       await _staysPut(tester, 'expanding', () => _press(tester, 'Expand the menu'), places);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the keys window and answering with a key move nothing beside the Inbox on a computer', (tester) async {
+    for (final (size, text) in const [(Size(1280, 800), 1.0), (Size(1440, 900), 2.0)]) {
+      await openApp(tester, size: size, textScale: text, device: DeviceKind.computer);
+      await _press(tester, RegExp('^Inbox'));
+      await tester.pumpAndSettle();
+      final top = {'Later': _area('Later'), 'Keys': _area('Keys')};
+      await _staysPut(tester, 'the keys window', () async {
+        await _press(tester, 'Keys');
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      }, top);
+      await _staysPut(tester, 'answering with 1', () => tester.sendKeyEvent(LogicalKeyboardKey.digit1), top);
       await tester.pumpWidget(const SizedBox());
     }
   });
