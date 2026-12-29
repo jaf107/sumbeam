@@ -256,14 +256,16 @@ void main() {
     expect(button('A date you pick, 25 December 2023'), findsOneWidget);
   });
 
-  testWidgets('notifications can be turned off, and the time changed', (tester) async {
+  testWidgets('reminders can be turned on, and the time changed', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
-    await tap(tester, RegExp('^Notifications'));
-    await tap(tester, RegExp('^Ask me at'));
+    expect(find.text('3 of 4 on'), findsOneWidget);
+    await tap(tester, RegExp('^Reminders'));
+    expect(words('Made on this phone. Our server never sees them.'), findsOneWidget);
+    await tap(tester, RegExp('^At'));
     await _press(tester, '9:00 am');
-    expect(button('Ask me at, 9:00 am'), findsOneWidget);
-    await tap(tester, RegExp('^Your week in one line'));
+    expect(button('At, 9:00 am'), findsOneWidget);
+    await tap(tester, RegExp('^A bank goes quiet'));
     await tester.tap(button('Back'));
     await tester.pumpAndSettle();
     expect(find.text('All on'), findsOneWidget);
