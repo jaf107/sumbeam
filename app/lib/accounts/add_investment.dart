@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../look/words.dart';
 import '../money/changes.dart';
+import '../money/coming_up.dart';
 import '../money/investment.dart';
 import '../money/money_store.dart';
 import '../shared/ask_amount.dart';
@@ -10,6 +11,7 @@ import '../shared/segments.dart';
 import '../shared/text_box.dart';
 import '../shared/same_height.dart';
 import '../shared/typing_page.dart';
+import '../shared/when_sheet.dart';
 
 /// Asks for a new investment's kind and name, then how much was put in.
 class AddInvestment extends StatefulWidget {
@@ -33,17 +35,32 @@ class _AddInvestmentState extends State<AddInvestment> {
     final store = MoneyScope.read(context);
     final page = Navigator.of(context);
     final (name, kind) = (_name.text.trim(), _kind);
+    void add(Investment one) {
+      store.change(store.now.withInvestment(one), notice: '$name added');
+      page.pop();
+    }
+
+    final isFund = kind == InvestmentKind.providentFund;
     openFullPage(
       context,
       AskAmount(
         title: 'You put in, so far',
-        help: (_) => 'Everything you’ve paid into it. Profit goes in later.',
+        help: (_) => isFund ? 'From your last statement.' : 'Everything you’ve paid into it. Profit goes in later.',
         onSave: (putIn) {
-          store.change(
-            store.now.withInvestment(Investment(name: name, kind: kind, putIn: putIn)),
-            notice: '$name added',
+          final one = Investment(name: name, kind: kind, putIn: putIn);
+          if (!isFund) return add(one);
+          // The months after the statement are added by the app, so none is counted twice.
+          askPastMonth(
+            context,
+            title: 'As of which month?',
+            text: 'The month of that statement.',
+            today: store.now.today,
+            onChoose: (month) => askFundMonthly(
+              context,
+              one,
+              onChoose: (monthly, day) => add(one.withStatement(putIn, month, monthly: monthly, day: day)),
+            ),
           );
-          page.pop();
         },
       ),
     );
@@ -71,7 +88,11 @@ class _AddInvestmentState extends State<AddInvestment> {
         Segments(
           options: [for (final kind in InvestmentKind.values) Segment(kind, kind.name)],
           current: _kind,
-          onChoose: (kind) => setState(() => _kind = kind),
+          onChoose: (kind) => setState(() {
+            _kind = kind;
+            // Never over what the person typed.
+            if (kind == InvestmentKind.providentFund && _name.text.trim().isEmpty) _name.text = 'Provident fund';
+          }),
         ),
         TextBox(
           controller: _name,
@@ -83,4 +104,21 @@ class _AddInvestmentState extends State<AddInvestment> {
       ],
     );
   }
+}
+
+/// What goes into a provident fund each month. The day is asked only when no salary is tracked: with one, each salary
+/// that arrives adds it.
+void askFundMonthly(BuildContext context, Investment one, {required void Function(int monthly, int? day) onChoose}) {
+  final money = MoneyScope.read(context).now;
+  openFullPage(
+    context,
+    AskAmount(
+      title: '${one.name} each month',
+      help: (_) => 'Your share plus your employer’s.',
+      start: one.monthly,
+      onSave: (monthly) => money.salary != null
+          ? onChoose(monthly, null)
+          : askDateOfMonth(context, chosen: one.monthlyDay, onChoose: (day) => onChoose(monthly, day)),
+    ),
+  );
 }

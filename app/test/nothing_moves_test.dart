@@ -418,6 +418,23 @@ void main() {
     await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), above);
   });
 
+  _onEveryWindow('choosing the kind of a new investment moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    final add = RegExp('^Add an investment');
+    await _bring(tester, _area(add));
+    await _press(tester, add);
+    await tester.pumpAndSettle();
+    final page = {
+      'the kinds': _segments,
+      'the name': find.byType(TextBox),
+      'the button': find.text('Next, the amount'),
+    };
+    for (final kind in ['PF', 'Has an end', 'Other', 'Monthly']) {
+      await _staysPut(tester, kind, () => _press(tester, kind), page);
+    }
+  });
+
   _onEveryWindow('picking several entries in Activity moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, 'Activity');

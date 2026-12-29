@@ -1,4 +1,6 @@
 import 'days.dart';
+import 'entry.dart';
+import 'expected.dart';
 import 'taka.dart';
 
 enum InvestmentKind {
@@ -7,6 +9,9 @@ enum InvestmentKind {
 
   /// A farm project, FDR or Sanchayapatra.
   hasEnd('Has an end', 'It ends on a date, like a farm project, FDR or Sanchayapatra.'),
+
+  /// Taken from the salary before it reaches the bank, so no message shows it.
+  providentFund('PF', 'Taken from your salary before it reaches you.'),
   other('Other', 'Shares, gold or anything else you hold.');
 
   const InvestmentKind(this.name, this.help);
@@ -20,7 +25,7 @@ class Investment {
   const Investment({
     required this.name,
     required this.kind,
-    required this.putIn,
+    required int putIn,
     this.worth,
     this.checkedOn,
     this.monthly,
@@ -34,11 +39,31 @@ class Investment {
     this.partsBack = 0,
     this.paidOut,
     this.isHalal,
-  });
+    this.stoppedOn,
+    this.fromSalary = const [],
+  }) : _typedPutIn = putIn;
 
   final String name;
   final InvestmentKind kind;
-  final int putIn;
+
+  /// What the person typed or the server keeps. A provident fund's months since then come on top.
+  final int _typedPutIn;
+  int get putIn => _typedPutIn + fromSalary.fold(0, (sum, month) => sum + month.$2);
+
+  /// What is saved: never the months the app works out.
+  int get savedPutIn => _typedPutIn;
+
+  /// A provident fund: the month the person left the job. Nothing is added after it.
+  final DateTime? stoppedOn;
+
+  /// A provident fund: the months added since the month in [startedOn], the newest first. Worked out when the money is
+  /// read, never saved, so every device gets the same.
+  final List<(DateTime, int)> fromSalary;
+
+  bool get isProvidentFund => kind == InvestmentKind.providentFund;
+
+  /// With no day, a provident fund goes with each salary that arrived.
+  bool get followsSalary => isProvidentFund && monthlyDay == null;
 
   /// Typed by the person, since no message says it. Null until then.
   final int? worth;
@@ -108,6 +133,61 @@ class Investment {
 
   Investment withHalal(bool? isHalal) => _copy(isHalal: (isHalal,));
 
+  /// A provident fund: what the last statement says, as of the end of [month], and what goes in each month.
+  Investment withStatement(int putIn, DateTime month, {required int monthly, int? day}) => Investment(
+    name: name,
+    kind: kind,
+    putIn: putIn,
+    startedOn: DateTime.utc(month.year, month.month),
+    monthly: monthly,
+    monthlyDay: day,
+    isHalal: isHalal,
+  );
+
+  /// A new monthly amount, from this month on. The months before keep what they added.
+  Investment withFundMonthly(int monthly, int? day, DateTime today) => _copy(
+    typed: putIn,
+    fromSalary: const [],
+    startedOn: DateTime.utc(today.year, today.month),
+    monthly: monthly,
+    day: (day,),
+  );
+
+  /// The person left the job. What is in stays.
+  Investment stoppedAdding(DateTime today) => _copy(stopped: (today,));
+
+  /// The months of a provident fund after [startedOn], up to [today] or [stoppedOn]. With a day, every month on that day.
+  /// Following the salary, each month a salary arrived; a month it didn't come adds nothing.
+  Investment withMonthsAdded(List<Entry> entries, DateTime today) {
+    final (amount, from) = (monthly, startedOn);
+    if (!isProvidentFund || amount == null || from == null) return this;
+    final last = stoppedOn ?? today;
+    final after = DateTime.utc(from.year, from.month + 1);
+    bool counts(DateTime day) => !day.isBefore(after) && !day.isAfter(last);
+    final days = <DateTime>[];
+    if (monthlyDay case final date?) {
+      for (var month = after; !month.isAfter(last); month = DateTime.utc(month.year, month.month + 1)) {
+        final day = DateTime.utc(
+          month.year,
+          month.month,
+          date.clamp(1, DateTime.utc(month.year, month.month + 1, 0).day),
+        );
+        if (counts(day)) days.add(day);
+      }
+    } else {
+      final months = <(int, int)>{};
+      for (final e in [...entries]..sort((a, b) => a.day.compareTo(b.day))) {
+        if (e.kind == EntryKind.income &&
+            e.name == Expected.salary &&
+            counts(e.day) &&
+            months.add((e.day.year, e.day.month))) {
+          days.add(e.day);
+        }
+      }
+    }
+    return _copy(fromSalary: [for (final day in days.reversed) (day, amount)]);
+  }
+
   Investment finishedWith(int amount) => _copy(putIn: putIn + partsBack, paidOut: amount + partsBack);
 
   /// [end], [expected] and [isHalal] are wrapped in brackets, because null is a value there too.
@@ -123,16 +203,22 @@ class Investment {
     int? partsBack,
     int? paidOut,
     (bool?,)? isHalal,
+    (DateTime?,)? stopped,
+    List<(DateTime, int)>? fromSalary,
+    int? typed,
+    DateTime? startedOn,
+    (int?,)? day,
   }) => Investment(
     name: name,
     kind: kind,
-    putIn: putIn ?? this.putIn,
+    // [putIn] is the whole amount, as the screens show it. The months on top stay apart.
+    putIn: typed ?? (putIn == null ? _typedPutIn : putIn - this.putIn + _typedPutIn),
     worth: worth ?? this.worth,
     checkedOn: checkedOn ?? this.checkedOn,
     monthly: monthly ?? this.monthly,
-    monthlyDay: monthlyDay ?? this.monthlyDay,
+    monthlyDay: day == null ? monthlyDay ?? this.monthlyDay : day.$1,
     fromAccount: fromAccount ?? this.fromAccount,
-    startedOn: startedOn,
+    startedOn: startedOn ?? this.startedOn,
     endsOn: end == null ? endsOn : end.$1,
     endIsRough: end == null ? endIsRough : end.$2,
     expected: expected == null ? this.expected : expected.$1,
@@ -140,5 +226,7 @@ class Investment {
     partsBack: partsBack ?? this.partsBack,
     paidOut: paidOut ?? this.paidOut,
     isHalal: isHalal == null ? this.isHalal : isHalal.$1,
+    stoppedOn: stopped == null ? stoppedOn : stopped.$1,
+    fromSalary: fromSalary ?? this.fromSalary,
   );
 }

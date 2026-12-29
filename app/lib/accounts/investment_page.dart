@@ -95,14 +95,17 @@ class InvestmentPage extends StatelessWidget implements AboutOne {
       subtitle: _subtitle(one),
       children: [
         if (!one.isFinished)
-          one.kind == InvestmentKind.hasEnd
+          // A provident fund pays out once the person left the job.
+          one.kind == InvestmentKind.hasEnd || (one.isProvidentFund && one.stoppedOn != null)
               ? BigButton('It paid out', onTap: () => _paidOut(context, one))
               : BigButton('Update what it’s worth', onTap: () => askWorth(context, one)),
         ListCard(children: [const CardHeading('Details'), ..._details(context, one)]),
-        if (one.payments.isNotEmpty)
+        if (one.payments.isNotEmpty || one.fromSalary.isNotEmpty)
           ListCard(
             children: [
               const CardHeading('Payments in'),
+              for (final (day, amount) in one.fromSalary)
+                ListRow(icon: AppIcon.minus, name: day.longName, detail: 'From your salary', amount: showTaka(amount)),
               for (final (day, amount) in one.payments)
                 ListRow(
                   icon: AppIcon.minus,
@@ -116,6 +119,20 @@ class InvestmentPage extends StatelessWidget implements AboutOne {
         ListCard(
           children: [
             const CardHeading('This investment'),
+            if (one.isProvidentFund && one.stoppedOn == null && !one.isFinished)
+              ListRow(
+                icon: AppIcon.minus,
+                name: 'Stop adding each month',
+                detail: 'For when you leave the job',
+                hasArrow: true,
+                onTap: () {
+                  final store = MoneyScope.read(context);
+                  store.change(
+                    store.now.withInvestment(one.stoppedAdding(store.now.today)),
+                    notice: 'Nothing more is added to $name',
+                  );
+                },
+              ),
             ListRow(
               icon: AppIcon.trash,
               name: 'Stop tracking it',
@@ -174,6 +191,30 @@ class InvestmentPage extends StatelessWidget implements AboutOne {
       amount: showTaka(one.putIn),
       onTap: one.isFinished ? null : () => _askPutIn(context, one),
     ),
+    if (one.isProvidentFund)
+      ListRow(
+        icon: AppIcon.chart,
+        name: 'Each month',
+        detail: switch (one.monthlyDay) {
+          _ when one.stoppedOn != null => 'Stopped ${one.stoppedOn!.shortName}',
+          null => 'With your salary',
+          final day => 'On day $day, from your salary',
+        },
+        amount: one.monthly == null ? 'Add' : showTaka(one.monthly!),
+        onTap: one.stoppedOn != null
+            ? null
+            : () => askFundMonthly(
+                context,
+                one,
+                onChoose: (monthly, day) {
+                  final store = MoneyScope.read(context);
+                  store.change(
+                    store.now.withInvestment(one.withFundMonthly(monthly, day, store.now.today)),
+                    notice: 'Amount changed',
+                  );
+                },
+              ),
+      ),
     if (one.kind == InvestmentKind.monthly)
       ListRow(
         icon: AppIcon.chart,

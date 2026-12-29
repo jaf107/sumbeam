@@ -212,6 +212,38 @@ void main() {
     expect(words('৳241,400'), findsOneWidget);
   });
 
+  testWidgets('a provident fund is added from its statement, and each salary since then adds to it', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^Add an investment'));
+    await tap(tester, 'PF');
+    expect(find.text('Provident fund'), findsOneWidget, reason: 'the empty name box is filled in');
+    expect(find.text('Taken from your salary before it reaches you.'), findsOneWidget);
+    await tester.tap(button('Next, the amount'));
+    await tester.pumpAndSettle();
+    expect(find.text('From your last statement.'), findsOneWidget);
+    await _type(tester, '100000');
+    await tester.tap(button('Save'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'November');
+    expect(find.text('Your share plus your employer’s.'), findsOneWidget);
+    await _type(tester, '5000');
+    await tester.tap(button('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Provident fund added'), findsOneWidget, reason: 'no day is asked: the salary is tracked');
+    await tester.tap(button(RegExp('^Provident fund')).first);
+    await tester.pumpAndSettle();
+    expect(words('৳105,000'), findsWidgets, reason: 'the December salary added ৳5,000');
+    expect(find.text('From your salary'), findsOneWidget);
+    expect(find.text('With your salary'), findsOneWidget);
+    await tap(tester, RegExp('^Stop adding each month'));
+    expect(find.text('Nothing more is added to Provident fund'), findsOneWidget);
+    expect(button(RegExp('^Stop adding each month')), findsNothing);
+    expect(button('It paid out'), findsOneWidget, reason: 'the payout counts only its profit as income');
+    await tap(tester, 'Undo');
+    expect(button(RegExp('^Stop adding each month')), findsOneWidget);
+  });
+
   testWidgets('a card is picked from the list of banks, and the rest of what was typed names the card', (tester) async {
     await openApp(tester);
     await openAccounts(tester);

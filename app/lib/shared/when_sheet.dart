@@ -69,6 +69,28 @@ void _askDayIn(BuildContext context, DateTime month, {required DateTime today, r
   );
 }
 
+/// Asks for this month or one of the eleven before it, such as the month of a statement.
+Future<void> askPastMonth(
+  BuildContext context, {
+  required String title,
+  String? text,
+  required DateTime today,
+  required ValueChanged<DateTime> onChoose,
+}) => showChoices(
+  context,
+  title: title,
+  text: text,
+  choices: [
+    for (var i = 0; i < 12; i++)
+      if (DateTime.utc(today.year, today.month - i) case final month)
+        SheetChoice(
+          name: month.year == today.year ? month.monthName : '${month.monthName} ${month.year}',
+          icon: AppIcon.calendar,
+          onTap: () => onChoose(month),
+        ),
+  ],
+);
+
 /// Asks for a day that comes every month, from 1 to 31.
 Future<void> askDateOfMonth(
   BuildContext context, {

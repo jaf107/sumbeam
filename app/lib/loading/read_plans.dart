@@ -65,6 +65,7 @@ class ReadPlans {
       kind: switch (row.text('kind')) {
         'monthly' => InvestmentKind.monthly,
         'has_end' => InvestmentKind.hasEnd,
+        'provident_fund' => InvestmentKind.providentFund,
         _ => InvestmentKind.other,
       },
       // What came back early is no longer in, until it is over and everything is added up.
@@ -77,6 +78,7 @@ class ReadPlans {
       monthlyDay: row.amount('monthly_day'),
       fromAccount: _accounts[row['account_id']],
       startedOn: row.date('started_on'),
+      stoppedOn: row.date('stopped_on'),
       endsOn: row.date('ends_on'),
       endIsRough: row.yes('end_is_rough'),
       expected: row.amount('expected_minor'),

@@ -30,7 +30,8 @@ MyMoney readMoney(Tables tables, {required DateTime today}) {
     settings: readSettings(tables),
     sources: readSources(tables, all, today),
     bills: plans.bills,
-    investments: plans.investments,
+    // ponytail: worked out when the money is read or the fund changes. A salary confirmed now shows after the next load.
+    investments: [for (final one in plans.investments) one.withMonthsAdded(all, today)],
     asksAgainOn: plans.asksAgainOn,
   );
   return money.copyWith(expected: plans.expected(money.mainAccount));

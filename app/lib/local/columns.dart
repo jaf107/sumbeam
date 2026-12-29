@@ -206,6 +206,7 @@ const columns = <String, Map<String, String?>>{
     'asks_again_on': null,
     'put_in_minor': '0',
     'came_back_minor': '0',
+    'stopped_on': null,
   },
   'messages': {
     'id': 'id',
