@@ -36,13 +36,14 @@ const rows = (who: string): Record<string, string> => ({
   devices: `(user_id, name, platform, session_id) values ('${who}', 'Phone', 'iphone', '${id(who, 7)}')`,
   gmail_connections: `(user_id, email, token_secret_id) values ('${who}', 'a@example.com', '${id(who, 8)}')`,
   sms_keys: `(user_id, fingerprint) values ('${who}', '${who}')`,
+  device_gmail_keys: `(user_id, token_hash) values ('${who}', '${who}')`,
   gmail_states: `(user_id, state, expires_at) values ('${who}', '${who}', now())`,
   locked_changes: `(user_id, device_id, box, key_check) values ('${who}', '${id(who, 9)}', 'locked', 'check')`,
   locked_keys: `(user_id, locked, key_check) values ('${who}', '{}', 'check')`,
   device_handoffs: `(id, user_id, box) values ('${id(who, 10)}', '${who}', 'locked')`,
 });
 
-const serverOnly = ['gmail_connections', 'gmail_states', 'sms_keys'];
+const serverOnly = ['device_gmail_keys', 'gmail_connections', 'gmail_states', 'sms_keys'];
 
 /** Runs one statement as the app would for this person, and undoes it. */
 async function as(who: string | null, sql: string): Promise<{ rows: any[]; changed: number } | 'refused'> {

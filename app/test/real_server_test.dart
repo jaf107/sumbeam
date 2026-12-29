@@ -103,7 +103,7 @@ void main() {
   );
 
   setUp(() async {
-    supabase = await SmallSupabase.start(8764);
+    supabase = await SmallSupabase.start();
     internet = _Internet();
     kept = KeptWhileOpen();
     copy = CopyWhileOpen();
@@ -342,6 +342,7 @@ void main() {
     );
     expect((await waiting)!.name, 'SamplePay');
     expect(store.now.entries.single.name, 'SAMPLE SHOP');
+    expect(await server.hadOldShortcut(), isTrue);
   });
 
   group('without internet', () {

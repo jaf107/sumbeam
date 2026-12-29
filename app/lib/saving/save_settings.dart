@@ -1,5 +1,6 @@
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../notify/reminder_list.dart';
 import '../settings/settings.dart';
 import 'change.dart';
 
@@ -25,8 +26,10 @@ List<Change> saveSettings(MyMoney before, MyMoney after, String now) {
         'ask_cash_weekly': settings.asksAboutCash,
         'ask_worth_monthly': settings.asksWorth,
         'notices': [for (final notice in settings.notices) notice.name],
+        'summary_time': _clock(settings.asksAt),
         'not_monthly': settings.notMonthly.toList(),
         'not_trips': settings.notTrips.toList(),
+        'not_quiet': settings.notQuiet.toList(),
         'salary_answered': settings.hasSaidSalary,
         'inbox_filters': [for (final filter in settings.inboxFilters) EnumName(filter).name],
         'logo_colours': EnumName(settings.logoColours).name,
@@ -57,4 +60,10 @@ List<Change> saveSettings(MyMoney before, MyMoney after, String now) {
         else
           Change.delete('shops', {'name': shop.toUpperCase()}),
   ];
+}
+
+/// "9:00 pm" becomes "21:00:00".
+String _clock(String time) {
+  final (hour, minute) = clockTime(time);
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}:00';
 }

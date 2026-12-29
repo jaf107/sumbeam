@@ -1,8 +1,10 @@
+import 'package:flutter/widgets.dart';
 import 'package:web/web.dart';
 
 import 'kept_on_phone.dart';
 
-Future<KeptOnPhone> keptHere() async => _KeptInBrowser();
+/// A browser never keeps it shut, so [whileShut] is never called.
+Future<KeptOnPhone> keptHere({void Function(VoidCallback tryAgain)? whileShut}) async => _KeptInBrowser();
 
 /// Only pages from Sumbeam's own address can read this, and `web/_headers` lets no other site's code run there.
 class _KeptInBrowser implements KeptOnPhone {

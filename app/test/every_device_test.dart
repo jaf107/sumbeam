@@ -4,7 +4,9 @@ import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/settings/notices_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -33,6 +35,9 @@ const _screens = {
   'iPad': Size(820, 1180),
   'iPad Pro 13': Size(1024, 1366),
 };
+
+/// The Mac app's smallest window (macos/Runner/MainFlutterWindow.swift) and a large one.
+const _macWindows = {'the smallest Mac window': Size(400, 600), 'a large Mac window': Size(1440, 900)};
 
 const _found = Account(
   name: 'Bank A',
@@ -127,6 +132,13 @@ void main() {
   setUpAll(loadFonts);
   WidgetController.hitTestWarningShouldBeFatal = true;
 
+  for (final MapEntry(key: name, value: window) in _macWindows.entries) {
+    testWidgets(name, (tester) async {
+      await _wholeSetup(tester, window, DeviceKind.computer);
+      await _everyTab(tester);
+    });
+  }
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;
@@ -195,6 +207,13 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Select');
         await _fits(tester, 'several picked');
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Choose');
+        // On a short screen the bar covers it, as in Activity, so it is pressed without a finger.
+        tester.widget<TapArea>(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Choose all'))).onTap();
+        await tester.pumpAndSettle();
+        await _fits(tester, 'several chosen');
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole, data: withTrip);
         await tester.tap(button('Activity').hitTestable().last);
@@ -213,6 +232,68 @@ void main() {
         }
         expect(words('Were you on a trip?'), findsOneWidget);
         await _fits(tester, 'the trip question');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withQuiet);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        expect(words('No messages from Sample Bank for 9 days'), findsOneWidget);
+        await _fits(tester, 'the quiet bank question');
+        // A wide window has its page open beside the list already.
+        if (button(RegExp('^Last message')).evaluate().isEmpty) {
+          await _tapAndLook(tester, RegExp('^No messages from Sample Bank'));
+        }
+        await _fits(tester, 'the quiet bank page');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, lent and borrowed', (tester) async {
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).first, 'Sample Friend');
+        await tester.pumpAndSettle();
+        await tap(tester, RegExp('^Sample Friend, Lent'));
+        await _fits(tester, 'a lent entry');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        Finder area(String start) => find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start)).last;
+        Future<void> press(String start) async {
+          final found = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(start));
+          final list = find.ancestor(of: find.byType(TodoCard).first, matching: find.byType(Scrollable)).first;
+          for (var i = 0; i < 30 && found.evaluate().isEmpty; i++) {
+            await tester.drag(list, const Offset(0, -150), warnIfMissed: false);
+            await tester.pumpAndSettle();
+          }
+          await Scrollable.ensureVisible(tester.element(area(start)), alignment: 0.5);
+          await tester.pumpAndSettle();
+          await tester.tap(area(start));
+          await tester.pumpAndSettle();
+        }
+
+        await press('Yes, paid back');
+        await _fits(tester, 'a friend paid back');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await press('Sample Friend paying back');
+        await _fits(tester, 'whether a friend paid back');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withLoan);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        final lookBack = button('Look back at other months').hitTestable();
+        await tester.tap(lookBack.evaluate().isEmpty ? button('Months').hitTestable().last : lookBack.last);
+        await tester.pumpAndSettle();
+        final owed = button(RegExp('^Owed to you'));
+        final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+        for (var i = 0; i < 30 && owed.evaluate().isEmpty; i++) {
+          await tester.drag(page, const Offset(0, -150), warnIfMissed: false);
+          await tester.pumpAndSettle();
+        }
+        expect(owed, findsOneWidget);
+        await _fits(tester, 'what is owed');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
@@ -242,6 +323,28 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, SMS by email', (tester) async {
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester, gmailWorks: false);
+        await _fits(tester, 'Connect Gmail first');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester);
+        await _fits(tester, 'Send bank SMS to your Gmail');
+        await _tapAndLook(tester, 'Done, wait for one');
+        expect(button('Continue'), findsOneWidget, reason: 'the SMS arrived');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, reminders', (tester) async {
+        await openApp(tester, size: whole, reminders: FakePhone());
+        await _fits(tester, 'Allow reminders?');
+        await _tapAndLook(tester, 'Not now');
+        openPage(tester.element(find.byType(Navigator).last), const NoticesPage());
+        await tester.pumpAndSettle();
+        await _fits(tester, 'Reminders');
+        await _tapAndLook(tester, RegExp('^At'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a device', (tester) async {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
@@ -251,6 +354,21 @@ void main() {
         await _tapAndLook(tester, 'No other device? Use your recovery key');
         await _typeWithKeyboard(tester, MadeUpServer.paperKey);
         await _closeKeyboard(tester);
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, unlocking after a restart and moving the money here', (
+        tester,
+      ) async {
+        await openApp(tester, size: whole);
+        await openUnlockOnce(tester);
+        await _fits(tester, 'Unlock your iPhone once');
+        final step = ValueNotifier(moveSteps.first);
+        await openMoveHere(tester, step);
+        for (final shown in moveSteps) {
+          step.value = shown;
+          await tester.pumpAndSettle();
+          await _fits(tester, 'Moving your money here, ${shown.runtimeType}');
+        }
       });
     }
   }

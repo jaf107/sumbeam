@@ -7,12 +7,10 @@ import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
-import '../money/taka.dart';
 import '../server/email_start.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
-import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
 import '../shared/small_parts.dart';
@@ -94,7 +92,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     final index when index >= SetupStep.newHere.index => SetupStep.newHere,
     _ => null,
   };
-  String _smsAccount = '';
 
   bool get _isSigningIn => _step == SetupStep.welcome || _step == SetupStep.signIn;
 
@@ -140,7 +137,6 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     SetupStep.otherMailbox ||
     SetupStep.whichAccounts => SetupStep.gmail,
     SetupStep.sms => SetupStep.everythingIsBack,
-    SetupStep.smsWorks => SetupStep.sms,
   };
 
   VoidCallback? get _onBack => _before.isEmpty && _stepBefore == null ? null : _back;
@@ -200,8 +196,8 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   void _smsArrived(Account account) {
     final store = MoneyScope.read(context);
     store.change(store.now.withSmsFrom(account));
-    _smsAccount = account.name;
-    _go(SetupStep.smsWorks);
+    store.say('${account.name} is connected');
+    widget.onDone();
   }
 
   void _smsLater() {
@@ -418,29 +414,13 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         ],
       ),
       SetupStep.whichAccounts => WhichAccountsPage(onBack: _back, onContinue: widget.onDone),
-      SetupStep.sms => SmsSetup(canPassSms: _isIphone, onBack: _back, onDone: _smsArrived, onLater: _smsLater),
-      SetupStep.smsWorks => SetupPage(
+      SetupStep.sms => SmsSetup(
+        canPassSms: _isIphone,
+        gmailWorks: _gmailWorks,
+        onConnectGmail: _connectGmail,
         onBack: _back,
-        icon: AppIcon.check,
-        title: '$_smsAccount is connected',
-        text: _isIphone
-            ? 'New SMS will reach Sumbeam by themselves from now on.'
-            : 'Paste a new one under SMS in Settings whenever you like.',
-        buttons: [BigButton('Continue', onTap: widget.onDone)],
-        children: [
-          if (money.accountCalled(_smsAccount) case final account?)
-            ListCard(
-              children: [
-                ListRow(
-                  picture: AccountIcon(account),
-                  name: account.name,
-                  detail: 'From your latest SMS',
-                  amount: account.amount == null ? '' : showTaka(account.amount!),
-                  hasLine: false,
-                ),
-              ],
-            ),
-        ],
+        onDone: _smsArrived,
+        onLater: _smsLater,
       ),
     };
   }

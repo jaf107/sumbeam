@@ -23,5 +23,4 @@ enum SetupStep {
 
   // SMS, only for someone who is back on another phone
   sms,
-  smsWorks,
 }

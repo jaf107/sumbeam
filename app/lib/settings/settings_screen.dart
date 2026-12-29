@@ -62,7 +62,7 @@ class SettingsScreen extends StatelessWidget {
               hasLine: false,
             ),
             _row(context, AppIcon.wallet, 'Your money', 'Salary, bills, categories', const YourMoneyPage()),
-            _row(context, AppIcon.bell, 'Notifications', _notices(settings.notices.length), const NoticesPage()),
+            _row(context, AppIcon.bell, 'Reminders', _notices(remindersOn(settings)), const NoticesPage()),
             _row(context, AppIcon.paint, 'Appearance', 'Theme and icons', const AppearancePage()),
             _row(context, AppIcon.lock, 'Privacy and security', 'Your data', const PrivacyAndSecurityPage()),
           ],
@@ -92,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
 
   String _notices(int on) => switch (on) {
     0 => 'Off',
-    _ when on == NoticeAbout.values.length => 'All on',
-    _ => '$on of ${NoticeAbout.values.length} on',
+    _ when on == reminderSwitches.length => 'All on',
+    _ => '$on of ${reminderSwitches.length} on',
   };
 }

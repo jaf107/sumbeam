@@ -13,6 +13,7 @@ import 'package:sumbeam/money/expected.dart';
 import 'package:sumbeam/money/fee_year.dart';
 import 'package:sumbeam/money/halal.dart';
 import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/money/loans.dart';
 import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/money/plan_changes.dart';
@@ -48,7 +49,7 @@ void main() {
   }
 
   setUp(() async {
-    supabase = await SmallSupabase.start(8765);
+    supabase = await SmallSupabase.start();
     calls = supabase.calls();
     await load();
     await change(
@@ -84,7 +85,7 @@ void main() {
     final shown = money;
     String line(Entry e) => [
       e.id, e.kind, e.day, e.name, e.category, e.wholeAmount, e.paidBack, e.account, e.toAccount, e.note, //
-      e.source, e.interest, e.fee, e.wasExpected, e.labels, e.foreign?.text, e.isRough,
+      e.source, e.interest, e.fee, e.wasExpected, e.labels, e.foreign?.text, e.isRough, e.loan,
     ].join(' | ');
     final (before, known) = (amounts(), saved);
     await load();
@@ -98,6 +99,18 @@ void main() {
 
   /// What the server has, without forgetting what the person can still undo.
   Future<MyMoney> loadedNow() async => readMoney(await loadTables(calls), today: today);
+
+  test('a loan and a part payback come back the same, and the amounts move once', () async {
+    await change(money.withEntry(entry('Sample Friend')));
+    await change(money.withEntry(entry('Sample Friend', kind: EntryKind.income, amount: 20000)));
+    Entry named(EntryKind kind) => money.entries.firstWhere((e) => e.kind == kind);
+    await change(money.withLoan(named(EntryKind.spent), Loan.lent));
+    await change(money.withPayback(named(EntryKind.spent), named(EntryKind.income)));
+    expect((money.owedToYou, amounts()['Bank']), (30000, 970000));
+    final loaded = await expectSameAfterLoading();
+    expect(loaded.owedToYou, 30000);
+    expect(loaded.counted, isEmpty);
+  });
 
   test('new entries of every kind come back the same, and so do the amounts', () async {
     await change(money.withEntry(entry('Shop')));

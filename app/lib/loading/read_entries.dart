@@ -98,6 +98,7 @@ class ReadEntries {
         'other_fee' => Fee.other,
         _ => null,
       },
+      loan: Loan.values.asNameMap()[label],
     );
   }
 

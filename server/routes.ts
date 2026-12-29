@@ -1,7 +1,7 @@
 import type { Db } from './db.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
-import type { Seal } from './seal.ts';
+import { toHex, type Seal } from './seal.ts';
 import { chooseStart, countOlder, readAgain, readStart, startStatus } from './start_day.ts';
 import { syncUser } from './sync.ts';
 import { json } from './web.ts';
@@ -72,6 +72,14 @@ async function route(req: Request, env: Env): Promise<Response> {
     case 'POST /pass': { // the device keeps the refresh token, and only borrows our client secret to swap it
       const { refreshToken } = await req.json().catch(() => ({})) as { refreshToken?: unknown };
       if (typeof refreshToken !== 'string' || !refreshToken) return json({ error: 'bad_request' }, 400);
+      // Only a token that /finish gave this person, so a token taken from a device can't be used from another account.
+      const [key] = await env.db.query<{ passes: number }>(
+        `update public.device_gmail_keys set
+           passes = case when counted_from < now() - interval '1 hour' then 1 else passes + 1 end,
+           counted_from = case when counted_from < now() - interval '1 hour' then now() else counted_from end
+         where user_id = $1 and token_hash = $2 returning passes`, [userId, await sha256(refreshToken)]);
+      if (!key) return json({ error: 'reconnect' }, 409);
+      if (key.passes > PASSES_AN_HOUR) return json({ error: 'try_again' }, 429);
       return json(await env.google.pass(refreshToken));
     }
     case 'POST /sync':
@@ -88,6 +96,11 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   return json({ error: 'not_found' }, 404);
 }
+
+/** A device asks about once an hour, when its pass ends. */
+const PASSES_AN_HOUR = 20;
+
+const sha256 = async (text: string) => toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 function callback(url: URL, appUrl: string): Response {
   const target = new URL(appUrl);
@@ -108,7 +121,12 @@ async function finish(req: Request, env: Env, userId: string): Promise<Response>
   if (!tokens.scope?.split(' ').includes(SCOPE) || !tokens.refresh_token) return json({ error: 'permission_missing' }, 400);
   const email = await env.google.email(tokens.access_token);
   // The device reads Gmail itself, so the token goes back to it and nothing is kept here.
-  if (keep === 'device') return json({ email, refreshToken: tokens.refresh_token });
+  // Only its sha256 is kept, so /pass can tell it was given to this person.
+  if (keep === 'device') {
+    await env.db.query('insert into public.device_gmail_keys (user_id, token_hash) values ($1, $2) on conflict do nothing',
+      [userId, await sha256(tokens.refresh_token)]);
+    return json({ email, refreshToken: tokens.refresh_token });
+  }
   await env.db.transaction(async (tx) => {
     const [secret] = await tx.query<{ id: string }>('select vault.create_secret($1) as id', [tokens.refresh_token]);
     await tx.query(

@@ -65,6 +65,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
+| P24 | After a restart, while the iPhone keeps Sumbeam's key closed, show "Unlock your iPhone once" as a whole page, never a banner over Home. It leaves by itself once the key can be read, and never makes or replaces a key. | Decided |
+| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. | Decided |
 
 ### Messages the app can’t read
 
@@ -184,7 +186,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C16 | Compare each balance a bank states with the one the app expects. Ask about any gap. | Decided |
 | C17 | Notice when a balance goes back up by exactly a recent charge, and ask if it failed. Banks may send no message for this. | Decided |
 | C18 | Never count a card’s unused limit as the person’s money. | Decided |
-| C19 | Say so when a bank’s messages stop arriving. | Decided |
+| C19 | Say so when a bank’s messages stop arriving: ask in the Inbox when a bank with at least 6 days of messages has been quiet for 3 times its usual gap, and at least 7 days. One question per bank and way (email or SMS). "I didn't use it" waits for a new quiet spell; "Stop asking" and removed accounts never ask. | Decided |
 
 ### Asking and correcting
 
@@ -201,6 +203,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C28 | Ask for every shop's category on one page, "Pick categories", in "Finish setting up". Keep shop questions out of the Inbox while more than 5 shops wait. | Decided |
 | C29 | Let the person pick several entries or shops and give them one category, or several entries one label. | Decided |
 | C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones, and remember a "No". | Decided |
+| C32 | Let the person choose several Inbox questions and give them one answer that all of them share, exactly as if each was answered by hand. After one answer, offer the same for the other open questions from that shop. Undo takes all of them back. | Decided |
 
 ### How good it must be
 
@@ -418,7 +421,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | No. | The app must | Status |
 | --- | --- | --- |
 | T5 | Label money in as salary, side income, gift, insurance claim, scholarship or other. | Decided |
-| T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. | Decided |
+| T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. A payback in parts takes off what is still owed. When money comes from the same person and fits what is owed, the Inbox asks whether it is a payback. Home or Months shows "Owed to you" and "You owe". | Built |
 | T12 | Let the person mark a cost as work, to be paid back by the office. Until the office pays, show it as money owed, not as spending. Join the office's payment to it as in C12. | Decided |
 | T13 | Let the person split an entry into parts, each with its own amount and category, and link a part to another entry. The parts add up to the entry. | Decided |
 
@@ -480,3 +483,4 @@ Home answers “what do I have, and where did it go?” at a glance. The prototy
 | N2 | Send one summary a day of Inbox questions, only when there are some. Bill reminders and expected money that arrives or is late are sent on their own. | Decided |
 | N20 | Let the person choose the time of that summary, and turn off each kind of notification. | Decided |
 | N21 | Tell the person when Gmail or SMS stops working, because entries would be missed. | Decided |
+| N24 | Make reminders on the phone or Mac, never on our server: bills 1 day before, money that is late, the Inbox once a day, and a bank that goes quiet (off unless turned on). Ask with Sumbeam's own sheet first, and ask the system only after "Allow". On the web, keep the switches and say that reminders work in the phone and Mac apps. | Decided |

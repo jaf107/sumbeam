@@ -36,7 +36,7 @@ void main() {
   Future<List<Object?>> lunch(DeviceCalls device) async =>
       await device.get('/rest/v1/shown_entries?select=party,note&id=eq.$_lunch') as List;
 
-  setUp(() async => supabase = await SmallSupabase.start(8771));
+  setUp(() async => supabase = await SmallSupabase.start());
   tearDown(() => supabase.stop());
 
   test('an entry goes from one device to the other, and the server keeps only locked boxes', () async {

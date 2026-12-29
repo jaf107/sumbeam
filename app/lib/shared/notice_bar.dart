@@ -51,18 +51,20 @@ class _NoticeBarState extends State<NoticeBar> {
           Expanded(
             child: Semantics(liveRegion: true, child: Paragraph(notice, color: look.page)),
           ),
-          if (store.canUndo)
-            TapArea(
-              onTap: store.undo,
-              label: 'Undo',
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
-                alignment: Alignment.center,
-                child: Words('Undo', heavy: true, color: look.page),
-              ),
-            ),
+          if (store.yes case final yes?) _button(look, 'Yes', yes),
+          if (store.canUndo) _button(look, 'Undo', store.undo),
         ],
       ),
     );
   }
+
+  Widget _button(Look look, String name, VoidCallback onTap) => TapArea(
+    onTap: onTap,
+    label: name,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
+      alignment: Alignment.center,
+      child: Words(name, heavy: true, color: look.page),
+    ),
+  );
 }

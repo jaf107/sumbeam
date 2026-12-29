@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/kept/move_here_page.dart';
+import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/lock/unlock_once_page.dart';
 import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/app.dart';
@@ -15,15 +18,19 @@ import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/money/loans.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/setup/sms_setup.dart';
 import 'package:sumbeam/recovery/way_back_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/money/taka.dart';
+import 'package:sumbeam/notify/phone_reminders.dart';
+import 'package:sumbeam/notify/reminder_list.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
 Future<void> loadFonts() async {
@@ -46,6 +53,10 @@ Future<void> openApp(
   double textScale = 1,
   Lock? lock,
   DeviceKind device = DeviceKind.iphoneIcon,
+  Server? server,
+
+  /// Given, the sheet that asks about reminders comes first, as on a new phone.
+  PhoneReminders? reminders,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -61,10 +72,11 @@ Future<void> openApp(
   final start = data ?? december;
   await tester.pumpWidget(
     SumbeamApp(
-      server: MadeUpServer(speed: Duration.zero),
+      server: server ?? MadeUpServer(speed: Duration.zero),
       device: device,
       lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
+      reminders: reminders,
     ),
   );
   await tester.pumpAndSettle();
@@ -120,6 +132,39 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Invented: ৳5,000 lent to a friend on 14 Dec, and ৳2,000 from the same friend today, which the Inbox asks about.
+final lentToFriend = Entry(
+  id: 'lent',
+  kind: EntryKind.spent,
+  day: day(2026, 12, 14),
+  name: 'SAMPLE FRIEND',
+  category: 'Not sorted',
+  amount: taka(5000),
+  account: 'bKash',
+  source: EntrySource.sms,
+  loan: Loan.lent,
+);
+
+final fromFriend = Entry(
+  id: 'from friend',
+  kind: EntryKind.income,
+  day: december.today,
+  name: 'SAMPLE FRIEND',
+  category: 'Income',
+  amount: taka(2000),
+  account: 'bKash',
+  source: EntrySource.sms,
+);
+
+/// December with the loan above, and its question in the Inbox. The money from the friend waits there.
+final withLoan = december.copyWith(
+  entries: [...december.entries, lentToFriend],
+  questions: [
+    ...december.questions,
+    ...paybackQuestions([lentToFriend, fromFriend]),
+  ],
+);
+
 final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 
 /// December with seven shops that have no category yet, so "Pick categories" is a step of the setup.
@@ -162,6 +207,28 @@ final withTrip = december.copyWith(
     _abroad('trip 4', day(2026, 11, 1), 'SAMPLE CAFE', 30),
     _abroad('music 1', day(2026, 10, 25), 'SAMPLE MUSIC', 20),
     _abroad('music 2', day(2026, 11, 25), 'SAMPLE MUSIC', 20),
+  ],
+);
+
+/// December with a bank that emailed every 2 days until 16 Dec, and has been quiet for 9 days since.
+final withQuiet = december.copyWith(
+  accounts: [
+    ...december.accounts,
+    const Account(name: 'Sample Bank', kind: AccountKind.bank, amount: null),
+  ],
+  entries: [
+    ...december.entries,
+    for (var d = day(2026, 11, 2); !d.isAfter(day(2026, 12, 16)); d = d.plusDays(2))
+      Entry(
+        id: 'quiet ${d.toIso8601String()}',
+        kind: EntryKind.spent,
+        day: d,
+        name: 'SAMPLE SHOP',
+        category: 'Food',
+        amount: taka(100),
+        account: 'Sample Bank',
+        source: EntrySource.email,
+      ),
   ],
 );
 
@@ -250,4 +317,72 @@ Future<void> openNewDevice(WidgetTester tester) async {
 Future<void> openAddDevice(WidgetTester tester) async {
   openFullPage(tester.element(find.byType(Navigator).first), AddDevicePage(onBack: () {}));
   await tester.pumpAndSettle();
+}
+
+/// Opens the iPhone's SMS setup over the app, as Settings does.
+Future<void> openSmsSetup(WidgetTester tester, {bool gmailWorks = true}) async {
+  final page = SmsSetup(
+    canPassSms: true,
+    gmailWorks: gmailWorks,
+    onConnectGmail: () {},
+    onBack: () {},
+    onDone: (_) {},
+    onLater: () {},
+  );
+  openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Unlock your iPhone once" over the app.
+Future<void> openUnlockOnce(WidgetTester tester, {VoidCallback? onTryAgain}) async {
+  openFullPage(tester.element(find.byType(Navigator).first), UnlockOncePage(onTryAgain: onTryAgain ?? () {}));
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Moving your money here" over the app, at [step]. Change [step] to move it on.
+Future<void> openMoveHere(WidgetTester tester, ValueNotifier<MoveStep> step) async {
+  void nothing() {}
+  openFullPage(
+    tester.element(find.byType(Navigator).first),
+    MoveHerePage(
+      step: step,
+      onUnlock: nothing,
+      onStart: nothing,
+      onTryAgain: nothing,
+      onStop: nothing,
+      onOpen: nothing,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Every step of the move, with invented numbers.
+const moveSteps = <MoveStep>[
+  UnlockToMove(),
+  ReadyToMove(),
+  Moving(MovePart.downloading, share: 0.4, done: 2420, total: 3900),
+  Moving(MovePart.locking, share: 0.8),
+  Moving(MovePart.checking, share: 0.95),
+  Moving(MovePart.checking, share: 0.95, isPaused: true),
+  MoveStopped(0.62),
+  Moved(entries: 347, accounts: 9),
+];
+
+/// Writes down what Sumbeam hands to the phone, instead of handing it over.
+class FakePhone implements PhoneReminders {
+  final plans = <List<Reminder>>[];
+  final shown = <String>[];
+  var asked = 0;
+
+  @override
+  Future<bool> ask() async {
+    asked++;
+    return true;
+  }
+
+  @override
+  Future<void> plan(List<Reminder> reminders) async => plans.add(reminders);
+
+  @override
+  Future<void> showNow(String title, String text) async => shown.add(text);
 }

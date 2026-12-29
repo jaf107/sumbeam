@@ -8,6 +8,8 @@ Built with Flutter 3.50. The screens work, with made-up data.
 | Test it | `flutter test` |
 | Tidy the code | `dart format --page-width 120 .` |
 
+Tests that need a server start `dev/small_supabase.ts` through `test/small_supabase.dart`. It takes a free port each time, so two test runs on one machine never meet. Don't give it a fixed port.
+
 While `flutter run` is open, save a file and press `r`. The change shows in about a second.
 
 ## Where to start reading
@@ -83,3 +85,15 @@ Signing in with Google opens Apple's own sign-in window (`SignInWindow` in `ios/
 1. Put your Apple team ID in `ios/Flutter/Signing.xcconfig` as `DEVELOPMENT_TEAM = <team id>`. Git ignores that file. Don't choose the team in Xcode's Signing page, because Xcode then writes it into the project, which is public.
 2. Plug in the iPhone and run `flutter run` to see the invented data. Add `--dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` for the real server.
 3. To test the phone's locked database on the iPhone with invented data, build `flutter build ios --release -t integration_test/phone_database_test.dart`. Install it with `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`, and open it with `xcrun devicectl device process launch --device <id> app.sumbeam`. After about 20 seconds, fetch the result with `xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier app.sumbeam --source "Library/Application Support/phone-test-result.txt" --destination result.txt`. It says `passed`, or why it failed. `flutter test -d` doesn't work while the iPhone is connected without a cable. This test app replaces the installed Sumbeam, so put the real build back afterwards.
+
+## The Mac app
+
+It is the iPhone app on a Mac: the same `_phone.dart` files, the Keychain and the locked database. The window opens wide, with the menu on the left. `lib/setup/this_device_phone.dart` tells the setup that it is a computer. Signing in with Google uses the same Apple sign-in window as the iPhone (`SignInWindow` in `macos/Runner/MainFlutterWindow.swift`). The window can't get smaller than 400 by 600, the smallest one `test/every_device_test.dart` checks.
+
+The app runs in Apple's App Sandbox. It may only reach the internet and its own Keychain group (`macos/Runner/*.entitlements`). The Keychain group needs a signed app, so even a test build needs your Apple team.
+
+1. Put your Apple team ID in `macos/Flutter/Signing.xcconfig` as `DEVELOPMENT_TEAM = <team id>` and, on the next line, `CODE_SIGN_IDENTITY = Apple Development`. Git ignores that file.
+2. The first time only, let Xcode make the Mac's signing profile: in `macos/`, run `xcodebuild -workspace Runner.xcworkspace -scheme Runner -allowProvisioningUpdates -derivedDataPath ../build/macos -quiet`.
+3. `flutter run -d macos` opens it with the invented data. Add `--dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` for the real server.
+4. `flutter build macos --dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` builds `build/macos/Build/Products/Release/Sumbeam.app`. Drag it into Applications.
+5. `flutter test -d macos integration_test` tests the Keychain and the locked database on the Mac, with invented data. The test app has the same name as Sumbeam, but uses its own Keychain account and its own folder.

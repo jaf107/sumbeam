@@ -395,9 +395,6 @@ class RealServer implements Server {
 
   // SMS
 
-  /// The newest SMS there was when the person got their key, so only one after that counts as the first.
-  String? _lastSms;
-
   static const _newestSms = '/rest/v1/messages?select=id&channel=eq.sms&order=received_at.desc,id&limit=1';
 
   Future<String?> _findNewestSms() async => switch (await _calls.get(_newestSms)) {
@@ -406,21 +403,44 @@ class RealServer implements Server {
   };
 
   @override
-  Future<String> newSmsKey() async {
-    _lastSms = await _findNewestSms();
-    return switch (await _calls.post('/functions/v1/sms/key')) {
-      {'key': final String key} => key,
-      _ => throw ServerProblem.noInternet,
-    };
-  }
+  Future<String> newSmsKey() async => switch (await _calls.post('/functions/v1/sms/key')) {
+    {'key': final String key} => key,
+    _ => throw ServerProblem.noInternet,
+  };
+
+  /// `server/sms.ts` saves an SMS the moment it comes, so its time is when it was saved. An SMS that comes as an email
+  /// is read later, at least seconds after the time the email gives.
+  // ponytail: a pasted SMS looks the same, so someone who only pasted is told about the old Shortcut too. The app may
+  // not read external_id, which tells them apart; a server answer would.
+  @override
+  Future<bool> hadOldShortcut() async =>
+      switch (await _calls.get('/rest/v1/messages?select=received_at,created_at&channel=eq.sms')) {
+        final List<Object?> rows => rows.any(
+          (row) => switch (row) {
+            {'received_at': final String came, 'created_at': final String saved} =>
+              DateTime.parse(saved).difference(DateTime.parse(came)).inSeconds.abs() < 2,
+            _ => false,
+          },
+        ),
+        _ => false,
+      };
 
   @override
   Future<Account?> firstSms() async {
+    // Only an SMS newer than the newest one now counts.
+    String? last;
+    try {
+      last = await _findNewestSms();
+    } on ServerProblem {
+      // Then any SMS counts, which is still one that came.
+    }
     for (var i = 0; i < 150; i++) {
       try {
+        // The SMS comes as an email, so Gmail is read every 20 seconds instead of every 5 minutes.
+        if (i % 5 == 0) await _readNewEmails();
         final newest = await _findNewestSms();
-        if (newest != null && newest != _lastSms) {
-          _lastSms = newest;
+        if (newest != null && newest != last) {
+          last = newest;
           final account = await _accountOf(newest);
           if (account != null) return account;
         }
