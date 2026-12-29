@@ -68,7 +68,8 @@ test('settings are one row for each person', async () => {
 
 test('nobody can change, delete or point at another person’s rows', async () => {
   await save([add('entries', entry), put('settings', { theme: 'bold' })]);
-  await save([{ do: 'delete', table: 'accounts', row: { id: BANK } }], BEN);
+  // The app never deletes an account row, so nobody may, the owner neither (`20261229170000_no_needless_deletes.sql`).
+  for (const who of [BEN, ANN]) await assert.rejects(save([{ do: 'delete', table: 'accounts', row: { id: BANK } }], who), /permission denied/);
   await assert.rejects(save([put('accounts', { id: BANK, name: 'Taken', type: 'bank' })], BEN));
   await assert.rejects(save([add('entries', { ...entry, id: id(23) })], BEN));
   await assert.rejects(save([put('corrections', { entry_id: ENTRY, changed: ['note'], note: 'x' })], BEN));

@@ -59,6 +59,10 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - A shop's name can still end in a place that no list knows, when the same shop is never seen without it. `reader/lib/src/ledger.dart` `_joinPlaces` gives a shop one name when it shows both as "SAMPLE CAFE" and "SAMPLE CAFE AREA" (never when the last word is a business word such as "DAIRY", the short name is one word, or the person gave the two names different categories), and `names.dart` now knows all 64 districts (29 December 2026). Upazilas and areas are not listed.
 
+- Found in the security review (29 December), to fix before Mahin's data moves to his devices:
+  - A stolen sign-in could delete rows of 18 tables straight through the database, though the app deletes rows of only 9. `20261229170000_no_needless_deletes.sql` closes the rest, and makes the database write its own time when a sign-in deletes an entry, so an old day can't have every entry erased the next night. Not run on the live project yet. Messages and entries were closed already.
+- For later, from the same review: a stolen sign-in can still do what the app can. It can change rows, empty the 9 tables the app deletes from (one call each), and overwrite the locked key (`locked_keys.locked`; only its fingerprint is guarded), which spoils the way back in while the devices still have the data key. Backups, or writes that our server checks, would close this.
+
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
   - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card. Waits for the message layout: the numbers fit both a falling taka balance and a rising combined balance, which need opposite fixes, so the fix needs the bank's email layout (with numbers changed) from Mahin first.
