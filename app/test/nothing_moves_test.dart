@@ -22,7 +22,7 @@ import 'package:sumbeam/shared/tick_box.dart';
 
 import 'support.dart';
 
-/// Phones, one with larger text, a tablet and a computer.
+/// Phones, one with larger text, a tablet, a computer and the smallest Mac window.
 const _windows = [
   (Size(440, 956), 1.0),
   (Size(390, 844), 1.0),
@@ -31,6 +31,8 @@ const _windows = [
   (Size(390, 844), 2.0),
   (Size(820, 1180), 1.0),
   (Size(1280, 800), 1.0),
+  // The Mac app's smallest window.
+  (Size(400, 600), 1.0),
 ];
 
 final _segments = find.byWidgetPredicate((w) => w is Segments);

@@ -34,6 +34,9 @@ const _screens = {
   'iPad Pro 13': Size(1024, 1366),
 };
 
+/// The Mac app's smallest window (macos/Runner/MainFlutterWindow.swift) and a large one.
+const _macWindows = {'the smallest Mac window': Size(400, 600), 'a large Mac window': Size(1440, 900)};
+
 const _found = Account(
   name: 'Bank A',
   key: 'a',
@@ -126,6 +129,13 @@ Future<void> _everyTab(WidgetTester tester) async {
 void main() {
   setUpAll(loadFonts);
   WidgetController.hitTestWarningShouldBeFatal = true;
+
+  for (final MapEntry(key: name, value: window) in _macWindows.entries) {
+    testWidgets(name, (tester) async {
+      await _wholeSetup(tester, window, DeviceKind.computer);
+      await _everyTab(tester);
+    });
+  }
 
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
