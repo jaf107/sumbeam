@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../recovery/locked_key.dart';
 import '../recovery/paper_key.dart';
 import '../recovery/passkey.dart';
+import '../look/words.dart';
 import '../money/money_store.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
@@ -201,7 +202,20 @@ class _NewDevicePageState extends State<NewDevicePage> {
         // Always there, so nothing moves when the way back in is known.
         LinkButton('No other device? Use your $_wayName', onTap: _locked == null || _isBusy ? () {} : _useWayBack),
       ],
-      children: [if (waiting == null) const SizedBox(height: 240) else QrPicture(waiting.link(Uri.base, device))],
+      children: [
+        if (waiting == null) const SizedBox(height: 240) else QrPicture(waiting.link(Uri.base, device)),
+        // The same digits show on the other device. A dash for each until the key is made, so nothing moves.
+        Semantics(
+          label: waiting == null ? null : 'Code ${waiting.code(device)}',
+          excludeSemantics: true,
+          child: Words(
+            waiting?.code(device) ?? '–––\u00A0–––',
+            size: WordSize.title,
+            heavy: true,
+            align: TextAlign.center,
+          ),
+        ),
+      ],
     );
   }
 }

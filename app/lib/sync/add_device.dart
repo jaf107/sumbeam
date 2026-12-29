@@ -9,13 +9,17 @@ import '../setup/setup_page.dart';
 import '../shared/choice_sheet.dart';
 import 'hand_over.dart';
 
-/// Asks before the data key goes to the device whose QR code this phone's camera scanned.
+/// Asks before the data key goes to the device whose QR code this phone's camera scanned. Anyone can send such a link,
+/// so the person checks the code that the new device shows.
 void askToAddDevice(BuildContext context, AddRequest request) => showQuestion(
   context,
-  title: 'Add this ${request.kind}?',
-  text: 'It will see all your money.',
+  title: 'Does it show ${request.code}?',
+  text: 'Add it only if it does. It will see all your money.',
   firstIsMain: true,
-  answers: [('Add it', () => _add(context, request)), ('Not now', () {})],
+  answers: [
+    ('Yes, add it', () => _add(context, request)),
+    ('Not now', () => MoneyScope.read(context).say('Nothing was sent')),
+  ],
 );
 
 Future<void> _add(BuildContext context, AddRequest request) async {
@@ -42,7 +46,7 @@ class AddDevicePage extends StatelessWidget {
       for (final (number, step) in [
         (1, 'Sign in on the new device'),
         (2, 'Scan its QR code with this phone’s camera'),
-        (3, 'Say yes here'),
+        (3, 'Say yes if the codes match'),
       ])
         _Step(number, step),
     ],

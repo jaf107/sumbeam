@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:cryptography/dart.dart';
 
 import '../money/make_id.dart';
 
@@ -28,7 +29,12 @@ class NewDevice {
 
   /// What the QR code holds. A phone's camera opens it in Sumbeam. All of it is after `#`, so it never reaches a server.
   String link(Uri app, String kind) =>
-      '${app.isScheme('http') || app.isScheme('https') ? app.origin : 'https://sumbeam.app'}/#add=$id.${base64UrlEncode(_publicKey)}.$kind';
+      '${app.isScheme('http') || app.isScheme('https') ? app.origin : 'https://sumbeam.app'}/#add=${_asked(kind)}';
+
+  /// What this device shows under the QR code, for the person to compare with the other device.
+  String code(String kind) => compareCode(_asked(kind));
+
+  String _asked(String kind) => '$id.${base64UrlEncode(_publicKey)}.$kind';
 
   /// The data key in [box], or null when it isn't for this device.
   Future<List<int>?> open(String box) async {
@@ -46,14 +52,24 @@ class NewDevice {
   }
 }
 
-/// What a QR code's link asks for, or null when it isn't a link to add a device.
-typedef AddRequest = ({String id, List<int> publicKey, String kind});
+/// What a QR code's link asks for, or null when it isn't a link to add a device. [code] is what the new device shows.
+typedef AddRequest = ({String id, List<int> publicKey, String kind, String code});
 
 AddRequest? readAddLink(String fragment) {
-  final parts = RegExp(r'^add=([0-9a-f-]{36})\.([A-Za-z0-9_-]+=*)\.(\w+)$').firstMatch(fragment);
+  final parts = RegExp(r'^add=(([0-9a-f-]{36})\.([A-Za-z0-9_-]+=*)\.(\w+))$').firstMatch(fragment);
   if (parts == null) return null;
-  final publicKey = base64Url.decode(parts[2]!);
-  return publicKey.length == 32 ? (id: parts[1]!, publicKey: publicKey, kind: parts[3]!) : null;
+  final publicKey = base64Url.decode(parts[3]!);
+  if (publicKey.length != 32) return null;
+  return (id: parts[2]!, publicKey: publicKey, kind: parts[4]!, code: compareCode(parts[1]!));
+}
+
+/// Six digits from the whole link, such as "482 913". Anyone can send a link, so the person checks that the new device
+/// in front of them shows the same digits before the data key goes. The space never breaks.
+String compareCode(String asked) {
+  final hash = const DartSha256().hashSync(utf8.encode(asked)).bytes;
+  final number = hash.take(4).fold(0, (sum, byte) => sum * 256 + byte) % 1000000;
+  final digits = '$number'.padLeft(6, '0');
+  return '${digits.substring(0, 3)}\u00A0${digits.substring(3)}';
 }
 
 /// The old device's side: [dataKey], locked so that only the device that showed [request] can open it.

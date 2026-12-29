@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/sync/hand_over.dart';
+import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -361,6 +363,12 @@ void main() {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
         await _fits(tester, 'Add a device');
+        final request = readAddLink(Uri.parse((await NewDevice.start()).link(Uri.base, 'phone')).fragment)!;
+        askToAddDevice(tester.element(find.byType(Navigator).last), request);
+        await tester.pumpAndSettle();
+        await _fits(tester, 'Does it show ${request.code}?');
+        await _tapAndLook(tester, 'Not now');
+        expect(find.text('Nothing was sent'), findsWidgets);
         await openNewDevice(tester);
         await _fits(tester, 'Add this device');
         await _tapAndLook(tester, 'No other device? Use your recovery key');
