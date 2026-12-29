@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../activity/activity_days.dart';
 import '../entries/ask.dart';
 import '../look/icons.dart';
+import '../money/categories.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/halal.dart';
@@ -30,13 +31,13 @@ class CategoriesPage extends StatelessWidget {
       children: [
         ListCard(
           children: [
-            for (final (i, name) in money.categories.indexed)
+            const CardHeading('Spent this month'),
+            for (final name in money.categories)
               ListRow(
                 icon: money.iconOf(name),
                 name: name,
-                detail: spent.containsKey(name) ? 'This month' : 'Nothing this month',
+                detail: categoryHelp[name] ?? '',
                 amount: spent.containsKey(name) ? showTaka(spent[name]!) : '',
-                hasLine: i > 0,
                 onTap: spent.containsKey(name)
                     ? () => TabScope.of(context).goTo(AppTab.activity, activity: ActivityChoice(search: name))
                     : null,
