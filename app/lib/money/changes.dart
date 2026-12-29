@@ -65,6 +65,9 @@ extension Changes on MyMoney {
       next = next.withSettled(name, answer.adds.fold(0, (sum, entry) => sum + entry.amount));
     }
     if (answer.account case final account?) next = next.withAccount(account);
+    final card = answer.billOf;
+    final bill = card == null ? null : accountCalled(card)?.bill;
+    if (card != null && answer.dueOn != null) next = next.withBillDue(card, answer.dueOn!);
     if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
     final given = GivenAnswer(
       answer,
@@ -73,6 +76,7 @@ extension Changes on MyMoney {
       bills: bills,
       expected: expected,
       investments: investments,
+      bill: bill,
     );
     return next._answering(questionId, given);
   }
@@ -105,7 +109,9 @@ extension Changes on MyMoney {
       accounts: [...accounts.where((a) => a.name != given.answer.account?.name)],
     )._answering(questionId, null);
     final wasIslamic = given.wasIslamic;
-    return wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);
+    final withIslamic = wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);
+    final (card, bill) = (given.answer.billOf, given.bill);
+    return card == null || bill == null ? withIslamic : withIslamic._changing(card, (c) => c.withBill(bill));
   }
 
   /// Shops whose entries have no category yet, the biggest first.
@@ -232,6 +238,23 @@ extension Changes on MyMoney {
         from: BillFrom.person,
       ),
     ),
+  );
+
+  /// The bill came by email without a due day, and the person gave one. It is the person's from now on.
+  MyMoney withBillDue(String card, DateTime dueOn) => _changing(
+    card,
+    (c) => c.bill == null
+        ? c
+        : c.withBill(
+            CardBill(
+              amount: c.bill!.amount,
+              minimum: c.bill!.minimum,
+              dueOn: dueOn,
+              arrivedOn: c.bill!.arrivedOn,
+              paid: c.bill!.paid,
+              from: BillFrom.person,
+            ),
+          ),
   );
 
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());

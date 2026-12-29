@@ -146,7 +146,36 @@ Ledger ledger(
         'detail': {'message': i.message, 'why': i.why, ..._whereFrom(byId[i.message]!, accounts)},
       },
   ];
-  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, questions, _bills(named, accounts, gone));
+  final bills = _bills(named, accounts, gone);
+  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, [...questions, ..._dueDays(bills)], bills);
+}
+
+/// Asks once for each card whose bills from email never say when they are due (CC4). The key is the card's, so a
+/// later bill never asks again once the person answered. A bill the person typed is checked by the app.
+List<Map<String, Object?>> _dueDays(List<Map<String, Object?>> bills) {
+  final known = {
+    for (final b in bills)
+      if (b['due_on'] != null) b['card'],
+  };
+  final latest = <Object?, Map<String, Object?>>{};
+  for (final b in bills) {
+    final old = latest[b['card']];
+    if (old == null || (b['billed_on']! as String).compareTo(old['billed_on']! as String) > 0) latest[b['card']] = b;
+  }
+  return [
+    for (final b in latest.values)
+      if (!known.contains(b['card']))
+        {
+          'key': 'bill_due:${b['card']}',
+          'type': 'bill_due',
+          'detail': {
+            'card': b['card'],
+            'billed_on': b['billed_on'],
+            'amount_minor': b['amount_minor'],
+            'currency': b['currency'],
+          },
+        },
+  ];
 }
 
 /// A bill belongs to the one open card whose digits it shows. With none or two, it is left for the person to type.

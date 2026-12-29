@@ -66,7 +66,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
 | P24 | After a restart, while the iPhone keeps Sumbeam's key closed, show "Unlock your iPhone once" as a whole page, never a banner over Home. It leaves by itself once the key can be read, and never makes or replaces a key. | Decided |
-| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. | Decided |
+| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. While downloading, the line says "Downloading…" without a count. | Decided |
+| P26 | Start the move only from "Move your money here" in Privacy and security, shown only on a device that keeps everything and has none of the data yet. The app never offers the move by itself. Ask for the passcode first only when the person has one. | Decided |
 
 ### Messages the app can’t read
 
@@ -272,7 +273,7 @@ The person always sees what they owe on each card, when to pay it, and how close
 | CC1 | Show what the person owes on each card: everything spent and not yet paid, never the limit. | Decided |
 | CC2 | Show the latest bill apart from newer spending, with its due date. | Decided |
 | CC3 | Show the full bill first. Show the minimum payment smaller, and say that paying only that can bring interest. | Decided |
-| CC4 | If the bill message has no due date, ask once and use the same day each month. | Decided |
+| CC4 | If the bill message has no due date, ask once and use the same day each month. | Built |
 | CC5 | When a card payment arrives, take it off what is owed. Say how much is left if it was only part of the bill. | Decided |
 | CC6 | Remind the person 5 days and 1 day before the due date, only if the bill isn’t fully paid. | Decided |
 | CC7 | Count card fees, VAT and interest as spending, each under its own name. | Decided |

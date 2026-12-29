@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../kept/phone_copy_kind.dart';
 import '../loading/read_why.dart';
 import '../loading/rows.dart';
+import '../kept/move_step.dart';
 import '../local/device_calls.dart';
 import '../lock/kept_on_phone.dart';
 import '../money/account.dart';
@@ -224,6 +225,26 @@ class RealServer implements Server {
     final DeviceCalls device => await device.isSyncing(),
     _ => false,
   };
+
+  @override
+  Future<bool> canMoveHere() async {
+    if (_calls is! DeviceCalls) return false;
+    for (final table in ['accounts', 'messages', 'entries']) {
+      if ((await _calls.get('/rest/v1/$table?select=id&limit=1') as List).isNotEmpty) return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<({int entries, int accounts})?> moveHere({
+    void Function(MovePart part)? onPart,
+    bool Function()? isCancelled,
+  }) async {
+    final device = _calls as DeviceCalls;
+    if (!await device.moveHere(onPart: onPart, isCancelled: isCancelled)) return null;
+    Future<int> count(String table) async => (await device.get('/rest/v1/$table?select=id') as List).length;
+    return (entries: await count('entries'), accounts: await count('accounts'));
+  }
 
   @override
   Future<void> syncAcrossDevices({required bool on}) => (_calls as DeviceCalls).syncAcrossDevices(on: on);
