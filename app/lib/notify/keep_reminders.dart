@@ -49,20 +49,24 @@ class KeepReminders {
     unawaited(_phone.plan(next).catchError((Object _) {}));
   }
 
-  /// Once for each new quiet spell of a bank (C19, N21), only with its switch on. A spell the person answered isn't in
-  /// [QuietSources.quietSources], so it never comes. Only spells still quiet are kept, so the list stays short.
+  /// Once for each quiet spell of a bank (C19, N21), only with its switch on. A spell the person answered isn't in
+  /// [QuietSources.quietSources], so it never comes. A spell with a reminder planned for its day counts as told, so
+  /// opening Sumbeam that day doesn't tell it twice. A message before that day makes a new spell, and the old one is
+  /// forgotten. Only spells quiet now or planned are kept, so the list stays short.
   void _tellQuiet(MyMoney money) {
     final told = {...?_kept.read(_toldName)?.split('\n')}..remove('');
     final isOn = money.settings.notices.contains(NoticeAbout.bankQuiet);
     final quiet = money.quietSources(money.today);
     for (final one in quiet) {
       if (isOn && !told.contains(one.spell)) {
-        unawaited(_phone.showNow(one.account.name, '${one.title}. Payments may be missing.').catchError((Object _) {}));
+        unawaited(_phone.showNow(one.account.name, quietWords(one)).catchError((Object _) {}));
       }
     }
     final keep = {
       for (final one in quiet)
         if (isOn || told.contains(one.spell)) one.spell,
+      if (isOn)
+        for (final one in money.comingQuiet(money.today)) one.spell,
     };
     if (setEquals(keep, told)) return;
     keep.isEmpty ? _kept.remove(_toldName) : _kept.write(_toldName, keep.join('\n'));

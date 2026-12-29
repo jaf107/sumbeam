@@ -1,5 +1,6 @@
 import '../money/coming_up.dart';
 import '../money/my_money.dart';
+import '../money/quiet.dart';
 import '../settings/settings.dart';
 
 /// One reminder the phone shows by itself. Never with an amount, since it shows on the lock screen (S18).
@@ -23,6 +24,10 @@ List<Reminder> remindersFor(MyMoney money, DateTime now) {
         // While the Inbox asks about it, nothing is called late (E16).
         if (one.when case final due? when !money.isAskedAbout(one.name))
           (at: morning(due.day, 1), title: one.name, text: '${one.name} hasn’t come yet.', everyDay: false),
+    // On the day a bank would go quiet. Messages that came while Sumbeam was closed aren't known yet, so it asks.
+    if (on.contains(NoticeAbout.bankQuiet))
+      for (final quiet in money.comingQuiet(money.today))
+        (at: morning(quiet.today, 0), title: quiet.account.name, text: quietWords(quiet), everyDay: false),
   ].where((reminder) => reminder.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at));
   if (on.contains(NoticeAbout.questions) && questions > 0) {
     final (hour, minute) = clockTime(money.settings.asksAt);
@@ -40,3 +45,6 @@ List<Reminder> remindersFor(MyMoney money, DateTime now) {
   final [hour, minute] = clock.split(':').map(int.parse).toList();
   return (hour % 12 + (half == 'pm' ? 12 : 0), minute);
 }
+
+/// "No messages from Bank B for 9 days?" As a question, since a message may have come that Sumbeam hasn't read yet.
+String quietWords(Quiet quiet) => '${quiet.title}?';

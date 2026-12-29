@@ -11,7 +11,7 @@ import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 6;
+const readerVersion = 7;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -356,6 +356,11 @@ final _loginCode = _anyCase(
 );
 final _declined = _anyCase(r'declined|\bfailed\b|unsuccessful|insufficient');
 final _billWords = _anyCase(r'\bbill - total|minimum due');
+
+/// The copy of a form the person filled in, which can repeat any amount and balance they typed.
+final _formReply = _anyCase(
+  r"thanks for filling (?:out|in)\b|here[’']?s what (?:was|we) received|your response has been recorded|we(?:'ve| have)? received your (?:response|submission)|google forms",
+);
 final _offerWords = _anyCase(r'cashback|\boffer\b|discount|\bup to\b|\bwin\b');
 final _maskedAccount = _anyCase(r'[*X]{2,}-?\d{3,4}\b');
 final _merchantLine = RegExp(r'^\s*merchant', caseSensitive: false, multiLine: true);
@@ -391,6 +396,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   }
 
   if (_loginCode.hasMatch(full)) return const Ignored('code');
+  if (_formReply.hasMatch(flat)) return const Ignored('form');
   if (_declined.hasMatch(flat)) return const Ignored('declined');
 
   // A message about an account or card comes from a bank, and is read as that. A shop's phone number is no account.
@@ -420,6 +426,9 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   var (kind, direction, kindWord) = type;
 
   final tails = _findTails(flat, direction);
+  // A payment names an account or card, a transaction number or a balance. A newsletter or a price list can say
+  // "received" next to an amount, but shows none of them.
+  if (tails.found.isEmpty && balance == null && !_reference.hasMatch(flat)) return const Ignored('no_account');
   // Money that goes from one account to another is a transfer, even if the message never says so.
   final twoAccounts = tails.from != null && tails.to != null;
   if (kind == Kind.spend && twoAccounts && !_qr.hasMatch(flat) && !_merchantLine.hasMatch(text)) {

@@ -5,6 +5,7 @@ import 'package:sumbeam/kept/phone_copy_kind.dart';
 import 'package:sumbeam/local/device_calls.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/recovery/locked_key.dart';
+import 'package:sumbeam/sync/locked_change.dart';
 
 import '../small_supabase.dart';
 
@@ -78,6 +79,26 @@ void main() {
     final stranger = device(key: newDataKey());
     await expectLater(stranger.syncAcrossDevices(on: true), throwsA(isA<SyncNeedsKey>()));
     expect(await stranger.get('/rest/v1/categories?select=name') as List, isEmpty);
+  });
+
+  test('a row that can’t be opened is skipped, and doesn’t stop sync', () async {
+    final (phone, laptop) = (device(), device());
+    await save(phone, 'add', 'categories', {'name': 'Gifts'});
+    await phone.syncAcrossDevices(on: true);
+    // Another device of the same account adds a row of another data key and a row that isn't a box at all.
+    final (mine, other) = (await keyCheck(dataKey), base64Encode(List.filled(32, 7)));
+    await supabase.sql(
+      "insert into public.locked_changes (user_id, device_id, box, key_check) select id, gen_random_uuid(), b, c "
+      "from auth.users, (values ('not a box', '$mine'), ('AAAA', '$other')) v(b, c)",
+    );
+    await laptop.syncAcrossDevices(on: true);
+    expect(await laptop.get('/rest/v1/categories?select=name') as List, [
+      {'name': 'Gifts'},
+    ]);
+    await save(laptop, 'add', 'categories', {'name': 'Rent'});
+    await laptop.syncNow();
+    await phone.syncNow();
+    expect((await phone.get('/rest/v1/categories?select=name') as List).length, 2);
   });
 
   test('a device that is off sends nothing', () async {
