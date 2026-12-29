@@ -69,6 +69,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
               name: 'Delete this entry',
               detail: 'You can undo it',
               hasArrow: true,
+              isDestructive: true,
               onTap: () {
                 final store = MoneyScope.read(context);
                 store.change(store.now.withoutEntry(entry), notice: '${entry.shownName} deleted');

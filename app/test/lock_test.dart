@@ -4,6 +4,8 @@ import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/lock/passcode_so_far.dart';
 
+import 'package:sumbeam/shared/big_button.dart';
+
 import 'support.dart';
 
 PasscodeSoFar _typed(String digits, [PasscodeSoFar start = const PasscodeSoFar()]) =>
@@ -131,6 +133,7 @@ void main() {
     await tap(tester, 'Keep my account');
     expect(button('Continue with email'), findsNothing);
     await tap(tester, 'Delete everything');
+    expect(tester.widget<BigButton>(find.widgetWithText(BigButton, 'Delete it')).isDestructive, isTrue);
     await tap(tester, 'Delete it');
     expect(button('Continue with email'), findsOneWidget);
   });
