@@ -40,6 +40,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Asking whether two similar cards are one card or two (A26, `reader/lib/src/ledger.dart` `_cardsBySender`, `app/lib/setup/starting_amounts_page.dart`). Built on 29 December 2026 with invented data; not tried on Mahin's real cards yet. The reader adds `sameSender` (ids of the person's cards that the same sender writes about) to a new card's question. The merge is saved as an account row with `status` 'merged', the card's digits and its own key as id, so Undo marks that row removed. Not covered: during the first reading the app adds every card by itself, so two new cards are joined only in Edit account.
 
+- Kinds of money in (T5, `incomeKinds` and `incomeKindHelp` in `app/lib/money/categories.dart`). Built on 29 December 2026: Side income, Insurance claim and Scholarship are built in, and every kind has a help line under its name in "What kind of money?", in T15's style. A kind the person added earlier with the same name shows once.
+
 - What each category means (T15). Built on 29 December 2026: a help line under each built-in category in the picker and in Settings, Categories (`categoryHelp` in `app/lib/money/categories.dart`). Every picker tile keeps room for two lines, so the rows stay even. Still missing: the shop guesses in `app/lib/loading/shop_answers.dart` still guess Shopping for a grocery mart and Household for electronics; pull request 117 fixes them.
 
 - Face ID, Touch ID and fingerprint unlock (S16, `app/lib/lock/face_unlock*.dart`, `lock.dart`, `lock_screen.dart`, `app/test/face_unlock_test.dart`). Built on 29 December 2026 with `local_auth` 3; tried only in tests with a pretend Face ID, not on a real iPhone, Mac or Android phone yet. The switch "Unlock with Face ID" is in Privacy and security, only where the device has one, never on the web. It needs the passcode, which always works too. The lock asks for a face by itself once each time it shows. Only a face or finger opens it, never the phone's own PIN. A face clears the wrong passcode tries, as the right passcode does.
@@ -57,7 +59,7 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
-  - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card.
+  - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card. Waits for the message layout: the numbers fit both a falling taka balance and a rising combined balance, which need opposite fixes, so the fix needs the bank's email layout (with numbers changed) from Mahin first.
   - A bank's filler text "OTHER BANK" becomes the person's name on money in.
   - A transfer's note keeps the bank's whole line, such as "APP Trans, From A/C NO. … TO: …, due", where only the purpose ("due") helps.
   - A cash deposit in the person's own name is read as money in, not a move from Cash.

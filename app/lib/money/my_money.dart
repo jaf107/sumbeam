@@ -69,7 +69,11 @@ class MyMoney {
   List<String> get categories => [...built_in.categories, ...settings.ownCategories];
 
   /// Kinds of money in.
-  List<String> get incomeKinds => [...built_in.incomeKinds.keys, ...settings.ownIncomeKinds];
+  /// A kind the person added before it was built in shows once.
+  List<String> get incomeKinds {
+    final builtIn = {for (final kind in built_in.incomeKinds.keys) kind.toLowerCase()};
+    return [...built_in.incomeKinds.keys, ...settings.ownIncomeKinds.where((k) => !builtIn.contains(k.toLowerCase()))];
+  }
 
   /// The icon of a category, or of a label.
   AppIcon iconOf(String name) => settings.ownIcons[name] ?? iconForCategory(name);

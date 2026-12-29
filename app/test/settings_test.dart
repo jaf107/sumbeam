@@ -168,6 +168,23 @@ void main() {
     expect(find.textContaining('Home groceries', skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('every kind of money in says what it is, and one the person added before shows once', (tester) async {
+    await openApp(tester);
+    await _press(tester, 'Add an entry');
+    await _press(tester, 'Received');
+    await _press(tester, RegExp('^Kind'));
+    for (final MapEntry(key: name, value: help) in incomeKindHelp.entries) {
+      expect(find.text(help, skipOffstage: false), findsOneWidget, reason: name);
+    }
+    expect(incomeKindHelp.keys, incomeKinds.keys, reason: 'every built-in kind has a help line');
+    for (final kind in ['Side income', 'Insurance claim', 'Scholarship']) {
+      expect(incomeKinds.keys, contains(kind), reason: 'T5');
+    }
+    final own = december.copyWith(settings: december.settings.copyWith(ownIncomeKinds: ['scholarship', 'Freelance']));
+    expect(own.incomeKinds.where((k) => k.toLowerCase() == 'scholarship'), ['Scholarship']);
+    expect(own.incomeKinds.last, 'Freelance');
+  });
+
   testWidgets('a new category can be chosen for an entry', (tester) async {
     await openApp(tester);
     await _openSettings(tester);
