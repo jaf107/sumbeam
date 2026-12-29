@@ -54,6 +54,32 @@ void main() {
     expect(() => dataKeyIn(kept), throwsStateError);
   });
 
+  test('a plain key from an old tab never replaces the locked one', () async {
+    final storage = _Storage();
+    final first = await _kept(storage)
+      ..write(dataKeyName, 'the real key');
+    await first.saved();
+    storage.all['data-key'] = 'made by an old tab';
+    expect((await _kept(storage)).read(dataKeyName), 'the real key');
+    expect(storage.all, {lockedDataKeyName: 'locked yek laer eht'});
+  });
+
+  test('a save that failed doesn\'t stop the next one', () async {
+    final storage = _Storage();
+    var fails = true;
+    final kept = await KeyKeptLocked.open(
+      storage,
+      lock: (key) async => fails ? throw StateError('no IndexedDB') : _lock(key),
+      open: _open,
+    );
+    kept.write(dataKeyName, 'a key');
+    await expectLater(kept.saved(), throwsStateError);
+    fails = false;
+    kept.write(dataKeyName, 'a key');
+    await kept.saved();
+    expect(storage.all, {lockedDataKeyName: 'locked yek a'});
+  });
+
   test('a removed data key is removed from the storage too', () async {
     final storage = _Storage();
     final kept = await _kept(storage)

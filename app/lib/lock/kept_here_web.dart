@@ -37,9 +37,10 @@ Future<KeptOnPhone> keptHere({void Function(VoidCallback tryAgain)? whileShut}) 
 JSObject _aes(Uint8List start) => {'name': 'AES-GCM', 'iv': start.toJS}.jsify()! as JSObject;
 
 /// An AES key that the browser made and keeps in IndexedDB. Nobody can read it out, not even Sumbeam's own code: a
-/// script can only use it while it runs on the page.
+/// script can only use it while it runs on the page. Its own database, so signing out (which empties the offline copy's
+/// `sumbeam` database, `kept/phone_copy_web.dart`) never loses it.
 Future<CryptoKey> _browserKey() async {
-  final opening = window.indexedDB.open('sumbeam', 1);
+  final opening = window.indexedDB.open('sumbeam-data-key', 1);
   opening.onupgradeneeded = ((Event _) => (opening.result! as IDBDatabase).createObjectStore('keys')).toJS;
   final db = (await _done(opening))! as IDBDatabase;
   IDBObjectStore keys() => db.transaction('keys'.toJS, 'readwrite').objectStore('keys');
