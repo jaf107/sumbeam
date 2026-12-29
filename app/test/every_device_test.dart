@@ -6,7 +6,9 @@ import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/settings/notices_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/kept/move_here.dart' show MoveHereRow;
 import 'package:sumbeam/shared/open_page.dart';
+import 'package:sumbeam/shared/small_parts.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -372,6 +374,9 @@ void main() {
         await openApp(tester, size: whole);
         await openUnlockOnce(tester);
         await _fits(tester, 'Unlock your iPhone once');
+        openFullPage(tester.element(find.byType(Navigator).first), const ListCard(children: [MoveHereRow()]));
+        await tester.pumpAndSettle();
+        await _fits(tester, 'Move your money here');
         final step = ValueNotifier(moveSteps.first);
         await openMoveHere(tester, step);
         for (final shown in moveSteps) {

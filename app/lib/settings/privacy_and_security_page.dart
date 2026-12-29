@@ -1,7 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../kept/move_here_page.dart';
+import '../kept/move_here.dart';
 import '../lock/choose_passcode.dart';
 import '../local/on_device.dart';
 import '../lock/lock.dart';
@@ -63,15 +62,7 @@ class PrivacyAndSecurityPage extends StatelessWidget {
               onTap: () => downloadEntries(context),
             ),
             if (onDevice) const WayBackRow(),
-            // Only for trying the page until the move is built.
-            if (onDevice && kDebugMode)
-              ListRow(
-                icon: AppIcon.phone,
-                name: 'Moving your money here',
-                detail: 'A try with invented numbers. Moves nothing.',
-                hasArrow: true,
-                onTap: () => openMoveDemo(context),
-              ),
+            if (onDevice) const MoveHereRow(),
           ],
         ),
         // Both rows are always there, so turning the lock on or off moves nothing, even when scrolled to the end.

@@ -66,7 +66,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
 | P24 | After a restart, while the iPhone keeps Sumbeam's key closed, show "Unlock your iPhone once" as a whole page, never a banner over Home. It leaves by itself once the key can be read, and never makes or replaces a key. | Decided |
-| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. | Decided |
+| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. While downloading, the line says "Downloading…" without a count. | Decided |
+| P26 | Start the move only from "Move your money here" in Privacy and security, shown only on a device that keeps everything and has none of the data yet. The app never offers the move by itself. Ask for the passcode first only when the person has one. | Decided |
 
 ### Messages the app can’t read
 
