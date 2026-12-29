@@ -214,6 +214,20 @@ class GmailReader {
     return ids;
   }
 
+  /// Only the email's Message-ID header, which Gmail's search can find. Null when the email is gone.
+  Future<String?> messageId(String id) async {
+    final m = await _get(
+      await accessToken(),
+      'messages/${Uri.encodeComponent(id)}?format=metadata&metadataHeaders=Message-ID',
+    );
+    if (m case {'payload': {'headers': final List<Object?> headers}}) {
+      for (final h in headers.cast<Map<String, Object?>>()) {
+        if ('${h['name']}'.toLowerCase() == 'message-id') return h['value'] as String?;
+      }
+    }
+    return null;
+  }
+
   /// Null when the email was deleted since it was listed.
   Future<Map<String, Object?>?> _get(String access, String path) async {
     for (var attempt = 0; ; attempt++) {
@@ -281,4 +295,11 @@ NewEmail? _readOne(Map<String, Object?> mail, DateTime receivedAt) {
     // One email the reader trips over must not keep every later one from arriving.
     return null;
   }
+}
+
+/// Opens one email in Gmail, in the account it came to, as `gmailLink` in `server/google.ts`. Gmail's own address for
+/// an email can't be made from the API's id, and `#all/<id>` works only in a Gmail tab that is open already.
+String gmailLink(String account, String messageId) {
+  final id = messageId.replaceAll(RegExp(r'^<|>$'), '');
+  return 'https://mail.google.com/mail/?authuser=${Uri.encodeComponent(account)}#search/rfc822msgid:${Uri.encodeComponent(id)}';
 }

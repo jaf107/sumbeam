@@ -87,7 +87,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     case 'POST /rebuild': // after an account is added or changed
       return json(await rebuild(env.db, env.seal, userId));
     case 'GET /message': { // why an entry or account is there
-      const why = await whyMessage(env.db, env.seal, userId, new URL(req.url).searchParams.get('id'));
+      const why = await whyMessage(env.db, env.seal, env.google, userId, new URL(req.url).searchParams.get('id'));
       return why ? json(why) : json({ error: 'not_found' }, 404);
     }
     case 'POST /disconnect':

@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/words.dart';
 import '../money/account.dart';
 import '../money/days.dart';
@@ -10,6 +12,7 @@ import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/detail_page.dart';
 import '../shared/link_button.dart';
@@ -149,7 +152,7 @@ class _MessageCard extends StatelessWidget {
     final small = wordsStyle(context, WordSize.small, color: look.quietInk);
     final sender = reasons.fromSender;
     final first = sender == null ? 1 : 2;
-    final (text, at) = (message.text, message.receivedAt);
+    final (text, at, gmail) = (message.text, message.receivedAt, message.openInGmail);
     final time =
         '${at.hour % 12 == 0 ? 12 : at.hour % 12}:${'${at.minute}'.padLeft(2, '0')} ${at.hour < 12 ? 'am' : 'pm'}';
     final what = message.isSms ? 'SMS' : 'email';
@@ -174,7 +177,19 @@ class _MessageCard extends StatelessWidget {
             ],
           ),
         ),
-        if (text == null)
+        // Takes the clock row's place, so the card keeps its height.
+        if (gmail != null)
+          ListRow(
+            picture: const ServiceTile(ServiceLogo.gmail),
+            name: 'Open in Gmail',
+            detail: message.deletedOn == null
+                ? 'Sumbeam never kept its text: it was over 90 days old'
+                : 'Sumbeam deleted its text on ${message.deletedOn!.longName}, 90 days after it came',
+            hasArrow: true,
+            // A new tab on the web. On a phone, the Gmail app if it takes the link.
+            onTap: () => launchUrl(Uri.parse(gmail), mode: LaunchMode.externalApplication),
+          )
+        else if (text == null)
           ListRow(
             icon: AppIcon.clock,
             name: message.deletedOn == null ? 'The $what’s text was never saved' : 'The $what’s text is deleted',

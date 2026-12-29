@@ -25,6 +25,7 @@ class WhyMessage {
     this.text,
     this.deletedOn,
     this.pieces = const [],
+    this.gmailLink,
   });
 
   final bool isSms;
@@ -43,4 +44,10 @@ class WhyMessage {
 
   /// In the order of the text.
   final List<Piece> pieces;
+
+  /// Opens the email in Gmail. The server sends it only for an email without its text.
+  final String? gmailLink;
+
+  /// Only an email whose text is gone gets the row, whatever was sent.
+  String? get openInGmail => isSms || text != null ? null : gmailLink;
 }
