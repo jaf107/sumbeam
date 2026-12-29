@@ -67,6 +67,20 @@ void main() {
     expect([for (final q in named.questions) q['type']], ['new_account']);
   });
 
+  test('a new card number names the cards its sender already writes about, so the person can say it is the same', () {
+    Sample newCard(String sender, String at) => message(
+      sender,
+      at,
+      cardPurchase(at, 'OTHER SHOP', '500', '08/12/26, 08:00:00 PM', '94,500').text.replaceAll('***3333', '***7777'),
+    );
+    final known = cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000');
+    final same = ledger([known, newCard('noreply@bank-a.example', '2026-12-08T14:00:00Z')], rows);
+    final asked = same.questions.singleWhere((q) => q['type'] == 'new_account');
+    expect(asked['detail'], containsPair('sameSender', ['card']));
+    final other = ledger([known, newCard('alerts@bank-z.example', '2026-12-08T14:00:00Z')], rows);
+    expect(other.questions.singleWhere((q) => q['type'] == 'new_account')['detail'], isNot(contains('sameSender')));
+  });
+
   test('a card nobody added is asked about once, with its last digits', () {
     final result = ledger([
       cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),

@@ -73,7 +73,9 @@ class Saved {
   /// The account keeps its id under its new name.
   String renamed(String old, String name) => _accounts[name] = _accounts.remove(old) ?? makeId();
 
-  String merged(Account part) => _merged[part.mark] ??= _accounts.remove(part.name) ?? makeId();
+  /// A [part] that is new gets its own key, so the row is found again after a reload.
+  String merged(Account part, {bool isNew = false}) =>
+      _merged[part.mark] ??= _accounts.remove(part.name) ?? (isNew && part.key.isNotEmpty ? part.key : makeId());
   String unmerged(Account part, String name) => _accounts[name] = _merged.remove(part.mark) ?? makeId();
 
   /// After an account got another name, the entries the server has go by that name too.

@@ -489,7 +489,10 @@
      "isCard": true,
      "newest": "20000000-0000-4000-8000-000000000005",
      "sender": "noreply@bank-a.example",
-     "messages": 1
+     "messages": 1,
+     "sameSender": [
+      "10000000-0000-4000-8000-000000000003"
+     ]
     },
     "answer": "not_mine"
    }
