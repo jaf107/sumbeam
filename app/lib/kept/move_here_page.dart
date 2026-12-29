@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -8,7 +6,6 @@ import '../look/words.dart';
 import '../money/taka.dart';
 import '../setup/setup_page.dart';
 import '../shared/big_button.dart';
-import '../shared/open_page.dart';
 import '../shared/progress_bar.dart';
 import '../shared/same_height.dart';
 import 'move_step.dart';
@@ -40,7 +37,7 @@ class MoveHerePage extends StatelessWidget {
   static const _paused = 'Paused. Nothing is lost. Open Sumbeam to go on.';
   static const _lines = [
     _paused,
-    'Downloading… 99,999 of 99,999 messages',
+    'Downloading…',
     'Locking…',
     'Checking…',
     'It stopped at 100%. Your money is still safe online.',
@@ -62,12 +59,12 @@ class MoveHerePage extends StatelessWidget {
         text: 'About 2 minutes. Plug in if your battery is low.',
         button: BigButton('Start moving', onTap: onStart),
       ),
-      Moving(:final share, :final part, :final done, :final total, :final isPaused) => _progress(
+      Moving(:final share, :final part, :final isPaused) => _progress(
         share,
         isPaused
             ? _paused
             : switch (part) {
-                MovePart.downloading => 'Downloading… ${digits(done * 100)} of ${digits(total * 100)} messages',
+                MovePart.downloading => 'Downloading…',
                 MovePart.locking => 'Locking…',
                 MovePart.checking => 'Checking…',
               },
@@ -115,46 +112,5 @@ class MoveHerePage extends StatelessWidget {
         ],
       ),
     ],
-  );
-}
-
-/// Walks through the page with invented numbers, from a debug build's Privacy and security. It moves nothing.
-void openMoveDemo(BuildContext context) {
-  const moving = [
-    Moving(MovePart.downloading, share: 0.1, done: 380, total: 3900),
-    Moving(MovePart.downloading, share: 0.5, done: 2420, total: 3900),
-    Moving(MovePart.locking, share: 0.8),
-    Moving(MovePart.checking, share: 0.95),
-    Moving(MovePart.checking, share: 0.95, isPaused: true),
-    MoveStopped(0.62),
-  ];
-  final step = ValueNotifier<MoveStep>(const UnlockToMove());
-  Timer? timer;
-  openFullPage(
-    context,
-    Builder(
-      builder: (page) {
-        void close() {
-          timer?.cancel();
-          Navigator.of(page).pop();
-        }
-
-        return MoveHerePage(
-          step: step,
-          onUnlock: () => step.value = const ReadyToMove(),
-          onStart: () {
-            var at = 0;
-            step.value = moving[at];
-            timer = Timer.periodic(const Duration(seconds: 2), (_) {
-              if (++at == moving.length - 1) timer?.cancel();
-              step.value = moving[at];
-            });
-          },
-          onTryAgain: () => step.value = const Moved(entries: 347, accounts: 9),
-          onStop: close,
-          onOpen: close,
-        );
-      },
-    ),
   );
 }

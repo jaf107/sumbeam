@@ -7,10 +7,20 @@ import 'tap_area.dart';
 
 /// A button as wide as its place. The main one stands out, and a screen has at most one of those.
 class BigButton extends StatelessWidget {
-  const BigButton(this.name, {super.key, this.isMain = true, this.service, required this.onTap});
+  const BigButton(
+    this.name, {
+    super.key,
+    this.isMain = true,
+    this.isDestructive = false,
+    this.service,
+    required this.onTap,
+  });
 
   final String name;
   final bool isMain;
+
+  /// Deletes or ends something for good, such as "Delete it". Filled with the money-out colour.
+  final bool isDestructive;
 
   /// Puts the service's icon before the name, in the button colours Google asks for.
   final ServiceLogo? service;
@@ -29,6 +39,8 @@ class BigButton extends StatelessWidget {
               : const Fill(Color(0xffffffff), Color(0xff1f1f1f)))
         : onTap == null
         ? Fill(look.tint, look.quietInk)
+        : isDestructive
+        ? look.spending[1]
         : isMain
         ? look.main
         : Fill(look.tint, look.ink);

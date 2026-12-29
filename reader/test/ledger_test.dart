@@ -143,4 +143,20 @@ void main() {
       expect(asked(l)..sort(), ['check_reading', 'possible_duplicate']);
     });
   });
+
+  test('a card whose bills never say when they are due is asked about once, by the card', () {
+    const noDay = 'Credit Card ending 3333. Total Amount Due: BDT 4,000.00.';
+    final asked = ledger([
+      message('Bank A', '2026-11-10T04:00:00Z', noDay),
+      message('Bank A', '2026-12-10T04:00:00Z', noDay),
+    ], rows).questions.where((q) => q['type'] == 'bill_due');
+    expect([for (final q in asked) q['key']], ['bill_due:card']);
+    expect((asked.single['detail']! as Map)['billed_on'], '2026-12-10');
+
+    final dayKnown = ledger([
+      message('Bank A', '2026-11-10T04:00:00Z', '$noDay Payment Due Date: 28/11/2026'),
+      message('Bank A', '2026-12-10T04:00:00Z', noDay),
+    ], rows);
+    expect(dayKnown.questions.where((q) => q['type'] == 'bill_due'), isEmpty);
+  });
 }

@@ -18,14 +18,10 @@ enum MovePart { downloading, locking, checking }
 
 /// Moving. [share] of the whole move is done, from 0 to 1.
 class Moving extends MoveStep {
-  const Moving(this.part, {required this.share, this.done = 0, this.total = 0, this.isPaused = false});
+  const Moving(this.part, {required this.share, this.isPaused = false});
 
   final MovePart part;
   final double share;
-
-  /// Messages downloaded, and how many there are.
-  final int done;
-  final int total;
 
   /// Sumbeam was closed or the phone locked. It goes on when Sumbeam opens.
   final bool isPaused;

@@ -171,6 +171,7 @@ class ListRow extends StatelessWidget {
     this.hasLine = true,
     this.hasArrow = false,
     this.isOpen = false,
+    this.isDestructive = false,
     this.onTap,
   }) : assert(icon != null || picture != null);
 
@@ -196,6 +197,9 @@ class ListRow extends StatelessWidget {
   /// Whether its page is open beside the list.
   final bool isOpen;
 
+  /// Ends or removes something, such as Sign out. Its icon and name are in the money-out colour.
+  final bool isDestructive;
+
   /// Null for a row that only tells something.
   final VoidCallback? onTap;
 
@@ -215,12 +219,12 @@ class ListRow extends StatelessWidget {
       child: Row(
         spacing: 12,
         children: [
-          picture ?? IconTile(icon!, fill: iconFill),
+          picture ?? IconTile(icon!, fill: isDestructive ? Fill(look.tint, look.spendingText) : iconFill),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Words(name, heavy: true),
+                Words(name, heavy: true, color: isDestructive ? look.spendingText : null),
                 if (detail.isNotEmpty)
                   Row(
                     spacing: 6,

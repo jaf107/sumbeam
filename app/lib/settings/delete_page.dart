@@ -31,7 +31,7 @@ class DeletePage extends StatelessWidget {
         ],
       ),
       BigButton('Download my entries first', isMain: false, onTap: () => downloadEntries(context)),
-      BigButton('Delete everything', isMain: false, onTap: () => askToDelete(context)),
+      BigButton('Delete everything', isDestructive: true, onTap: () => askToDelete(context)),
     ],
   );
 }

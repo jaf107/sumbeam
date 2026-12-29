@@ -6,7 +6,9 @@ import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/settings/notices_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/kept/move_here.dart' show MoveHereRow;
 import 'package:sumbeam/shared/open_page.dart';
+import 'package:sumbeam/shared/small_parts.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -139,6 +141,17 @@ void main() {
     });
   }
 
+  testWidgets('a large Mac window with the menu made narrow, every tab', (tester) async {
+    await openApp(tester, size: _macWindows['a large Mac window']!, device: DeviceKind.computer);
+    await tap(tester, 'Collapse the menu');
+    for (final tab in ['Activity', 'Accounts', 'Months', RegExp('^Inbox'), RegExp('^Settings'), 'Home']) {
+      final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
+      await tester.tap(place.hitTestable().first);
+      await tester.pumpAndSettle();
+      await _fits(tester, '$tab');
+    }
+  });
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;
@@ -208,7 +221,7 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole);
-        await tap(tester, RegExp(r'^Settings( and your account)?$'));
+        await tap(tester, RegExp(r'^Settings( and your account)?($|, )'));
         await _tapAndLook(tester, RegExp('^Your money'));
         await _tapAndLook(tester, RegExp('^Categories'));
         await tester.pumpWidget(const SizedBox());
@@ -372,6 +385,9 @@ void main() {
         await openApp(tester, size: whole);
         await openUnlockOnce(tester);
         await _fits(tester, 'Unlock your iPhone once');
+        openFullPage(tester.element(find.byType(Navigator).first), const ListCard(children: [MoveHereRow()]));
+        await tester.pumpAndSettle();
+        await _fits(tester, 'Move your money here');
         final step = ValueNotifier(moveSteps.first);
         await openMoveHere(tester, step);
         for (final shown in moveSteps) {

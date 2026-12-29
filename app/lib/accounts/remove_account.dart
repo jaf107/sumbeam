@@ -26,6 +26,7 @@ void askToRemove(BuildContext context, Account account) {
         'Closing it keeps your past spending right.'
         '${spent > 0 ? ' Deleting its entries takes ${showTaka(spent)} off what you spent.' : ''}',
     firstIsMain: true,
+    destructive: 'Delete it and its entries',
     answers: [
       ('Close it, keep its entries', close),
       (

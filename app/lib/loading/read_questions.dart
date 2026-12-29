@@ -92,6 +92,7 @@ class ReadQuestions {
       'missing_money' when detail['currency'] == 'BDT' => _missing(id, detail),
       'unclear' => _unclear(id, detail),
       'new_account' => _newAccount(id, detail),
+      'bill_due' => _billDue(id, detail),
       _ => null,
     };
   }
@@ -425,6 +426,29 @@ class ReadQuestions {
           ],
         ),
         const Answer('Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
+      ],
+    );
+  }
+
+  /// Asked once for a card whose bills never say when they are due. A bill the person typed already says it.
+  Question? _billDue(String id, Row detail) {
+    final card = _accounts.where((a) => a.name == _names[detail['card']]).firstOrNull;
+    final bill = card?.bill;
+    final hasDay = _tables['card_bills'].any((b) => b['card_id'] == detail['card'] && b['due_on'] != null);
+    if (card == null || bill == null || hasDay) return null;
+    return Question(
+      id: id,
+      title: 'When is your ${card.name} bill due?',
+      short: 'Due day?',
+      icon: AppIcon.card,
+      tone: Tone.spending,
+      amount: showTaka(bill.amount),
+      when: bill.arrivedOn.shortName,
+      facts: const [(AppIcon.mail, 'Bill from your bank’s email')],
+      account: card.name,
+      answers: [
+        Answer('Pick the day', needs: Needs.dueDay, billOf: card.name, done: 'Next bills use the same day'),
+        const Answer('Not sure', done: 'The bill shows its own day'),
       ],
     );
   }

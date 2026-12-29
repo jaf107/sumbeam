@@ -361,7 +361,7 @@ Future<void> openMoveHere(WidgetTester tester, ValueNotifier<MoveStep> step) asy
 const moveSteps = <MoveStep>[
   UnlockToMove(),
   ReadyToMove(),
-  Moving(MovePart.downloading, share: 0.4, done: 2420, total: 3900),
+  Moving(MovePart.downloading, share: 0.4),
   Moving(MovePart.locking, share: 0.8),
   Moving(MovePart.checking, share: 0.95),
   Moving(MovePart.checking, share: 0.95, isPaused: true),
