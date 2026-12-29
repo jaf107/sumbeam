@@ -103,8 +103,12 @@ abstract interface class Server {
   /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that.
   Future<void> signOut({bool evenIfUnsaved = false});
 
-  /// Removes everything the server keeps for this person, and ends the Gmail access.
-  Future<void> deleteAccount();
+  /// Emails a 6-digit code to the account's own address, and gives that address. Deleting the account needs it.
+  Future<String> sendDeleteCode();
+
+  /// Removes everything the server keeps for this person, and ends the Gmail access. Only with the code from
+  /// [sendDeleteCode], so a stolen sign-in can't.
+  Future<void> deleteAccount(String email, String code);
 
   /// Keeps the data key, locked with the person's way back in, on our server, which can't open it (G15). A new device
   /// takes it from there when no other device is at hand.

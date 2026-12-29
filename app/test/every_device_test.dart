@@ -333,6 +333,14 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, the code for deleting the account', (tester) async {
+        await openApp(tester, size: whole);
+        await openDeleteCode(tester);
+        await _fits(tester, 'Enter the code');
+        await _typeWithKeyboard(tester, '482913');
+        await _closeKeyboard(tester);
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, SMS by email', (tester) async {
         await openApp(tester, size: whole);
         await openSmsSetup(tester, gmailWorks: false);

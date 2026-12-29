@@ -216,7 +216,12 @@ class MadeUpServer implements Server {
   Future<void> useDataKey(List<int> dataKey) async => _isSyncing = true;
 
   @override
-  Future<void> deleteAccount() async {}
+  Future<String> sendDeleteCode() async => 'sam@example.com';
+
+  @override
+  Future<void> deleteAccount(String email, String code) async {
+    if (code != '123456') throw const ServerProblem('That code isn’t right. Use the one in the newest email.');
+  }
 
   @override
   Future<MyMoney> loadMoney() async => _fromEmails;

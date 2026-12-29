@@ -44,7 +44,9 @@ const thisOne = '00000000-0000-4000-8000-0000000000a1';
 await db.query(`insert into auth.sessions (id, user_id, user_agent, created_at) values
   ('${thisOne}', '${ANN}', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', now()),
   ('00000000-0000-4000-8000-0000000000a2', '${ANN}', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', now() - interval '7 days')`);
-const signIn = { access_token: `made.${Buffer.from(JSON.stringify({ session_id: thisOne })).toString('base64url')}.up`, refresh_token: 'long', expires_in: 3600 };
+/** Like Supabase's, the key says how the sign-in began, and when (`amr`). A checked email code makes it new. */
+const keyFor = (method: string) => `made.${Buffer.from(JSON.stringify({ session_id: thisOne, amr: [{ method, timestamp: Math.floor(Date.now() / 1000) - 3600 * (method === 'otp' ? 0 : 1) }] })).toString('base64url')}.up`;
+const signIn = { access_token: keyFor('oauth'), refresh_token: 'long', expires_in: 3600 };
 const byEmail = { provider: 'email', identity_id: 'by-email', created_at: '2026-01-01T00:00:00Z', identity_data: { email: 'ann@example.com' } };
 const person = { id: ANN, email: 'ann@example.com', created_at: byEmail.created_at, identities: [byEmail] };
 /** The fingerprint of the secret that the app kept when it left for Google's page. This Google always says yes. */
@@ -107,7 +109,9 @@ async function auth(path: string, req: Request): Promise<Response> {
   if (path.endsWith('/user')) return Response.json(person);
   if (!path.endsWith('/verify')) return Response.json({});
   const { token } = await req.json() as { token: string };
-  return token === '123456' ? Response.json(signIn) : Response.json({ error_code: 'otp_expired' }, { status: 403 });
+  if (token !== '123456') return Response.json({ error_code: 'otp_expired' }, { status: 403 });
+  signIn.access_token = keyFor('otp');
+  return Response.json(signIn);
 }
 
 const name = (text: string) => {
