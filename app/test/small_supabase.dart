@@ -10,11 +10,15 @@ import 'package:sumbeam/server/server_calls.dart';
 class SmallSupabase {
   SmallSupabase._(this._process, this.address);
 
-  static Future<SmallSupabase> start(int port) async {
-    final process = await Process.start('node', ['../dev/small_supabase.ts', '$port']);
+  /// Starts on a free port, so two test runs on one machine never meet.
+  static Future<SmallSupabase> start() async {
+    final process = await Process.start('node', ['../dev/small_supabase.ts']);
     process.stderr.transform(utf8.decoder).listen(printOnFailure);
-    await process.stdout.transform(utf8.decoder).firstWhere((line) => line.contains('ready'));
-    return SmallSupabase._(process, 'http://127.0.0.1:$port');
+    final ready = await process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .firstWhere((line) => line.startsWith('ready '));
+    return SmallSupabase._(process, 'http://127.0.0.1:${ready.substring(6)}');
   }
 
   final Process _process;

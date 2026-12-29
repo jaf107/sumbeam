@@ -48,7 +48,7 @@ void main() {
   }
 
   setUp(() async {
-    supabase = await SmallSupabase.start(8765);
+    supabase = await SmallSupabase.start();
     calls = supabase.calls();
     await load();
     await change(
