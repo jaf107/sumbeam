@@ -51,7 +51,7 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - No bank has given permission for its logo yet. The letters in `docs/logo-permission.md` wait until other people use the app.
 
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
-- A shop's name can still end in a place that no list knows, when the same shop is never seen without it. `reader/lib/src/ledger.dart` `_joinPlaces` gives a shop one name when it shows both as "SAMPLE CAFE" and "SAMPLE CAFE AREA", and `names.dart` now knows all 64 districts (29 December 2026). Upazilas and areas are not listed.
+- A shop's name can still end in a place that no list knows, when the same shop is never seen without it. `reader/lib/src/ledger.dart` `_joinPlaces` gives a shop one name when it shows both as "SAMPLE CAFE" and "SAMPLE CAFE AREA" (never when the last word is a business word such as "DAIRY", the short name is one word, or the person gave the two names different categories), and `names.dart` now knows all 64 districts (29 December 2026). Upazilas and areas are not listed.
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
