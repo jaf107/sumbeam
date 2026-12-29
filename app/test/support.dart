@@ -18,6 +18,7 @@ import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
+import 'package:sumbeam/money/loans.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
@@ -124,6 +125,39 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
   await tester.pumpAndSettle();
 }
+
+/// Invented: ৳5,000 lent to a friend on 14 Dec, and ৳2,000 from the same friend today, which the Inbox asks about.
+final lentToFriend = Entry(
+  id: 'lent',
+  kind: EntryKind.spent,
+  day: day(2026, 12, 14),
+  name: 'SAMPLE FRIEND',
+  category: 'Not sorted',
+  amount: taka(5000),
+  account: 'bKash',
+  source: EntrySource.sms,
+  loan: Loan.lent,
+);
+
+final fromFriend = Entry(
+  id: 'from friend',
+  kind: EntryKind.income,
+  day: december.today,
+  name: 'SAMPLE FRIEND',
+  category: 'Income',
+  amount: taka(2000),
+  account: 'bKash',
+  source: EntrySource.sms,
+);
+
+/// December with the loan above, and its question in the Inbox. The money from the friend waits there.
+final withLoan = december.copyWith(
+  entries: [...december.entries, lentToFriend],
+  questions: [
+    ...december.questions,
+    ...paybackQuestions([lentToFriend, fromFriend]),
+  ],
+);
 
 final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 

@@ -26,7 +26,7 @@ Don't merge code into `main` that needs a migration before that migration is liv
 ## Traps we have met
 
 - **Never run `supabase db push` on the live project.** Its list of migrations has other numbers and names than the files here, and some files were run together as one. The command would try to run them again. Compare what is in the database, not the list.
-- **To run one migration on the live project,** first check with `supabase db query --remote=<ref> --read-only "…"` that its change isn't there yet. Then run only that file: `supabase db query --remote=<ref> --yes --file supabase/migrations/<file>.sql`. `20261228130000_not_trips.sql` ran this way on 28 December. `20261229140000_not_quiet.sql` waits for Mahin's yes, and must run before the app that reads `not_quiet` goes online.
+- **To run one migration on the live project,** first check with `supabase db query --remote=<ref> --read-only "…"` that its change isn't there yet. Then run only that file: `supabase db query --remote=<ref> --yes --file supabase/migrations/<file>.sql`. `20261228130000_not_trips.sql` ran this way on 28 December. `20261229140000_not_quiet.sql` ran this way on 29 December, with Mahin's yes.
 - **Gmail has a limit.** It allows about 100 full emails a minute for each person. The server then answers `limited`, and the app waits.
 - **Supabase's email templates** can take about ten minutes to change.
 - **Some keys end.** The Supabase token in GitHub ends about 26 March 2027. The Cloudflare token may end around the same time.
@@ -46,7 +46,7 @@ Decided on 28 December: our server must stop reading anyone's money (requirement
 | 5 | Turn off server reading. Delete the readable data, the message key and the Gmail key from the server. The Shortcut's SMS are locked on arrival from now on. | No |
 | 6 | Later: the Android app, which reads SMS itself, and the iPhone app. | No |
 
-Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). Mahin approved it, and it ran on the live project on 28 December.
+Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds three tables that hold only locked boxes: `locked_changes` (one row per change), `locked_keys` (the data key, locked with the way back in) and `device_handoffs` (the data key on its way to a new device). Mahin approved it, and it ran on the live project on 28 December. Step 2 needs `20261229120000_device_gmail_keys.sql` (one server-only table with a hash of each device's Gmail key, so `/gmail/pass` swaps a key only for its own person). It waits for Mahin's yes.
 
 Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each device merging the others' changes, and adding a device with the QR code or the way back in.
 
