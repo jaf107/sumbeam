@@ -169,6 +169,7 @@ sealed class ReadResult {
   factory ReadResult.fromJson(Map<String, Object?> json) => switch (json['status']) {
     'read' => Understood(Reading.fromJson(json['reading']! as Map<String, Object?>)),
     'ignored' => Ignored(json['why']! as String),
+    'bill' => Bill.fromJson(json['bill']! as Map<String, Object?>),
     _ => Unclear(json['why']! as String),
   };
 
@@ -193,6 +194,44 @@ class Ignored extends ReadResult {
   @override
   Map<String, Object?> toJson() => {'status': 'ignored', 'why': why};
 }
+
+/// A card's bill: what is owed on it, and by when. It is no payment, so it makes no entry.
+class Bill extends ReadResult {
+  const Bill({required this.cardTail, required this.total, required this.billedOn, this.minimum, this.dueOn});
+
+  factory Bill.fromJson(Map<String, Object?> json) {
+    DateTime? day(String key) => json[key] == null ? null : DateTime.parse(json[key]! as String);
+    return Bill(
+      cardTail: json['cardTail']! as String,
+      total: Money.fromJson(json['total']! as Map<String, Object?>),
+      minimum: json['minimum'] == null ? null : Money.fromJson(json['minimum']! as Map<String, Object?>),
+      billedOn: day('billedOn')!,
+      dueOn: day('dueOn'),
+    );
+  }
+
+  final String cardTail;
+  final Money total;
+  final Money? minimum;
+
+  /// Days only, as "2027-01-15".
+  final DateTime billedOn;
+  final DateTime? dueOn;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'status': 'bill',
+    'bill': {
+      'cardTail': cardTail,
+      'total': total.toJson(),
+      'minimum': ?minimum?.toJson(),
+      'billedOn': dayText(billedOn),
+      'dueOn': ?(dueOn == null ? null : dayText(dueOn!)),
+    },
+  };
+}
+
+String dayText(DateTime day) => day.toIso8601String().substring(0, 10);
 
 /// Mentions money in a way the rules can't read. A person is asked, and nothing is guessed.
 class Unclear extends ReadResult {

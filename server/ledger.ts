@@ -26,7 +26,7 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
        where m.user_id = $1`, [userId])).map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: iso(r.received_at)!, result: r.result }));
     const answeredAccounts = (await tx.query<{ key: string }>(
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key);
-    const { entries, balances, questions } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId) });
+    const { entries, balances, questions, bills } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId) });
     const kept = new Set(entries.map((e) => e.key));
 
     // An earlier copy of a message can arrive late and become the entry's first message. Keep the same row.
@@ -73,6 +73,16 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
        from jsonb_to_recordset($2::text::jsonb) as s(account uuid, minor bigint, currency text, at timestamptz, message uuid)
        on conflict do nothing`, [userId, JSON.stringify(balances)]);
     await tx.query("delete from public.entries where user_id = $1 and source = 'message' and not (id = any($2::uuid[]))", [userId, ids]);
+    // A bill the person typed or skipped, or one from a locked file, is never changed. Neither is the month around it.
+    await tx.query(
+      `insert into public.card_bills (user_id, card_id, billed_on, due_on, amount_minor, minimum_minor, currency, message_id, came_by)
+       select $1, b.card, b.billed_on, b.due_on, b.amount_minor, b.minimum_minor, b.currency, b.message, 'email'
+       from jsonb_to_recordset($2::text::jsonb) as b(card uuid, billed_on date, due_on date, amount_minor bigint, minimum_minor bigint, currency text, message uuid)
+       where not exists (select 1 from public.card_bills p where p.user_id = $1 and p.card_id = b.card and p.currency = b.currency
+         and (p.came_by <> 'email' or p.skipped) and abs(p.billed_on - b.billed_on) < 25)
+       on conflict (card_id, billed_on, currency) do update set due_on = excluded.due_on, amount_minor = excluded.amount_minor,
+         minimum_minor = excluded.minimum_minor, message_id = excluded.message_id
+       where card_bills.came_by = 'email' and not card_bills.skipped`, [userId, JSON.stringify(bills)]);
 
     await joinTyped(tx, userId);
 

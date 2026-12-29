@@ -85,6 +85,7 @@ import 'join_typed.dart';
     });
   }
   tables.delete('entries', (e) => e['source'] == 'message' && !ids.contains(e['id']));
+  _saveBills(tables, result.bills);
 
   joinTyped(tables);
 
@@ -111,6 +112,31 @@ import 'join_typed.dart';
   // An answered question stays, so the answer still counts and can be undone.
   tables.delete('questions', (q) => q['answer'] == null && !asked.containsKey(q['key']));
   return (entries: result.entries.length, questions: asked.length);
+}
+
+/// The same as on the server: a bill the person typed or skipped, or one from a locked file, is never changed, and
+/// neither is the month around it.
+void _saveBills(DeviceTables tables, List<Row> bills) {
+  for (final b in bills) {
+    final billedOn = DateTime.parse(b['billed_on']! as String);
+    bool isNear(Row p) => DateTime.parse(p['billed_on']! as String).difference(billedOn).inDays.abs() < 25;
+    final isPersons = tables['card_bills'].any(
+      (p) =>
+          p['card_id'] == b['card'] &&
+          p['currency'] == b['currency'] &&
+          (p['came_by'] != 'email' || p['skipped'] == true) &&
+          isNear(p),
+    );
+    if (isPersons) continue;
+    final same = {'card_id': b['card'], 'billed_on': b['billed_on'], 'currency': b['currency']};
+    final row = tables.find('card_bills', same) ?? tables.add('card_bills', same)!;
+    row.addAll({
+      'due_on': b['due_on'],
+      'amount_minor': b['amount_minor'],
+      'minimum_minor': b['minimum_minor'],
+      'message_id': b['message'],
+    });
+  }
 }
 
 int _byCreated(Row a, Row b) {

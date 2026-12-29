@@ -24,6 +24,7 @@ import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/setup/sms_setup.dart';
+import 'package:sumbeam/recovery/locked_key.dart';
 import 'package:sumbeam/recovery/way_back_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/money/question.dart';
@@ -295,13 +296,13 @@ const windows = [
 ];
 
 /// Opens "A way back in" over the app, as sync's setup and Settings do in a build with `ON_DEVICE`.
-Future<void> openWayBack(WidgetTester tester) async {
+Future<void> openWayBack(WidgetTester tester, {Future<void> Function(LockedKey locked)? onLocked}) async {
   final page = WayBackPage(
     dataKey: List.filled(32, 0),
     hasPasskey: true,
     onBack: () {},
-    onLocked: (_) async {},
-    rounds: 10,
+    onLocked: onLocked ?? (_) async {},
+    memory: 8,
   );
   openFullPage(tester.element(find.byType(Navigator).first), page);
   await tester.pumpAndSettle();

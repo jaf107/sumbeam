@@ -87,7 +87,7 @@ void main() {
   test('a device that isn’t added can’t replace the person’s locked key or hand out its own', () async {
     await firstDevice();
     final laptop = device();
-    final own = await lockKey(dataKeyIn(laptop.calls.kept), WayBack.passcode, 'a long passcode'.codeUnits, rounds: 1);
+    final own = await lockKey(dataKeyIn(laptop.calls.kept), WayBack.passcode, 'a long passcode'.codeUnits, memory: 8);
     await expectLater(laptop.server.keepWayBack(own), throwsA(isA<SyncNeedsKey>()));
     final waiting = await NewDevice.start();
     final request = readAddLink(Uri.parse(waiting.link(Uri.parse('https://sumbeam.app'), 'phone')).fragment)!;

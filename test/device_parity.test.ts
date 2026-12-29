@@ -35,6 +35,10 @@ const first = [
   saved(unknownCard, '2026-12-08T11:00:05.000Z'),
   saved(cardPurchase('2026-12-10T12:00:00.000Z', 'WEB SHOP', '10', '10/12/26, 06:00:00 PM', '93,800', 'USD'), '2026-12-10T12:00:05.000Z'),
 ];
+const bill = {
+  id: 'bill-1', sender: 'noreply@bank-a.example', receivedAt: '2026-12-11T11:00:00.000Z',
+  text: 'Credit Card ending 3333 statement. Total Amount Due: BDT 4,800.00. Minimum Amount Due: BDT 500.00. Payment Due Date: 28/12/2026',
+};
 const typedId = id();
 const steps = [
   {
@@ -44,7 +48,10 @@ const steps = [
     corrections: [], deletions: [], answers: [],
   },
   {
-    messages: [saved(cardPurchase('2026-12-11T10:00:00.000Z', 'OTHER SHOP', '300', '11/12/26, 04:00:00 PM', '92,500'), '2026-12-11T10:00:05.000Z')],
+    messages: [
+      saved(cardPurchase('2026-12-11T10:00:00.000Z', 'OTHER SHOP', '300', '11/12/26, 04:00:00 PM', '92,500'), '2026-12-11T10:00:05.000Z'),
+      saved(bill, '2026-12-11T11:00:05.000Z'),
+    ],
     typed: [],
     corrections: [{ message: first[3]!.id, changed: ['note'], note: 'Rent' }],
     deletions: [{ message: first[5]!.id }],
@@ -84,6 +91,7 @@ async function saved_(db: Db) {
     entries: entries.map((e) => ({ ref: ref.get(e.id), source: e.source, kind: e.kind, from: e.from_account, to: e.to_account, outside: e.outside_tail, amount: num(e.amount_minor), currency: e.currency, taka: num(e.taka_minor), rough: e.taka_is_rough, at: iso(e.happened_at), party: e.party, note: e.note })),
     links: (await db.query<Record<string, unknown>>('select * from public.entry_messages')).map((l) => ({ ref: ref.get(l.entry_id), message: l.message_id, tails: l.tails })).sort((a, b) => `${a.ref}${a.message}`.localeCompare(`${b.ref}${b.message}`)),
     balances: (await db.query<Record<string, unknown>>('select * from public.balances order by message_id')).map((b) => ({ account: b.account_id, amount: num(b.amount_minor), currency: b.currency, at: iso(b.confirmed_at), source: b.source, message: b.message_id })),
+    bills: (await db.query<Record<string, unknown>>('select card_id, billed_on::text, due_on::text, amount_minor, minimum_minor, currency, message_id, came_by from public.card_bills order by card_id, billed_on')).map((b) => ({ card: b.card_id, billed: b.billed_on, due: b.due_on, amount: num(b.amount_minor), minimum: num(b.minimum_minor), currency: b.currency, message: b.message_id, by: b.came_by })),
     questions: (await db.query<Record<string, unknown>>('select * from public.questions order by key')).map((q) => ({ key: q.key, type: q.type, detail: q.detail, answer: q.answer })),
     corrections: corrections.map((c) => ({ ref: ref.get(c.entry_id), changed: [...(c.changed as string[])].sort(), party: c.party, note: c.note, kind: c.kind, deleted: c.deleted_at !== null })).sort((a, b) => `${a.ref}`.localeCompare(`${b.ref}`)),
     amounts: (await db.query<Record<string, unknown>>('select account_id, amount_minor, source from public.account_amounts order by account_id')).map((a) => ({ account: a.account_id, amount: num(a.amount_minor), source: a.source })),
