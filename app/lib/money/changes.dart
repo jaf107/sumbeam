@@ -52,6 +52,12 @@ extension Changes on MyMoney {
         (change.isForShop && change.category != null && _isUnsortedAt(entry, named!.name));
     final before = named == null ? const <Entry>[] : [...entries.where(isMeant)];
     var next = copyWith(entries: [...entries, ...answer.adds]);
+    // The gap's own account already shows the move. The other account doesn't yet.
+    if (answer.countedIn case final counted?) {
+      for (final entry in answer.adds) {
+        next = next._moving(entry, 1, except: counted);
+      }
+    }
     if (change != null && named != null) {
       final after = {for (final entry in before) entry.id: change.appliedTo(entry)};
       next = next.copyWith(entries: [for (final e in next.entries) after[e.id] ?? e]);
@@ -108,8 +114,14 @@ extension Changes on MyMoney {
       },
       accounts: [...accounts.where((a) => a.name != given.answer.account?.name)],
     )._answering(questionId, null);
+    var moved = left;
+    if (given.answer.countedIn case final counted?) {
+      for (final entry in given.answer.adds) {
+        moved = moved._moving(entry, -1, except: counted);
+      }
+    }
     final wasIslamic = given.wasIslamic;
-    final withIslamic = wasIslamic == null ? left : left.withIslamic(given.answer.adds.first.account, wasIslamic);
+    final withIslamic = wasIslamic == null ? moved : moved.withIslamic(given.answer.adds.first.account, wasIslamic);
     final (card, bill) = (given.answer.billOf, given.bill);
     return card == null || bill == null ? withIslamic : withIslamic._changing(card, (c) => c.withBill(bill));
   }
@@ -183,8 +195,8 @@ extension Changes on MyMoney {
   MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
 
   /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
-  MyMoney _moving(Entry entry, int direction) {
-    int changeFor(Account account) => entry.movementIn(account) * direction;
+  MyMoney _moving(Entry entry, int direction, {String? except}) {
+    int changeFor(Account account) => account.name == except ? 0 : entry.movementIn(account) * direction;
 
     return copyWith(
       accounts: [
