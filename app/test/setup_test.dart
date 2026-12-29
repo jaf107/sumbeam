@@ -98,7 +98,8 @@ void main() {
 
     await tap(tester, RegExp('^Set up bKash SMS'));
     await tap(tester, 'Set it up');
-    await tap(tester, 'Copy my key and get the shortcut');
+    await tap(tester, 'Done, wait for one');
+    await tap(tester, 'Continue');
     await tap(tester, 'Back');
     await tap(tester, RegExp('^Choose Halal or Regular'));
     await tap(tester, 'Halal. Keeps interest apart');
@@ -255,9 +256,8 @@ void main() {
     await tap(tester, RegExp('^Finish setting up'));
     await tap(tester, RegExp('^Set up bKash SMS'));
     await tap(tester, 'Set it up');
-    await tap(tester, 'Copy my key and get the shortcut');
-    await tap(tester, 'Nothing arrived');
-    await tap(tester, 'Paste a bKash SMS instead');
+    expect(find.text('Connect Gmail first'), findsOneWidget, reason: 'Gmail was left for later');
+    await tap(tester, 'Paste SMS instead');
     await _type(tester, 'Hello');
     await tap(tester, 'Read it');
     expect(find.textContaining('found no payment'), findsOneWidget);

@@ -22,6 +22,7 @@ import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/setup/sms_setup.dart';
 import 'package:sumbeam/recovery/way_back_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/money/question.dart';
@@ -49,6 +50,7 @@ Future<void> openApp(
   double textScale = 1,
   Lock? lock,
   DeviceKind device = DeviceKind.iphoneIcon,
+  Server? server,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -64,7 +66,7 @@ Future<void> openApp(
   final start = data ?? december;
   await tester.pumpWidget(
     SumbeamApp(
-      server: MadeUpServer(speed: Duration.zero),
+      server: server ?? MadeUpServer(speed: Duration.zero),
       device: device,
       lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
@@ -252,6 +254,20 @@ Future<void> openNewDevice(WidgetTester tester) async {
 /// Opens "Add a device" over the app, as Privacy and security does in a build with `ON_DEVICE`.
 Future<void> openAddDevice(WidgetTester tester) async {
   openFullPage(tester.element(find.byType(Navigator).first), AddDevicePage(onBack: () {}));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the iPhone's SMS setup over the app, as Settings does.
+Future<void> openSmsSetup(WidgetTester tester, {bool gmailWorks = true}) async {
+  final page = SmsSetup(
+    canPassSms: true,
+    gmailWorks: gmailWorks,
+    onConnectGmail: () {},
+    onBack: () {},
+    onDone: (_) {},
+    onLater: () {},
+  );
+  openFullPage(tester.element(find.byType(Navigator).first), page);
   await tester.pumpAndSettle();
 }
 

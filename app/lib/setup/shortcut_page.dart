@@ -1,108 +1,232 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../loading/rows.dart' show dhakaClock;
 import '../look/icons.dart';
 import '../look/look.dart';
+import '../look/service_logo.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/money_store.dart';
+import '../money/taka.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
+import '../shared/account_icon.dart';
 import '../shared/big_button.dart';
 import '../shared/link_button.dart';
+import '../shared/same_height.dart';
 import '../shared/small_parts.dart';
-import 'busy.dart';
+import '../shared/tap_area.dart';
 import 'setup_page.dart';
 
-/// How to let Apple's Shortcuts app send money SMS to Sumbeam, because no app may read SMS on an iPhone.
-class ShortcutPage extends StatefulWidget {
-  const ShortcutPage({super.key, this.onBack, required this.onReady, required this.onPaste, required this.onLater});
+/// No app may read SMS on an iPhone, so an automation in Apple's Shortcuts app emails each bank SMS to the person's own
+/// Gmail, and Sumbeam reads it with the other emails (P22). `reader/lib/src/forwarded_sms.dart` reads that email.
+///
+/// One page for every state, so nothing moves: before, waiting, and once an SMS arrived.
+class SmsByEmailPage extends StatefulWidget {
+  const SmsByEmailPage({
+    super.key,
+    this.onBack,
+    required this.gmailWorks,
+    required this.hadOldShortcut,
+    this.isWaiting = false,
+    required this.onConnectGmail,
+    required this.onDone,
+    required this.onNothing,
+    required this.onPaste,
+    required this.onLater,
+  });
 
   final VoidCallback? onBack;
-  final VoidCallback onReady;
+
+  /// The SMS come as emails, so without Gmail there is nothing to read them from.
+  final bool gmailWorks;
+
+  /// Whether the old Shortcut ever sent an SMS to our server. While it runs too, each SMS comes twice.
+  final bool hadOldShortcut;
+
+  /// Starts waiting at once, such as after "I've fixed it, wait again".
+  final bool isWaiting;
+
+  final VoidCallback onConnectGmail;
+
+  /// Gets the account of the SMS that arrived.
+  final ValueChanged<Account> onDone;
+  final VoidCallback onNothing;
   final VoidCallback onPaste;
   final VoidCallback onLater;
 
   @override
-  State<ShortcutPage> createState() => _ShortcutPageState();
+  State<SmsByEmailPage> createState() => _SmsByEmailPageState();
 }
 
-class _ShortcutPageState extends State<ShortcutPage> with Busy {
-  void _copyKey() => ask(() async {
-    final key = await ServerScope.of(context).newSmsKey();
-    await Clipboard.setData(ClipboardData(text: key));
-    if (mounted) widget.onReady();
-  });
+enum _Wait { notYet, waiting, arrived }
+
+class _SmsByEmailPageState extends State<SmsByEmailPage> {
+  _Wait _wait = _Wait.notYet;
+
+  /// After 3 minutes, "Nothing arrived" is the main button.
+  bool _isLong = false;
+  Timer? _timer;
+  Account? _account;
+  String _arrivedAt = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isWaiting) _start();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    setState(() => _wait = _Wait.waiting);
+    _timer = Timer(const Duration(minutes: 3), () => setState(() => _isLong = true));
+    Account? account;
+    try {
+      account = await ServerScope.of(context).firstSms();
+    } on ServerProblem {
+      // "Nothing arrived" is the right next step here too.
+    }
+    if (!mounted) return;
+    _timer?.cancel();
+    setState(() {
+      if (account == null) {
+        _isLong = true;
+      } else {
+        _wait = _Wait.arrived;
+        _account = account;
+        _arrivedAt = dhakaClock(DateTime.now()) ?? '12:00 am';
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) => SetupPage(
     onBack: widget.onBack,
-    title: 'Pass your money SMS to Sumbeam',
-    text: 'A web app can’t read SMS, so Apple’s Shortcuts app sends them. It takes about 2 minutes, once.',
-    problem: problem,
+    icon: AppIcon.mail,
+    title: 'Send bank SMS to your Gmail',
+    text: 'Your iPhone emails each bank SMS to you. Sumbeam reads it with your other mail.',
     buttons: [
-      BigButton('Copy my key and get the shortcut', onTap: isBusy ? null : _copyKey),
-      BigButton('Paste SMS myself instead', isMain: false, onTap: widget.onPaste),
-      LinkButton('Do this later', onTap: widget.onLater),
+      switch (_wait) {
+        _Wait.notYet => BigButton('Done, wait for one', onTap: widget.gmailWorks ? _start : null),
+        _Wait.waiting => BigButton('Nothing arrived', isMain: _isLong, onTap: widget.onNothing),
+        _Wait.arrived => BigButton('Continue', onTap: () => widget.onDone(_account!)),
+      },
+      BigButton('Paste SMS instead', isMain: false, onTap: widget.onPaste),
+      LinkButton('Later', onTap: widget.onLater),
     ],
     children: [
-      const ListCard(
+      SameHeight(
+        index: widget.gmailWorks ? 0 : 1,
         children: [
-          FactRow('Add our shortcut and paste your key', 'The button below copies the key for you.', number: 1),
-          FactRow('In Automation, add one for Message', 'Under Message Contains, type Tk.', number: 2),
-          FactRow('Choose Run Immediately', 'Otherwise your iPhone asks you every time.', number: 3),
-          FactRow('Pick Send to Sumbeam', 'Then tap Done and come back here.', number: 4),
+          const _Steps(),
+          ListCard(
+            children: [
+              const FactRow('Connect Gmail first', 'Your SMS come in as emails.', logo: ServiceLogo.gmail),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: BigButton('Connect Gmail', onTap: widget.onConnectGmail),
+              ),
+            ],
+          ),
         ],
       ),
-      Paragraph(
-        'Every SMS with Tk in it goes to our server in India. Login codes and anything that isn’t a transaction are '
-        'thrown away there. The key can only add messages. It can’t open your account.',
-        color: Look.of(context).quietInk,
+      // Known before the page opens, so it never appears later.
+      if (widget.hadOldShortcut)
+        const ProblemLine('Delete the old “Send to Sumbeam” automation, or each SMS comes twice.'),
+      SameHeight(
+        index: _wait.index,
+        children: [
+          Paragraph('Then tap Done. Your next bank SMS shows up here.', color: Look.of(context).quietInk),
+          const ListCard(
+            children: [
+              ListRow(
+                icon: AppIcon.clock,
+                name: 'Waiting for your next bank SMS',
+                detail: 'Make a bKash payment, or wait for one',
+                hasLine: false,
+              ),
+            ],
+          ),
+          ListCard(
+            children: [
+              ListRow(
+                icon: AppIcon.check,
+                picture: _account == null ? null : AccountIcon(_account!),
+                name: '${_account?.name ?? 'bKash'} SMS arrived, $_arrivedAt',
+                amount: _account?.amount == null ? '' : showTaka(_account!.amount!),
+                hasLine: false,
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
 }
 
-class WaitForSmsPage extends StatefulWidget {
-  const WaitForSmsPage({super.key, required this.onArrived, required this.onLater, required this.onNothing});
-
-  final ValueChanged<Account> onArrived;
-  final VoidCallback onLater;
-  final VoidCallback onNothing;
+/// What to set up in the Shortcuts app, in order.
+class _Steps extends StatelessWidget {
+  const _Steps();
 
   @override
-  State<WaitForSmsPage> createState() => _WaitForSmsPageState();
-}
-
-class _WaitForSmsPageState extends State<WaitForSmsPage> {
-  @override
-  void initState() {
-    super.initState();
-    _wait();
-  }
-
-  Future<void> _wait() async {
-    try {
-      final account = await ServerScope.of(context).firstSms();
-      if (mounted && account != null) widget.onArrived(account);
-    } on ServerProblem {
-      // The page already offers "Nothing arrived", which is the right next step here too.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SetupPage(
-    icon: AppIcon.clock,
-    title: 'Waiting for your next SMS',
-    text:
-        'Make any bKash payment, or wait for the next one. It shows up here when it arrives. Older SMS can’t be read '
-        'on an iPhone, so bKash starts from today.',
-    buttons: [
-      BigButton('Check it later', onTap: widget.onLater),
-      BigButton('Nothing arrived', isMain: false, onTap: widget.onNothing),
+  Widget build(BuildContext context) => const ListCard(
+    children: [
+      FactRow('Open Shortcuts, then Automation, then Message.', '', number: 1),
+      _CopyRow(FactRow('Message contains: Tk', 'Bangla SMS? Add one more with টাকা.', number: 2), copies: 'Tk'),
+      _CopyRow(
+        FactRow(
+          'Send Email to your Gmail, subject “Sumbeam SMS”.',
+          // The lines that forwarded_sms.dart looks for. Sender, Current Date and Content are what Shortcuts calls them.
+          'In the body, one per line:\nFrom: Sender\nAt: Current Date, as ISO 8601\nMessage: Content',
+          number: 3,
+        ),
+        copies: 'Sumbeam SMS',
+      ),
+      FactRow('Choose Run Immediately.', '', number: 4),
     ],
   );
 }
 
+/// A step with a Copy button, for words that must be exactly right.
+class _CopyRow extends StatelessWidget {
+  const _CopyRow(this.row, {required this.copies});
+
+  final FactRow row;
+  final String copies;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: row),
+      TapArea(
+        label: 'Copy $copies',
+        onTap: () async {
+          final store = MoneyScope.read(context);
+          await Clipboard.setData(ClipboardData(text: copies));
+          store.say('Copied $copies');
+        },
+        child: const SizedBox(
+          height: 54,
+          child: Padding(
+            padding: EdgeInsets.only(left: 12),
+            child: Center(child: Words('Copy', heavy: true)),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Where "Nothing arrived" leads.
 class NoSmsPage extends StatelessWidget {
   const NoSmsPage({super.key, required this.onOpen, required this.onPaste, required this.onLater});
 
@@ -123,12 +247,12 @@ class NoSmsPage extends StatelessWidget {
       ListCard(
         children: [
           FactRow('The automation asks first', 'Open it in Shortcuts and choose Run Immediately.', number: 1),
+          FactRow('The word is different', 'It should be Tk. For Bangla SMS, add one more with টাকা.', number: 2),
           FactRow(
-            'The word is different',
-            'It should be Tk, with nothing after it. If your bKash SMS are in Bangla, add a second one with টাকা.',
-            number: 2,
+            'The email isn’t sent',
+            'Apple Mail needs your Gmail in it, and the subject must be Sumbeam SMS.',
+            number: 3,
           ),
-          FactRow('The action is missing', 'The last step should say Send to Sumbeam, with your key in it.', number: 3),
         ],
       ),
     ],
