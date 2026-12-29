@@ -262,6 +262,21 @@ void main() {
         await _typeWithKeyboard(tester, MadeUpServer.paperKey);
         await _closeKeyboard(tester);
       });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, unlocking after a restart and moving the money here', (
+        tester,
+      ) async {
+        await openApp(tester, size: whole);
+        await openUnlockOnce(tester);
+        await _fits(tester, 'Unlock your iPhone once');
+        final step = ValueNotifier(moveSteps.first);
+        await openMoveHere(tester, step);
+        for (final shown in moveSteps) {
+          step.value = shown;
+          await tester.pumpAndSettle();
+          await _fits(tester, 'Moving your money here, ${shown.runtimeType}');
+        }
+      });
     }
   }
 }

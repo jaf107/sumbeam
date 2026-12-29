@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
@@ -83,6 +84,33 @@ void main() {
       await pumpEventQueue();
       unlock.complete();
       expect(await reading, {dataKeyName: 'the real key'});
+    });
+
+    test('"Unlock your iPhone once" shows, and Try again reads only once the phone is open', () async {
+      VoidCallback? tryAgain;
+      var done = false;
+      final reading = readWhenOpen(
+        read,
+        isOpen: () async => open,
+        opens: () => Completer<void>().future, // The phone never says it opened.
+        whileShut: (again) => tryAgain = again,
+      )..then((_) => done = true);
+      await pumpEventQueue();
+      expect(tryAgain, isNotNull);
+      tryAgain!();
+      await pumpEventQueue();
+      expect(done, isFalse, reason: 'still shut');
+      open = true;
+      tryAgain!();
+      expect(await reading, {dataKeyName: 'the real key'});
+      tryAgain!(); // A late tap does nothing.
+    });
+
+    test('an open Keychain shows no page', () async {
+      open = true;
+      var shown = false;
+      await readWhenOpen(read, isOpen: () async => open, opens: opens, whileShut: (_) => shown = true);
+      expect(shown, isFalse);
     });
   });
 }
