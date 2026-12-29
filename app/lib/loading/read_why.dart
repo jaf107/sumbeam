@@ -8,6 +8,7 @@ WhyMessage readWhy(Row row) => WhyMessage(
   receivedAt: DateTime.parse(row.text('receivedAt')).toUtc().add(const Duration(hours: 6)),
   text: row.textOrNull('text'),
   deletedOn: row.dayOf('deletedAt'),
+  gmailLink: row.textOrNull('gmailLink'),
   pieces: [
     for (final piece in (row['pieces']! as List).cast<Row>())
       // The server may know more kinds than this version of the app.

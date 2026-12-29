@@ -70,6 +70,37 @@ void main() {
     expect(gone.pieces.map((p) => (p.words, p.start)), [('card', null), ('***1111', null)]);
   });
 
+  test('only an email whose text is gone opens in Gmail', () {
+    WhyMessage message({bool isSms = false, String? text}) => WhyMessage(
+      isSms: isSms,
+      sender: 'alerts@bank.example',
+      receivedAt: DateTime.utc(2026, 8, 3),
+      text: text,
+      gmailLink: 'https://mail.google.com/mail/?authuser=you%40example.com#search/rfc822msgid:x',
+    );
+    expect(message().openInGmail, startsWith('https://mail.google.com/'));
+    expect(message(isSms: true).openInGmail, isNull);
+    expect(message(text: 'card ***1111').openInGmail, isNull);
+    expect(_message(text: null).openInGmail, isNull, reason: 'no link came');
+  });
+
+  testWidgets('the old email has the Open in Gmail row in place of the clock row, and the newer one has none', (
+    tester,
+  ) async {
+    await openApp(tester, data: _money);
+    await tester.tap(button('Accounts'));
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Bracbank card, Ending 1111, in 14 emails'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    await tap(tester, RegExp('^Found in 14 emails, Ending 1111. See'));
+    expect(button('Open in Gmail, Sumbeam never kept its text: it was over 90 days old'), findsOneWidget);
+    expect(find.text('The email’s text was never saved'), findsNothing);
+    await scrollTo(tester, button('See another email'));
+    await tap(tester, 'See another email');
+    expect(button(RegExp('^Open in Gmail')), findsNothing);
+  });
+
   test('an account says where its name, kind and number come from', () {
     final reasons = whyAccount(_message(), _card, _card);
     expect(reasons.fromSender!.words, 'bracbank');

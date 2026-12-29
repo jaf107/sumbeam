@@ -100,6 +100,11 @@ export function google(config: GoogleConfig) {
       return ids;
     },
     message: (accessToken: string, id: string) => get<GmailMessage>(accessToken, `messages/${encodeURIComponent(id)}?format=full`),
+    /** Only the email's Message-ID header, which Gmail's search can find. Undefined when the email is gone. */
+    async messageId(accessToken: string, id: string): Promise<string | undefined> {
+      const m = await get<{ payload?: { headers?: { name: string; value: string }[] } }>(accessToken, `messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Message-ID`);
+      return m?.payload?.headers?.find((h) => h.name.toLowerCase() === 'message-id')?.value;
+    },
   };
 }
 
@@ -111,3 +116,12 @@ async function reasonOf(res: Response): Promise<string> {
 }
 
 export type Google = ReturnType<typeof google>;
+
+/**
+ * Opens one email in Gmail, in the account it came to. Gmail's own address for an email can't be made from the API's
+ * id, and `#all/<id>` works only in a Gmail tab that is open already, so this searches for its Message-ID.
+ */
+export function gmailLink(account: string, messageId: string): string {
+  const id = messageId.replace(/^<|>$/g, '');
+  return `https://mail.google.com/mail/?authuser=${encodeURIComponent(account)}#search/rfc822msgid:${encodeURIComponent(id)}`;
+}

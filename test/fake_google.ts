@@ -36,6 +36,7 @@ export class FakeGoogle {
       if (!m) return new Response('', { status: 404 });
       // A sender of 'me' is the person's own Shortcut, which sends an SMS on as an email.
       const own = m.sender === 'me';
+      if (url.searchParams.get('format') === 'metadata') return Response.json({ id, payload: { headers: [{ name: 'Message-ID', value: `<${id}@mail.example>` }] } });
       return Response.json({
         id, internalDate: String(Date.parse(m.receivedAt)), labelIds: own ? ['SENT'] : ['INBOX'],
         payload: {

@@ -97,6 +97,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | --- | --- | --- |
 | S7 | Cut account, card and phone numbers to the last four digits before saving a message. | Decided |
 | S24 | Keep the text of a bank message for 90 days, then delete it. The entry stays, and so do the few words that were used, encrypted. | Decided |
+| S26 | When an email's text is gone, its why page offers "Open in Gmail". Gmail is asked only for the email's Message-ID, which is never saved. No row for an SMS, or when Gmail can't say where the email is. | Decided |
 | S8 | Lock every row to its owner inside the database. Check this automatically before each release. | Decided |
 | S9 | Encrypt everything while it travels and while it is stored. Keep the Gmail key only on the person's devices. | Required |
 | S10 | Never sell data, use it for ads or train AI on it. | Required |
