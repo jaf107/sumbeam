@@ -6,6 +6,8 @@ import 'kept_on_phone.dart';
 /// The iPhone's Keychain, or Android's own locked store. Only this phone can read it, and it is left out of backups.
 const _store = FlutterSecureStorage(
   iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  // The Mac's own Keychain for apps (the one the iPhone has), so it needs the keychain-access-groups entitlement.
+  mOptions: MacOsOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   // By default Android wipes the whole store when it can't read it, and the data key with it.
   aOptions: AndroidOptions(resetOnError: false),
 );
