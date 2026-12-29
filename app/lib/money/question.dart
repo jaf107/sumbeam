@@ -20,6 +20,7 @@ class Question {
     this.facts = const [],
     this.detail = '',
     this.why = '',
+    this.relatedName = 'Related',
     this.related = const [],
     this.seen = const [],
     this.seenName = 'What happened',
@@ -61,6 +62,9 @@ class Question {
 
   /// Entries that may belong to this one, and [why] they were picked, such as "Same amount".
   final String why;
+
+  /// The heading above [related], such as "You paid".
+  final String relatedName;
   final List<Seen> related;
 
   /// What happened, oldest first. It is behind a tap, whose name is [seenName].
@@ -149,6 +153,7 @@ class Question {
     facts: facts,
     detail: detail ?? this.detail,
     why: why,
+    relatedName: relatedName,
     related: related,
     seen: seen,
     seenName: seenName,
@@ -216,22 +221,15 @@ enum Needs {
 
 /// What an answer does to the totals.
 enum Effect {
-  moreSpending('Spending', AppIcon.rises),
-  lessSpending('Spending', AppIcon.falls),
-  moreIncome('Money in', AppIcon.rises),
+  moreSpending('More spending', AppIcon.rises),
+  lessSpending('Less spending', AppIcon.falls),
+  moreIncome('More income', AppIcon.rises),
   none('No change', AppIcon.same);
 
   const Effect(this.name, this.icon);
 
   final String name;
   final AppIcon icon;
-
-  /// For a screen reader, which can't see the arrow.
-  String get spoken => switch (this) {
-    moreSpending || moreIncome => '$name goes up',
-    lessSpending => '$name goes down',
-    none => name,
-  };
 }
 
 /// An answer, and what it does to the entries. It is plain data, so the server can send it.
@@ -241,6 +239,7 @@ class Answer {
     this.icon = AppIcon.check,
     this.tone = Tone.nothing,
     this.effect,
+    this.result = '',
     this.group = '',
     this.detail = '',
     this.amount = '',
@@ -264,6 +263,9 @@ class Answer {
 
   /// Null where the group or the question says it already.
   final Effect? effect;
+
+  /// What this answer does, in words, such as "Purchase becomes ৳0". It replaces [effect]'s name.
+  final String result;
 
   /// Answers with the same one stand together under it, such as "Moved".
   final String group;
@@ -314,6 +316,7 @@ class Answer {
     icon: icon,
     tone: tone,
     effect: effect,
+    result: result,
     group: group,
     detail: detail,
     amount: amount,

@@ -246,6 +246,8 @@ class _QuestionPageState extends State<QuestionPage> {
   Widget _middle(Question question) {
     final look = Look.of(context);
     final style = wordsStyle(context, WordSize.sheet, heavy: true);
+    final cameFrom = _cameFrom(question);
+    final isRelated = cameFrom != null && question.related.any((seen) => seen.entryId == cameFrom.id);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
@@ -282,12 +284,20 @@ class _QuestionPageState extends State<QuestionPage> {
             header: true,
             child: Text(question.title, textAlign: TextAlign.center, style: style, strutStyle: evenLines(style)),
           ),
-          if (_cameFrom(question) case final entry?)
-            Padding(padding: const EdgeInsets.only(top: 12), child: _message(entry)),
+          if (cameFrom != null && !isRelated)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ListCard(children: [_message(cameFrom)]),
+            ),
           if (question.related.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: RelatedCard(question, leftOut: _leftOut, onTick: (part) => _tick(part.id)),
+              child: RelatedCard(
+                question,
+                leftOut: _leftOut,
+                onTick: (part) => _tick(part.id),
+                message: isRelated ? _message(cameFrom) : null,
+              ),
             ),
           if (question.seen.isNotEmpty)
             Padding(padding: const EdgeInsets.only(top: 6), child: _history(question, look)),
@@ -308,18 +318,14 @@ class _QuestionPageState extends State<QuestionPage> {
   Widget _message(Entry entry) {
     final isSms = entry.source == EntrySource.sms;
     final count = entry.messages.length;
-    return ListCard(
-      children: [
-        ListRow(
-          icon: isSms ? AppIcon.message : AppIcon.mail,
-          name: count > 1 ? 'From $count messages' : 'From ${isSms ? 'an SMS' : 'an email'}',
-          detail: 'About ${entry.account}, ${entry.day.shortName}',
-          amount: 'See it',
-          hasLine: false,
-          hasArrow: true,
-          onTap: () => openPage(context, WhyPage.entry(entry)),
-        ),
-      ],
+    return ListRow(
+      icon: isSms ? AppIcon.message : AppIcon.mail,
+      name: count > 1 ? 'From $count messages' : 'From ${isSms ? 'an SMS' : 'an email'}',
+      detail: 'About ${entry.account}, ${entry.day.shortName}',
+      amount: 'See it',
+      hasLine: false,
+      hasArrow: true,
+      onTap: () => openPage(context, WhyPage.entry(entry)),
     );
   }
 
@@ -354,15 +360,32 @@ class _QuestionPageState extends State<QuestionPage> {
   Widget _bottom(Question? last) {
     final look = Look.of(context);
     final given = last?.given;
-    return SizedBox(
+    return Container(
       height: 58,
+      decoration: given == null
+          ? null
+          : BoxDecoration(
+              border: Border(top: BorderSide(color: look.line)),
+            ),
       child: last == null || given == null
           ? null
           : Row(
               spacing: 8,
               children: [
                 LineIcon(AppIcon.check, size: 20, color: look.incomeText, thickness: 2.6),
-                Expanded(child: Semantics(liveRegion: true, child: Words(given.answer.done, heavy: true))),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    // One line, so that it fits the bar's height at any text size.
+                    child: Row(
+                      spacing: 4,
+                      children: [
+                        Flexible(child: Words('Last answer:', color: look.quietInk)),
+                        Flexible(flex: 3, child: Words(given.answer.done, heavy: true)),
+                      ],
+                    ),
+                  ),
+                ),
                 if (given.answer.entryId case final entryId?)
                   SquareButton(icon: AppIcon.tag, label: 'Add a label', onTap: () => askLabel(context, [entryId])),
                 SmallButton('Undo', onTap: () => _undo(last)),

@@ -88,20 +88,21 @@ class _AnswerTile extends StatelessWidget {
     final look = Look.of(context);
     final fill = answer.tone.soft(look);
     final icon = RoundIcon(answer.icon, answer.tone.strong(look), size: isLow ? 40 : 46);
+    final said = answer.result.isNotEmpty ? answer.result : (answer.effect?.name ?? '');
     final effect = switch (answer.effect) {
       final effect? => Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 3,
         children: [
           LineIcon(effect.icon, size: 14, color: look.ink, thickness: 2.4),
-          Flexible(child: Words(effect.name, size: WordSize.small)),
+          Flexible(child: Words(said, size: WordSize.small)),
         ],
       ),
       null => null,
     };
     return TapArea(
       onTap: onTap,
-      label: [answer.name, answer.group, ?answer.effect?.spoken].where((part) => part.isNotEmpty).join(', '),
+      label: [answer.name, answer.group, said].where((part) => part.isNotEmpty).join(', '),
       child: Container(
         constraints: BoxConstraints(minHeight: isWide ? 62 : (isLow ? 92 : 116)),
         padding: EdgeInsets.symmetric(horizontal: isWide ? 14 : 4, vertical: 8),

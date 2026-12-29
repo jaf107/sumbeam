@@ -63,7 +63,7 @@ void main() {
       final shop = december.entries.firstWhere((e) => e.name == 'M S Enterprise');
       final open = december.withoutEntry(dinner).withoutEntry(shop).openQuestions;
       expect(open.map((q) => q.id), isNot(contains('shop')));
-      expect(open.firstWhere((q) => q.id == 'friend').answers.single.name, 'No');
+      expect(open.firstWhere((q) => q.id == 'friend').answers.single.name, 'No, new money');
     });
   });
 

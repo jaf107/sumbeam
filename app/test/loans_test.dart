@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -194,7 +195,12 @@ void main() {
   testWidgets('Months shows what the friend still owes after a part payback in the Inbox', (tester) async {
     await openApp(tester, data: withLoan);
     await tap(tester, RegExp('^Inbox'));
-    final yes = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Yes, paid back'));
+    // Only in the loan's card: the payback card from an invented friend has a "Yes, paid back" too.
+    final loanCard = find.ancestor(of: find.textContaining('Sample Friend'), matching: find.byType(TodoCard));
+    final yes = find.descendant(
+      of: loanCard,
+      matching: find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Yes, paid back')),
+    );
     await _dragTo(tester, yes);
     await tester.tap(yes);
     await tester.pumpAndSettle();

@@ -254,21 +254,31 @@ class ReadQuestions {
     final only = purchases.length == 1 ? purchases.first : null;
     final isRefund = _refunds.contains(share.id);
     final isWhole = purchases.any((p) => p.amount == share.amount);
-    Answer takeOff(Entry purchase, String name, AppIcon icon) => Answer(
-      name,
-      icon: icon,
-      tone: Tone.moved,
-      effect: Effect.lessSpending,
-      done: '${purchase.shownName}, now ${showTaka((purchase.amount - share.amount).clamp(0, purchase.amount))}',
-      change: EntryChange(purchase.id, paidBack: share.amount),
-    );
+    final who = _isNamed(share) ? share.shownName : 'someone';
+    Answer takeOff(Entry purchase, String name, AppIcon icon) {
+      final left = showTaka((purchase.amount - share.amount).clamp(0, purchase.amount));
+      return Answer(
+        name,
+        icon: icon,
+        tone: Tone.moved,
+        effect: Effect.lessSpending,
+        // Three tiles leave no room for more than the arrow line.
+        result: only == null ? '' : 'Purchase becomes $left',
+        done: '${purchase.shownName}, now $left',
+        change: EntryChange(purchase.id, paidBack: share.amount),
+      );
+    }
+
     return Question(
       id: id,
       title: switch ((isRefund, only)) {
         (true, final one?) => 'Did ${one.shownName} give this back?',
         (true, null) => 'Which one came back?',
-        (false, final one?) => isWhole ? 'Did they pay for ${one.name}?' : 'Is this their share of ${one.name}?',
-        (false, null) => 'What did they pay you back for?',
+        (false, final one?) =>
+          isWhole
+              ? 'Is $who paying you back for ${one.shownName}?'
+              : 'Is $who paying you back for part of ${one.shownName}?',
+        (false, null) => 'What is $who paying you back for?',
       },
       short: only == null ? 'What is it for?' : 'For ${only.shownName}?',
       icon: isRefund ? AppIcon.back : (only == null ? AppIcon.person : _iconOf(only)),
@@ -281,18 +291,20 @@ class ReadQuestions {
       waiting: share.amount,
       holds: [share],
       why: isWhole ? 'Same amount' : 'Just before it',
+      relatedName: 'You paid',
       related: [...purchases.map(_seen)],
       seen: [...purchases.toList().reversed.map(_seen), _seen(share)],
       answers: [
         for (final purchase in purchases)
           only == null
               ? takeOff(purchase, purchase.shownName, _iconOf(purchase))
-              : takeOff(purchase, 'Yes', AppIcon.check),
+              : takeOff(purchase, isRefund ? 'Yes' : 'Yes, paid back', AppIcon.check),
         Answer(
-          'No',
+          isRefund ? 'No' : 'No, new money',
           icon: AppIcon.close,
           tone: Tone.income,
           effect: Effect.moreIncome,
+          result: '${showChange(share.amount)} income',
           done: 'Money in, ${showChange(share.amount)}',
           adds: [share],
         ),
