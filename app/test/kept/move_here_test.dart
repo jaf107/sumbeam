@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/kept/phone_copy_kind.dart';
 import 'package:sumbeam/local/device_calls.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
@@ -42,9 +43,20 @@ void main() {
 
   test('the move can start only on a device that keeps everything, and only until it has the data', () async {
     final phone = server(onDevice: true);
+    final parts = <MovePart>[];
     expect(await phone.canMoveHere(), isTrue);
-    expect(await phone.moveHere(), (entries: 0, accounts: 1));
+    expect(await phone.moveHere(onPart: parts.add), (entries: 0, accounts: 1));
+    expect(parts, [MovePart.downloading, MovePart.locking, MovePart.checking]);
     expect(await phone.canMoveHere(), isFalse);
+  });
+
+  test('after Cancel nothing is kept, also when the copy was locked already', () async {
+    for (final cancelAt in [MovePart.downloading, MovePart.locking]) {
+      final phone = server(onDevice: true);
+      final parts = <MovePart>[];
+      expect(await phone.moveHere(onPart: parts.add, isCancelled: () => parts.contains(cancelAt)), isNull);
+      expect(await phone.canMoveHere(), isTrue, reason: 'cancelled at $cancelAt');
+    }
   });
 
   test('a build that reads from our server never moves', () async {

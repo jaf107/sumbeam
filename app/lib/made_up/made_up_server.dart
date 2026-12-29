@@ -1,3 +1,4 @@
+import '../kept/move_step.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/days.dart';
@@ -221,7 +222,15 @@ class MadeUpServer implements Server {
   Future<bool> canMoveHere() async => !_movedHere;
 
   @override
-  Future<({int entries, int accounts})> moveHere() async {
+  Future<({int entries, int accounts})?> moveHere({
+    void Function(MovePart part)? onPart,
+    bool Function()? isCancelled,
+  }) async {
+    for (final part in MovePart.values) {
+      onPart?.call(part);
+      await Future<void>.delayed(Duration.zero);
+    }
+    if (isCancelled?.call() ?? false) return null;
     _movedHere = true;
     return (entries: 347, accounts: 9);
   }

@@ -44,6 +44,9 @@ class _MoveHereRowState extends State<MoveHereRow> {
         );
 }
 
+/// How much of the move is done when each part starts.
+const _shares = {MovePart.downloading: 0.1, MovePart.locking: 0.6, MovePart.checking: 0.9};
+
 /// Runs the move on its page. The unlock step shows only when the person asks for a passcode. [onDone] is called when
 /// the page closes.
 void openMoveHere(BuildContext context, {required VoidCallback onDone}) {
@@ -53,15 +56,22 @@ void openMoveHere(BuildContext context, {required VoidCallback onDone}) {
     if (!lock.isLocked && step.value is UnlockToMove) step.value = const ReadyToMove();
   }
 
+  // Tapped Cancel: what arrives after is dropped, and nothing is kept.
+  var isCancelled = false;
+  var share = 0.0;
   Future<void> move() async {
-    // One request downloads everything, so the bar can't count messages (decided on 29 December).
-    step.value = const Moving(MovePart.downloading, share: 0.3);
+    isCancelled = false;
+    void show(MovePart part) {
+      share = _shares[part]!;
+      if (!isCancelled) step.value = Moving(part, share: share);
+    }
+
     try {
-      final moved = await server.moveHere();
-      step.value = Moved(entries: moved.entries, accounts: moved.accounts);
+      final moved = await server.moveHere(onPart: show, isCancelled: () => isCancelled);
+      if (moved != null && !isCancelled) step.value = Moved(entries: moved.entries, accounts: moved.accounts);
     } on Object {
       // Nothing is kept when the move fails, and the server still has everything.
-      step.value = const MoveStopped(0.3);
+      if (!isCancelled) step.value = MoveStopped(share);
     }
   }
 
@@ -71,6 +81,7 @@ void openMoveHere(BuildContext context, {required VoidCallback onDone}) {
     Builder(
       builder: (page) {
         void close() {
+          isCancelled = true;
           lock.removeListener(unlocked);
           Navigator.of(page).pop();
           onDone();
