@@ -29,6 +29,8 @@ export interface LedgerInput {
   banks: Record<string, string>;
   answeredAccounts: string[];
   answeredParts: string[];
+  /** The person's category of each shop, by its name in capitals. */
+  shops?: Record<string, string>;
 }
 
 /** A typed entry and the read one it is the same payment as. The read one takes over what is in `changed`. */

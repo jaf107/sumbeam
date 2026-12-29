@@ -26,7 +26,9 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
        where m.user_id = $1`, [userId])).map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: iso(r.received_at)!, result: r.result }));
     const answeredAccounts = (await tx.query<{ key: string }>(
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key);
-    const { entries, balances, questions, bills } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId) });
+    const shops = Object.fromEntries((await tx.query<{ name: string; category_id: string }>(
+      'select name, category_id from public.shops where user_id = $1 and category_id is not null', [userId])).map((s) => [s.name.toUpperCase(), s.category_id]));
+    const { entries, balances, questions, bills } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId), shops });
     const kept = new Set(entries.map((e) => e.key));
 
     // An earlier copy of a message can arrive late and become the entry's first message. Keep the same row.

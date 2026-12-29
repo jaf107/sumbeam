@@ -15,6 +15,18 @@ const _cities = [
 ];
 const _cutTo = 5;
 
+/// The rest of Bangladesh's 64 districts, as they are spelled on cards. Never cut short: "FARID" and "BHOLA" are also
+/// people's names.
+const _districts = [
+  'Bagerhat', 'Bandarban', 'Barguna', 'Barisal', 'Bhola', 'Bogra', 'Brahmanbaria', 'Chandpur', 'Chapainawabganj', //
+  'Chuadanga', 'Comilla', 'Dinajpur', 'Faridpur', 'Feni', 'Gaibandha', 'Gopalganj', 'Habiganj', 'Jamalpur', 'Jashore',
+  'Jessore', 'Jhalokati', 'Jhalokathi', 'Jhenaidah', 'Joypurhat', 'Khagrachhari', 'Khagrachari', 'Kishoreganj',
+  'Kurigram', 'Kushtia', 'Lakshmipur', 'Laxmipur', 'Lalmonirhat', 'Madaripur', 'Magura', 'Manikganj', 'Meherpur',
+  'Moulvibazar', 'Maulvibazar', 'Munshiganj', 'Naogaon', 'Narail', 'Narsingdi', 'Natore', 'Netrokona', 'Nilphamari',
+  'Noakhali', 'Pabna', 'Panchagarh', 'Patuakhali', 'Pirojpur', 'Rajbari', 'Rangamati', 'Satkhira', 'Shariatpur',
+  'Sherpur', 'Sirajganj', 'Sunamganj', 'Tangail', 'Thakurgaon',
+];
+
 /// Letters that are often the end of a name, such as "CO" and "IN", are left out.
 final _country = RegExp(r'\s(?:BD|US|USA|GB|UK|SG|SA|AE|MY|TH|LK|NP|PK|TR|QA|KW|HK|JP|KR|CA|AU|IE|NL|LU)$');
 String _oneOf(Iterable<String> words) => words.map(RegExp.escape).join('|');
@@ -23,7 +35,7 @@ final _cutCities = {
 };
 // "University of Dhaka" is a name of its own.
 const _notPartOfName = r'(?<!\b(?:of|in|at|the|and|new)\s)(?<![&-]\s?)';
-final _city = _anyCase('\\s$_notPartOfName(?:${_oneOf(_cities)})\$');
+final _city = _anyCase('\\s$_notPartOfName(?:${_oneOf([..._cities, ..._districts])})\$');
 final _cutCity = RegExp('\\s$_notPartOfName(?:${_oneOf(_cutCities)})\$');
 
 /// A name that fills its 25 places runs into the city: "Sample Family Restaurant1DHAKA".

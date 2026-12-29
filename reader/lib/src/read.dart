@@ -13,7 +13,7 @@ import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 10;
+const readerVersion = 11;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
