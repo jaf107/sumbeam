@@ -210,6 +210,28 @@ final withTrip = december.copyWith(
   ],
 );
 
+/// December with a bank that emailed every 2 days until 16 Dec, and has been quiet for 9 days since.
+final withQuiet = december.copyWith(
+  accounts: [
+    ...december.accounts,
+    const Account(name: 'Sample Bank', kind: AccountKind.bank, amount: null),
+  ],
+  entries: [
+    ...december.entries,
+    for (var d = day(2026, 11, 2); !d.isAfter(day(2026, 12, 16)); d = d.plusDays(2))
+      Entry(
+        id: 'quiet ${d.toIso8601String()}',
+        kind: EntryKind.spent,
+        day: d,
+        name: 'SAMPLE SHOP',
+        category: 'Food',
+        amount: taka(100),
+        account: 'Sample Bank',
+        source: EntrySource.email,
+      ),
+  ],
+);
+
 /// Long names, huge amounts, a problem and a missing amount, all at once.
 final crowded = MyMoney(
   today: day(2027, 1, 31),

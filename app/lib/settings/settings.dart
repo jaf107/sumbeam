@@ -94,6 +94,7 @@ class Settings {
     this.interestIs,
     this.notMonthly = const {},
     this.notTrips = const {},
+    this.notQuiet = const {},
     this.hasSaidSalary = false,
     this.inboxFilters = const {InboxFilter.account, InboxFilter.moneyOut, InboxFilter.moneyIn, InboxFilter.transfers},
     this.logoColours = LogoColours.theirOwn,
@@ -129,6 +130,9 @@ class Settings {
   /// Trips the person said weren't trips, by `Trip.key`, so the Inbox doesn't ask again.
   final Set<String> notTrips;
 
+  /// Quiet banks the person answered, by `Quiet.id`, or with `@` and the day of the last message. See `quiet.dart`.
+  final Set<String> notQuiet;
+
   /// The person said when their salary comes, or that it isn't fixed.
   final bool hasSaidSalary;
   final Set<InboxFilter> inboxFilters;
@@ -152,6 +156,7 @@ class Settings {
     InterestIs? interestIs,
     Set<String>? notMonthly,
     Set<String>? notTrips,
+    Set<String>? notQuiet,
     bool? hasSaidSalary,
     Set<InboxFilter>? inboxFilters,
     LogoColours? logoColours,
@@ -171,6 +176,7 @@ class Settings {
     interestIs: interestIs ?? this.interestIs,
     notMonthly: notMonthly ?? this.notMonthly,
     notTrips: notTrips ?? this.notTrips,
+    notQuiet: notQuiet ?? this.notQuiet,
     hasSaidSalary: hasSaidSalary ?? this.hasSaidSalary,
     inboxFilters: inboxFilters ?? this.inboxFilters,
     logoColours: logoColours ?? this.logoColours,
