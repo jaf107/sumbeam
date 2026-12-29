@@ -447,7 +447,7 @@ void main() {
     await openApp(tester, size: size, textScale: text);
     for (final (page, switches, last) in [
       ('Your money, ', ['Cash. ', 'Investment values. '], 'Investment values. '),
-      ('Notifications, ', ['Entries to answer. ', 'Card bill. '], 'Your week in one line. '),
+      ('Reminders, ', ['Bills, 1 day before. ', 'Inbox once a day. '], 'A bank goes quiet. '),
     ]) {
       await tap(tester, size.width < 600 ? 'Settings and your account' : 'Settings');
       await _bring(tester, _area(RegExp(page)));
@@ -459,6 +459,12 @@ void main() {
       }
       await tap(tester, 'Home');
     }
+  });
+
+  _onEveryWindow('answering the reminders sheet moves nothing behind it', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text, reminders: FakePhone());
+    expect(find.text('Allow reminders?'), findsOneWidget);
+    await _staysPut(tester, 'Not now', () => _press(tester, 'Not now'), {'Home': _area('Home')});
   });
 
   _onEveryWindow('checking Gmail now moves nothing', (tester, size, text) async {

@@ -1,0 +1,152 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/money/expected.dart';
+import 'package:sumbeam/money/money_store.dart';
+import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/money/question.dart';
+import 'package:sumbeam/notify/keep_reminders.dart';
+import 'package:sumbeam/notify/reminder_list.dart';
+import 'package:sumbeam/saving/save_settings.dart';
+import 'package:sumbeam/settings/settings.dart';
+
+import 'support.dart';
+
+/// The invented December, with only the questions and switches a test gives. Christmas, at noon.
+MyMoney _money({List<Question> questions = const [], Set<NoticeAbout>? notices}) => december.copyWith(
+  questions: questions,
+  settings: notices == null ? december.settings : december.settings.copyWith(notices: notices),
+);
+
+final _noon = DateTime(2026, 12, 25, 12);
+
+Question _ask(String id, {String? settles}) => Question(
+  id: id,
+  title: 'Did you get it?',
+  detail: '',
+  seen: const [],
+  answers: [
+    Answer('Yes', settles: settles),
+    const Answer('No'),
+  ],
+);
+
+void main() {
+  group('what gets planned', () {
+    test('bills the morning before, and expected money the morning after its day', () {
+      final all = remindersFor(_money(), _noon);
+      expect(
+        all,
+        contains((
+          at: DateTime(2026, 12, 31, 9),
+          title: 'House rent',
+          text: 'House rent is due tomorrow.',
+          everyDay: false,
+        )),
+      );
+      expect(
+        all,
+        contains((at: DateTime(2027, 1, 2, 9), title: 'Internet', text: 'Internet is due tomorrow.', everyDay: false)),
+      );
+      expect(
+        all,
+        contains((at: DateTime(2027, 1, 6, 9), title: 'Salary', text: 'Salary hasn’t come yet.', everyDay: false)),
+      );
+      expect(all.every((r) => !r.text.contains('৳')), isTrue, reason: 'no amount on the lock screen');
+      expect([...all.map((r) => r.at)], orderedEquals([...all.map((r) => r.at)]..sort()));
+    });
+
+    test('the Inbox once a day at the chosen time, with the count, and only when something waits', () {
+      final two = _money(questions: [_ask('a'), _ask('b')]);
+      expect(remindersFor(two, _noon).first, (
+        at: DateTime(2026, 12, 25, 21),
+        title: 'Inbox',
+        text: '2 questions wait in your Inbox.',
+        everyDay: true,
+      ));
+      expect(remindersFor(two, DateTime(2026, 12, 25, 22)).first.at, DateTime(2026, 12, 26, 21));
+      expect(remindersFor(_money(), _noon).where((r) => r.title == 'Inbox'), isEmpty);
+    });
+
+    test('nothing for a switch that is off, or for a day that is over', () {
+      expect(remindersFor(_money(questions: [_ask('a')], notices: const {}), _noon), isEmpty);
+      expect(remindersFor(_money(), DateTime(2027, 1, 7)).where((r) => r.title == 'Salary'), isEmpty);
+    });
+
+    test('money is not called late while its question waits (E16)', () {
+      final asked = _money(questions: [_ask('s', settles: Expected.salary)]);
+      expect(remindersFor(asked, _noon).where((r) => r.title == Expected.salary), isEmpty);
+    });
+
+    test('reads the times the page offers', () {
+      expect(clockTime('9:00 pm'), (21, 0));
+      expect(clockTime('12:30 am'), (0, 30));
+      expect(clockTime('12:00 pm'), (12, 0));
+      final after = december.copyWith(settings: december.settings.copyWith(asksAt: '10:00 pm'));
+      expect(saveSettings(december, after, '').first.row['summary_time'], '22:00:00');
+    });
+  });
+
+  group('keeping them up to date', () {
+    test('plans again when an answer changes, takes back what no longer applies, and skips what didn’t change', () {
+      final store = MoneyStore(_money(questions: [_ask('s', settles: Expected.salary)]));
+      final phone = FakePhone();
+      KeepReminders(store, phone, KeptWhileOpen(), clock: () => _noon);
+      expect(phone.plans.single.where((r) => r.title == 'Salary'), isEmpty);
+      store.change(_money());
+      expect(phone.plans.last.where((r) => r.title == 'Salary'), hasLength(1), reason: 'the question is answered');
+      store.change(_money(notices: {NoticeAbout.questions}));
+      expect(phone.plans.last, isEmpty, reason: 'bills and late money are off');
+      final count = phone.plans.length;
+      store.change(_money(notices: {NoticeAbout.questions}));
+      expect(phone.plans, hasLength(count));
+    });
+
+    test('a bank that goes quiet is told only with its switch on', () {
+      final store = MoneyStore(_money());
+      final phone = FakePhone();
+      final reminders = KeepReminders(store, phone, KeptWhileOpen(), clock: () => _noon);
+      expect(KeepReminders.onThisPhone, reminders);
+      reminders.bankWentQuiet('Bank A');
+      expect(phone.shown, isEmpty);
+      store.change(_money(notices: {NoticeAbout.bankQuiet}));
+      reminders.bankWentQuiet('Bank A');
+      expect(phone.shown.single, contains('Bank A'));
+      reminders.dispose();
+      expect(KeepReminders.onThisPhone, isNull);
+    });
+  });
+
+  group('the sheet', () {
+    test('is asked once on each phone, whatever the answer', () async {
+      final kept = KeptWhileOpen();
+      final phone = FakePhone();
+      final reminders = KeepReminders(MoneyStore(_money()), phone, kept, clock: () => _noon);
+      expect(reminders.shouldAsk, isTrue);
+      await reminders.answered(allow: false);
+      expect((reminders.shouldAsk, phone.asked), (false, 0));
+      expect(KeepReminders(MoneyStore(_money()), phone, kept).shouldAsk, isFalse);
+    });
+
+    testWidgets('the system asks only after Allow', (tester) async {
+      final phone = FakePhone();
+      await openApp(tester, reminders: phone);
+      expect(find.text('Allow reminders?'), findsOneWidget);
+      await tap(tester, 'Not now');
+      expect(phone.asked, 0);
+      expect(find.text('Allow reminders?'), findsNothing);
+
+      // A new phone, so a new start.
+      await tester.pumpWidget(const SizedBox());
+      await openApp(tester, reminders: phone);
+      await tap(tester, 'Allow');
+      expect(phone.asked, 1);
+    });
+
+    testWidgets('isn’t there without the phone app', (tester) async {
+      await openApp(tester);
+      expect(find.text('Allow reminders?'), findsNothing);
+    });
+  });
+}

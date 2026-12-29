@@ -236,7 +236,7 @@ const columns = <String, Map<String, String?>>{
     'money_style_consent_at': null,
     'reading_consent_at': null,
     'theme': '"default"',
-    'summary_time': '"20:00:00"',
+    'summary_time': '"21:00:00"',
     'ask_cash_weekly': 'true',
     'light_or_dark': '"phone"',
     'own_colours': '{}',

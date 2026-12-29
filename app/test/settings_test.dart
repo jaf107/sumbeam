@@ -29,7 +29,7 @@ const _groups = {
   'Account': ['Delete my account'],
   'Email and SMS': ['Gmail', 'Read emails from', 'SMS'],
   'Your money': ['Salary day', 'Monthly bills', 'Categories', 'Halal or Regular'],
-  'Notifications': <String>[],
+  'Reminders': <String>[],
   'Appearance': ['Your own colours', 'Account icons'],
   'Privacy and security': ['What Sumbeam keeps'],
 };

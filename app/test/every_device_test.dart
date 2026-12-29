@@ -4,7 +4,9 @@ import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/settings/notices_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -269,6 +271,16 @@ void main() {
         await _fits(tester, 'Send bank SMS to your Gmail');
         await _tapAndLook(tester, 'Done, wait for one');
         expect(button('Continue'), findsOneWidget, reason: 'the SMS arrived');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, reminders', (tester) async {
+        await openApp(tester, size: whole, reminders: FakePhone());
+        await _fits(tester, 'Allow reminders?');
+        await _tapAndLook(tester, 'Not now');
+        openPage(tester.element(find.byType(Navigator).last), const NoticesPage());
+        await tester.pumpAndSettle();
+        await _fits(tester, 'Reminders');
+        await _tapAndLook(tester, RegExp('^At'));
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a device', (tester) async {

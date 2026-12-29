@@ -10,6 +10,7 @@ import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
 import 'lock/unlock_once_page.dart';
 import 'made_up/made_up_server.dart';
+import 'notify/phone_reminders.dart';
 import 'server/outside_page.dart';
 import 'server/real_server.dart';
 import 'server/server_calls.dart';
@@ -49,6 +50,8 @@ Future<void> main() async {
       device: thisDevice,
       // Before anything else changes the address.
       addRequest: onDevice ? readAddLink(takeAddLink()) : null,
+      // The browser can't remind anyone while Sumbeam is closed.
+      reminders: kIsWeb ? null : PhoneReminders(),
     ),
   );
 }

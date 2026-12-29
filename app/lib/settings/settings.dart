@@ -13,8 +13,9 @@ enum LightOrDark {
   final String inSentence;
 }
 
-/// What Sumbeam may send a notification about.
-enum NoticeAbout { questions, expectedMoney, cardBill, otherBill, cardFee, biggestDay, week }
+/// What Sumbeam may send a notification about. The page shows four switches: bills (`cardBill` and `otherBill` together),
+/// late money, the Inbox and a bank that goes quiet. The others are kept for later.
+enum NoticeAbout { questions, expectedMoney, cardBill, otherBill, cardFee, biggestDay, week, bankQuiet }
 
 /// A way to sign in. Each one opens the same account.
 enum SignIn {
@@ -88,7 +89,7 @@ class Settings {
       NoticeAbout.cardFee,
       NoticeAbout.biggestDay,
     },
-    this.asksAt = '8:00 pm',
+    this.asksAt = '9:00 pm',
     this.signIns = const {},
     this.interestIs,
     this.notMonthly = const {},

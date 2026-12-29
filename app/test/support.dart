@@ -28,6 +28,8 @@ import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/money/question.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/money/taka.dart';
+import 'package:sumbeam/notify/phone_reminders.dart';
+import 'package:sumbeam/notify/reminder_list.dart';
 
 /// Loads the real fonts, since tests otherwise draw every letter as a box and nothing has its true width.
 Future<void> loadFonts() async {
@@ -51,6 +53,9 @@ Future<void> openApp(
   Lock? lock,
   DeviceKind device = DeviceKind.iphoneIcon,
   Server? server,
+
+  /// Given, the sheet that asks about reminders comes first, as on a new phone.
+  PhoneReminders? reminders,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -70,6 +75,7 @@ Future<void> openApp(
       device: device,
       lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
+      reminders: reminders,
     ),
   );
   await tester.pumpAndSettle();
@@ -305,3 +311,22 @@ const moveSteps = <MoveStep>[
   MoveStopped(0.62),
   Moved(entries: 347, accounts: 9),
 ];
+
+/// Writes down what Sumbeam hands to the phone, instead of handing it over.
+class FakePhone implements PhoneReminders {
+  final plans = <List<Reminder>>[];
+  final shown = <String>[];
+  var asked = 0;
+
+  @override
+  Future<bool> ask() async {
+    asked++;
+    return true;
+  }
+
+  @override
+  Future<void> plan(List<Reminder> reminders) async => plans.add(reminders);
+
+  @override
+  Future<void> showNow(String title, String text) async => shown.add(text);
+}
