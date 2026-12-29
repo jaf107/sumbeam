@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/widgets.dart';
 
+import 'face_unlock.dart';
 import 'kept_on_phone.dart';
 
 /// Keeps Sumbeam closed until the person types their passcode. Nobody has one unless they turned the lock on.
@@ -12,10 +13,18 @@ import 'kept_on_phone.dart';
 ///
 /// The passcode itself is never saved, only a slow one-way sum of it. Because six digits are few, five wrong tries
 /// end the sign-in, and only signing in again opens Sumbeam.
+///
+/// Face ID, Touch ID or a fingerprint can open it too, but only next to a passcode, which always works.
 class Lock extends ChangeNotifier {
-  Lock(this._kept, {this.rounds = 600000}) : _isLocked = _kept.read(_sumName) != null {
+  Lock(this._kept, {this.rounds = 600000, FaceUnlock face = const DeviceFaceUnlock()})
+    : _face = face,
+      _isLocked = _kept.read(_sumName) != null {
     // The setup used to ask everyone for a passcode. Those don't lock anything any more.
     ['passcode', 'passcode-salt', 'wrong-passcodes'].forEach(_kept.remove);
+    face.name().then((name) {
+      faceName = name;
+      notifyListeners();
+    });
   }
 
   static const mostTries = 5;
@@ -23,7 +32,14 @@ class Lock extends ChangeNotifier {
   static const _saltName = 'lock-salt';
   static const _wrongName = 'lock-wrong';
 
+  /// Holds what the device calls it, such as "Face ID", while it may open Sumbeam.
+  static const _faceKept = 'lock-face';
+
   final KeptOnPhone _kept;
+  final FaceUnlock _face;
+
+  /// "Face ID", "Touch ID" or "fingerprint" when this device has one. Null at first, and in the web app.
+  String? faceName;
 
   /// Where this device keeps small things, also for the way back in (`recovery/`).
   KeptOnPhone get kept => _kept;
@@ -35,6 +51,37 @@ class Lock extends ChangeNotifier {
   bool get isLocked => _isLocked;
 
   bool get hasPasscode => _kept.read(_sumName) != null;
+
+  /// "Face ID" or the like while it may open Sumbeam. Known at once, so the lock page doesn't wait for the device.
+  String? get faceUnlock => hasPasscode ? _kept.read(_faceKept) : null;
+
+  /// Asks for a face once, and keeps the choice only if it was there.
+  Future<bool> turnFaceOn() async {
+    final name = faceName;
+    if (name == null || !hasPasscode) return false;
+    if (await _face.ask('Turn on $name for Sumbeam') != FaceAnswer.yes) return false;
+    _kept.write(_faceKept, name);
+    notifyListeners();
+    return true;
+  }
+
+  void turnFaceOff() {
+    _kept.remove(_faceKept);
+    notifyListeners();
+  }
+
+  /// A face is as good as the right passcode, so it clears the wrong tries. After the last wrong try it is too late.
+  Future<FaceAnswer> openWithFace() async {
+    final name = faceUnlock;
+    if (name == null || !_isLocked) return FaceAnswer.no;
+    if ((int.tryParse(_kept.read(_wrongName) ?? '') ?? 0) >= mostTries) return FaceAnswer.no;
+    final answer = await _face.ask('Unlock Sumbeam');
+    if (answer != FaceAnswer.yes || !_isLocked) return answer;
+    _kept.remove(_wrongName);
+    _isLocked = false;
+    notifyListeners();
+    return answer;
+  }
 
   Future<void> choose(String passcode) async {
     final salt = SecretKeyData.random(length: 16).bytes;
@@ -65,9 +112,9 @@ class Lock extends ChangeNotifier {
     return null;
   }
 
-  /// After signing out, or when the person turns the lock off, there is nothing left to lock.
+  /// After signing out, or when the person turns the lock off, there is nothing left to lock. Face ID goes with it.
   void forget() {
-    for (final name in [_sumName, _saltName, _wrongName]) {
+    for (final name in [_sumName, _saltName, _wrongName, _faceKept]) {
       _kept.remove(name);
     }
     _isLocked = false;

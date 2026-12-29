@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/lock/face_unlock.dart';
 import 'package:sumbeam/kept/move_here_page.dart';
 import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/unlock_once_page.dart';
@@ -19,6 +20,7 @@ import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/investment.dart';
 import 'package:sumbeam/money/loans.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
@@ -394,4 +396,32 @@ class FakePhone implements PhoneReminders {
 
   @override
   Future<void> showNow(String title, String text) async => shown.add(text);
+}
+
+/// Face ID that answers as told, in turn, and then no.
+class FakeFace implements FaceUnlock {
+  FakeFace([this.answers = const [], this.kind = 'Face ID']);
+
+  final List<FaceAnswer> answers;
+  final String? kind;
+  var asked = 0;
+
+  @override
+  Future<String?> name() async => kind;
+
+  @override
+  Future<FaceAnswer> ask(String reason) async => asked < answers.length ? answers[asked++] : FaceAnswer.no;
+}
+
+/// A lock with a passcode and Face ID on, closed. [answers] are what Face ID says after it was turned on.
+Future<Lock> lockedWithFace([List<FaceAnswer> answers = const []]) async {
+  final lock = Lock(KeptWhileOpen(), rounds: 1, face: FakeFace([FaceAnswer.yes, ...answers]));
+  // Short waits only, since widget tests keep their own clock.
+  for (var i = 0; i < 5; i++) {
+    await Future<void>.value();
+  }
+  await lock.choose('274910');
+  await lock.turnFaceOn();
+  lock.close();
+  return lock;
 }

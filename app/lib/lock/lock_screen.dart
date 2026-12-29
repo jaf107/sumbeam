@@ -9,6 +9,7 @@ import '../shared/link_button.dart';
 import '../shared/number_keys.dart';
 import '../shared/room.dart';
 import 'choose_passcode.dart';
+import 'face_unlock.dart';
 import 'lock.dart';
 import 'passcode_so_far.dart';
 
@@ -32,6 +33,47 @@ class _LockScreenState extends State<LockScreen> {
   bool _isAsking = false;
   bool _isLeaving = false;
   String? _signOutProblem;
+
+  /// While Face ID asks, a second ask would only fail.
+  bool _isAskingFace = false;
+  bool _cameBack = false;
+  late final AppLifecycleListener _comesBack;
+
+  @override
+  void initState() {
+    super.initState();
+    // Once each time the lock shows, and each time Sumbeam comes back while locked. Never again after a cancel: Face
+    // ID's own prompt also makes Sumbeam inactive for a moment, so only a return from hidden counts. It asks once
+    // Sumbeam is in front again, since it is still inactive when it shows.
+    _comesBack = AppLifecycleListener(
+      onShow: () => _cameBack = true,
+      onResume: () {
+        if (!_cameBack) return;
+        _cameBack = false;
+        _askFace();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askFace());
+  }
+
+  @override
+  void dispose() {
+    _comesBack.dispose();
+    super.dispose();
+  }
+
+  /// Only while Sumbeam is in front, so a face never opens it behind the person's back.
+  Future<void> _askFace() async {
+    final name = widget.lock.faceUnlock;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (name == null || _isAskingFace || (state != null && state != AppLifecycleState.resumed)) return;
+    _isAskingFace = true;
+    final answer = await widget.lock.openWithFace();
+    _isAskingFace = false;
+    if (answer == FaceAnswer.lockedOut && mounted) {
+      setState(() => _soFar = PasscodeSoFar(problem: '$name is off for now. Type your passcode.'));
+    }
+  }
 
   Future<void> _onDigit(String digit) async {
     // While one passcode is being checked, more digits do nothing.
@@ -94,12 +136,13 @@ class _LockScreenState extends State<LockScreen> {
     child: SetupPage(
       icon: AppIcon.lock,
       title: 'Sumbeam is locked',
-      text: 'Your money stays hidden until you type your passcode.',
+      text: 'Your money stays hidden until you unlock it.',
       problem: _soFar.problem,
       mayFail: true,
       hasNumberKeys: true,
       buttons: [
         NumberPad(onDigit: _onDigit, onErase: _onErase),
+        if (widget.lock.faceUnlock case final name?) LinkButton('Use $name', icon: AppIcon.face, onTap: _askFace),
         LinkButton('Forgot it? Sign out', onTap: () => setState(() => _isAsking = true)),
       ],
       children: [PasscodeMarks(_soFar.typed.length)],

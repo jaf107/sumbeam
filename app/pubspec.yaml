@@ -13,6 +13,8 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   flutter_secure_storage: ^11.2.0
   http: ^1.7.0
+  local_auth: ^3.0.4
+  local_auth_darwin: ^2.2.0
   material_ui: ^1.1.0
   path_provider: ^2.1.7
   qr: ^4.0.1

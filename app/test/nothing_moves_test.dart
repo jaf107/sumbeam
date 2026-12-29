@@ -14,6 +14,7 @@ import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart' show Tables;
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/lock/face_unlock.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
@@ -641,6 +642,40 @@ void main() {
       'your data': _area(RegExp('^Download my entries')),
     });
     expect(lock.hasPasscode, isFalse);
+  });
+
+  _onEveryWindow('Face ID that stops for a while moves nothing on the lock', (tester, size, text) async {
+    await openApp(
+      tester,
+      lock: await lockedWithFace([FaceAnswer.no, FaceAnswer.lockedOut]),
+      size: size,
+      textScale: text,
+    );
+    await _staysPut(tester, 'Face ID stopping', () => _press(tester, 'Use Face ID'), {
+      'the title': find.text('Sumbeam is locked'),
+      'the keys': find.byType(NumberPad),
+      'Use Face ID': _area('Use Face ID'),
+    });
+    expect(find.text('Face ID is off for now. Type your passcode.'), findsOneWidget);
+  });
+
+  _onEveryWindow('turning Face ID on and off moves nothing', (tester, size, text) async {
+    final lock = Lock(KeptWhileOpen(), rounds: 1, face: FakeFace([FaceAnswer.yes]));
+    await lock.choose('274910');
+    await openApp(tester, size: size, textScale: text, lock: lock);
+    await tap(tester, size.width < 600 ? 'Settings and your account' : RegExp('^Settings'));
+    await _bring(tester, _area(RegExp('^Privacy and security')));
+    await _press(tester, RegExp('^Privacy and security'));
+    await tester.pumpAndSettle();
+    await _bring(tester, _area(RegExp('^Unlock with Face ID')));
+    final rows = {
+      'the Face ID switch': _area(RegExp('^Unlock with Face ID')),
+      'the passcode switch': _area(RegExp('^Ask for a passcode')),
+    };
+    await _staysPut(tester, 'Face ID on', () => _press(tester, RegExp('^Unlock with Face ID')), rows);
+    expect(lock.faceUnlock, 'Face ID');
+    await _staysPut(tester, 'the passcode off', () => _press(tester, RegExp('^Ask for a passcode')), rows);
+    expect(lock.faceUnlock, isNull, reason: 'Face ID goes with the passcode');
   });
 
   _onEveryWindow('trying colours moves nothing', (tester, size, text) async {
