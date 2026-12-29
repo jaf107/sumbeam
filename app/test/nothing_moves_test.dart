@@ -648,4 +648,21 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  testWidgets('the Settings row in the menu is filled only while Settings is open', (tester) async {
+    await openApp(tester, size: const Size(1280, 800), device: DeviceKind.computer);
+    // The circle has its own colour, so look at the row only: the outermost Container.
+    Color? rowFill() =>
+        (tester
+                    .widget<Container>(
+                      find.descendant(of: _area(RegExp('^Settings')), matching: find.byType(Container)).first,
+                    )
+                    .decoration
+                as BoxDecoration?)
+            ?.color;
+    expect(rowFill(), isNull, reason: 'Home is open, so Settings must not look chosen');
+    await _press(tester, RegExp('^Settings'));
+    await tester.pumpAndSettle();
+    expect(rowFill(), isNotNull);
+  });
 }
