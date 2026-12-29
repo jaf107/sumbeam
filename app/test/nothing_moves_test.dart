@@ -6,6 +6,7 @@ import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
+import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -19,6 +20,8 @@ import 'package:sumbeam/months/kept_bars.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/number_keys.dart';
+import 'package:sumbeam/shared/progress_bar.dart';
+import 'package:sumbeam/shared/same_height.dart';
 import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
@@ -27,7 +30,7 @@ import 'package:sumbeam/shared/tick_box.dart';
 
 import 'support.dart';
 
-/// Phones, one with larger text, a tablet and a computer.
+/// Phones, one with larger text, a tablet, a computer and the smallest Mac window.
 const _windows = [
   (Size(440, 956), 1.0),
   (Size(390, 844), 1.0),
@@ -36,6 +39,8 @@ const _windows = [
   (Size(390, 844), 2.0),
   (Size(820, 1180), 1.0),
   (Size(1280, 800), 1.0),
+  // The Mac app's smallest window.
+  (Size(400, 600), 1.0),
 ];
 
 final _segments = find.byWidgetPredicate((w) => w is Segments);
@@ -486,6 +491,21 @@ void main() {
           skipOffstage: false,
         ),
       });
+    }
+  });
+
+  _onEveryWindow('moving the money here keeps the bar, its line and the buttons in place', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    final step = ValueNotifier<MoveStep>(moveSteps[2]);
+    await openMoveHere(tester, step);
+    final steady = {
+      'bar': find.byType(ProgressBar),
+      'line': find.byType(SteadyText),
+      'Cancel or Later': find.byType(BigButton).last,
+      'title': find.text('Moving your money here'),
+    };
+    for (final shown in moveSteps.skip(3).take(4)) {
+      await _staysPut(tester, '${shown.runtimeType}', () async => step.value = shown, steady);
     }
   });
 }

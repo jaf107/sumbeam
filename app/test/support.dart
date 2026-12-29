@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/kept/move_here_page.dart';
+import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/lock/unlock_once_page.dart';
 import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/app.dart';
@@ -267,3 +270,38 @@ Future<void> openSmsSetup(WidgetTester tester, {bool gmailWorks = true}) async {
   openFullPage(tester.element(find.byType(Navigator).first), page);
   await tester.pumpAndSettle();
 }
+
+/// Opens "Unlock your iPhone once" over the app.
+Future<void> openUnlockOnce(WidgetTester tester, {VoidCallback? onTryAgain}) async {
+  openFullPage(tester.element(find.byType(Navigator).first), UnlockOncePage(onTryAgain: onTryAgain ?? () {}));
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Moving your money here" over the app, at [step]. Change [step] to move it on.
+Future<void> openMoveHere(WidgetTester tester, ValueNotifier<MoveStep> step) async {
+  void nothing() {}
+  openFullPage(
+    tester.element(find.byType(Navigator).first),
+    MoveHerePage(
+      step: step,
+      onUnlock: nothing,
+      onStart: nothing,
+      onTryAgain: nothing,
+      onStop: nothing,
+      onOpen: nothing,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Every step of the move, with invented numbers.
+const moveSteps = <MoveStep>[
+  UnlockToMove(),
+  ReadyToMove(),
+  Moving(MovePart.downloading, share: 0.4, done: 2420, total: 3900),
+  Moving(MovePart.locking, share: 0.8),
+  Moving(MovePart.checking, share: 0.95),
+  Moving(MovePart.checking, share: 0.95, isPaused: true),
+  MoveStopped(0.62),
+  Moved(entries: 347, accounts: 9),
+];
