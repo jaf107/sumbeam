@@ -48,11 +48,11 @@ class SourcePage extends StatelessWidget implements AboutOne {
           isGmail
               ? 'No bank emails since ${source.since}. Google asks for permission again now and then. Nothing is lost, '
                     'and the missing days are filled in when you reconnect.'
-              : 'You usually have one every few days. Your iPhone may have turned the Shortcut off.',
+              : 'You usually have one every few days. Your iPhone may have turned the automation off.',
         SourceState.turnedOff =>
           isGmail ? 'New bank emails don’t become entries.' : 'Entries from SMS don’t appear by themselves.',
         SourceState.notSetUp =>
-          'It only sends SMS, so your iPhone passes them on through a Shortcut. It takes about 2 minutes, once.',
+          'It only sends SMS, so your iPhone emails each one to your Gmail. It takes about 2 minutes, once.',
       },
       children: [
         if (!source.isWorking)
@@ -126,7 +126,10 @@ class SourcePage extends StatelessWidget implements AboutOne {
     try {
       final answer = await ServerScope.of(context).connectGmail();
       if (!context.mounted) return;
-      if (answer == GmailAnswer.allowed) return _set(context, SourceState.working, 'Gmail is connected');
+      if (answer == GmailAnswer.allowed) {
+        store.change(store.now.withSource(SourceKind.gmail, SourceState.working));
+        return store.say('Gmail is connected');
+      }
       store.say('Gmail isn’t connected. Google didn’t get your permission.');
     } on ServerProblem catch (problem) {
       store.say(problem.message);
@@ -138,6 +141,8 @@ class SourcePage extends StatelessWidget implements AboutOne {
     Builder(
       builder: (page) => SmsSetup(
         canPassSms: thisDevice.isIphone,
+        gmailWorks: MoneyScope.of(page).now.sourceOf(SourceKind.gmail).isWorking,
+        onConnectGmail: () => _connectGmail(page),
         onBack: () => Navigator.pop(page),
         onLater: () => Navigator.pop(page),
         onDone: (account) => smsArrived(page, account, '${account.name} is connected'),
@@ -172,9 +177,9 @@ class _ShortcutChecks extends StatelessWidget {
   Widget build(BuildContext context) => ListCard(
     children: [
       const CardHeading('Check these three'),
-      const ListRow(icon: AppIcon.check, name: 'The automation is on', detail: 'Shortcuts, then Automation'),
-      const ListRow(icon: AppIcon.check, name: 'It runs immediately', detail: 'Not after asking'),
-      const ListRow(icon: AppIcon.check, name: 'Message Contains says Tk', detail: 'With nothing after it'),
+      const ListRow(icon: AppIcon.check, name: 'The automation runs immediately', detail: 'Shortcuts, then Automation'),
+      const ListRow(icon: AppIcon.check, name: 'Message contains Tk', detail: 'Bangla SMS need one more with টাকা'),
+      const ListRow(icon: AppIcon.check, name: 'The email’s subject is Sumbeam SMS', detail: 'Sent from your Gmail'),
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Paragraph('It counts as working again once the next SMS arrives.', color: Look.of(context).quietInk),

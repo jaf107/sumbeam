@@ -1,20 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
+import 'package:sumbeam/inbox/todo_card.dart';
+import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
+import 'package:sumbeam/made_up/made_up_server.dart';
+import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/made_up/questions.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/taka.dart';
 import 'package:sumbeam/months/kept_bars.dart';
 import 'package:sumbeam/shared/big_button.dart';
+import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/number_keys.dart';
+import 'package:sumbeam/shared/progress_bar.dart';
+import 'package:sumbeam/shared/same_height.dart';
 import 'package:sumbeam/shared/segments.dart';
+import 'package:sumbeam/shared/small_parts.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
 
@@ -22,7 +32,7 @@ import 'package:sumbeam/shared/tick_box.dart';
 
 import 'support.dart';
 
-/// Phones, one with larger text, a tablet and a computer.
+/// Phones, one with larger text, a tablet, a computer and the smallest Mac window.
 const _windows = [
   (Size(440, 956), 1.0),
   (Size(390, 844), 1.0),
@@ -31,6 +41,8 @@ const _windows = [
   (Size(390, 844), 2.0),
   (Size(820, 1180), 1.0),
   (Size(1280, 800), 1.0),
+  // The Mac app's smallest window.
+  (Size(400, 600), 1.0),
 ];
 
 final _segments = find.byWidgetPredicate((w) => w is Segments);
@@ -120,8 +132,33 @@ Future<void> _openMonths(WidgetTester tester, Size size) async {
   await tap(tester, 'Look back at other months');
 }
 
+/// Lets the test say when the SMS arrives.
+class _SmsLater extends MadeUpServer {
+  _SmsLater() : super(speed: Duration.zero);
+
+  final sms = Completer<Account?>();
+
+  @override
+  Future<Account?> firstSms() => sms.future;
+}
+
 void main() {
   setUpAll(loadFonts);
+
+  _onEveryWindow('waiting for an SMS moves nothing', (tester, size, text) async {
+    final server = _SmsLater();
+    await openApp(tester, size: size, textScale: text, server: server);
+    await openSmsSetup(tester);
+    final all = {
+      'the title': find.text('Send bank SMS to your Gmail'),
+      'the last step': find.text('Choose Run Immediately.'),
+      'the second button': find.byWidgetPredicate((w) => w is BigButton && w.name == 'Paste SMS instead'),
+      'the link': find.byType(LinkButton),
+    };
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done, wait for one'), all);
+    await _staysPut(tester, '3 minutes', () => tester.pump(const Duration(minutes: 3)), all);
+    await _staysPut(tester, 'an SMS', () async => server.sms.complete(december.accountCalled('bKash')), all);
+  });
 
   _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
@@ -251,6 +288,20 @@ void main() {
       () => tester.tap(find.ancestor(of: find.byType(TickBox).first, matching: find.byType(TapArea)).first),
       list,
     );
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
+  });
+
+  _onEveryWindow('choosing several questions in the Inbox moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final list = {
+      'the first card': find.byType(TodoCard).first,
+      'the second card': find.byType(TodoCard).at(1),
+      'the count': find.byType(CountBadge),
+    };
+    await _staysPut(tester, 'Choose', () => _press(tester, 'Choose'), list);
+    await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Paid twice')), list);
+    await _staysPut(tester, 'Choose all', () => _press(tester, RegExp('^Choose all')), list);
     await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
   });
 
@@ -456,6 +507,21 @@ void main() {
           skipOffstage: false,
         ),
       });
+    }
+  });
+
+  _onEveryWindow('moving the money here keeps the bar, its line and the buttons in place', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    final step = ValueNotifier<MoveStep>(moveSteps[2]);
+    await openMoveHere(tester, step);
+    final steady = {
+      'bar': find.byType(ProgressBar),
+      'line': find.byType(SteadyText),
+      'Cancel or Later': find.byType(BigButton).last,
+      'title': find.text('Moving your money here'),
+    };
+    for (final shown in moveSteps.skip(3).take(4)) {
+      await _staysPut(tester, '${shown.runtimeType}', () async => step.value = shown, steady);
     }
   });
 }

@@ -65,6 +65,8 @@ When the app opens after a delay, it has to catch up on email first:
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |
 | P23 | Put the "Sync across devices" switch in the card about this device, above "Ask for a passcode". | Decided |
+| P24 | After a restart, while the iPhone keeps Sumbeam's key closed, show "Unlock your iPhone once" as a whole page, never a banner over Home. It leaves by itself once the key can be read, and never makes or replaces a key. | Decided |
+| P25 | Show the move of the person's money onto the phone on one page, "Moving your money here", in four steps: unlock, before (keep Sumbeam open and the phone unlocked), progress, done. Only the words and the middle change; the bar, its line and Cancel keep their places. | Decided |
 
 ### Messages the app can’t read
 
@@ -201,6 +203,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C28 | Ask for every shop's category on one page, "Pick categories", in "Finish setting up". Keep shop questions out of the Inbox while more than 5 shops wait. | Decided |
 | C29 | Let the person pick several entries or shops and give them one category, or several entries one label. | Decided |
 | C30 | Let the person label a trip: one foreign currency and the dates, with each payment shown to untick, and monthly payments unticked at the start. Ask in the Inbox when 3 or more payments in one foreign currency fall within 2 weeks, apart from monthly ones, and remember a "No". | Decided |
+| C32 | Let the person choose several Inbox questions and give them one answer that all of them share, exactly as if each was answered by hand. After one answer, offer the same for the other open questions from that shop. Undo takes all of them back. | Decided |
 
 ### How good it must be
 

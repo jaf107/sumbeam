@@ -77,6 +77,10 @@ extension Changes on MyMoney {
     return next._answering(questionId, given);
   }
 
+  /// Several answers at once, each given just as one by hand is, so a rebuild or a sync treats them the same.
+  MyMoney withAnswers(Map<String, Answer> answers) =>
+      answers.entries.fold(this, (money, one) => money.withAnswer(one.key, one.value));
+
   MyMoney withoutAnswer(String questionId) {
     final given = questions.firstWhere((q) => q.id == questionId).given!;
     final before = {for (final entry in given.before) entry.id: entry};

@@ -34,6 +34,9 @@ const _screens = {
   'iPad Pro 13': Size(1024, 1366),
 };
 
+/// The Mac app's smallest window (macos/Runner/MainFlutterWindow.swift) and a large one.
+const _macWindows = {'the smallest Mac window': Size(400, 600), 'a large Mac window': Size(1440, 900)};
+
 const _found = Account(
   name: 'Bank A',
   key: 'a',
@@ -127,6 +130,13 @@ void main() {
   setUpAll(loadFonts);
   WidgetController.hitTestWarningShouldBeFatal = true;
 
+  for (final MapEntry(key: name, value: window) in _macWindows.entries) {
+    testWidgets(name, (tester) async {
+      await _wholeSetup(tester, window, DeviceKind.computer);
+      await _everyTab(tester);
+    });
+  }
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;
@@ -195,6 +205,13 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, 'Select');
         await _fits(tester, 'several picked');
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Choose');
+        // On a short screen the bar covers it, as in Activity, so it is pressed without a finger.
+        tester.widget<TapArea>(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Choose all'))).onTap();
+        await tester.pumpAndSettle();
+        await _fits(tester, 'several chosen');
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole, data: withTrip);
         await tester.tap(button('Activity').hitTestable().last);
@@ -242,6 +259,18 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, SMS by email', (tester) async {
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester, gmailWorks: false);
+        await _fits(tester, 'Connect Gmail first');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await openSmsSetup(tester);
+        await _fits(tester, 'Send bank SMS to your Gmail');
+        await _tapAndLook(tester, 'Done, wait for one');
+        expect(button('Continue'), findsOneWidget, reason: 'the SMS arrived');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a device', (tester) async {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
@@ -251,6 +280,21 @@ void main() {
         await _tapAndLook(tester, 'No other device? Use your recovery key');
         await _typeWithKeyboard(tester, MadeUpServer.paperKey);
         await _closeKeyboard(tester);
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, unlocking after a restart and moving the money here', (
+        tester,
+      ) async {
+        await openApp(tester, size: whole);
+        await openUnlockOnce(tester);
+        await _fits(tester, 'Unlock your iPhone once');
+        final step = ValueNotifier(moveSteps.first);
+        await openMoveHere(tester, step);
+        for (final shown in moveSteps) {
+          step.value = shown;
+          await tester.pumpAndSettle();
+          await _fits(tester, 'Moving your money here, ${shown.runtimeType}');
+        }
       });
     }
   }

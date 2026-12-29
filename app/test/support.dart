@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/kept/move_here_page.dart';
+import 'package:sumbeam/kept/move_step.dart';
+import 'package:sumbeam/lock/unlock_once_page.dart';
 import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/app.dart';
@@ -19,6 +22,7 @@ import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/setup/sms_setup.dart';
 import 'package:sumbeam/recovery/way_back_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/money/question.dart';
@@ -46,6 +50,7 @@ Future<void> openApp(
   double textScale = 1,
   Lock? lock,
   DeviceKind device = DeviceKind.iphoneIcon,
+  Server? server,
 }) async {
   tester.view
     ..physicalSize = size * 2
@@ -61,7 +66,7 @@ Future<void> openApp(
   final start = data ?? december;
   await tester.pumpWidget(
     SumbeamApp(
-      server: MadeUpServer(speed: Duration.zero),
+      server: server ?? MadeUpServer(speed: Duration.zero),
       device: device,
       lock: lock,
       data: start.copyWith(settings: start.settings.copyWith(look: look)),
@@ -251,3 +256,52 @@ Future<void> openAddDevice(WidgetTester tester) async {
   openFullPage(tester.element(find.byType(Navigator).first), AddDevicePage(onBack: () {}));
   await tester.pumpAndSettle();
 }
+
+/// Opens the iPhone's SMS setup over the app, as Settings does.
+Future<void> openSmsSetup(WidgetTester tester, {bool gmailWorks = true}) async {
+  final page = SmsSetup(
+    canPassSms: true,
+    gmailWorks: gmailWorks,
+    onConnectGmail: () {},
+    onBack: () {},
+    onDone: (_) {},
+    onLater: () {},
+  );
+  openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Unlock your iPhone once" over the app.
+Future<void> openUnlockOnce(WidgetTester tester, {VoidCallback? onTryAgain}) async {
+  openFullPage(tester.element(find.byType(Navigator).first), UnlockOncePage(onTryAgain: onTryAgain ?? () {}));
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Moving your money here" over the app, at [step]. Change [step] to move it on.
+Future<void> openMoveHere(WidgetTester tester, ValueNotifier<MoveStep> step) async {
+  void nothing() {}
+  openFullPage(
+    tester.element(find.byType(Navigator).first),
+    MoveHerePage(
+      step: step,
+      onUnlock: nothing,
+      onStart: nothing,
+      onTryAgain: nothing,
+      onStop: nothing,
+      onOpen: nothing,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Every step of the move, with invented numbers.
+const moveSteps = <MoveStep>[
+  UnlockToMove(),
+  ReadyToMove(),
+  Moving(MovePart.downloading, share: 0.4, done: 2420, total: 3900),
+  Moving(MovePart.locking, share: 0.8),
+  Moving(MovePart.checking, share: 0.95),
+  Moving(MovePart.checking, share: 0.95, isPaused: true),
+  MoveStopped(0.62),
+  Moved(entries: 347, accounts: 9),
+];

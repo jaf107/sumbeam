@@ -342,6 +342,7 @@ void main() {
     );
     expect((await waiting)!.name, 'SamplePay');
     expect(store.now.entries.single.name, 'SAMPLE SHOP');
+    expect(await server.hadOldShortcut(), isTrue);
   });
 
   group('without internet', () {

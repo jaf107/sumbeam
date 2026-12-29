@@ -12,6 +12,7 @@ class MoneyStore extends ChangeNotifier {
   MyMoney _now;
   MyMoney? _before;
   String? _notice;
+  VoidCallback? _yes;
 
   /// Called after the person changed something, Undo included. The server saves it.
   void Function(MyMoney before, MyMoney after)? onChange;
@@ -32,12 +33,16 @@ class MoneyStore extends ChangeNotifier {
   String? get notice => _notice;
   bool get canUndo => _before != null;
 
+  /// What a "Yes" beside the [notice] does, when the notice asks something.
+  VoidCallback? get yes => _yes;
+
   /// Leave [notice] out when the screen already shows what happened, or asks something next.
-  void change(MyMoney next, {String? notice}) {
+  void change(MyMoney next, {String? notice, VoidCallback? yes}) {
     final before = _now;
     _before = notice == null ? null : before;
     _now = next;
     _notice = notice;
+    _yes = notice == null ? null : yes;
     notifyListeners();
     if (!identical(before, next)) onChange?.call(before, next);
   }
@@ -51,6 +56,7 @@ class MoneyStore extends ChangeNotifier {
   /// Tells something without changing anything.
   void say(String notice) {
     _before = null;
+    _yes = null;
     _notice = notice;
     notifyListeners();
   }
@@ -64,6 +70,7 @@ class MoneyStore extends ChangeNotifier {
 
   void clearNotice() {
     _before = null;
+    _yes = null;
     _notice = null;
     notifyListeners();
   }
