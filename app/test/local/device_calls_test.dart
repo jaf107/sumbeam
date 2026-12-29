@@ -36,6 +36,21 @@ void main() {
           '/auth/v1/user' => {'id': '00000000-0000-4000-8000-000000000001'},
           '/functions/v1/gmail/finish' => {'email': 'someone@example.com', 'refreshToken': 'long-google-key'},
           '/functions/v1/gmail/start' => {'url': 'https://accounts.google.com/o'},
+          '/functions/v1/gmail/download' => {
+            'tables': {
+              'accounts': [
+                {
+                  'id': '00000000-0000-4000-8000-0000000000a2',
+                  'user_id': '00000000-0000-4000-8000-000000000001',
+                  'name': 'Bank A',
+                  'type': 'bank',
+                  'status': 'open',
+                  'created_at': '2026-12-01T00:00:00+00:00',
+                },
+              ],
+            },
+            'unreadable': 0,
+          },
           _ => null,
         };
         return http.Response(jsonEncode(body ?? {'error': 'not_found'}), body == null ? 404 : 200);
@@ -63,6 +78,16 @@ void main() {
       {'id': row['id'], 'name': 'Cash'},
     ]);
     expect(asked.where((a) => !a.startsWith('POST /auth') && a != 'GET /auth/v1/user'), isEmpty);
+  });
+
+  test('the move fills an empty device once, and never writes over what it keeps', () async {
+    await device().moveHere();
+    final names = await device().get('/rest/v1/accounts?select=name') as List;
+    expect(names, [
+      {'name': 'Bank A'},
+    ]);
+    await expectLater(device().moveHere(), throwsStateError);
+    expect(await device().get('/rest/v1/accounts?select=name'), names);
   });
 
   test('a pasted SMS asks about its new account, and the same one again is the same message', () async {

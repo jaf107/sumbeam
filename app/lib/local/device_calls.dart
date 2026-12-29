@@ -16,6 +16,7 @@ import 'device_gmail.dart';
 import 'device_rest.dart';
 import 'device_sms.dart';
 import 'device_tables.dart';
+import 'from_server.dart';
 import 'rebuild_on_device.dart';
 import 'save_on_device.dart';
 
@@ -131,6 +132,20 @@ class DeviceCalls extends ServerCalls {
     await _keep(kept);
     if (kept.sync.isOn) unawaited(syncNow().catchError((_) => false));
     return answer;
+  }
+
+  /// The one-time move: fills this device with the person's data from our server. Only while the device keeps none of
+  /// it, so it can never write over what was made here.
+  Future<void> moveHere() async {
+    final kept = await _open();
+    final download = await super.get('/functions/v1/gmail/download') as Row;
+    final moved = fromServer(kept.tables.person, download, clock: _clock);
+    final filled = (download['tables']! as Row).keys;
+    if (filled.any((table) => kept.tables[table].isNotEmpty)) throw StateError('This device keeps data already.');
+    for (final table in filled) {
+      kept.tables[table].addAll(moved[table]);
+    }
+    await _keep(kept);
   }
 
   // Sync across devices

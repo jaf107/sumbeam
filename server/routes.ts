@@ -1,4 +1,5 @@
 import type { Db } from './db.ts';
+import { download } from './download.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
 import { toHex, type Seal } from './seal.ts';
@@ -90,6 +91,8 @@ async function route(req: Request, env: Env): Promise<Response> {
       const why = await whyMessage(env.db, env.seal, userId, new URL(req.url).searchParams.get('id'));
       return why ? json(why) : json({ error: 'not_found' }, 404);
     }
+    case 'GET /download': // the one-time move of the person's data to their device
+      return json(await download(env.db, env.seal, userId));
     case 'POST /disconnect':
       await endGmail(env, userId);
       return json({ ok: true });
