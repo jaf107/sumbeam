@@ -297,6 +297,8 @@ class _Matcher {
           result.ignored.add(Skipped(message: message.id, why: why, unclear: false));
         case Unclear(:final why):
           result.ignored.add(Skipped(message: message.id, why: why, unclear: true));
+        case Bill():
+          break; // A bill is no payment. The ledger keeps it apart.
       }
     }
     for (final e in entries) {

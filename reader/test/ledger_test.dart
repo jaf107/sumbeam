@@ -78,4 +78,18 @@ void main() {
     expect(asked['detail'], containsPair('messages', 2));
     expect(asked['detail'], containsPair('isCard', true));
   });
+
+  test('a card bill is kept for its card, makes no entry, and the newer copy of the same bill wins', () {
+    const text = 'Credit Card ending 3333. Total Amount Due: BDT 4,000.00. Payment Due Date: 28/12/2026';
+    final result = ledger([
+      message('Bank A', '2026-12-10T05:00:00Z', text.replaceFirst('4,000.00', '9,999.00')),
+      message('Bank A', '2026-12-10T04:00:00Z', text),
+      message('Bank A', '2026-12-10T06:00:00Z', 'Credit Card ending 7777. Total Amount Due: BDT 1.00'),
+    ], rows);
+    expect(result.entries, isEmpty);
+    expect(result.bills, hasLength(1));
+    expect(result.bills.single, containsPair('amount_minor', 999900));
+    expect(result.bills.single, containsPair('card', 'card'));
+    expect(result.bills.single, containsPair('due_on', '2026-12-28'));
+  });
 }
