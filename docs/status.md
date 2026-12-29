@@ -57,7 +57,7 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Found in the security review (29 December), to fix before Mahin's data moves to his devices:
   - Deleting the account needs only an open session, not a fresh email code.
   - A link opened from anywhere can start a hand-over to a new device, and nothing asks the person to compare the two devices.
-  - A stolen sign-in could delete rows of 18 tables straight through the database, though the app deletes rows of only 9 (`20261229170000_no_needless_deletes.sql` closes the rest; not run on the live project yet). Messages and entries were closed already. It can still change rows, and delete the 9 one by one, as the app can.
+  - A stolen sign-in could delete rows of 18 tables straight through the database, though the app deletes rows of only 9 (`20261229170000_no_needless_deletes.sql` closes the rest; not run on the live project yet). Messages and entries were closed already. The same migration makes the database write its own time when a sign-in deletes an entry, so an old day can't have every entry erased the next night. A stolen sign-in can still change rows, empty the 9 tables, and overwrite the locked key (`locked_keys.locked`; only its fingerprint is guarded), as the app can.
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.

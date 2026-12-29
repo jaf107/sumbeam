@@ -157,6 +157,14 @@ test('a sign-in may delete only the rows the app deletes itself, so a stolen one
   for (const table of ['accounts', 'settings', 'corrections', 'investments']) assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
 });
 
+test('a deleted entry gets the database’s own time, so a sign-in can’t have it erased at once', async () => {
+  const fresh = "returning deleted_at > now() - interval '1 minute' as fresh";
+  assert.deepEqual((await as(ANN, `update public.corrections set deleted_at = '2000-01-01' ${fresh}`) as any).rows, [{ fresh: true }]);
+  assert.deepEqual((await as(ANN, `update public.corrections set deleted_at = null ${fresh}`) as any).rows, [{ fresh: null }]);
+  // Our server's own writes stay as written.
+  assert.deepEqual((await pg.query(`update public.corrections set deleted_at = '2000-01-01' where user_id = '${ANN}' ${fresh}`)).rows, [{ fresh: false }]);
+});
+
 test('a category with entries can’t be deleted by accident', async () => {
   assert.equal(await as(ANN, 'delete from public.categories'), 'refused');
 });

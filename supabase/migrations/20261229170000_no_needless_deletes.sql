@@ -8,3 +8,16 @@ revoke delete on
   public.accounts, public.card_bills, public.categories, public.corrections, public.devices, public.expected,
   public.expected_times, public.investments, public.settings
 from authenticated;
+
+-- An entry the person deletes is erased 30 days later (`private.clean_up`). A sign-in could write an old day there and
+-- have everything erased the next night, so the database writes its own time. Our server's own writes are left as they are.
+create function private.deleted_now() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user = 'authenticated' and new.deleted_at is not null
+    and (tg_op = 'INSERT' or new.deleted_at is distinct from old.deleted_at) then
+    new.deleted_at := now();
+  end if;
+  return new;
+end $$;
+create trigger deleted_now before insert or update of deleted_at on public.corrections
+  for each row execute function private.deleted_now();
