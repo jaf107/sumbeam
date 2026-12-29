@@ -94,4 +94,29 @@ void main() {
     expect([for (final e in r.entries) e.from], ['cash', isNot('cash')]);
     expect(r.questions.single, isA<CheckReading>());
   });
+
+  test('a receipt in Bangla, with Bangla digits and the currency on either side, is found', () {
+    for (final text in [
+      'নমুনা দোকান\nমোট: ৳১,২৫০\nনগদ: ৳১,৫০০',
+      'নমুনা দোকান\nসর্বমোট ১২৫০ টাকা\nপরিশোধ: নগদ',
+      'Sample Grocery\nমোট টাকা: ১,২৫০.০০ টাকা\nনগদে পরিশোধিত',
+      'Sample Grocery\nTotal: 1,250 Tk\nPayment method: ক্যাশ',
+      'Sample Grocery\nGrand Total: BDT1,250\nPaid by cash',
+    ]) {
+      expect(paidInCash(text)?.amount, const Money(125000, 'BDT'), reason: text);
+    }
+  });
+
+  test('a receipt without a currency is asked about, not guessed', () {
+    final r = paidInCash('Sample Grocery\nTotal: 1,250\nPayment method: Cash')!;
+    expect(r.amount, const Money(125000, 'BDT'));
+    expect(r.doubts, contains('No currency was stated.'));
+  });
+
+  test('a message from the Nagad wallet, whose name is the word for cash, is no cash receipt', () {
+    const text =
+        'নগদ: আপনার অ্যাকাউন্ট থেকে ৫০০.০০ টাকা SAMPLE SHOP এ পেমেন্ট সফল হয়েছে। ব্যালেন্স ১,০০০.০০ টাকা। TxnID AB12CD34';
+    expect(paidInCash(text), isNull);
+    expect(paidInCash('ক্যাশ ইন ১,০০০.০০ টাকা সফল হয়েছে। ব্যালেন্স ২,২০০.০০ টাকা।'), isNull);
+  });
 }
