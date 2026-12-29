@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/lock/face_unlock.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
@@ -140,5 +141,35 @@ void main() {
     expect(find.text('Sumbeam is locked'), findsOneWidget);
     expect(button(RegExp('^Use ')), findsNothing);
     expect(face.asked, 0);
+  });
+
+  testWidgets('coming back while locked asks for a face once more, and a cancel doesn’t ask again', (tester) async {
+    final lock = await lockedWithFace([FaceAnswer.no, FaceAnswer.no, FaceAnswer.yes]);
+    await openApp(tester, lock: lock);
+    expect(find.text('Sumbeam is locked'), findsOneWidget, reason: 'the first face was cancelled');
+    Future<void> goTo(List<AppLifecycleState> states) async {
+      for (final state in states) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // What Face ID's own prompt does: Sumbeam is inactive for a moment only.
+    await goTo([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    expect(find.text('Sumbeam is locked'), findsOneWidget, reason: 'a cancel is not asked again');
+    await goTo([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    expect(find.text('Sumbeam is locked'), findsOneWidget, reason: 'it asked again, and that was cancelled too');
+    await goTo([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    expect(find.text('Sumbeam is locked'), findsNothing, reason: 'the third face opened it');
   });
 }

@@ -30,8 +30,11 @@ class DeviceFaceUnlock implements FaceUnlock {
       final isYes = await _auth.authenticate(
         localizedReason: reason,
         biometricOnly: true,
-        // An empty title hides the iPhone's "Enter Password" button. Our own passcode is on the page.
-        authMessages: const [IOSAuthMessages(localizedFallbackTitle: '')],
+        // An empty title hides the "Enter Password" button of the iPhone and the Mac. Our own passcode is on the page.
+        authMessages: const [
+          IOSAuthMessages(localizedFallbackTitle: ''),
+          MacOSAuthMessages(localizedFallbackTitle: ''),
+        ],
       );
       return isYes ? FaceAnswer.yes : FaceAnswer.no;
     } on LocalAuthException catch (problem) {

@@ -36,13 +36,23 @@ class _LockScreenState extends State<LockScreen> {
 
   /// While Face ID asks, a second ask would only fail.
   bool _isAskingFace = false;
+  bool _cameBack = false;
   late final AppLifecycleListener _comesBack;
 
   @override
   void initState() {
     super.initState();
-    // Once each time the lock shows, and each time Sumbeam comes back while locked. Never again after a cancel.
-    _comesBack = AppLifecycleListener(onShow: _askFace);
+    // Once each time the lock shows, and each time Sumbeam comes back while locked. Never again after a cancel: Face
+    // ID's own prompt also makes Sumbeam inactive for a moment, so only a return from hidden counts. It asks once
+    // Sumbeam is in front again, since it is still inactive when it shows.
+    _comesBack = AppLifecycleListener(
+      onShow: () => _cameBack = true,
+      onResume: () {
+        if (!_cameBack) return;
+        _cameBack = false;
+        _askFace();
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _askFace());
   }
 
