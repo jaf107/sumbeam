@@ -108,10 +108,13 @@ class _SyncRowState extends State<SyncRow> {
         detail: 'With its QR code',
         hasArrow: _isOn,
         onTap: _isOn
-            ? () => openFullPage(
-                context,
-                Builder(builder: (page) => AddDevicePage(onBack: () => Navigator.of(page).pop())),
-              )
+            ? () {
+                markAddingDevice(LockScope.of(context).kept);
+                openFullPage(
+                  context,
+                  Builder(builder: (page) => AddDevicePage(onBack: () => Navigator.of(page).pop())),
+                );
+              }
             : null,
       ),
     ],

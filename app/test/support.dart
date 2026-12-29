@@ -23,6 +23,7 @@ import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/setup/sign_in_pages.dart';
 import 'package:sumbeam/setup/sms_setup.dart';
 import 'package:sumbeam/recovery/locked_key.dart';
 import 'package:sumbeam/recovery/way_back_page.dart';
@@ -304,6 +305,13 @@ Future<void> openWayBack(WidgetTester tester, {Future<void> Function(LockedKey l
     onLocked: onLocked ?? (_) async {},
     memory: 8,
   );
+  openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the code page that deleting the account asks for, over the app.
+Future<void> openDeleteCode(WidgetTester tester) async {
+  final page = TypeCodePage(email: 'sam@example.com', onBack: () {}, deletes: (code) async {});
   openFullPage(tester.element(find.byType(Navigator).first), page);
   await tester.pumpAndSettle();
 }
