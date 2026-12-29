@@ -26,15 +26,35 @@ const categoryHelp = {
 /// What kind of money can come in, each with its icon. An income entry without a name of its own is called this.
 const incomeKinds = {
   'Salary': AppIcon.work,
+  'Side income': AppIcon.plus,
   'Gift': AppIcon.gift,
   'From a friend': AppIcon.person,
   'Family': AppIcon.people,
   'Bonus': AppIcon.ticket,
   'Rent': AppIcon.home,
   'Sold something': AppIcon.shopping,
+  'Insurance claim': AppIcon.heart,
+  'Scholarship': AppIcon.book,
   'Refund': AppIcon.back,
   'Interest': AppIcon.chart,
   'Other': AppIcon.other,
+};
+
+/// What each kind of money in is, in a few words, shown under its name (T5, in T15's style).
+const incomeKindHelp = {
+  'Salary': 'From your job',
+  'Side income': 'Freelance, tuition',
+  'Gift': 'Given to you',
+  'From a friend': 'Sent by a friend',
+  'Family': 'From relatives',
+  'Bonus': 'Extra pay from work',
+  'Rent': 'From a tenant',
+  'Sold something': 'Your things, sold',
+  'Insurance claim': 'Paid by an insurer',
+  'Scholarship': 'For your studies',
+  'Refund': 'Money back',
+  'Interest': 'From a bank',
+  'Other': 'Anything else',
 };
 
 /// The icons a person can give to what they add.

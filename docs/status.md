@@ -41,6 +41,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Asking whether two similar cards are one card or two (A26, `reader/lib/src/ledger.dart` `_cardsBySender`, `app/lib/setup/starting_amounts_page.dart`). Built on 29 December 2026 with invented data; not tried on Mahin's real cards yet. The reader adds `sameSender` (ids of the person's cards that the same sender writes about) to a new card's question. The merge is saved as an account row with `status` 'merged', the card's digits and its own key as id, so Undo marks that row removed. Not covered: during the first reading the app adds every card by itself, so two new cards are joined only in Edit account.
 
+- Kinds of money in (T5, `incomeKinds` and `incomeKindHelp` in `app/lib/money/categories.dart`). Built on 29 December 2026: Side income, Insurance claim and Scholarship are built in, and every kind has a help line under its name in "What kind of money?", in T15's style. A kind the person added earlier with the same name shows once.
+
 - What each category means (T15). Built on 29 December 2026: a help line under each built-in category in the picker and in Settings, Categories (`categoryHelp` in `app/lib/money/categories.dart`). Every picker tile keeps room for two lines, so the rows stay even. Still missing: the shop guesses in `app/lib/loading/shop_answers.dart` still guess Shopping for a grocery mart and Household for electronics; pull request 117 fixes them.
 
 ## Known faults

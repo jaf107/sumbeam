@@ -92,7 +92,13 @@ void askIncomeKind(
     tone: tone,
     choices: [
       for (final kind in money.incomeKinds)
-        SheetChoice(name: kind, icon: money.iconOfKind(kind), isChosen: kind == chosen, onTap: () => onChoose(kind)),
+        SheetChoice(
+          name: kind,
+          icon: money.iconOfKind(kind),
+          help: incomeKindHelp[kind],
+          isChosen: kind == chosen,
+          onTap: () => onChoose(kind),
+        ),
     ],
     onNew: () => _addOwn(
       context,
