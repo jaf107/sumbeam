@@ -4,6 +4,7 @@ import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
 import 'package:sumbeam/inbox/answer_tiles.dart';
+import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
@@ -18,6 +19,7 @@ import 'package:sumbeam/shared/number_keys.dart';
 import 'package:sumbeam/shared/progress_bar.dart';
 import 'package:sumbeam/shared/same_height.dart';
 import 'package:sumbeam/shared/segments.dart';
+import 'package:sumbeam/shared/small_parts.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
 
@@ -256,6 +258,20 @@ void main() {
       () => tester.tap(find.ancestor(of: find.byType(TickBox).first, matching: find.byType(TapArea)).first),
       list,
     );
+    await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
+  });
+
+  _onEveryWindow('choosing several questions in the Inbox moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final list = {
+      'the first card': find.byType(TodoCard).first,
+      'the second card': find.byType(TodoCard).at(1),
+      'the count': find.byType(CountBadge),
+    };
+    await _staysPut(tester, 'Choose', () => _press(tester, 'Choose'), list);
+    await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Paid twice')), list);
+    await _staysPut(tester, 'Choose all', () => _press(tester, RegExp('^Choose all')), list);
     await _staysPut(tester, 'Done', () => _press(tester, 'Done'), list);
   });
 

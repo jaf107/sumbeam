@@ -110,6 +110,22 @@ class Question {
   /// The account it asks about, when Sumbeam just found one. The first answer adds it, the last says it isn't theirs.
   Account? get foundAccount => answers.first.account;
 
+  /// Its answer of the same kind as [answer], such as "Food" for both. Null when it has none, or when that answer can
+  /// only be given to one question: one with its own amount or list, or one that settles a bill.
+  Answer? sameAs(Answer answer) => answers
+      .where(
+        (own) =>
+            own.name == answer.name &&
+            own.group == answer.group &&
+            own.needs == answer.needs &&
+            own.settles == null &&
+            !{Needs.amount, Needs.option}.contains(own.needs),
+      )
+      .firstOrNull;
+
+  /// The shop it is about, or else the account. Questions with the same one may get the same answer.
+  String? get from => holds.firstOrNull?.shownName ?? account;
+
   Question answered(GivenAnswer? given) => _copy(given: given);
   Question withAnswers(List<Answer> answers) => _copy(answers: answers, given: given);
 
@@ -148,6 +164,13 @@ class Question {
     given: given,
   );
 }
+
+/// The answers that every one of [questions] has, in the order of the first.
+List<Answer> sharedAnswers(List<Question> questions) => [
+  if (questions.isNotEmpty)
+    for (final answer in questions.first.answers)
+      if (questions.every((question) => question.sameAs(answer) != null)) answer,
+];
 
 /// One thing that happened, such as a payment an email told about.
 class Seen {
