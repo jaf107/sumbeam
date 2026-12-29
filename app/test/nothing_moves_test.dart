@@ -281,6 +281,17 @@ void main() {
     await _staysPut(tester, 'a category', () => _press(tester, 'Household'), list);
   });
 
+  _onEveryWindow('picking a category for a new entry moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Add an entry');
+    final boxes = {'the category': _area(RegExp('^Category, ')), 'the account': _area(RegExp('^Account, '))};
+    for (final category in ['Household', 'Family', 'Food']) {
+      await _press(tester, RegExp('^Category, '));
+      await tester.pumpAndSettle();
+      await _staysPut(tester, category, () => _press(tester, category), boxes);
+    }
+  });
+
   _onEveryWindow('a tap on a question’s bar moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await tap(tester, RegExp('^Inbox'));

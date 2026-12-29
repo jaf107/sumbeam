@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/tone.dart';
+import '../money/categories.dart';
 import '../money/changes.dart';
 import '../money/entry.dart';
 import '../money/money_store.dart';
@@ -31,6 +32,7 @@ void askCategory(
         SheetChoice(
           name: category,
           icon: money.iconOf(category),
+          help: categoryHelp[category],
           isChosen: category == chosen,
           onTap: () => onChoose(category),
         ),

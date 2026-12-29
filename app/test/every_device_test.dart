@@ -201,6 +201,16 @@ void main() {
         await _tapAndLook(tester, RegExp('^Finish setting up'));
         await _tapAndLook(tester, RegExp('^Pick categories'));
         await _tapAndLook(tester, RegExp('^Sample Shop A'));
+        expect(
+          find.text('Home groceries', skipOffstage: false),
+          findsOneWidget,
+          reason: 'the picker says what goes in each category',
+        );
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await tap(tester, RegExp(r'^Settings( and your account)?$'));
+        await _tapAndLook(tester, RegExp('^Your money'));
+        await _tapAndLook(tester, RegExp('^Categories'));
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole);
         await tester.tap(button('Activity').hitTestable().last);
