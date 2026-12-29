@@ -360,6 +360,7 @@ The person can track every investment they have, such as a mutual fund with a mo
 | I10 | If less comes back than was put in, ask whether more is coming or the rest is lost. | Decided |
 | I11 | Show a loss on the investment itself, not as everyday spending. | Decided |
 | I12 | Never count a change in value as income. Only money that arrives can be income. | Decided |
+| I14 | A provident fund is an investment of its own kind ("PF"). Its monthly amount (the person's share plus the employer's) is taken from the salary before it reaches the bank, so no message shows it: the person types it once, with the last statement's amount and its month. Each month after that month adds it, on the day a tracked salary arrives (none in a month it didn't come), or on a chosen day when no salary is tracked. Nothing is spending or income, and no account changes. "Stop adding each month" keeps the fund. Decided by the moderator for Mahin, 29 December 2026. | Decided |
 | I13 | Keep a finished investment and its result, and let the person stop tracking one without losing its entries. | Decided |
 
 ### Not in version 1

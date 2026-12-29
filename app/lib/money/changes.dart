@@ -377,12 +377,16 @@ extension Changes on MyMoney {
   );
 
   /// Adds it, or swaps the one with the same name.
-  MyMoney withInvestment(Investment investment) => copyWith(
-    investments: [
-      for (final old in investments) old.name == investment.name ? investment : old,
-      if (!investments.any((i) => i.name == investment.name)) investment,
-    ],
-  );
+  /// A provident fund's months are worked out again at once, so its page is right before the next load.
+  MyMoney withInvestment(Investment investment) {
+    final one = investment.withMonthsAdded(entries, today);
+    return copyWith(
+      investments: [
+        for (final old in investments) old.name == one.name ? one : old,
+        if (!investments.any((i) => i.name == one.name)) one,
+      ],
+    );
+  }
 
   MyMoney withoutInvestment(String name) => copyWith(investments: [...investments.where((i) => i.name != name)]);
 

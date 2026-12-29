@@ -60,7 +60,7 @@ extension Coming on MyMoney {
           daysLate: today.difference(bill.dueOn).inDays.clamp(0, 9999),
         ),
     for (final one in investments)
-      if ((one.monthly, one.monthlyDay) case (final amount?, final date?) when !one.isFinished)
+      if ((one.monthly, one.monthlyDay) case (final amount?, final date?) when !one.isFinished && !one.isProvidentFund)
         ComingUp(
           name: one.name,
           kind: ComingKind.investing,

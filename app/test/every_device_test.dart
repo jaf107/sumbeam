@@ -357,6 +357,15 @@ void main() {
         await _tapAndLook(tester, 'Next');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^Add an investment'));
+        await _tapAndLook(tester, 'PF');
+        await _tapAndLook(tester, 'Next, the amount');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, a way back in', (tester) async {
         await openApp(tester, size: whole);
         await openWayBack(tester);
