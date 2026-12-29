@@ -243,10 +243,13 @@ class RealServer implements Server {
     await _email.checkCode(email, code);
     try {
       await _calls.post('/functions/v1/account/delete');
-    } on ServerSaidNo catch (no) {
-      if (no.why != 'fresh_code') rethrow;
-      await _email.sendCode(email);
-      throw const ServerProblem('That code is too old. A new one is on its way.');
+    } on ServerProblem catch (problem) {
+      // The code is used up now, so typing it again would only say it's wrong.
+      await _email.sendCode(email).catchError((_) {});
+      throw ServerProblem(switch (problem) {
+        ServerSaidNo(why: 'fresh_code') => 'That code is too old. A new one is on its way.',
+        _ => '${problem.message} A new code is on its way.',
+      });
     }
     await _keeper.forget();
     _calls.forgetSignIn();

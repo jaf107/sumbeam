@@ -31,6 +31,7 @@ Don't merge code into `main` that needs a migration before that migration is liv
 - **Supabase's email templates** can take about ten minutes to change.
 - **Some keys end.** The Supabase token in GitHub ends about 26 March 2027. The Cloudflare token may end around the same time.
 - **Keep "Secure email change" on** in Supabase's sign-in settings (Authentication, then Email). It asks for a code from the old address and the new one. Without it, a stolen sign-in could move the account to its own email, get a fresh code there, and delete the account, which needs a code from the last 5 minutes (`server/account.ts`). Codes should end after 10 minutes, as the app says.
+- **Keep sign-in by phone off.** Supabase marks a checked text-message code the same as an email code, so a stolen sign-in that adds its own phone number could pass the check for deleting the account.
 - **The free Supabase plan** makes no backups and pauses after a week without use.
 - **Losing `MESSAGE_KEY`** makes the saved message text unreadable for good.
 
