@@ -1,4 +1,5 @@
 import 'account.dart';
+import 'days.dart';
 import 'entry.dart';
 import 'my_money.dart';
 import 'source.dart';
@@ -49,18 +50,32 @@ extension QuietSources on MyMoney {
   /// The banks that went quiet by [today], unless the person answered. One for each account and way at most. Accounts
   /// the person removed are no longer in [accounts], so they never ask. The reminders on the phone use this too.
   List<Quiet> quietSources(DateTime today) => [
+    for (final (quiet, quietOn) in _rhythms(today))
+      if (!today.isBefore(quietOn)) quiet,
+  ];
+
+  /// The banks that aren't quiet yet, each as it will be on the day it goes quiet if nothing comes before. The phone
+  /// plans a reminder for that day.
+  List<Quiet> comingQuiet(DateTime today) => [
+    for (final (quiet, quietOn) in _rhythms(today))
+      if (today.isBefore(quietOn))
+        Quiet(account: quiet.account, kind: quiet.kind, last: quiet.last, usualGap: quiet.usualGap, today: quietOn),
+  ];
+
+  /// Each bank and way with a rhythm, with the day it goes quiet, unless the person answered.
+  List<(Quiet, DateTime)> _rhythms(DateTime today) => [
     for (final account in accounts)
       for (final kind in SourceKind.values)
         if (sourceOf(kind).isWorking)
-          if (_quiet(account, kind, today) case final quiet?)
-            if (!settings.notQuiet.contains(quiet.id) && !settings.notQuiet.contains(quiet.spell)) quiet,
+          if (_rhythm(account, kind, today) case final found?)
+            if (!settings.notQuiet.contains(found.$1.id) && !settings.notQuiet.contains(found.$1.spell)) found,
   ];
 
   /// "Stop asking" for good, or "I didn't use it" until the next quiet spell.
   MyMoney withQuietAnswered(Quiet quiet, {required bool forGood}) =>
       copyWith(settings: settings.copyWith(notQuiet: {...settings.notQuiet, forGood ? quiet.id : quiet.spell}));
 
-  Quiet? _quiet(Account account, SourceKind kind, DateTime today) {
+  (Quiet, DateTime)? _rhythm(Account account, SourceKind kind, DateTime today) {
     final own = kind == SourceKind.sms ? EntrySource.sms : EntrySource.email;
     final days = {
       for (final e in entries)
@@ -74,6 +89,6 @@ extension QuietSources on MyMoney {
     final usual = recent[recent.length ~/ 2];
     final quiet = Quiet(account: account, kind: kind, last: days.last, usualGap: usual, today: today);
     final needed = usual * _timesUsual < _shortestQuiet ? _shortestQuiet : usual * _timesUsual;
-    return quiet.days >= needed ? quiet : null;
+    return (quiet, days.last.plusDays(needed));
   }
 }
