@@ -57,7 +57,7 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 
 - Found in Mahin's review of 3 months of real entries (29 December), not fixed yet:
   - A university's payment receipt email, sent by its payment service, is read as money in. It should join the card payment of the same amount.
-  - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card.
+  - On a dual-currency card, the payment of the dollar part from the taka part is read as a card payment from no account. It is a move inside one card. Waits for the message layout: the numbers fit both a falling taka balance and a rising combined balance, which need opposite fixes, so the fix needs the bank's email layout (with numbers changed) from Mahin first.
   - A bank's filler text "OTHER BANK" becomes the person's name on money in.
   - A transfer's note keeps the bank's whole line, such as "APP Trans, From A/C NO. … TO: …, due", where only the purpose ("due") helps.
   - A cash deposit in the person's own name is read as money in, not a move from Cash.
