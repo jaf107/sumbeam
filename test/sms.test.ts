@@ -124,7 +124,9 @@ test('deleting an account removes everything of that person, ends Gmail and touc
   const revoked: string[] = [];
   const fakeFetch = (async (_: string, init?: RequestInit) => { revoked.push(new URLSearchParams(String(init?.body)).get('token')!); return new Response('{}'); }) as typeof fetch;
   const accountEnv = { ...env, google: google({ clientId: 'id', clientSecret: 's', redirectUri: 'https://x.example', fetch: fakeFetch }) };
-  const ask = (user?: string) => handleAccount(new Request('https://x.example/account/delete', { method: 'POST', headers: user ? { 'x-user': user } : {} }), accountEnv);
+  // A key whose sign-in began with an email code just now, as `server/account.ts` asks for.
+  const key = `a.${Buffer.from(JSON.stringify({ amr: [{ method: 'otp', timestamp: Math.floor(Date.now() / 1000) }] })).toString('base64url')}.b`;
+  const ask = (user?: string) => handleAccount(new Request('https://x.example/account/delete', { method: 'POST', headers: { authorization: `Bearer ${key}`, ...(user && { 'x-user': user }) } }), accountEnv);
   assert.equal((await ask()).status, 401);
   assert.equal((await ask(ANN)).status, 200);
   assert.deepEqual(revoked, [`token-${ANN}`]);
