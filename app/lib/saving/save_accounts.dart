@@ -146,6 +146,10 @@ class SaveAccounts {
     final byNew = added.where((e) => e.wasTyped).fold(0, (sum, e) => sum + e.movementIn(account));
     final byOld = sum(_after.entries) - sum(_before.entries);
     final rest = account.amount! - old.amount! - byNew - byOld;
+    // A move an answer explained was already counted on the other account, so the server can't add it here itself.
+    int answered(Iterable<Entry> entries) =>
+        entries.where((e) => e.source == EntrySource.noMessage).fold(0, (sum, e) => sum + e.movementIn(account));
+    if (rest != 0 && rest == answered(_after.entries) - answered(_before.entries)) return 'worked_out';
     if (rest != 0) return account.wasCorrected || account.kind == AccountKind.cash ? 'typed' : 'worked_out';
     return byOld == 0 ? null : 'worked_out';
   }

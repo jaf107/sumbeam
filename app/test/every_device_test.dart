@@ -141,6 +141,17 @@ void main() {
     });
   }
 
+  testWidgets('a large Mac window with the menu made narrow, every tab', (tester) async {
+    await openApp(tester, size: _macWindows['a large Mac window']!, device: DeviceKind.computer);
+    await tap(tester, 'Collapse the menu');
+    for (final tab in ['Activity', 'Accounts', 'Months', RegExp('^Inbox'), RegExp('^Settings'), 'Home']) {
+      final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
+      await tester.tap(place.hitTestable().first);
+      await tester.pumpAndSettle();
+      await _fits(tester, '$tab');
+    }
+  });
+
   for (final MapEntry(key: name, value: screen) in _screens.entries) {
     for (final isSideways in [false, true]) {
       final whole = isSideways ? screen.flipped : screen;
@@ -210,7 +221,7 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole);
-        await tap(tester, RegExp(r'^Settings( and your account)?$'));
+        await tap(tester, RegExp(r'^Settings( and your account)?($|, )'));
         await _tapAndLook(tester, RegExp('^Your money'));
         await _tapAndLook(tester, RegExp('^Categories'));
         await tester.pumpWidget(const SizedBox());
@@ -332,6 +343,14 @@ void main() {
         await _tapAndLook(tester, RegExp('^Passcode,'));
         await _tapAndLook(tester, 'Choose a passcode');
         await _typeWithKeyboard(tester, 'river tea 42');
+        await _closeKeyboard(tester);
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, the code for deleting the account', (tester) async {
+        await openApp(tester, size: whole);
+        await openDeleteCode(tester);
+        await _fits(tester, 'Enter the code');
+        await _typeWithKeyboard(tester, '482913');
         await _closeKeyboard(tester);
       });
 

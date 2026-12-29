@@ -511,7 +511,11 @@ void main() {
   test('deleting the account leaves nothing', () async {
     await signIn();
     await connectGmail();
-    await server.deleteAccount();
+    final email = await server.sendDeleteCode();
+    expect(email, 'ann@example.com');
+    await expectLater(server.deleteAccount(email, '000000'), throwsA(isA<ServerProblem>()));
+    expect(await supabase.sql('select 1 as one from public.accounts'), isNotEmpty);
+    await server.deleteAccount(email, '123456');
     expect(server.isSignedIn, isFalse);
     expect(await supabase.sql('select 1 as one from public.accounts'), isEmpty);
   });

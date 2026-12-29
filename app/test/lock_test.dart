@@ -4,6 +4,8 @@ import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/lock/passcode_so_far.dart';
 
+import 'package:sumbeam/shared/big_button.dart';
+
 import 'support.dart';
 
 PasscodeSoFar _typed(String digits, [PasscodeSoFar start = const PasscodeSoFar()]) =>
@@ -115,7 +117,6 @@ void main() {
   testWidgets('signing out and deleting the account both go back to the first page', (tester) async {
     await openApp(tester);
     await tap(tester, 'Settings and your account');
-    await tap(tester, RegExp('^Account, '));
     await scrollTo(tester, button(RegExp('^Sign out')));
     await tap(tester, RegExp('^Sign out'));
     await tester.tap(button('Sign out').last);
@@ -129,10 +130,18 @@ void main() {
     await scrollTo(tester, button(RegExp('^Delete my account')));
     await tap(tester, RegExp('^Delete my account'));
     await tap(tester, 'Delete everything');
+    expect(find.text('Enter the code'), findsOneWidget);
     await tap(tester, 'Keep my account');
     expect(button('Continue with email'), findsNothing);
     await tap(tester, 'Delete everything');
-    await tap(tester, 'Delete it');
+    // Deleting needs the code from the account's email, so a stolen sign-in alone can't.
+    await tester.enterText(find.byType(EditableText), '000000');
+    await tap(tester, 'Delete everything');
+    expect(find.textContaining('That code isn’t right'), findsOneWidget);
+    expect(button('Continue with email'), findsNothing);
+    await tester.enterText(find.byType(EditableText), '123456');
+    expect(tester.widget<BigButton>(find.widgetWithText(BigButton, 'Delete everything')).isDestructive, isTrue);
+    await tap(tester, 'Delete everything');
     expect(button('Continue with email'), findsOneWidget);
   });
 

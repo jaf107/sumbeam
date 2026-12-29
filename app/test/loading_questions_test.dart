@@ -76,6 +76,20 @@ void main() {
     expect(_answer(money, 1).entries, hasLength(1));
   });
 
+  test('a second receipt from a shop: "Just one" keeps the newer amount, "Two payments" keeps both', () {
+    // The ledger puts the newer receipt first, so the older one is held until the person answers.
+    final money = _ask(
+      'possible_duplicate',
+      {
+        'entries': ['key-new', 'key-old'],
+      },
+      [_entry('old', 'spend', from: 'card', amount: 30000), _entry('new', 'spend', from: 'card', amount: 35000)],
+    );
+    expect([for (final e in money.entries) e.amount], [35000]);
+    expect([for (final e in _answer(money, 1).entries) e.amount], [35000]);
+    expect([for (final e in _answer(money, 0).entries) e.amount]..sort(), [30000, 35000]);
+  });
+
   test('a move between own accounts becomes one entry, or two when it wasn’t one', () {
     final money = _ask(
       'possible_transfer',

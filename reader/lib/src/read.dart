@@ -410,7 +410,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
 
   // A message about an account or card comes from a bank, and is read as that. A shop's phone number is no account.
   if (_findTails(flat, Direction.moneyOut).found.isEmpty) {
-    if (cashReceipt(text) case final receipt?) return _readCash(receipt, receivedAt, use);
+    if (cashReceipt(text) case final receipt?) return _readCash(receipt, flat, receivedAt, use);
   }
 
   final money = _findMoney(text, flatText);
@@ -526,8 +526,13 @@ Bill? _readBill(Flat flatText, DateTime receivedAt, Use use) {
   );
 }
 
+/// A shop's own number for the order, which a corrected receipt repeats.
+final _orderNumber = _anyCase(
+  r'\b(?:order|receipt|invoice|trip|booking|bill)\s*(?:no\.?|number|id|#)\s*:?\s*#?([A-Z0-9][A-Z0-9-]{3,})\b',
+);
+
 /// The person checks every one, because a receipt can be wrong about how it was paid.
-Understood _readCash(CashReceipt receipt, DateTime receivedAt, Use use) {
+Understood _readCash(CashReceipt receipt, String flat, DateTime receivedAt, Use use) {
   use(PieceKind.amount, receipt.amount);
   use(PieceKind.kind, receipt.word, says: Kind.spend);
   final lines = Flat(receipt.lines).words;
@@ -537,6 +542,7 @@ Understood _readCash(CashReceipt receipt, DateTime receivedAt, Use use) {
       direction: Direction.moneyOut,
       amount: Money(receipt.minor, receipt.currency),
       printedAt: _findDate(lines, receivedAt)?.$1,
+      ref: _orderNumber.firstMatch(flat)?[1],
       isCash: true,
       doubts: ['The receipt says it was paid in cash.', if (!receipt.hasCurrency) 'No currency was stated.'],
     ),

@@ -6,6 +6,8 @@ import 'package:sumbeam/entries/add_entry.dart';
 import 'package:sumbeam/entries/entry_page.dart';
 import 'package:sumbeam/inbox/inbox_screen.dart';
 import 'package:sumbeam/inbox/question_page.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
@@ -79,6 +81,39 @@ void main() {
       expect(tester.getBottomLeft(inMenu('Add an entry')).dy, lessThan(tester.getTopLeft(inMenu('Home')).dy));
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('Settings stands at the bottom of the menu, with the email of the account', (tester) async {
+    for (final size in const [_computer, Size(820, 1180)]) {
+      await _openOnComputer(tester, size: size);
+      Finder inMenu(Pattern name) => find.descendant(of: find.byType(SideMenu), matching: button(name));
+      final settings = inMenu('Settings, you@example.com');
+      expect(tester.getTopLeft(settings).dy, greaterThan(tester.getBottomLeft(inMenu(RegExp('^Inbox'))).dy));
+      expect(words('you@example.com'), size == _computer ? findsOneWidget : findsNothing);
+      await _menu(tester, 'Settings');
+      expect(button(RegExp('^Sign out')), findsOneWidget, reason: 'Sign out is on Settings itself');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a computer can make the menu narrow, and remembers it; a tablet has no such button', (tester) async {
+    final kept = KeptWhileOpen();
+    await openApp(tester, data: december, size: _computer, device: DeviceKind.computer, lock: Lock(kept));
+    await tap(tester, 'Collapse the menu');
+    expect(words('Sumbeam'), findsNothing);
+    expect(tester.getSize(find.byType(SideMenu)).width, 92);
+    await _menu(tester, 'Months');
+    expect(button('Back'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await openApp(tester, data: december, size: _computer, device: DeviceKind.computer, lock: Lock(kept));
+    expect(tester.getSize(find.byType(SideMenu)).width, 92, reason: 'the choice is kept on this computer');
+    await tap(tester, 'Expand the menu');
+    expect(words('Sumbeam'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await _openOnComputer(tester, size: const Size(820, 1180));
+    expect(button(RegExp('the menu')), findsNothing);
   });
 
   testWidgets('a phone keeps its bottom bar, also when it lies on its side', (tester) async {
