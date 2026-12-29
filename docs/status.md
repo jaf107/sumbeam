@@ -51,7 +51,6 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - An account that was saved as a card by mistake stays one until the person changes it on the account's page. New ones are read right.
 - A shop's name can still end in a city that isn't on the list in `reader/lib/src/names.dart`.
 - A cash receipt is found only when it says "cash" in English and writes the currency beside the amount.
-- A shop that sends a corrected receipt, for example after a tip, is asked about twice.
 
 - Found in the security review (29 December), to fix before Mahin's data moves to his devices:
   - A link opened from anywhere can start a hand-over to a new device, and nothing asks the person to compare the two devices.
@@ -72,6 +71,8 @@ Last checked on 29 December 2026. Work in progress is in the [open pull requests
 - Sending old SMS again makes every entry twice, because `/add` keeps equal messages (two may be two real payments). A Shortcut can read old SMS with "Find Messages", but it can't continue where an earlier run stopped, so old SMS must be sent in one run (at most 300 a day per key).
 
 ## Not proven yet
+
+- A corrected receipt (reader version 9, `_correctedReceipt` in `reader/lib/src/match.dart`). A second cash receipt from the same shop within 3 days, with the same order number, or the same printed time and no other order number, corrects the first: one entry, with the newer amount and the first entry's id, and one question. With no order number and no time on either, a second receipt with another amount within 2 hours keeps both entries and asks "Did you pay [shop] twice?" about the older one: "Just one" keeps the newer amount, "Two payments" keeps both. The newer one still gets its own cash question. Only receipts whose text is still kept are read again for their order number. Tested only with invented receipts.
 
 - Answering "Moved to Cash", or to another account, for money that left without a message (`countedIn` in `app/lib/money/question.dart`). The other account gains the amount and Undo takes it off; the app saves the new amount as worked out, not as counted, so the weekly cash question still knows when cash was last counted. Tested with invented data on the local server (`app/test/whole_trip_test.dart`) and the phone (`app/test/local/moved_to_cash_test.dart`). An account with no amount yet stays without one.
 
