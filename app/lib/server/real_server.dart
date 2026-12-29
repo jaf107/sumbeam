@@ -211,10 +211,10 @@ class RealServer implements Server {
 
   @override
   Future<void> useDataKey(List<int> dataKey) async {
-    final kept = _calls.kept;
-    kept
-      ..write(dataKeyName, base64Encode(dataKey))
-      ..write(_keyIsTheirs, 'yes');
+    final kept = _calls.kept..write(dataKeyName, base64Encode(dataKey));
+    // The web locks the key before it stores it. The mark must never be stored without the key it marks.
+    await kept.saved();
+    kept.write(_keyIsTheirs, 'yes');
     if (await _lockedOnServer() case final locked?) keepWayBackHere(kept, locked);
     await syncAcrossDevices(on: true);
   }
