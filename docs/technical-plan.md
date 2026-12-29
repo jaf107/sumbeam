@@ -40,14 +40,15 @@ The setup page (`app/lib/setup/shortcut_page.dart`) shows these steps, with Copy
 
 1. In Shortcuts, Automation, **+**, **Message**. Filter: Message contains `Tk`. Run Immediately, so it doesn't ask first.
 2. For Bangla SMS, a second automation the same way, with Message contains `টাকা`.
-3. **Send Email**, to the person's own Gmail (their own contact card, because the action may not take a typed address), from that Gmail, subject `Sumbeam SMS`. The body has these first lines, each with the trigger's field after it, and Current Date set to ISO 8601:
+3. **Text**, with only the trigger's Sender in it. Without this step the Sender can reach the email as a contact, not as words, and the sender is lost. Not tried on a phone yet.
+4. **Send Email**, to the person's own Gmail (their own contact card, because the action may not take a typed address), from that Gmail, subject `Sumbeam SMS`. The body has these first lines, each with the trigger's field after it, and Current Date set to ISO 8601:
    ```
-   From: [Sender]
+   From: [Text]
    At: [Current Date]
    Message: [Content]
    ```
-   Save as Draft off, Show Compose Sheet off.
-4. Optional, in Gmail on a computer: a filter on the subject `Sumbeam SMS` that skips the Inbox.
+   Here `[Text]` is the result of step 3. Save as Draft off, Show Compose Sheet off.
+5. Optional, in Gmail on a computer: a filter on the subject `Sumbeam SMS` that skips the Inbox.
 
 `reader/lib/src/forwarded_sms.dart` reads these emails. An `At:` time later than the email, or more than 7 days before it, is not believed, and the email's own time is used. A sender without letters is dropped, as in `server/sms.ts`. One automation per word, with words that don't overlap, so that one SMS sends one email. If an SMS still arrives twice, the TrxID or the balance joins the two into one entry.
 
