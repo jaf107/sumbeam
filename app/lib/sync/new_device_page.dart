@@ -133,6 +133,8 @@ class _NewDevicePageState extends State<NewDevicePage> {
 
   Future<void> _open(List<int>? secret, {required String problem}) async {
     final server = ServerScope.of(context);
+    // On the web a passcode holds the page still for up to 8 seconds, so the button must say so first.
+    await WidgetsBinding.instance.endOfFrame;
     final key = secret == null ? null : await openKey(_locked!, secret, rounds: widget.rounds);
     if (key == null) {
       if (mounted) {
@@ -176,7 +178,7 @@ class _NewDevicePageState extends State<NewDevicePage> {
         text: isPaper ? 'The 32 letters you wrote down' : '8 or more letters or digits',
         problem: _problem,
         mayFail: true,
-        buttons: [BigButton('Open my data', onTap: _isBusy ? null : _openTyped)],
+        buttons: [BigButton(_isBusy ? 'Opening my data…' : 'Open my data', onTap: _isBusy ? null : _openTyped)],
         children: [
           TextBox(
             controller: _typed,

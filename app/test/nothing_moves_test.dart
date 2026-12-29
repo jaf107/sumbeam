@@ -175,6 +175,23 @@ void main() {
     }
   });
 
+  _onEveryWindow('locking with a passcode moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openWayBack(tester);
+    await tap(tester, RegExp('^Passcode,'));
+    await tap(tester, 'Choose a passcode');
+    for (final box in [0, 1]) {
+      await tester.enterText(find.byType(EditableText).at(box), 'river 42 tea');
+    }
+    await _staysPut(tester, 'Locking with this passcode…', () => _press(tester, 'Lock with this passcode'), {
+      'the title': find.text('Choose a passcode'),
+      'the boxes': find.byType(TextBox),
+      'the button': find.byType(BigButton),
+    });
+    expect(find.text('Locking with this passcode…'), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  });
+
   _onEveryWindow('a wrong recovery key on a new device moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await openNewDevice(tester);
