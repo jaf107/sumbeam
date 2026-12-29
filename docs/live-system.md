@@ -50,40 +50,105 @@ Step 3 needs one migration, `20261228120000_sync_across_devices.sql`. It adds th
 
 Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each device merging the others' changes, and adding a device with the QR code or the way back in.
 
-### Step 4: the plan for the move
+### Step 4: the runbook for the move
 
-Nothing in this plan has run yet. **Mahin's yes** marks each step that needs Mahin's yes for that step. Do the steps in order, and stop at the first one that fails.
+Nothing here has run yet. Mahin does the steps himself, in one session, in this order, and stops at the first one that fails. **Mahin's yes** marks each step that changes or reads the live project. Every value in angle brackets comes from Mahin's own accounts and stays out of this repository: `<ref>` is the project's id in its Supabase address, `<public key>` is the publishable key, `<device id>` comes from `xcrun devicectl list devices`.
 
-What is still missing before the move can start:
+#### Before the day
 
-- **The download** is built, but not tried on the live project. `GET /functions/v1/gmail/download` (`server/download.ts`) sends the person's own rows of every table the device keeps, read in one transaction, with the message text and kept pieces opened with `MESSAGE_KEY`. `DeviceCalls.moveHere` (`app/lib/local/from_server.dart`) takes them only on a device that keeps none of them yet. It gives entries made from messages, and questions, the ids every device makes from their keys, so a correction made on one device finds its entry on the others, and rebuilds. It keeps nothing when a text couldn't be opened, when a row belongs to someone else, or when the rebuild would lose a row the person made or changed. "Move your money here" in Privacy and security (`app/lib/kept/move_here.dart`, P26) starts it, only in an `ON_DEVICE` build on a device with none of the data yet. The SMS from the Shortcut are only on the server, so they can't be read again from Gmail; the download brings them.
-- **Live tries.** A build with `ON_DEVICE` no longer sends "SMS key" or "Stop" (`/functions/v1/sms/key`, `/sms/stop`) to the live server, so it can't replace or end the key Mahin's Shortcut uses now (`app/lib/local/device_calls.dart`). "Disconnect Gmail" on the device asks Google to end the device's key, and keeps it as "to revoke" until Google says it is ended, also over a restart without internet (`app/lib/local/device_gmail.dart`). Google may then end the server's Gmail access too, so nobody presses it on a device before step 5 of the table above. It still sends sign-in, sign-out of other phones, deleting the account, and sync's locked rows.
-- **The iPhone build with `ON_DEVICE` and the real server** hasn't been tried on the iPhone yet. It waits for Mahin's yes, because the install replaces his app. The safe try now is that build against a local Supabase on the Mac (`supabase start`), with invented data.
+These must be true before the move starts. Each one is its own step, with its own yes.
 
-Before the move:
+- [ ] **Mahin's yes.** Two-step sign-in is on for Mahin's Google, email and Supabase accounts (G7).
+- [ ] The server with `GET /gmail/download` (#109) is online.
+- [ ] **Mahin's yes.** The migration `20261229120000_device_gmail_keys.sql` ran on the live project, as in "To run one migration" above. Without it the device can't read Gmail, and after the move new emails would reach only the server.
+- [ ] SMS reach Gmail through the email Shortcut (P22, [technical-plan.md](technical-plan.md#the-iphone-shortcut-for-sms)), and the old Shortcut that sends to `server/sms.ts` is turned off on the iPhone. Otherwise an SMS that comes after the move reaches only the server.
+- [ ] On the Mac: Xcode, Flutter as in `.github/workflows/checks.yml`, the Supabase CLI, Docker, and `pg_dump` and `pg_restore` of the live database's major version or newer (`brew install postgresql@17`; compare `pg_dump --version` with `select version()` on the live project).
 
-1. **Mahin's yes.** Two-step sign-in is on for Mahin's Google, email and Supabase accounts (G7).
-2. **Mahin's yes.** A full backup of the live database. The free plan keeps none. Mahin runs `pg_dump --format=custom` with the database's connection string (Supabase, Project settings, Database) on his Mac, into an encrypted disk image, never into this repository. `MESSAGE_KEY` is saved in his password manager next to it, because the message text in the backup can't be read without it.
-3. The backup is tested: it is restored into a local Supabase (`supabase start`, then `pg_restore`), and its row count for each table equals the live one from step 4.
-4. **Mahin's yes.** The row count of each table on the live project, with `supabase db query --remote=<ref> --read-only "select count(*) from …"`. Only counts, never rows. The counts are kept beside the backup, not here.
+#### 1. The backup
 
-The move:
+1. **Mahin's yes.** Make an encrypted disk image for the backup, outside this repository, and open it:
 
-5. **Mahin's yes.** Mahin stops making changes in the web app until step 9, so nothing is made in two places at once.
-6. **Mahin's yes.** The iPhone build with `ON_DEVICE` is installed on Mahin's iPhone. It downloads his data, locks it in the phone's SQLCipher file and rebuilds the entries.
-7. **Mahin's yes.** On the iPhone, Mahin turns on sync and picks the recovery key as the way back in, and writes it down. The locked key goes to `locked_keys`, and each change to `locked_changes`.
-8. **Mahin's yes.** The web app with `ON_DEVICE` opens with "No other device? Use your recovery key", which also proves the recovery key works. It gets the data through sync.
+   ```bash
+   hdiutil create -size 2g -fs APFS -encryption AES-256 -volname SumbeamBackup ~/Documents/Personal/<YYYY-MM-DD>_Sumbeam_Live-Backup.dmg
+   ```
 
-Checking that nothing was lost:
+   Its password goes into Mahin's password manager, together with `MESSAGE_KEY` from the function secrets. The message text in the backup can't be read without `MESSAGE_KEY`.
 
-9. On the iPhone and on the web, the number of rows in each table equals the server's count from step 4 (for entries, the count after the rebuild). Each account's amount and each month's spending and income are the same as in the web app with server reading, side by side. Every open Inbox question is there.
-10. The iPhone is restarted, and Sumbeam is opened before and after the first unlock. The data is still there, and no new data key was made.
+2. **Mahin's yes.** Dump the whole live database, schema and data, into the image. The connection string is in Supabase, the project's **Connect** button, **Session pooler**. `read -s` keeps the password out of the shell's history and off the screen:
 
-Going back, if a step fails:
+   ```bash
+   read -s DB_URL && export DB_URL
+   pg_dump "$DB_URL" --format=custom --no-owner --no-privileges --file /Volumes/SumbeamBackup/live.dump
+   ```
 
-- Until step 5 of the table above, the server still has everything and still reads Gmail. Going back means using the web app and the iPhone build without `ON_DEVICE`, as before. Changes made on a device after step 6 don't reach the server, so they are made again by hand. Signing out removes a device's copy.
-- The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only if the move starts again from the beginning.
-- Step 5 of the table above (deleting the readable data) waits until steps 9 and 10 pass on two devices, and for **Mahin's yes**. After it, the only way back is the backup from step 2, restored into a new Supabase project. So the backup and `MESSAGE_KEY` are kept until Mahin decides they can go.
+   If `pg_dump` says "permission denied" for one of Supabase's own schemas, add `--exclude-schema=<that schema>`. Never exclude `public`, `auth` or `vault`.
+
+3. **Mahin's yes.** Count the rows of every live table. Only counts leave the database:
+
+   ```bash
+   supabase db query --remote=<ref> --read-only "$(node dev/count_rows.ts sql)" > /Volumes/SumbeamBackup/live-counts.json
+   ```
+
+4. Check that the backup opens. Restore it into a new database on the Mac's own Supabase, count again and compare:
+
+   ```bash
+   supabase start
+   psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c 'create database restore_check'
+   pg_restore --no-owner --no-privileges --dbname postgresql://postgres:postgres@127.0.0.1:54322/restore_check /Volumes/SumbeamBackup/live.dump
+   psql postgresql://postgres:postgres@127.0.0.1:54322/restore_check -At -c "$(node dev/count_rows.ts sql)" > /Volumes/SumbeamBackup/restored-counts.json
+   node dev/count_rows.ts compare /Volumes/SumbeamBackup/live-counts.json /Volumes/SumbeamBackup/restored-counts.json
+   ```
+
+   `pg_restore` may complain about Supabase's own extensions and roles; that is fine. The compare must say "Every table has the same count". Then drop the copy with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c 'drop database restore_check'`, and close the image.
+
+#### 2. The builds
+
+From `app/`, with the live address and key (the same values as the web app's):
+
+```bash
+flutter build ios --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key>
+flutter build macos --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key>
+```
+
+The iPhone build is signed with Mahin's free Apple ID, as in `app/README.md`, so it must be installed again every 7 days. Installing again keeps the app's data; deleting the app deletes the phone's copy.
+
+#### 3. The move
+
+1. **Mahin's yes.** Mahin stops making changes in the web app until the checks below pass, so nothing is made in two places at once. The web app stays open in a browser, for the side-by-side checks.
+2. **Mahin's yes.** Install the iPhone build over the current app, and open it:
+
+   ```bash
+   xcrun devicectl device install app --device <device id> build/ios/iphoneos/Runner.app
+   ```
+
+3. **Mahin's yes.** Sign in, open Settings, Privacy and security, **Move your money here**, and **Start moving**. The page downloads, locks and checks (P25, P26). It must end with "Your money is on this phone now" and its counts of entries and accounts. If it stops, nothing is kept, and the row is still there for another try.
+4. On the iPhone, connect Gmail again (the device reads it itself from now on), turn on **Sync across devices**, pick the **recovery key** as the way back in, and write it down on paper.
+5. Drag `build/macos/Build/Products/Release/Sumbeam.app` into Applications, open it, and use **No other device? Use your recovery key**. That also proves the recovery key works. The Mac gets the data through sync. The web app isn't the second device yet, because it still keeps the data key in the browser's storage.
+
+#### 4. The checks
+
+Each check compares the iPhone, and then the Mac, with the web app, which still shows the server's data. Stop at the first difference.
+
+- [ ] The accounts count on "Your money is on this phone now" equals `accounts` in `live-counts.json`. The entries count equals `entries` there; it can only differ when the reader changed since the server's last rebuild, and then each difference must be explained before going on.
+- [ ] Each account's amount is the same.
+- [ ] This month's and last month's spending and income are the same.
+- [ ] The Inbox has the same number of open questions.
+- [ ] Three payments Mahin remembers, one from an SMS, one from an email and one he typed, are there with the same amount, day, category and note.
+- [ ] A change made on the iPhone, such as a note, shows on the Mac after it syncs. Undo it afterwards.
+- [ ] The iPhone is restarted. Sumbeam opened before the first unlock shows "Unlock your iPhone once"; after the unlock, the data is still there, and nothing asks for a new key.
+- [ ] A new SMS and a new bank email arrive on the iPhone by themselves.
+
+#### What stays on, and what turns off later
+
+Until step 5 of the table above, the server keeps everything and goes on reading: Gmail every three hours, and the old `/functions/v1/sms` path, which gets nothing once the old Shortcut is off. That is the way back. The device doesn't send its changes there, so the server's copy gets older each day.
+
+Step 5 is its own session, after the checks pass on both devices, and with **Mahin's yes**. It turns off the server's reading (the `gmail-sync` schedule and the SMS function), removes the server's Gmail key, deletes the readable data (`messages`, `readings`, `entries` and the rest), and removes `MESSAGE_KEY`. The server then keeps only sign-in and the locked tables of sync (`locked_changes`, `locked_keys`, `device_handoffs`). One trap: the device and the server share one Google client, and Google may end every key of that client when one key is ended. So step 5 deletes the server's key without asking Google to end it, and nobody presses "Disconnect Gmail" anywhere before then.
+
+#### Going back, if a check fails
+
+- Before step 5, nothing on the server has changed. Sign out on the iPhone and the Mac, which removes their copies, and install the iPhone build without `ON_DEVICE` again. Changes made on a device since the move don't reach the server, so they are made again by hand in the web app.
+- The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only before the move starts again from the beginning.
+- After step 5, the only way back is the backup: `pg_restore` of `live.dump` into a new Supabase project, with the same `MESSAGE_KEY`. So the image and `MESSAGE_KEY` are kept until Mahin decides they can go.
 
 ## Before anyone but Mahin uses the app
 
