@@ -176,24 +176,37 @@ class DeviceCalls extends ServerCalls {
     if (!sync.isOn) return false;
     final key = dataKeyIn(this.kept);
     final device = sync.device(makeId);
-    var arrived = false;
+    final check = await keyCheck(key);
+    // The person's locked key says which data key is theirs. Another one here: this device must be added by one that
+    // syncs already. Nothing is merged, and nothing is sent.
+    final theirs = switch (await super.get('/rest/v1/locked_keys?select=key_check')) {
+      [{'key_check': final String found}] => found,
+      _ => null,
+    };
+    if (theirs != null && theirs != check) throw const SyncNeedsKey();
+    final changes = <Row>[];
+    var seen = 0;
     String? newest;
     for (var offset = 0; ; offset += _page) {
       final from = sync.readFrom == null ? '' : '&made_at=gte.${Uri.encodeQueryComponent(sync.readFrom!)}';
       final rows = (await super.get(
-        '/rest/v1/locked_changes?select=box,made_at&device_id=neq.$device$from&order=made_at,id&limit=$_page&offset=$offset',
+        '/rest/v1/locked_changes?select=box,made_at,key_check&device_id=neq.$device$from&order=made_at,id&limit=$_page&offset=$offset',
       ) as List).cast<Row>();
-      final changes = <Row>[];
       for (final row in rows) {
-        // Another data key: this device must be added by one that syncs already. Nothing is merged, and nothing is lost.
-        changes.add(await openChange(row['box']! as String, key) ?? (throw const SyncNeedsKey()));
+        seen++;
         newest = row['made_at']! as String;
+        // A row of another data key, or one that isn't a change, is skipped. It must not stop sync for good.
+        if (row['key_check'] case final String other when other != check) continue;
+        if (await openChange(row['box']! as String, key) case final change?) changes.add(change);
       }
-      // What changed here first, also while this waited, so that merging can't write over it.
-      sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
-      arrived = mergeChanges(kept.tables, sync, changes) || arrived;
       if (rows.length < _page) break;
     }
+    // With no locked key to ask, not one opening means this device has another data key.
+    // ponytail: one bad row in the last minute stops a device with no way back in until a good row comes.
+    if (theirs == null && seen > 0 && changes.isEmpty) throw const SyncNeedsKey();
+    // What changed here first, also while this waited, so that merging can't write over it.
+    sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
+    final arrived = mergeChanges(kept.tables, sync, changes);
     if (arrived) rebuildOnDevice(kept.tables);
     // A minute back, because a change that was being saved while this read may have an earlier time.
     if (newest != null) {
@@ -204,7 +217,7 @@ class DeviceCalls extends ServerCalls {
     while (sync.waiting.isNotEmpty) {
       final some = sync.waiting.take(200).toList();
       await super.post('/rest/v1/locked_changes', [
-        for (final change in some) {'device_id': device, 'box': await lockChange(change, key)},
+        for (final change in some) {'device_id': device, 'box': await lockChange(change, key), 'key_check': check},
       ]);
       sync.waiting = sync.waiting.sublist(some.length);
       await _keep(kept);
