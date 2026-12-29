@@ -12,13 +12,18 @@ enum WayBack { passkey, passcode, paper }
 /// The way back never locks the data itself. It locks this one key, and the key locks the data (G15). So a new way
 /// back means locking one small key again, not all the data.
 class LockedKey {
-  const LockedKey({required this.way, required this.salt, required this.box, this.passkeyId});
+  const LockedKey({required this.way, required this.salt, required this.box, this.passkeyId, this.memory});
 
   factory LockedKey.fromJson(Map<String, Object?> json) => LockedKey(
     way: WayBack.values.byName(json['way']! as String),
     salt: base64Decode(json['salt']! as String),
     box: base64Decode(json['box']! as String),
     passkeyId: json['passkey'] as String?,
+    memory: switch (json['argon2id']) {
+      final int memory => memory,
+      null => null,
+      _ => -1, // not a number: opens nothing
+    },
   );
 
   final WayBack way;
@@ -32,15 +37,24 @@ class LockedKey {
   /// Which passkey to ask for on a new device.
   final String? passkeyId;
 
+  /// For a passcode: the kilobytes Argon2id used. Null on a passcode locked before 29 December 2026, which used PBKDF2.
+  final int? memory;
+
   Map<String, Object?> toJson() => {
     'way': way.name,
     'salt': base64Encode(salt),
     'box': base64Encode(box),
     'passkey': ?passkeyId,
+    'argon2id': ?memory,
   };
 }
 
-/// As slow as the device lock (`lock/lock.dart`). A stolen copy can be tried offline, so each guess has to cost.
+/// A stolen copy can be tried offline, so each guess has to cost time and memory. 64 MB and 3 passes (RFC 9106) take
+/// about 2 seconds on the web, once, when a passcode locks or opens the key.
+const passcodeMemory = 65536;
+const _passes = 3;
+
+/// What passcodes locked before Argon2id used. Only to open those.
 const passcodeRounds = 600000;
 
 final _aes = AesGcm.with256bits();
@@ -51,17 +65,20 @@ Future<LockedKey> lockKey(
   WayBack way,
   List<int> secret, {
   String? passkeyId,
-  int rounds = passcodeRounds,
+  int memory = passcodeMemory,
 }) async {
   final salt = SecretKeyData.random(length: 16).bytes;
-  final lock = await _lockFrom(way, secret, salt, rounds);
-  final box = await _aes.encrypt(dataKey, secretKey: lock);
-  return LockedKey(way: way, salt: salt, box: box.concatenation(), passkeyId: passkeyId);
+  final argon2 = way == WayBack.passcode ? memory : null;
+  final box = await _aes.encrypt(dataKey, secretKey: await _lockFrom(way, secret, salt, argon2, 0));
+  return LockedKey(way: way, salt: salt, box: box.concatenation(), passkeyId: passkeyId, memory: argon2);
 }
 
-/// The data key, or null when [secret] is wrong.
+/// The data key, or null when [secret] is wrong. [rounds] is only for a passcode locked before Argon2id.
 Future<List<int>?> openKey(LockedKey locked, List<int> secret, {int rounds = passcodeRounds}) async {
-  final lock = await _lockFrom(locked.way, secret, locked.salt, rounds);
+  // The copy comes from our server. Argon2id refuses less than 8, a huge number would stop the device, and Sumbeam
+  // never makes either.
+  if (locked.memory case final memory? when memory < 8 || memory > passcodeMemory) return null;
+  final lock = await _lockFrom(locked.way, secret, locked.salt, locked.memory, rounds);
   try {
     final box = SecretBox.fromConcatenation(locked.box, nonceLength: 12, macLength: 16);
     return await _aes.decrypt(box, secretKey: lock);
@@ -70,8 +87,16 @@ Future<List<int>?> openKey(LockedKey locked, List<int> secret, {int rounds = pas
   }
 }
 
-Future<SecretKey> _lockFrom(WayBack way, List<int> secret, List<int> salt, int rounds) {
+Future<SecretKey> _lockFrom(WayBack way, List<int> secret, List<int> salt, int? memory, int rounds) {
   // A passcode is short and made by a person, so it is stretched slowly. The other two are long and random already.
+  if (way == WayBack.passcode && memory != null) {
+    return Argon2id(
+      parallelism: 1,
+      memory: memory,
+      iterations: _passes,
+      hashLength: 32,
+    ).deriveKey(secretKey: SecretKey(secret), nonce: salt);
+  }
   if (way == WayBack.passcode) {
     return Pbkdf2(
       macAlgorithm: Hmac.sha256(),
