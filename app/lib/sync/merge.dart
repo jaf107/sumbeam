@@ -18,7 +18,7 @@ const _staysHere = {'devices', 'gmail_states', 'gmail_connections', 'sms_keys'};
 
 /// Each device makes these again from the messages by itself, with the same ids, so they never travel. What the person
 /// changed on them is in `corrections` and the other tables, which do.
-bool _travels(String table, Row row) => switch (table) {
+bool travels(String table, Row row) => switch (table) {
   'entries' || 'balances' => row['source'] != 'message',
   'entry_messages' => false,
   'questions' => row['answer'] != null,
@@ -108,7 +108,7 @@ List<Row> findChanges(DeviceTables tables, SyncState state, String device) {
     final here = {
       for (final row in tables[table])
         // A copy, so a list changed later in the row doesn't change what is known.
-        if (_travels(table, row)) _rowKey(table, row): jsonDecode(jsonEncode(_cells(table, row))) as Row,
+        if (travels(table, row)) _rowKey(table, row): jsonDecode(jsonEncode(_cells(table, row))) as Row,
     };
     for (final MapEntry(key: key, value: cells) in here.entries) {
       final was = known[key] as Row?;

@@ -153,20 +153,29 @@ class MadeUpServer implements Server {
   Future<MyMoney> open() => loadMoney();
 
   @override
-  Future<WhyMessage> why(String message) async => WhyMessage(
-    isSms: false,
-    sender: 'alerts@bracbank.example',
-    receivedAt: DateTime.utc(2026, 12, 24, 14, 14),
-    text: 'BDT 1,250.00 was spent at Sample Store using your card ***1111 on 24 December.',
-    pieces: const [
-      Piece(PieceKind.amount, 'BDT 1,250.00', start: 0, end: 12),
-      Piece(PieceKind.kind, 'spent', says: 'spend', start: 17, end: 22),
-      Piece(PieceKind.shop, 'Sample Store', start: 26, end: 38),
-      Piece(PieceKind.card, 'card', start: 50, end: 54),
-      Piece(PieceKind.account, '***1111', start: 55, end: 62),
-      Piece(PieceKind.date, '24 December', start: 66, end: 77),
-    ],
-  );
+  Future<WhyMessage> why(String message) async => message == 'm2'
+      ? WhyMessage(
+          isSms: false,
+          sender: 'alerts@bracbank.example',
+          receivedAt: DateTime.utc(2026, 8, 3, 19, 42),
+          pieces: const [Piece(PieceKind.amount, 'BDT 2,450.00'), Piece(PieceKind.shop, 'Corner Bakery')],
+          gmailLink:
+              'https://mail.google.com/mail/?authuser=you%40example.com#search/rfc822msgid:made-up%40mail.example',
+        )
+      : WhyMessage(
+          isSms: false,
+          sender: 'alerts@bracbank.example',
+          receivedAt: DateTime.utc(2026, 12, 24, 14, 14),
+          text: 'BDT 1,250.00 was spent at Sample Store using your card ***1111 on 24 December.',
+          pieces: const [
+            Piece(PieceKind.amount, 'BDT 1,250.00', start: 0, end: 12),
+            Piece(PieceKind.kind, 'spent', says: 'spend', start: 17, end: 22),
+            Piece(PieceKind.shop, 'Sample Store', start: 26, end: 38),
+            Piece(PieceKind.card, 'card', start: 50, end: 54),
+            Piece(PieceKind.account, '***1111', start: 55, end: 62),
+            Piece(PieceKind.date, '24 December', start: 66, end: 77),
+          ],
+        );
 
   @override
   Future<List<SignedInPhone>> phones() async => [..._phones];

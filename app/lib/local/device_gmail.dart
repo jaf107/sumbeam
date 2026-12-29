@@ -67,7 +67,7 @@ class DeviceGmail {
         rebuildOnDevice(_tables);
         return {'ok': true};
       case 'GET /message':
-        return _why(asked['id']);
+        return await _why(asked['id']);
       case 'POST /disconnect':
         // Kept as "to revoke" until Google says the key is ended, so it never stays usable without anyone knowing.
         if (_gmail?['refreshToken'] case final String token) _state[toRevoke] = token;
@@ -189,11 +189,13 @@ class DeviceGmail {
     };
   }
 
-  Row _why(Object? id) {
+  Future<Row> _why(Object? id) async {
     final m = _tables.find('messages', {'id': id}) ?? (throw const ServerSaidNo(404, 'not_found'));
     final at = DateTime.parse(m['received_at']! as String).toUtc();
     final about = {'channel': m['channel'], 'sender': m['sender'], 'receivedAt': _text(at)};
-    if (m['body'] case final String body) return {...about, 'deletedAt': null, ...plain(explain(body, at))! as Row};
+    if (m['body'] case final String body) {
+      return {...about, 'deletedAt': null, 'gmailLink': null, ...plain(explain(body, at))! as Row};
+    }
     final gone = at.add(_keepText);
     final pieces = _tables.find('readings', {'message_id': id})?['pieces'] as String?;
     return {
@@ -201,7 +203,20 @@ class DeviceGmail {
       'text': null,
       'deletedAt': gone.isAfter(DateTime.parse(m['created_at']! as String)) ? _text(gone) : null,
       'pieces': pieces == null ? <Object?>[] : jsonDecode(pieces),
+      'gmailLink': m['channel'] == 'email' ? await _linkTo(m['external_id']! as String) : null,
     };
+  }
+
+  /// Asks Gmail only for the Message-ID, and keeps it nowhere. Any problem just leaves the link out.
+  Future<String?> _linkTo(String gmailId) async {
+    final account = _gmail?['email'];
+    if (account is! String) return null;
+    try {
+      final messageId = await _reader.messageId(gmailId);
+      return messageId == null ? null : gmailLink(account, messageId);
+    } catch (_) {
+      return null;
+    }
   }
 }
 
