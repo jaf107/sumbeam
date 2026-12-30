@@ -11,14 +11,25 @@ import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server_calls.dart';
+import 'package:sumbeam/server/who_signed_in.dart';
 
 /// Everything here is invented.
 const _person = '00000000-0000-4000-8000-000000000001';
 
 void main() {
+  // What our server keeps for the person, until the move.
+  var serverAccounts = <Object>[];
+  setUp(
+    () => serverAccounts = [
+      {'id': '00000000-0000-4000-8000-0000000000a2'},
+    ],
+  );
+
   final client = MockClient((request) async {
     final body = switch (request.url.path) {
       '/auth/v1/user' => {'id': _person},
+      '/rest/v1/accounts' => serverAccounts,
+      '/rest/v1/locked_keys' => <Object>[],
       '/functions/v1/gmail/download' => {
         'tables': {
           'accounts': [
@@ -75,5 +86,32 @@ void main() {
     expect((await phone.open()).entries, isEmpty);
     expect(await copy.read('money'), 'the server build', reason: 'the way back opens it again');
     expect(await copy.read('waiting'), 'the server build');
+  });
+
+  test('a device waiting for the move makes no Cash of its own, so the move can start', () async {
+    final phone = server(onDevice: true)
+      ..follow(MoneyStore(MyMoney.forNewPerson(DateTime.utc(2026))), onSignInEnded: (_) {});
+    expect((await phone.loadMoney()).accounts, isEmpty);
+    expect(await phone.canMoveHere(), isTrue);
+  });
+
+  test('a device of someone with nothing on our server starts with Cash', () async {
+    serverAccounts = [];
+    final phone = server(onDevice: true)
+      ..follow(MoneyStore(MyMoney.forNewPerson(DateTime.utc(2026))), onSignInEnded: (_) {});
+    expect([for (final account in (await phone.loadMoney()).accounts) account.name], ['Cash']);
+  });
+
+  test('a device whose data waits for the move or for sync opens Home, not the setup', () async {
+    final calls = DeviceCalls(
+      address: 'https://example.supabase.co',
+      publicKey: 'public',
+      kept: KeptWhileOpen()..write('sign-in', 'long'),
+      copy: CopyWhileOpen(),
+      client: client,
+    )..startSignIn({'access_token': 'short', 'refresh_token': 'long', 'expires_in': 3600});
+    expect((await whoSignedIn(calls)).isNew, isFalse);
+    serverAccounts = [];
+    expect((await whoSignedIn(calls)).isNew, isTrue);
   });
 }

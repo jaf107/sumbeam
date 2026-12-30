@@ -1,3 +1,4 @@
+import '../local/device_calls.dart';
 import '../settings/settings.dart';
 import 'server.dart';
 import 'server_calls.dart';
@@ -10,7 +11,9 @@ Future<SignedIn> whoSignedIn(ServerCalls calls, {SignIn? justConnected}) async {
     calls.get('/rest/v1/accounts?select=id&type=neq.cash&limit=1'),
     calls.get('/rest/v1/entries?select=id&limit=1'),
   ]);
-  if (found case [[], []]) return const SignedIn(isNew: true);
+  // A device that keeps nothing yet, of someone whose data waits for the move or for sync, opens Home. Setting up here
+  // would make a second of everything.
+  if (found case [[], []] when calls is! DeviceCalls || !await calls.dataWaits()) return const SignedIn(isNew: true);
   return SignedIn(isNew: false, hasGmail: await _hasGmail(calls), justConnected: justConnected);
 }
 

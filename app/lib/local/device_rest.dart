@@ -4,7 +4,7 @@ import 'views.dart';
 
 /// Answers a request for rows, such as `accounts?select=*&order=created_at,id`, the way our server's database would.
 /// It knows only what the app asks: `select`, with one table inside it such as `messages(channel,received_at)`,
-/// `is.null` and `eq.` filters, `order` with `.desc` and `.nullslast`, `limit` and `offset`.
+/// `is.null`, `eq.` and `neq.` filters, `order` with `.desc` and `.nullslast`, `limit` and `offset`.
 List<Row> answerRows(DeviceTables tables, String table, Map<String, String> query) {
   var rows = switch (table) {
     'shown_entries' => shownEntries(tables),
@@ -17,6 +17,8 @@ List<Row> answerRows(DeviceTables tables, String table, Map<String, String> quer
       rows = rows.where((r) => r[column] == null).toList();
     } else if (test.startsWith('eq.')) {
       rows = rows.where((r) => '${r[column]}' == test.substring(3)).toList();
+    } else if (test.startsWith('neq.')) {
+      rows = rows.where((r) => '${r[column]}' != test.substring(4)).toList();
     } else {
       throw UnsupportedError('The device can’t filter by $column=$test');
     }
