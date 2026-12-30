@@ -1,4 +1,5 @@
 import 'account.dart';
+import 'card_limit.dart';
 import 'entry.dart';
 import 'halal.dart';
 import 'investment.dart';
@@ -81,6 +82,11 @@ extension Changes on MyMoney {
     }
     if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
     if (answer.opens case final card?) next = next.withClosed(card, null);
+    final limit = answer.limitOf == null ? null : accountCalled(answer.limitOf!)?.limit;
+    if (limit != null) {
+      final chosen = limit.withChosen(answer.limitKind, null, taka: limit.taka, dollar: limit.dollar);
+      next = next.withLimit(answer.limitOf!, chosen);
+    }
     final given = GivenAnswer(
       answer,
       before: before,
@@ -91,6 +97,7 @@ extension Changes on MyMoney {
       bill: bill,
       into: into,
       closedOn: answer.opens == null ? null : accountCalled(answer.opens!)?.closedOn,
+      limit: limit,
     );
     return next._answering(questionId, given);
   }
@@ -136,7 +143,9 @@ extension Changes on MyMoney {
     final (card, bill) = (given.answer.billOf, given.bill);
     final withBill = card == null || bill == null ? withIslamic : withIslamic._changing(card, (c) => c.withBill(bill));
     final opened = given.answer.opens;
-    return opened == null ? withBill : withBill.withClosed(opened, given.closedOn);
+    final withOpened = opened == null ? withBill : withBill.withClosed(opened, given.closedOn);
+    final limit = given.limit;
+    return limit == null ? withOpened : withOpened.withLimit(given.answer.limitOf!, limit);
   }
 
   /// Shops whose entries have no category yet, the biggest first.
@@ -284,6 +293,8 @@ extension Changes on MyMoney {
 
   /// Closes a card on [day], or opens it again when that is null (CC23). Everything on it keeps counting.
   MyMoney withClosed(String card, DateTime? day) => _changing(card, (c) => c.closedOnDay(day));
+
+  MyMoney withLimit(String card, CardLimit limit) => _changing(card, (c) => c.withLimit(limit));
 
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
 

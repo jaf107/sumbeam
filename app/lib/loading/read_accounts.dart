@@ -1,6 +1,8 @@
 import '../money/account.dart';
 import '../money/card_fee.dart';
+import '../money/card_limit.dart';
 import '../money/monthly.dart';
+import 'read_limit.dart';
 import 'rows.dart';
 
 /// Turns the account tables into the accounts the screens show.
@@ -75,8 +77,20 @@ class ReadAccounts {
       hasPlainIcon: row.yes('plain_icon'),
       iconColour: row['icon_colour'] as int?,
       closedOn: row.text('status') == 'closed' ? row.dayOf('status_at') : null,
+      limit: kind == AccountKind.card ? readLimit(row, _entriesOn(id)) : CardLimit.none,
     );
   }
+
+  /// The entries on [account], with those on a card merged into it as if on itself.
+  List<Row> _entriesOn(String account) => [
+    for (final e in _tables['shown_entries'])
+      if (e['deleted_at'] == null && (_isOn(account, e['from_account']) || _isOn(account, e['to_account'])))
+        {
+          ...e,
+          if (_isOn(account, e['from_account'])) 'from_account': account,
+          if (_isOn(account, e['to_account'])) 'to_account': account,
+        },
+  ];
 
   bool _isOn(String account, Object? id) => id is String && _whole(id) == account;
 

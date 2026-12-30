@@ -2,6 +2,7 @@ import '../money/my_money.dart';
 import '../look/icons.dart';
 import '../money/account.dart';
 import '../money/card_fee.dart';
+import '../money/card_limit.dart';
 import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/expected.dart';
@@ -65,6 +66,7 @@ final december = MyMoney(
         fee: taka(5000),
         mustAsk: true,
       ),
+      limit: CardLimit(kind: LimitKind.one, isChosen: true, taka: taka(200000), takaLeft: taka(181360)),
     ),
     Account(
       name: 'EBL card',
@@ -76,6 +78,15 @@ final december = MyMoney(
         target: const FeeTarget(FeeCount.purchases, 24, correction: 6),
         startsOn: day(2026, 6, 30),
         fee: taka(3000),
+      ),
+      // ৳6,900 used of the taka part and $20 of the dollar part, which is ৳2,460 at the last rate.
+      limit: CardLimit(
+        kind: LimitKind.parts,
+        isChosen: true,
+        taka: taka(150000),
+        dollar: 100000,
+        takaLeft: taka(143100),
+        dollarLeft: 98000,
       ),
     ),
   ],

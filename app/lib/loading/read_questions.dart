@@ -10,6 +10,7 @@ import '../money/question.dart';
 import '../money/setup_left.dart';
 import '../money/taka.dart';
 import 'ask_about_gap.dart';
+import 'limit_question.dart';
 import 'rows.dart';
 import 'shop_answers.dart';
 import 'statement_questions.dart';
@@ -104,6 +105,7 @@ class ReadQuestions {
       'statement_entry' ||
       'bill_differs' => _statements.build(id, row.text('type'), detail),
       'card_closed' => _cardClosed(id, detail),
+      'limit_kind' => _limitKind(id, detail),
       _ => null,
     };
   }
@@ -539,6 +541,12 @@ class ReadQuestions {
         const Answer('No, still closed', icon: AppIcon.close, effect: Effect.none, done: 'Still closed'),
       ],
     );
+  }
+
+  Question? _limitKind(String id, Row detail) {
+    final card = _accounts.where((a) => a.name == _names[detail['account']]).firstOrNull;
+    final entry = _byKey[detail['entry']];
+    return card == null || entry == null ? null : limitQuestion(id, card, entry, _iconOf(entry));
   }
 
   Question _newAccount(String id, Row detail) {

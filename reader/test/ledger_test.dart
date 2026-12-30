@@ -284,6 +284,29 @@ void main() {
       expect(result.questions.singleWhere((q) => q['type'] == 'limit_kind')['key'], 'limit_kind:card');
     });
 
+    test('a reading saved before the currency was noted, whose text is gone, still counts and only asks', () {
+      final fresh = cardPurchase(
+        '2026-12-08T10:00:00Z',
+        'CLOUD SERVICE',
+        '20.00',
+        '08/12/26, 04:00:00 PM',
+        'USD 915.00',
+        'USD',
+      );
+      final saved = (fresh.result.toJson()['reading']! as Map<String, Object?>)..remove('balanceNamed');
+      final old = Message.fromJson({
+        'id': fresh.id,
+        'channel': fresh.channel,
+        'sender': fresh.sender,
+        'receivedAt': fresh.receivedAt.toIso8601String(),
+        'result': {...fresh.result.toJson(), 'reading': saved},
+      });
+      final result = ledger([old], rows);
+      expect((result.entries.single['card_left']! as List).single, isNot(contains('named')));
+      expect(guessedLimitKind(result.entries, 'card'), isNull);
+      expect([for (final q in result.questions) q['type']], contains('limit_kind'));
+    });
+
     test('the person’s choice wins, and a later alert that disagrees asks once more', () {
       expect(asked(read('95,000.00', kind: 'one')), isNot(contains('limit_kind')));
       expect(asked(read('USD 915.00', kind: 'parts')), isNot(contains('limit_kind')));

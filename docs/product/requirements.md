@@ -292,10 +292,10 @@ The person always sees what they owe on each card, when to pay it, and how close
 
 | No. | The app must | Status |
 | --- | --- | --- |
-| CC19 | Let each card say how its limit works: one limit, or taka and dollar parts. Guess it from the messages, and ask when not sure. | Decided |
+| CC19 | Let each card say how its limit works: one limit, or taka and dollar parts. Guess it from the messages, and ask when not sure. | Built |
 | CC20 | On a card with two parts, count each part apart, and count a move from the taka part to the dollar part as a move inside the card. | Decided |
-| CC21 | Show the limit, what is used and what is left on the card's page only, never in "You have" or what is owed. Show money paid over what was owed as extra on the card. | Decided |
-| CC22 | Show a picture of the card: the bank's sample picture, a drawn card, or the person's own photo with the number covered and kept only on the device. | Decided |
+| CC21 | Show the limit, what is used and what is left on the card's page only, never in "You have" or what is owed. Show money paid over what was owed as extra on the card. | Built |
+| CC22 | Show a picture of the card: the bank's sample picture, a drawn card, or the person's own photo with the number covered and kept only on the device. A card with no bank picture starts as a drawn card. | Decided |
 | CC23 | Let the person close a card. Keep it in what is owed, with its bill reminders, until it reaches ৳0; then list it under "Closed cards". Count a purchase after closing, ask once whether the card is open again, and never open it again without the person. | Decided |
 | CC24 | When the bank's amount left and what is owed disagree with the limit by the same gap twice, ask whether a charge or payment is missing. | Decided |
 
