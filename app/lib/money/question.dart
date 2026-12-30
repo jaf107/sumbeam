@@ -218,6 +218,10 @@ enum Needs {
 
   /// The day of the month a card's bill is due. [Answer.billOf] names the card.
   dueDay,
+
+  /// What [Answer.account], a card, owes, typed on "Correct it". Then its limit, on "Card limit" (CC24).
+  owed,
+  limit,
 }
 
 /// What an answer does to the totals.
@@ -261,6 +265,8 @@ class Answer {
     this.opens,
     this.limitOf,
     this.limitKind,
+    this.isMissing = false,
+    this.stopsAsking = false,
   });
 
   final String name;
@@ -321,6 +327,12 @@ class Answer {
   final String? limitOf;
   final LimitKind? limitKind;
 
+  /// [adds] was in no amount yet, so every account it touches moves (CC24).
+  final bool isMissing;
+
+  /// The question isn't asked again until it changes. Its id is kept in the settings.
+  final bool stopsAsking;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -358,6 +370,8 @@ class Answer {
     opens: opens ?? this.opens,
     limitOf: limitOf ?? this.limitOf,
     limitKind: limitKind,
+    isMissing: isMissing,
+    stopsAsking: stopsAsking,
   );
 
   Answer calling(String old, String name) => _copy(
