@@ -92,6 +92,7 @@ The setup page (`app/lib/setup/shortcut_page.dart`) shows these steps, with Copy
 | D4 | Keep the person’s corrections apart too, so reading messages again never overwrites them. | Decided |
 | D5 | Keep a deleted entry for 30 days so it can be brought back, then erase it. Remember only that its message was handled. | Decided |
 | D6 | Use the same layout on the phone and the server, so moving between cloud sync and phone only loses nothing. | Decided |
+| D7 | Take the home currency, the time zone and the number format from one place. New code never adds a fixed `'BDT'` or Dhaka time. Existing ones are listed in [next-plans.md](product/next-plans.md#3-getting-ready-for-other-countries). | Decided |
 
 ## 4. Security
 
