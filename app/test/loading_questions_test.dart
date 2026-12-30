@@ -396,4 +396,38 @@ void main() {
     final entry = money.entries.single;
     expect((entry.amount, entry.amountText, entry.foreign!.text), (246000, '~৳2,460', r'US$20'));
   });
+
+  test('a purchase on a closed card counts, and "Yes, open again" opens it, which Undo takes back', () {
+    MyMoney read(String status) => readMoney(
+      Tables({
+        'accounts': [
+          {'id': 'card', 'name': 'Card', 'type': 'card', 'status': status, 'status_at': '2026-12-20T10:00:00Z'},
+        ],
+        'shown_entries': [_entry('a', 'spend', from: 'card', at: '22')],
+        'questions': [
+          {
+            'id': 'q',
+            'key': 'k',
+            'type': 'card_closed',
+            'detail': {'account': 'card', 'entry': 'key-a'},
+          },
+        ],
+      }),
+      today: day(2026, 12, 25),
+    );
+    final money = read('closed');
+    expect(money.accounts.single.closedOn, day(2026, 12, 20));
+    expect(money.entries.single.id, 'a');
+    final question = money.questions.singleWhere((q) => q.id == 'q');
+    expect(question.title, 'Is this card open again?');
+    expect(question.amount, '৳500');
+    expect([for (final f in question.facts) f.$2], ['Shop a', '22 December']);
+    expect([for (final a in question.answers) a.name], ['Yes, open again', 'No, still closed']);
+    final opened = money.withAnswer('q', question.answers.first);
+    expect(opened.accounts.single.isClosed, isFalse);
+    expect(opened.withoutAnswer('q').accounts.single.closedOn, day(2026, 12, 20));
+    expect(money.withAnswer('q', question.answers.last).accounts.single.closedOn, day(2026, 12, 20));
+    // Once the card is open, there is nothing to ask.
+    expect(read('open').questions.where((q) => q.id == 'q'), isEmpty);
+  });
 }

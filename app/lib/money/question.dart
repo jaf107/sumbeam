@@ -257,6 +257,7 @@ class Answer {
     this.billAmount,
     this.countedIn,
     this.sameAs,
+    this.opens,
   });
 
   final String name;
@@ -310,6 +311,9 @@ class Answer {
   /// The person's account that [account] is part of. It was there twice.
   final String? sameAs;
 
+  /// The closed card this answer opens again.
+  final String? opens;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -319,6 +323,7 @@ class Answer {
     EntryChange? change,
     List<Answer>? options,
     Needs needs = Needs.nothing,
+    String? opens,
   }) => Answer(
     name,
     icon: icon,
@@ -342,6 +347,7 @@ class Answer {
     billAmount: billAmount,
     sameAs: sameAs,
     countedIn: countedIn,
+    opens: opens ?? this.opens,
   );
 
   Answer calling(String old, String name) => _copy(
@@ -349,6 +355,7 @@ class Answer {
     change: change?.calling(old, name),
     options: [for (final option in options) option.calling(old, name)],
     needs: needs,
+    opens: opens == old ? name : null,
   );
 
   Answer withDueOn(DateTime day) => Answer(name, icon: icon, tone: tone, done: done, billOf: billOf, dueOn: day);
@@ -455,9 +462,13 @@ class GivenAnswer {
     this.investments,
     this.bill,
     this.into,
+    this.closedOn,
   });
 
   final Answer answer;
+
+  /// The day the card was closed, when the answer opened it again.
+  final DateTime? closedOn;
 
   /// The account as it was, when the answer merged [Answer.account] into it.
   final Account? into;

@@ -1,3 +1,4 @@
+import '../loading/rows.dart';
 import '../money/account.dart';
 import '../money/card_fee.dart';
 import '../money/changes.dart';
@@ -116,6 +117,12 @@ class SaveAccounts {
             'plain_icon': account.hasPlainIcon,
             'icon_colour': account.iconColour,
           }),
+        if (old.closedOn != account.closedOn)
+          Change.put('accounts', {
+            'id': _saved.account(account.name),
+            'status': account.isClosed ? 'closed' : 'open',
+            'status_at': _closedAt(account.closedOn),
+          }),
       ] else
         Change.put('accounts', {
           'id': _saved.account(account.name, key: account.key),
@@ -126,6 +133,14 @@ class SaveAccounts {
       if (_after.accountCalled(account.name) == null)
         Change.put('accounts', {'id': _saved.account(account.name), 'status': 'removed', 'status_at': _now}),
   ];
+
+  /// Closed today means now, so a purchase from earlier today never asks if the card is open again. An earlier day
+  /// starts at its midnight in Dhaka.
+  String? _closedAt(DateTime? day) {
+    if (day == null) return null;
+    if (day == dhakaDay(DateTime.parse(_now))) return _now;
+    return day.subtract(const Duration(hours: 6)).toIso8601String();
+  }
 
   /// [added] are the new entries. The server adds those to the amount itself.
   List<Change> amounts(List<Entry> added) => [

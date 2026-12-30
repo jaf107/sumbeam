@@ -167,7 +167,8 @@ String inWords(FeeCount by, int number) {
 }
 
 extension CardFees on MyMoney {
-  FeeYear? feeYearOf(Account card) => FeeYear.of(this, card);
+  /// A closed card's fee isn't tracked. Its rule stays, for when it opens again.
+  FeeYear? feeYearOf(Account card) => card.isClosed ? null : FeeYear.of(this, card);
 
   Entry? yearlyFeeOn(String card) =>
       latestFirst(entries.where((e) => e.account == card && e.fee == Fee.yearly)).firstOrNull;

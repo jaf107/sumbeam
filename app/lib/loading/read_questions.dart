@@ -103,6 +103,7 @@ class ReadQuestions {
       'statement_amount' ||
       'statement_entry' ||
       'bill_differs' => _statements.build(id, row.text('type'), detail),
+      'card_closed' => _cardClosed(id, detail),
       _ => null,
     };
   }
@@ -514,6 +515,28 @@ class ReadQuestions {
       answers: [
         Answer('Pick the day', needs: Needs.dueDay, billOf: card.name, done: 'Next bills use the same day'),
         const Answer('Not sure', done: 'The bill shows its own day'),
+      ],
+    );
+  }
+
+  /// A purchase on a card the person closed (CC23). It counts either way, so nothing is held.
+  Question? _cardClosed(String id, Row detail) {
+    final card = _accounts.where((a) => a.name == _names[detail['account']]).firstOrNull;
+    final entry = _byKey[detail['entry']];
+    if (card == null || !card.isClosed || entry == null) return null;
+    return Question(
+      id: id,
+      title: 'Is this card open again?',
+      short: 'Open again?',
+      icon: AppIcon.card,
+      tone: Tone.spending,
+      amount: showTaka(entry.amount),
+      when: entry.day.shortName,
+      facts: [(_iconOf(entry), entry.shownName), (AppIcon.calendar, entry.day.longName)],
+      account: card.name,
+      answers: [
+        Answer('Yes, open again', effect: Effect.none, opens: card.name, done: 'Open again'),
+        const Answer('No, still closed', icon: AppIcon.close, effect: Effect.none, done: 'Still closed'),
       ],
     );
   }

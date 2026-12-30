@@ -171,6 +171,23 @@ void main() {
     await _staysPut(tester, 'an SMS', () async => server.sms.complete(december.accountCalled('bKash')), all);
   });
 
+  _onEveryWindow('picking the day a card was closed moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await tap(tester, RegExp('^BRAC card,'));
+    await scrollTo(tester, button('Close this card'));
+    await tap(tester, 'Close this card');
+    final all = {
+      'the title': find.textContaining('Close BRAC card?', findRichText: true),
+      'the button': find.byWidgetPredicate((w) => w is BigButton && w.name == 'Close it'),
+    };
+    await _staysPut(tester, 'another day', () async {
+      await tap(tester, RegExp('^Closed on'));
+      await tap(tester, '20 December');
+    }, all);
+    expect(find.text('20 December'), findsOneWidget);
+  });
+
   _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await openWayBack(tester);

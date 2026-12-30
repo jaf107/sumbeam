@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../halal/give_away_page.dart';
@@ -6,6 +8,7 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/days.dart';
 import '../money/fee_year.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
@@ -21,6 +24,7 @@ import '../shared/split_page.dart';
 import 'account_page.dart';
 import 'add_account.dart';
 import 'add_investment.dart';
+import 'closed_cards_page.dart';
 import 'investments_card.dart';
 import 'remove_account.dart';
 
@@ -41,7 +45,8 @@ class AccountsScreen extends StatelessWidget {
     final look = Look.of(context);
     final money = MoneyScope.of(context).now;
     final own = _largestFirst(money.accounts.where((a) => !a.isCard));
-    final cards = _largestFirst(money.accounts.where((a) => a.isCard));
+    final cards = _largestFirst(money.accounts.where((a) => a.isCard && !a.isDone));
+    final closed = [...money.accounts.where((a) => a.isCard && a.isDone)];
     final running = [...money.investments.where((i) => !i.isFinished)];
     final buttons = PageButtons(data: money);
     return ScrollPage(
@@ -72,7 +77,8 @@ class AccountsScreen extends StatelessWidget {
                   shades: look.spending,
                   heading: CardHeading(
                     'You owe',
-                    badges: [Badge(showTaka(cards.fold(0, (sum, c) => sum + (c.amount ?? 0))), look.spending[1])],
+                    // Extra on a card never lowers what is owed on the others.
+                    badges: [Badge(showTaka(cards.fold(0, (sum, c) => sum + max(0, c.amount ?? 0))), look.spending[1])],
                   ),
                 ),
               ],
@@ -88,6 +94,20 @@ class AccountsScreen extends StatelessWidget {
                       hasLine: false,
                       hasArrow: true,
                       onTap: () => openPage(context, const GiveAwayPage()),
+                    ),
+                  ],
+                ),
+              ],
+              if (closed.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ListCard(
+                  children: [
+                    ListRow(
+                      icon: AppIcon.card,
+                      name: 'Closed cards',
+                      hasLine: false,
+                      hasArrow: true,
+                      onTap: () => openPage(context, const ClosedCardsPage()),
                     ),
                   ],
                 ),
@@ -149,6 +169,14 @@ class _AccountsCard extends StatelessWidget {
         (account.lockedBillOn == null ? null : account.detail(money.today)) ??
         (money.includesInterest(account.name) ? 'Includes interest' : null) ??
         money.feeYearOf(account)?.note;
+    // A card's own word comes first: a closed one says when, and one with extra says so.
+    String? cardWord(Account account) => !account.isCard
+        ? null
+        : (account.amount ?? 0) < 0
+        ? 'Extra'
+        : account.closedOn == null
+        ? null
+        : 'Closed ${account.closedOn!.longName}';
     final amounts = [
       for (final account in accounts)
         if ((account.amount ?? 0) > 0) account.amount!,
@@ -165,9 +193,11 @@ class _AccountsCard extends StatelessWidget {
             child: ListRow(
               picture: AccountIcon(account, shade: (account.amount ?? 0) > 0 ? ShareBar.shadeAt(i, shades) : null),
               name: account.name,
-              detail: note(account) ?? account.line(money.today),
-              needsAnswer: account.amount == null || note(account) != null,
-              amount: account.amount == null ? 'Add' : showTaka(account.amount!),
+              detail: cardWord(account) ?? note(account) ?? account.line(money.today),
+              needsAnswer: account.amount == null || (cardWord(account) == null && note(account) != null),
+              amount: account.amount == null
+                  ? 'Add'
+                  : showTaka(account.isCard ? account.amount!.abs() : account.amount!),
               hasLine: i > 0,
               hasArrow: true,
               isOpen: Beside.isOpen(context, AccountPage(account.name)),

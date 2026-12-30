@@ -62,9 +62,10 @@ extension QuietSources on MyMoney {
         Quiet(account: quiet.account, kind: quiet.kind, last: quiet.last, usualGap: quiet.usualGap, today: quietOn),
   ];
 
-  /// Each bank and way with a rhythm, with the day it goes quiet, unless the person answered.
+  /// Each open bank and way with a rhythm, with the day it goes quiet, unless the person answered. A closed card
+  /// writes nothing on purpose.
   List<(Quiet, DateTime)> _rhythms(DateTime today) => [
-    for (final account in accounts)
+    for (final account in accounts.where((a) => !a.isClosed))
       for (final kind in SourceKind.values)
         if (sourceOf(kind).isWorking)
           if (_rhythm(account, kind, today) case final found?)

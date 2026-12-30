@@ -12,9 +12,9 @@ void askToRemove(BuildContext context, Account account) {
   final store = MoneyScope.read(context);
   final money = store.now;
   final name = account.name;
-  void close() => store.change(store.now.withoutAccount(name), notice: '$name removed');
+  void remove() => store.change(store.now.withoutAccount(name), notice: '$name removed');
 
-  if (!money.entries.any((e) => e.account == name || e.toAccount == name)) return close();
+  if (!money.entries.any((e) => e.account == name || e.toAccount == name)) return remove();
 
   final spent = money.entries
       .where((e) => e.kind == EntryKind.spent && e.account == name)
@@ -23,12 +23,12 @@ void askToRemove(BuildContext context, Account account) {
     context,
     title: 'Remove $name?',
     text:
-        'Closing it keeps your past spending right.'
+        'Removing it keeps your past spending right.'
         '${spent > 0 ? ' Deleting its entries takes ${showTaka(spent)} off what you spent.' : ''}',
     firstIsMain: true,
     destructive: 'Delete it and its entries',
     answers: [
-      ('Close it, keep its entries', close),
+      ('Remove it, keep its entries', remove),
       (
         'Delete it and its entries',
         () =>

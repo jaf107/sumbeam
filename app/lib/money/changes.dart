@@ -80,6 +80,7 @@ extension Changes on MyMoney {
       next = next.withTypedBill(card, answer.billAmount!, bill.dueOn);
     }
     if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
+    if (answer.opens case final card?) next = next.withClosed(card, null);
     final given = GivenAnswer(
       answer,
       before: before,
@@ -89,6 +90,7 @@ extension Changes on MyMoney {
       investments: investments,
       bill: bill,
       into: into,
+      closedOn: answer.opens == null ? null : accountCalled(answer.opens!)?.closedOn,
     );
     return next._answering(questionId, given);
   }
@@ -132,7 +134,9 @@ extension Changes on MyMoney {
     final wasIslamic = given.wasIslamic;
     final withIslamic = wasIslamic == null ? moved : moved.withIslamic(given.answer.adds.first.account, wasIslamic);
     final (card, bill) = (given.answer.billOf, given.bill);
-    return card == null || bill == null ? withIslamic : withIslamic._changing(card, (c) => c.withBill(bill));
+    final withBill = card == null || bill == null ? withIslamic : withIslamic._changing(card, (c) => c.withBill(bill));
+    final opened = given.answer.opens;
+    return opened == null ? withBill : withBill.withClosed(opened, given.closedOn);
   }
 
   /// Shops whose entries have no category yet, the biggest first.
@@ -277,6 +281,9 @@ extension Changes on MyMoney {
             ),
           ),
   );
+
+  /// Closes a card on [day], or opens it again when that is null (CC23). Everything on it keeps counting.
+  MyMoney withClosed(String card, DateTime? day) => _changing(card, (c) => c.closedOnDay(day));
 
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
 

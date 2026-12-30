@@ -25,7 +25,7 @@ export interface Ledger {
 
 export interface LedgerInput {
   messages: { id: string; channel: string; sender: string; receivedAt: string; result: ReadResult }[];
-  accounts: { id: string; name: string; type: string; tails: string[]; senders?: string[]; aliases?: string[]; merged_into: string | null; gone_at: string | null }[];
+  accounts: { id: string; name: string; type: string; tails: string[]; senders?: string[]; aliases?: string[]; merged_into: string | null; gone_at: string | null; closed_at?: string | null }[];
   banks: Record<string, string>;
   answeredAccounts: string[];
   answeredParts: string[];
