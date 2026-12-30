@@ -28,6 +28,7 @@ import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
+import 'package:sumbeam/sync/scan_page.dart';
 import 'package:sumbeam/shared/number_keys.dart';
 import 'package:sumbeam/shared/progress_bar.dart';
 import 'package:sumbeam/shared/same_height.dart';
@@ -250,6 +251,18 @@ void main() {
     final code = find.textContaining(RegExp(r'^\d{3}\u00A0\d{3}$'), findRichText: true);
     expect((tester.getRect(code), tester.getTopLeft(link)), before);
     expect(find.bySemanticsLabel(RegExp(r'^Code \d{3}\u00A0\d{3}$')), findsOneWidget);
+  });
+
+  _onEveryWindow('the scan moves nothing when the camera has a problem', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    final camera = FakeCamera();
+    await openScanPage(tester, camera);
+    final places = {'the title': find.text('Scan the QR code'), 'the box': find.byType(EmptyCamera)};
+    await _staysPut(tester, 'a QR code of something else', () async => camera.seen('https://example.com/menu'), places);
+    expect(find.text('Not a Sumbeam QR code'), findsOneWidget);
+    for (final problem in scanStates) {
+      await _staysPut(tester, 'the camera: $problem', () async => camera.problem(problem), places);
+    }
   });
 
   _onEveryWindow('deleting with a code moves nothing', (tester, size, text) async {

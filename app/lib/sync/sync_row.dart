@@ -15,6 +15,7 @@ import '../shared/small_parts.dart';
 import '../shared/switch_row.dart';
 import 'add_device.dart';
 import 'new_device_page.dart';
+import 'scan_page.dart';
 
 /// "Sync across devices", in Privacy and security (P16 to P18). Off at first.
 class SyncRow extends StatefulWidget {
@@ -102,15 +103,16 @@ class _SyncRowState extends State<SyncRow> {
         isOn: _isOn,
         onChange: (on) => on ? _turnOn() : _change(on: false),
       ),
-      // Always there, so turning sync on moves nothing. Off in the iPhone and Mac apps: a phone's camera opens the
-      // QR code's link in the web app, and catching it in the app needs universal links (the paid Apple program).
+      // Always there, so turning sync on moves nothing. The iPhone and Mac apps scan the QR code themselves; the web
+      // shows the steps, and a phone's camera opens the link in the web app.
       ListRow(
         icon: AppIcon.plus,
         name: 'Add a device',
-        detail: kIsWeb ? 'With its QR code' : 'Not in this app yet',
-        hasArrow: _isOn && kIsWeb,
-        onTap: _isOn && kIsWeb
+        detail: 'With its QR code',
+        hasArrow: _isOn,
+        onTap: _isOn
             ? () {
+                if (!kIsWeb) return openScan(context);
                 markAddingDevice(LockScope.of(context).kept);
                 openFullPage(
                   context,
