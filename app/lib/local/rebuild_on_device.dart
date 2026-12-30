@@ -35,7 +35,11 @@ import 'join_typed.dart';
     ],
     [
       for (final a in accounts)
-        AccountRow.fromJson({...a, 'gone_at': a['status'] == 'open' ? null : a['status_at'] ?? a['created_at']}),
+        AccountRow.fromJson({
+          ...a,
+          'gone_at': const {'open', 'closed'}.contains(a['status']) ? null : a['status_at'] ?? a['created_at'],
+          'closed_at': a['status'] == 'closed' ? a['status_at'] ?? a['created_at'] : null,
+        }),
     ],
     banks: banks,
     answeredAccounts: {

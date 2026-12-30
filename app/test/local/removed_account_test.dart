@@ -68,4 +68,34 @@ void main() {
     expect([for (final e in tables['entries']) e['from_account']], [blank['id']]);
     expect([for (final q in tables['questions']) (q['detail']! as Map)['sender']], ['SamplePay']);
   });
+
+  test('a closed card keeps its entries and questions, and a rebuild keeps it closed', () {
+    final tables = DeviceTables(person: '00000000-0000-4000-8000-000000000001');
+    final card = tables.add('accounts', {
+      'name': 'Card A',
+      'type': 'card',
+      'tails': ['3333'],
+      'status': 'closed',
+      'status_at': '2026-12-08T12:00:00Z',
+      'created_at': '2026-12-01T00:00:00Z',
+    })!;
+    for (final (i, at) in ['2026-12-08T10:00:00Z', '2026-12-08T10:01:00Z', '2026-12-09T10:00:00Z'].indexed) {
+      final id = '00000000-0000-4000-8000-00000000000$i';
+      final text = 'You spent BDT ${i == 2 ? 400 : 250} at SAMPLE SHOP. Card ***3333';
+      tables.add('messages', {'id': id, 'channel': 'email', 'sender': 'alerts@bank-a.example', 'received_at': at});
+      tables.add('readings', {
+        'message_id': id,
+        'result': plain(read(text, DateTime.parse(at))),
+        'reader_version': readerVersion,
+      });
+    }
+    List<Object?> types() => [for (final q in tables['questions']) q['type']]..sort();
+
+    rebuildOnDevice(tables);
+    expect(tables['entries'], hasLength(3));
+    expect(types(), ['card_closed', 'possible_duplicate']);
+    rebuildOnDevice(tables);
+    expect((card['status'], card['status_at']), ('closed', '2026-12-08T12:00:00Z'));
+    expect(types(), ['card_closed', 'possible_duplicate']);
+  });
 }

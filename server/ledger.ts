@@ -18,9 +18,11 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const banks = await bankNames(tx, userId);
     await nameAccounts(tx, userId, banks);
     const iso = (at: Date | string | null) => (at === null ? null : new Date(at).toISOString());
-    const accounts = (await tx.query<{ id: string; name: string; type: string; tails: string[]; senders: string[]; aliases: string[]; merged_into: string | null; gone_at: Date | string | null }>(
-      `select id, name, type, tails, senders, aliases, merged_into, case when status <> 'open' then coalesce(status_at, created_at) end as gone_at
-       from public.accounts where user_id = $1 order by created_at, id`, [userId])).map((a) => ({ ...a, gone_at: iso(a.gone_at) }));
+    const accounts = (await tx.query<{ id: string; name: string; type: string; tails: string[]; senders: string[]; aliases: string[]; merged_into: string | null; gone_at: Date | string | null; closed_at: Date | string | null }>(
+      `select id, name, type, tails, senders, aliases, merged_into,
+         case when status not in ('open', 'closed') then coalesce(status_at, created_at) end as gone_at,
+         case when status = 'closed' then coalesce(status_at, created_at) end as closed_at
+       from public.accounts where user_id = $1 order by created_at, id`, [userId])).map((a) => ({ ...a, gone_at: iso(a.gone_at), closed_at: iso(a.closed_at) }));
     const messages = (await tx.query<{ id: string; channel: string; sender: string; received_at: Date | string; result: ReadResult }>(
       `select m.id, m.channel, m.sender, m.received_at, r.result from public.messages m join public.readings r on r.message_id = m.id
        where m.user_id = $1`, [userId])).map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: iso(r.received_at)!, result: r.result }));

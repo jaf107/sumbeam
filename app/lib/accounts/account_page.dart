@@ -21,6 +21,7 @@ import '../shared/entry_row.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
+import 'close_card.dart';
 import 'correct_amount.dart';
 import 'edit_account.dart';
 import 'locked_bill.dart';
@@ -57,8 +58,9 @@ class _AccountPageState extends State<AccountPage> {
     if (account == null) return const DetailPage(title: 'This account isn’t in your list any more');
     final name = account.name;
     final amount = account.amount;
+    final picture = account.logo == null ? null : AccountIcon(account, size: 56);
     return DetailPage(
-      picture: account.logo == null ? null : AccountIcon(account, size: 56),
+      picture: account.isClosed && picture != null ? greyed(picture) : picture,
       title: account.isCard && amount != null ? 'You owe on $name' : name,
       amount: amount == null ? null : showTaka(amount),
       subtitle: _subtitle(account, money.today),
@@ -81,7 +83,7 @@ class _AccountPageState extends State<AccountPage> {
         if (account.lockedBillOn != null) LockedBillCard(account),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
         if (money.isHalal && account.isCard) CardInterest(account),
-        if (account.isCard) AnnualFeeCard(account),
+        if (account.isCard && !account.isClosed) AnnualFeeCard(account),
         _LatestCard(name: name, money: money),
         ListCard(
           children: [
@@ -94,6 +96,16 @@ class _AccountPageState extends State<AccountPage> {
               hasArrow: true,
               onTap: () => openFullPage(context, EditAccount(account)),
             ),
+            if (account.isCard)
+              account.isClosed
+                  ? ListRow(icon: AppIcon.card, name: 'Open this card', onTap: () => openAgain(context, account))
+                  : ListRow(
+                      icon: AppIcon.card,
+                      name: 'Close this card',
+                      hasArrow: true,
+                      isDestructive: true,
+                      onTap: () => askToClose(context, account),
+                    ),
             ListRow(
               icon: AppIcon.trash,
               name: 'Remove this account',
@@ -109,6 +121,7 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   String _subtitle(Account account, DateTime today) {
+    if (account.closedOn case final day?) return 'Closed ${day.longName}';
     if (account.amount == null) return 'No amount yet, so it’s left out of your total.';
     if (!account.isCard) return account.detail(today);
     if (account.amount! <= 0) return 'Nothing to pay right now';
