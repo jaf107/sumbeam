@@ -254,6 +254,7 @@ class Answer {
     this.account,
     this.billOf,
     this.dueOn,
+    this.billAmount,
     this.countedIn,
     this.sameAs,
     this.opens,
@@ -301,6 +302,9 @@ class Answer {
   /// The due day the person picked for [billOf]'s bill.
   final DateTime? dueOn;
 
+  /// The total the person picked for [billOf]'s bill, from its statement.
+  final int? billAmount;
+
   /// The account whose amount already holds what [adds] moves. The other account gains or loses it.
   final String? countedIn;
 
@@ -340,6 +344,7 @@ class Answer {
     account: account,
     billOf: billOf,
     dueOn: dueOn,
+    billAmount: billAmount,
     sameAs: sameAs,
     countedIn: countedIn,
     opens: opens ?? this.opens,

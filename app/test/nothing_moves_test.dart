@@ -542,6 +542,22 @@ void main() {
     expect(find.textContaining('That isn’t it'), findsOneWidget);
   });
 
+  _onEveryWindow('a bill password that doesn’t open it moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await _bring(tester, _area(RegExp('^BRAC card,')));
+    await _press(tester, RegExp('^BRAC card,'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, button(RegExp('^Bill password')));
+    await _press(tester, RegExp('^Bill password'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'wrong');
+    await _staysPut(tester, 'a wrong bill password', () async {
+      await _press(tester, 'Change');
+    }, {'the box': find.byType(EditableText).last, 'Forget': button('Forget').last});
+    expect(find.textContaining('That didn’t open it'), findsOneWidget);
+  });
+
   _onEveryWindow('the first page’s picture moves nothing while it plays', (tester, size, text) async {
     await openSetup(tester, size: size, textScale: text, settle: false);
     await tester.pump();

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../kept/move_step.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
@@ -152,6 +154,16 @@ class MadeUpServer implements Server {
 
   @override
   Future<MyMoney> open() => loadMoney();
+
+  // Invented data has no bill files.
+  @override
+  Future<bool> openBills(String card, String password) async => false;
+
+  @override
+  Future<void> forgetBillPassword(String card) async {}
+
+  @override
+  Future<({Uint8List pdf, String? password})?> statementPdf(String statement) async => null;
 
   @override
   Future<WhyMessage> why(String message) async => message == 'm2'

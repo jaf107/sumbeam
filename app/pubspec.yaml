@@ -17,6 +17,7 @@ dependencies:
   local_auth_darwin: ^2.2.0
   material_ui: ^1.1.0
   path_provider: ^2.1.7
+  pdfrx: ^3.9.2
   qr: ^4.0.1
   sqlite3: ^3.9.4
   sumbeam_reader:

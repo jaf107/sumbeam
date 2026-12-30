@@ -230,6 +230,14 @@ void main() {
       );
     });
 
+    test('reads the text of a statement PDF, with the card in four groups and more dates after the due date', () {
+      final b = bill(
+        'SAMPLE BANK CREDIT CARD STATEMENT\nCard Number: 4111 XXXX XXXX 1234\nTotal Amount Due BDT 18,450.00\n'
+        'Minimum Amount Due BDT 920.00\nPayment Due Date: 22 Jan 2027\n05 Dec 2026 PAYMENT RECEIVED 10,000.00 CR',
+      );
+      expect((b.cardTail, b.total.minor, b.dueOn), ('1234', 1845000, DateTime.utc(2027, 1, 22)));
+    });
+
     test('is saved, and comes back the same from JSON', () {
       const text = 'Credit Card ending 4321. Total Amount Due: BDT 1,000.00. Payment Due Date: 05 Jan 2027';
       final b = bill(text);

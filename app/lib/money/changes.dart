@@ -76,6 +76,9 @@ extension Changes on MyMoney {
     final card = answer.billOf;
     final bill = card == null ? null : accountCalled(card)?.bill;
     if (card != null && answer.dueOn != null) next = next.withBillDue(card, answer.dueOn!);
+    if (card != null && bill != null && answer.billAmount != null) {
+      next = next.withTypedBill(card, answer.billAmount!, bill.dueOn);
+    }
     if (answer.isIslamic case final isIslamic?) next = next.withIslamic(answer.adds.first.account, isIslamic);
     if (answer.opens case final card?) next = next.withClosed(card, null);
     final given = GivenAnswer(

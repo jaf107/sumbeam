@@ -12,6 +12,7 @@ import 'question.dart';
 import 'quiet.dart';
 import 'source.dart';
 import 'taka.dart';
+import 'statement.dart';
 import 'trips.dart';
 
 /// Everything the screens show. They don't care where it came from: made-up data, the phone or the server.
@@ -28,6 +29,7 @@ class MyMoney {
     this.sources = const [],
     this.settings = const Settings(),
     this.learned = const {},
+    this.statements = const [],
   });
 
   /// Someone new: nothing but cash, which everyone has.
@@ -58,6 +60,9 @@ class MyMoney {
 
   /// The category the person last chose for a shop. New entries from there get the same one.
   final Map<String, String> learned;
+
+  /// Card statements that came as a PDF, the newest first (CC18).
+  final List<CardStatement> statements;
 
   /// Stopped, so entries from it no longer arrive. One that the person turned off is no problem.
   Source? get problem => sources.where((s) => s.state.needsPerson).firstOrNull;
@@ -174,6 +179,7 @@ class MyMoney {
     List<Question>? questions,
     List<Source>? sources,
     Settings? settings,
+    List<CardStatement>? statements,
   }) => MyMoney(
     today: today,
     accounts: accounts ?? this.accounts,
@@ -186,5 +192,6 @@ class MyMoney {
     sources: sources ?? this.sources,
     settings: settings ?? this.settings,
     learned: learned ?? this.learned,
+    statements: statements ?? this.statements,
   );
 }

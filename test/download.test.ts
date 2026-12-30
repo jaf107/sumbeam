@@ -12,7 +12,7 @@ import { cardPurchase } from './samples.ts';
 test('every table the device keeps is downloaded, except the ones that stay where they are', () => {
   const dart = readFileSync(new URL('../app/lib/local/columns.dart', import.meta.url), 'utf8');
   const kept = [...dart.matchAll(/^  '([a-z_]+)': \{/gm)].map((m) => m[1]);
-  const staysHere = ['devices', 'gmail_states', 'gmail_connections', 'sms_keys']; // as `app/lib/sync/merge.dart`
+  const staysHere = ['devices', 'gmail_states', 'gmail_connections', 'sms_keys', 'card_statements']; // as `app/lib/sync/merge.dart`
   assert.deepEqual([...DOWNLOADED, ...staysHere].sort(), kept.sort());
 });
 

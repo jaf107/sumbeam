@@ -283,7 +283,10 @@ The person always sees what they owe on each card, when to pay it, and how close
 | CC5 | When a card payment arrives, take it off what is owed. Say how much is left if it was only part of the bill. | Decided |
 | CC6 | Remind the person 5 days and 1 day before the due date, only if the bill isn’t fully paid. | Decided |
 | CC7 | Count card fees, VAT and interest as spending, each under its own name. | Decided |
-| CC18 | If the bill is a locked PDF, open it by itself only when the card’s last four digits are the password. Otherwise say the bill has arrived and ask for the amount and due date. Never ask for the full card number. | Decided |
+| CC18 | If the bill comes as a PDF, read it on the phone. Open a locked one by itself only with the card’s last four digits or a password the person typed, kept on that phone only. Otherwise say the bill has arrived and ask for the password, or the amount and due date. Never ask for the full card number. | Built |
+| CC25 | Keep each statement PDF with its card, on the phone only, and open it on a tap. | Built |
+| CC26 | Check each statement line against the card’s entries. Ask in the Inbox about a line with no entry, an entry with another amount, and an entry inside the statement’s days that it doesn’t have. Never ask about an entry the person typed or changed. A card payment line pairs with the bank’s move out first. | Built |
+| CC27 | Keep a bill the person typed. When its statement says another total, ask which is right. | Built |
 
 ### Limit and picture
 

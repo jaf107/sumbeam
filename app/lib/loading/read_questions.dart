@@ -12,6 +12,7 @@ import '../money/taka.dart';
 import 'ask_about_gap.dart';
 import 'rows.dart';
 import 'shop_answers.dart';
+import 'statement_questions.dart';
 
 /// Turns what the server isn't sure about into questions for the Inbox.
 class ReadQuestions {
@@ -45,6 +46,8 @@ class ReadQuestions {
   }();
 
   late final _taken = {for (final name in _names.values) name.toLowerCase()};
+
+  late final _statements = StatementQuestions(_accounts, _names, _byKey);
 
   /// The server's questions name an entry by its first message, because that never changes.
   final _byKey = <String, Entry>{};
@@ -96,6 +99,10 @@ class ReadQuestions {
       'unclear' => _unclear(id, detail),
       'new_account' => _newAccount(id, detail),
       'bill_due' => _billDue(id, detail),
+      'statement_line' ||
+      'statement_amount' ||
+      'statement_entry' ||
+      'bill_differs' => _statements.build(id, row.text('type'), detail),
       'card_closed' => _cardClosed(id, detail),
       _ => null,
     };

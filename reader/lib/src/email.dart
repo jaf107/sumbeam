@@ -111,6 +111,25 @@ String? _findPart(Map<String, Object?> part, String type) {
   return null;
 }
 
+final _statementWords = RegExp(r'statement|\bbill\b', caseSensitive: false);
+
+/// Gmail's id for the PDF of a card statement in this message: the first PDF attached to an email whose subject or
+/// words say "statement" or "bill" (CC18). Null when there is none.
+String? statementPdf(Map<String, Object?> message, String text) {
+  if (!_statementWords.hasMatch('${emailHeader(message, 'subject')}\n$text')) return null;
+  String? find(Map<String, Object?> part) {
+    final id = (part['body'] as Map<String, Object?>?)?['attachmentId'] as String?;
+    final name = (part['filename'] as String? ?? '').toLowerCase();
+    if (id != null && (name.endsWith('.pdf') || part['mimeType'] == 'application/pdf')) return id;
+    for (final child in part['parts'] as List<Object?>? ?? const []) {
+      if (find(child! as Map<String, Object?>) case final id?) return id;
+    }
+    return null;
+  }
+
+  return find(message['payload']! as Map<String, Object?>);
+}
+
 /// The readable text of a message, given as the JSON that Gmail returns.
 String emailText(Map<String, Object?> message) {
   final payload = message['payload']! as Map<String, Object?>;
