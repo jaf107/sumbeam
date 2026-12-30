@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 
-/// The iPhone app can't connect Gmail yet: Google's answer goes back to the web app.
-const Future<void> Function(Uri address)? openOutsidePage = null;
+/// Opens Google's page for Gmail in Apple's sign-in window. The server sends Google's answer to
+/// `app.sumbeam://gmail`, which closes the window.
+const Future<Map<String, String>> Function(Uri address) openOutsidePage = _openSignIn;
 
 /// Where Apple's or Google's sign-in page sends the person back to. The server must list it as allowed.
 // ignore: unnecessary_nullable_for_final_variable_declarations, so both files promise the same
@@ -12,7 +13,7 @@ const Future<Map<String, String>> Function(Uri address)? openSignInPage = _openS
 
 const _channel = MethodChannel('app.sumbeam/sign-in');
 
-/// Opens the page in the iPhone's own sign-in window (AppDelegate.swift) and gives back what came behind
+/// Opens the page in the iPhone's or Mac's own sign-in window (AppDelegate.swift) and gives back what came behind
 /// [signInReturn]. Empty when the person closed the window.
 Future<Map<String, String>> _openSignIn(Uri address) async {
   final String? back;
@@ -27,7 +28,7 @@ Future<Map<String, String>> _openSignIn(Uri address) async {
   // Supabase puts a problem behind # and a code behind ?.
   final all = {...Uri.splitQueryString(uri.fragment), ...uri.queryParameters};
   return {
-    for (final name in ['code', 'error', 'error_code']) name: ?all[name],
+    for (final name in ['code', 'state', 'error', 'error_code']) name: ?all[name],
   };
 }
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
@@ -104,12 +104,18 @@ class _WayBackPageState extends State<WayBackPage> {
     _isBusy = false;
   });
 
-  void _download() => saveFile(
-    'Sumbeam recovery key.txt',
-    'Sumbeam recovery key\n\n$_paper\n\n'
-        'If every device is lost, sign in to Sumbeam on a new one, choose "Use your recovery key" and type this in.\n'
-        'With this key and your sign-in, anyone can open your money data. Keep it safe.\n',
-  );
+  Future<void> _download() async {
+    try {
+      await saveFile(
+        'Sumbeam recovery key.txt',
+        'Sumbeam recovery key\n\n$_paper\n\n'
+            'If every device is lost, sign in to Sumbeam on a new one, choose "Use your recovery key" and type this in.\n'
+            'With this key and your sign-in, anyone can open your money data. Keep it safe.\n',
+      );
+    } on PlatformException {
+      // The key is still on the page, to write down.
+    }
+  }
 
   @override
   Widget build(BuildContext context) => switch (_step) {
@@ -137,7 +143,7 @@ class _WayBackPageState extends State<WayBackPage> {
       text: 'Keep it somewhere safe, not on this device',
       buttons: [
         // Saving a file on a phone comes with the phone apps.
-        if (kIsWeb) BigButton('Download', isMain: false, onTap: _download),
+        BigButton('Download', isMain: false, onTap: _download),
         BigButton('I wrote it down', onTap: _isBusy ? null : _lockPaper),
       ],
       children: [_PaperKey(_paper)],
