@@ -23,7 +23,7 @@ Last checked on 30 December 2026. Work in progress is in the [open pull requests
 
 ## Decided, not finished
 
-- The day's exchange rate (C34). Built on 31 December 2026 with invented data: the `rates` table, the daily job (`server/rates.ts`, `supabase/functions/rates`), the reader's order (`rateAt` in `reader/lib/src/match.dart`) and the device's daily read (`app/lib/local/device_calls.dart`). Live only after the two `20261231120000` and `20261231120100` migrations run and the functions are put online (`docs/live-system.md`). Until the first rows arrive, estimates use the fixed table as before. Rates from before the job's first day are not fetched.
+- The day's exchange rate (C34). Built on 31 December 2026 with invented data: the `rates` table, the daily job (`server/rates.ts`, `supabase/functions/rates`), the reader's order (`rateAt` in `reader/lib/src/match.dart`) and the device's daily read (`app/lib/local/device_calls.dart`). Live since 31 December 2026: both migrations ran, the `rates` function is online, and the first run saved the 28 currencies for 30 December (`docs/live-system.md`). Still open: Mahin's answer on the old own rate (`docs/decisions.md`). Rates from before the job's first day are not fetched.
 
 - Groundwork for other countries (D7, decided 30 December 2026). The home currency, the 2 decimals, the time zone and the lists of banks are still fixed to Bangladesh in many places; `docs/product/next-plans.md` lists them. New code must not add more.
 - After the data move: in the paste screen, ask "Who sent this?" with the person's wallets when a pasted SMS names no sender and no account digits, and save that sender on the account. Needs a drawing first. Then a blank sender could claim nothing.
