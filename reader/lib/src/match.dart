@@ -221,13 +221,16 @@ class MissingMoney extends Question {
 
 /// An entry the reader wasn't sure about.
 class CheckReading extends Question {
-  const CheckReading({required this.entries, required this.why}) : super('check_reading');
+  const CheckReading({required this.entries, required this.why, this.paidInBy}) : super('check_reading');
 
   final List<String> entries;
   final String why;
 
+  /// The name on cash paid into an account. The person says whether it was their own cash.
+  final String? paidInBy;
+
   @override
-  Map<String, Object?> toJson() => {'type': type, 'entries': entries, 'why': why};
+  Map<String, Object?> toJson() => {'type': type, 'entries': entries, 'why': why, 'paidInBy': ?paidInBy};
 }
 
 /// A message that made no entry. [unclear] marks money the reader could not understand, which a person should see.
@@ -316,12 +319,22 @@ class _Matcher {
     _findRefunds();
     // Money the person moved to themselves is known by its two accounts, not by their own name in the remarks.
     for (final e in entries) {
-      if (e.kind == Kind.transfer) e.party = null;
+      if (e.kind != Kind.transfer) continue;
+      // Cash paid in under a name may be someone else's money. It stays a move until the person says so.
+      if (e.party case final name? when e.from == _cash && e.messages.any(_paidInCash)) {
+        questions.add(CheckReading(entries: [e.id], why: 'Who paid in this cash?', paidInBy: name));
+      }
+      e.party = null;
     }
     return result;
   }
 
   Account? _account(String? id) => accounts.firstWhereOrNull((a) => a.id == id);
+  bool _paidInCash(String message) => switch (byId[message]?.result) {
+    Understood(:final reading) => reading.fromCash,
+    _ => false,
+  };
+
   String? get _cash => accounts.firstWhereOrNull((a) => a.type == 'cash')?.id;
   bool _isMine(String? id) => _account(id) != null;
 

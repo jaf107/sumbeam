@@ -307,8 +307,21 @@ void main() {
       '2026-12-08T10:00:00Z',
       'Cash Deposit of BDT 10,000.00 to your A/C **1111 on 08-Dec-26 by SAMPLE PERSON.',
     );
-    final moved = match([deposit], [...accounts, cash]).entries.single;
-    expect((moved.kind, moved.from, moved.to), (Kind.transfer, 'cash', 'bank'));
+    final named = match([deposit], [...accounts, cash]);
+    final moved = named.entries.single;
+    expect((moved.kind, moved.from, moved.to, moved.party), (Kind.transfer, 'cash', 'bank', null));
+    final asking = named.questions.whereType<CheckReading>().single;
+    expect(asking.entries, [moved.id]);
+    expect(asking.paidInBy, 'SAMPLE PERSON');
+    // With no name on it, the cash is the person's own, and nothing is asked.
+    final noName = message(
+      'noreply@bank-a.example',
+      '2026-12-08T10:00:00Z',
+      'Cash Deposit of BDT 10,000.00 to your A/C **1111 on 08-Dec-26.',
+    );
+    final quiet = match([noName], [...accounts, cash]);
+    expect(quiet.entries.single.from, 'cash');
+    expect(quiet.questions, isEmpty);
 
     final r = run([
       buy('09:00:00', '4,150', '95,850', 'SAMPLE PAY*UNIVERSITY'),

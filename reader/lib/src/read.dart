@@ -324,6 +324,12 @@ String? _findNote(String text) {
 }
 
 final _filler = _anyCase(r'^(?:(?:other|another|any|unknown|third[- ]party) banks?\b|(?:n/?a|none|unknown|others?)$)');
+
+/// The person who paid cash in: "deposited by SAMPLE PERSON", "Depositor: SAMPLE PERSON".
+final _depositor = RegExp(
+  r"\b(?:by|depositor(?: name)?\s*:)\s*(?!(?:BDT|TK|Taka|cash)\b)([A-Z][A-Za-z.' ]{2,40}?)\s*(?:[.,;|]|\bon \d|$)",
+  caseSensitive: false,
+);
 final _cashDeposit = _anyCase(r'cash deposit|deposited in cash|cash (?:has been |was )?deposited|নগদ জমা');
 
 /// A payment service's receipt to the person who paid: "We have received your payment". The bank's own words about a
@@ -466,7 +472,14 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
     kind = Kind.transferOut;
   }
 
+  final fromCash = direction == Direction.moneyIn && _cashDeposit.hasMatch(flat);
   var (party, partyPlace) = _findParty(text, flatText, kind) ?? (null, null);
+  if (fromCash && party == null) {
+    if (_depositor.firstMatch(flat) case final m?) {
+      final start = m.start + m[0]!.lastIndexOf(m[1]!);
+      (party, partyPlace) = (m[1]!, flatText.place(start, start + m[1]!.length));
+    }
+  }
   // A bank writes "OTHER BANK" where it doesn't know who sent the money. That names nobody.
   if (party != null && _filler.hasMatch(party)) (party, partyPlace) = (null, null);
   final note = _findNote(text);
@@ -494,7 +507,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
       printedAt: date?.$1,
       ref: _reference.firstMatch(flat)?[1],
       isCard: card != null,
-      fromCash: direction == Direction.moneyIn && _cashDeposit.hasMatch(flat),
+      fromCash: fromCash,
       doubts: [
         if (amount.currency == null) 'No currency was stated.',
         if (kind == Kind.spend && party == null && note == null) 'No shop or person was named.',
