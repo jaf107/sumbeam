@@ -10,6 +10,7 @@ import 'device_calls.dart';
 import 'device_tables.dart';
 import 'gmail_reader.dart';
 import 'rebuild_on_device.dart';
+import 'statements.dart';
 
 const _dhaka = Duration(hours: 6);
 const _keepText = Duration(days: 90); // as in the clean-up
@@ -68,6 +69,18 @@ class DeviceGmail {
         return {'ok': true};
       case 'GET /message':
         return await _why(asked['id']);
+      case 'POST /bill-password':
+        final card = '${asked['card']}';
+        final opened = await openWithPassword(_tables, _calls.kept, card, '${asked['password']}');
+        if (opened) rebuildOnDevice(_tables);
+        return {'opened': opened};
+      case 'POST /forget-password':
+        _calls.kept.remove(billPasswordKey('${asked['card']}'));
+        return {'ok': true};
+      case 'GET /statement':
+        final statement = _tables.find('card_statements', {'id': asked['id']});
+        if (statement == null) return {'pdf': null};
+        return {'pdf': statement['pdf'], 'password': await passwordFor(_tables, _calls.kept, statement)};
       case 'POST /disconnect':
         // Kept as "to revoke" until Google says the key is ended, so it never stays usable without anyone knowing.
         if (_gmail?['refreshToken'] case final String token) _state[toRevoke] = token;
@@ -143,8 +156,9 @@ class DeviceGmail {
       g['lastError'] = 'failed';
       throw ServerProblem.noInternet;
     }
+    final statements = <(NewEmail, String)>[];
     for (final e in run.emails) {
-      saveMessage(
+      final id = saveMessage(
         _tables,
         channel: e.channel,
         sender: e.sender,
@@ -154,6 +168,21 @@ class DeviceGmail {
         text: e.text,
         result: e.result,
         keepText: now.difference(e.receivedAt) <= _keepText,
+      );
+      if (e.pdf != null && id != null) statements.add((e, id));
+    }
+    for (final (e, id) in statements) {
+      // A file Gmail no longer has, or one that can't be fetched now, leaves the email as it was read.
+      final pdf = await _reader.attachment(e.id, e.pdf!).catchError((Object _) => null);
+      if (pdf == null) continue;
+      await keepStatement(
+        _tables,
+        _calls.kept,
+        message: id,
+        pdf: pdf,
+        sender: e.sender,
+        emailText: e.text,
+        receivedAt: e.receivedAt,
       );
     }
     if (run.emails.isNotEmpty) rebuildOnDevice(_tables);

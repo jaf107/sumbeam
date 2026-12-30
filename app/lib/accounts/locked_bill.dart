@@ -13,6 +13,7 @@ import '../shared/choice_sheet.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/when_sheet.dart';
+import 'bill_password.dart';
 
 /// On the card's page while this month's bill can't be read.
 class LockedBillCard extends StatelessWidget {
@@ -28,9 +29,16 @@ class LockedBillCard extends StatelessWidget {
         icon: AppIcon.lock,
         name: 'It arrived locked',
         detail: 'Your last four digits didn’t open the file',
-        needsAnswer: true,
         hasArrow: true,
         onTap: () => showWhyLocked(context, card),
+      ),
+      ListRow(
+        icon: AppIcon.lock,
+        name: 'Type its password',
+        detail: 'It’s in your bank’s email',
+        needsAnswer: true,
+        hasArrow: true,
+        onTap: () => askBillPassword(context, card),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

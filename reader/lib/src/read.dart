@@ -15,7 +15,7 @@ import 'types.dart';
 part 'statement.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 13;
+const readerVersion = 14;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;

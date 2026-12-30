@@ -18,6 +18,8 @@ const _tables = {
   'card_fee_rules': 'select=*&order=card_id,position,id',
   'card_fee_years': 'select=*&order=starts_on.desc.nullslast,id',
   'card_fee_choices': 'select=*&order=entry_id',
+  // Without the PDF, which is fetched only when the person opens it.
+  'card_statements': 'select=id,card_id,message_id,billed_on,lines&order=billed_on.desc,id',
   // Only open ones. An answer can be taken back until the app closes.
   'questions': 'select=id,key,type,detail&answered_at=is.null&order=created_at.desc,id',
   'settings': 'select=*',

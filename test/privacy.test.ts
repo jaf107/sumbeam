@@ -29,6 +29,7 @@ const rows = (who: string): Record<string, string> => ({
   expected: `(id, user_id, name, direction, account_id) values ('${id(who, 6)}', '${who}', 'Salary', 'in', '${id(who, 1)}')`,
   expected_times: `(user_id, expected_id, due_on, entry_id) values ('${who}', '${id(who, 6)}', now(), '${id(who, 4)}')`,
   card_bills: `(user_id, card_id, billed_on, message_id) values ('${who}', '${id(who, 1)}', now(), '${id(who, 3)}')`,
+  card_statements: `(user_id, card_id, message_id, billed_on, pdf) values ('${who}', '${id(who, 1)}', '${id(who, 3)}', now(), 'pdf')`,
   card_fee_rules: `(user_id, card_id, target) values ('${who}', '${id(who, 1)}', 'purchases')`,
   card_fee_years: `(user_id, card_id) values ('${who}', '${id(who, 1)}')`,
   card_fee_choices: `(user_id, entry_id, counts) values ('${who}', '${id(who, 4)}', true)`,

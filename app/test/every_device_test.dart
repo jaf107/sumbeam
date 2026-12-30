@@ -357,6 +357,20 @@ void main() {
         await _tapAndLook(tester, 'Next');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s statements and its bill password', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^BRAC card,'));
+        await _tapAndLook(tester, RegExp('^Bill password'));
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^BRAC card,'));
+        await _tapAndLook(tester, RegExp('^December'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

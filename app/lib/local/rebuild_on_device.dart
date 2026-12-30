@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sumbeam_reader/sumbeam_reader.dart';
 
 import '../loading/rows.dart';
+import 'check_statements.dart';
 import 'columns.dart';
 import 'device_tables.dart';
 import 'join_typed.dart';
@@ -102,7 +103,7 @@ import 'join_typed.dart';
     if (deleted.contains(e['id'])) kept.remove(e['key']);
   }
   final asked = <String, Row>{
-    for (final q in result.questions)
+    for (final q in [...result.questions, ...statementQuestions(tables)])
       if ([...?(q['about'] as List?)].every(kept.contains)) q['key']! as String: q,
   };
   for (final q in asked.values) {

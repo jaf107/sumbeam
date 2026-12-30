@@ -23,7 +23,9 @@ import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import 'correct_amount.dart';
 import 'edit_account.dart';
+import 'bill_password.dart';
 import 'locked_bill.dart';
+import 'statements_card.dart';
 import 'pay_card.dart';
 import 'remove_account.dart';
 
@@ -80,6 +82,7 @@ class _AccountPageState extends State<AccountPage> {
           ),
         if (account.lockedBillOn != null) LockedBillCard(account),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
+        if (account.isCard) StatementsCard(account),
         if (money.isHalal && account.isCard) CardInterest(account),
         if (account.isCard) AnnualFeeCard(account),
         _LatestCard(name: name, money: money),
@@ -87,6 +90,14 @@ class _AccountPageState extends State<AccountPage> {
           children: [
             const CardHeading('This account'),
             if (money.isHalal && (account.isCard || account.kind == AccountKind.bank)) IslamicSwitch(account),
+            if (account.lockedBillOn != null || money.statements.any((s) => s.card == name))
+              ListRow(
+                icon: AppIcon.lock,
+                name: 'Bill password',
+                detail: 'Kept on this phone only',
+                hasArrow: true,
+                onTap: () => askBillPassword(context, account, isSaved: true),
+              ),
             ListRow(
               icon: AppIcon.note,
               name: 'Edit this account',

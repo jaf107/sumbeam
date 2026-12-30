@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../money/account.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
@@ -94,6 +96,15 @@ abstract interface class Server {
 
   /// The message with this id, and what was used of it.
   Future<WhyMessage> why(String message);
+
+  /// Tries [password] on the card's locked bill files (CC18), and keeps it on this phone when it opens one.
+  Future<bool> openBills(String card, String password);
+
+  /// Forgets the card's bill password. The statements already opened stay.
+  Future<void> forgetBillPassword(String card);
+
+  /// A statement's PDF, and the password that opens it. Null when it is gone.
+  Future<({Uint8List pdf, String? password})?> statementPdf(String statement);
 
   /// Where this account is open, the latest first.
   Future<List<SignedInPhone>> phones();

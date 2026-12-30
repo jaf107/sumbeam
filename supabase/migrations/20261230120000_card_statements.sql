@@ -20,3 +20,6 @@ create index card_statements_card on public.card_statements (card_id, user_id);
 alter table public.card_statements enable row level security;
 revoke all on public.card_statements from anon, authenticated;
 grant select, insert, update, delete on public.card_statements to service_role;
+-- The app loads this table as it loads the others, so it may read its own rows; it is empty on the server.
+grant select on public.card_statements to authenticated;
+create policy read_own on public.card_statements for select to authenticated using (user_id = (select auth.uid()));

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/read_why.dart';
@@ -121,6 +122,21 @@ class RealServer implements Server {
   @override
   Future<WhyMessage> why(String message) async =>
       readWhy(await _calls.get('/functions/v1/gmail/message?id=$message') as Row);
+
+  @override
+  Future<bool> openBills(String card, String password) async =>
+      (await _calls.post('/functions/v1/gmail/bill-password', {'card': card, 'password': password}) as Row)['opened'] ==
+      true;
+
+  @override
+  Future<void> forgetBillPassword(String card) => _calls.post('/functions/v1/gmail/forget-password', {'card': card});
+
+  @override
+  Future<({Uint8List pdf, String? password})?> statementPdf(String statement) async {
+    final got = await _calls.get('/functions/v1/gmail/statement?id=${Uri.encodeQueryComponent(statement)}') as Row;
+    final pdf = got['pdf'] as String?;
+    return pdf == null ? null : (pdf: base64Decode(pdf), password: got['password'] as String?);
+  }
 
   @override
   Future<List<SignedInPhone>> phones() async => [

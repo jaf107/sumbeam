@@ -8,6 +8,7 @@ import '../money/expected.dart';
 import '../money/investment.dart';
 import '../money/monthly_bill.dart';
 import '../money/source.dart';
+import '../money/statement.dart';
 import '../money/taka.dart';
 import '../settings/settings.dart';
 import 'questions.dart';
@@ -121,6 +122,10 @@ final december = MyMoney(
     _other('topup', EntryKind.moved, 10, 'bKash top-up', 3000, 'BRAC Bank', 'bKash'),
     _other('withdrawal', EntryKind.moved, 16, 'Cash withdrawal', 5000, 'BRAC Bank', 'Cash'),
     _other('cardbill', EntryKind.moved, 23, 'BRAC card bill', 12000, 'BRAC Bank', 'BRAC card'),
+  ],
+  statements: [
+    CardStatement(id: 's-dec', card: 'BRAC card', billedOn: _dec(24), lines: 23, toCheck: 0),
+    CardStatement(id: 's-nov', card: 'BRAC card', billedOn: _nov(24), lines: 18, toCheck: 0),
   ],
 );
 

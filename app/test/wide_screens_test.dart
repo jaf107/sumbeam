@@ -161,12 +161,23 @@ void main() {
     await _menu(tester, 'Accounts');
     await tap(tester, RegExp('^BRAC card,'));
     expect(words('You owe on BRAC card'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(AccountPage), matching: find.byType(EntryRow)).first);
+    final entry = find.descendant(of: find.byType(AccountPage), matching: find.byType(EntryRow));
+    final page = find.descendant(of: find.byType(AccountPage), matching: find.byType(Scrollable)).first;
+    // The page builds what is further down only once it is near.
+    for (var i = 0; i < 20 && entry.evaluate().isEmpty; i++) {
+      await tester.drag(page, const Offset(0, -200));
+      await tester.pump();
+    }
+    await tester.ensureVisible(entry.first);
+    await tester.pumpAndSettle();
+    await tester.tap(entry.first);
     await tester.pumpAndSettle();
     expect(find.byType(EntryPage), findsOneWidget);
     await tester.tap(button('Back'));
     await tester.pumpAndSettle();
-    expect(words('You owe on BRAC card'), findsOneWidget);
+    // Back on the card's page, still scrolled down to its entries.
+    expect(find.byType(EntryPage), findsNothing);
+    expect(entry, findsWidgets);
   });
 
   testWidgets('adding with the keyboard: digits, a name, digits again and Enter', (tester) async {

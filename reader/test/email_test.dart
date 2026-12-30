@@ -84,4 +84,37 @@ void main() {
     }
     expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
   });
+
+  test('finds the PDF of a statement email, and nothing in other emails', () {
+    Map<String, Object?> mail(String subject, Map<String, Object?> file) => {
+      'payload': {
+        'mimeType': 'multipart/mixed',
+        'headers': [
+          {'name': 'Subject', 'value': subject},
+        ],
+        'parts': [
+          {'mimeType': 'text/plain', 'body': <String, Object?>{}},
+          file,
+        ],
+      },
+    };
+    const pdf = {
+      'mimeType': 'application/octet-stream',
+      'filename': 'Card_Statement.PDF',
+      'body': {'attachmentId': 'att-1'},
+    };
+    expect(statementPdf(mail('Your card e-statement', pdf), ''), 'att-1');
+    expect(statementPdf(mail('Hello', pdf), 'Your bill is attached'), 'att-1');
+    expect(statementPdf(mail('Your receipt', pdf), 'Thanks'), isNull);
+    expect(
+      statementPdf(
+        mail('Your statement', {
+          'filename': 'a.jpg',
+          'body': {'attachmentId': 'x'},
+        }),
+        '',
+      ),
+      isNull,
+    );
+  });
 }

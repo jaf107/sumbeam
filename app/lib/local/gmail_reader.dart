@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:sumbeam_reader/sumbeam_reader.dart';
@@ -36,6 +37,7 @@ class NewEmail {
     required this.receivedAt,
     required this.text,
     required this.result,
+    this.pdf,
   });
 
   /// Gmail's id. The same email always has the same one.
@@ -52,6 +54,9 @@ class NewEmail {
   /// Only the part worth keeping, with long numbers hidden.
   final String text;
   final ReadResult result;
+
+  /// Gmail's id for the PDF of a card statement, which `statements.dart` reads (CC18).
+  final String? pdf;
 }
 
 /// What one run found, and where the next run starts. The caller keeps all of it.
@@ -86,6 +91,10 @@ const moneyMail =
     '({BDT Tk Taka ৳ amount USD EUR GBP INR SAR AED QAR KWD OMR BHD SGD MYR THB IDR LKR NPR PKR MVR CNY HKD JPY KRW TRY '
     'CAD AUD NZD CHF} {transaction debited credited payment transferred withdrawn purchase spent charged paid sent '
     'received deposited} -in:sent -in:drafts -in:chats -category:promotions) OR (in:sent subject:"Sumbeam SMS")';
+
+/// Card statements that come as a PDF (CC18). Only the device reads them, so the server's search has no such part.
+const _statementMail =
+    '(has:attachment filename:pdf {statement e-statement estatement bill} -in:sent -in:drafts -category:promotions)';
 
 const _batch = 100; // emails in one run
 const _parallel = 10;
@@ -204,7 +213,7 @@ class GmailReader {
     final ids = <String>[];
     String? page;
     do {
-      final query = {'q': '$moneyMail $when', 'maxResults': '500', 'pageToken': ?page};
+      final query = {'q': '$moneyMail OR $_statementMail $when', 'maxResults': '500', 'pageToken': ?page};
       final res = await _get(access, 'messages?${Uri(queryParameters: query).query}');
       for (final message in res?['messages'] as List<Object?>? ?? const []) {
         ids.add((message! as Map<String, Object?>)['id']! as String);
@@ -229,6 +238,13 @@ class GmailReader {
   }
 
   /// Null when the email was deleted since it was listed.
+  /// The bytes of one attachment. Null when Gmail no longer has it.
+  Future<Uint8List?> attachment(String gmailId, String attachmentId) async {
+    final path = 'messages/${Uri.encodeComponent(gmailId)}/attachments/${Uri.encodeComponent(attachmentId)}';
+    final data = (await _get(await accessToken(), path))?['data'] as String?;
+    return data == null ? null : base64Url.decode(base64Url.normalize(data));
+  }
+
   Future<Map<String, Object?>?> _get(String access, String path) async {
     for (var attempt = 0; ; attempt++) {
       final res = await client.get(
@@ -282,7 +298,8 @@ NewEmail? _readOne(Map<String, Object?> mail, DateTime receivedAt) {
     }
     final text = maskLongNumbers(emailText(mail));
     final result = read(text, receivedAt);
-    if (!isWorthSaving(text, result)) return null;
+    final pdf = statementPdf(mail, text);
+    if (pdf == null && !isWorthSaving(text, result)) return null;
     return NewEmail(
       id: mail['id']! as String,
       sender: emailSender(mail),
@@ -290,6 +307,7 @@ NewEmail? _readOne(Map<String, Object?> mail, DateTime receivedAt) {
       receivedAt: receivedAt,
       text: partToKeep(text, result),
       result: result,
+      pdf: pdf,
     );
   } catch (_) {
     // One email the reader trips over must not keep every later one from arriving.

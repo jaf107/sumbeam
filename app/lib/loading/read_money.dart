@@ -5,6 +5,7 @@ import 'read_plans.dart';
 import 'read_questions.dart';
 import 'read_settings.dart';
 import 'read_sources.dart';
+import 'read_statements.dart';
 import 'rows.dart';
 
 /// Puts everything the server sent together into what the screens show. It asks nothing and changes nothing,
@@ -33,6 +34,7 @@ MyMoney readMoney(Tables tables, {required DateTime today}) {
     // ponytail: worked out when the money is read or the fund changes. A salary confirmed now shows after the next load.
     investments: [for (final one in plans.investments) one.withMonthsAdded(all, today)],
     asksAgainOn: plans.asksAgainOn,
+    statements: readStatements(tables, accounts.names),
   );
   return money.copyWith(expected: plans.expected(money.mainAccount));
 }
