@@ -29,7 +29,7 @@
   }
  ],
  "person": "00000000-0000-4000-8000-00000000000a",
- "readerVersion": 14,
+ "readerVersion": 15,
  "steps": [
   {
    "messages": [
@@ -83,6 +83,7 @@
         "minor": 2000000,
         "currency": "BDT"
        },
+       "balanceNamed": true,
        "fromTail": "1111",
        "toTail": "3333",
        "doubts": []
@@ -138,6 +139,7 @@
         "minor": 1800000,
         "currency": "BDT"
        },
+       "balanceNamed": true,
        "fromTail": "1111",
        "toTail": "2222",
        "doubts": []

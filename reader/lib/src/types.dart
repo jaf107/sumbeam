@@ -83,6 +83,7 @@ class Reading {
     required this.amount,
     required this.doubts,
     this.balance,
+    this.balanceNamed = false,
     this.fee,
     this.fromTail,
     this.toTail,
@@ -103,6 +104,7 @@ class Reading {
       direction: Direction.values.firstWhere((d) => d.code == json['direction']),
       amount: money('amount')!,
       balance: money('balance'),
+      balanceNamed: json['balanceNamed'] == true,
       fee: money('fee'),
       fromTail: json['fromTail'] as String?,
       toTail: json['toTail'] as String?,
@@ -122,6 +124,7 @@ class Reading {
     'direction': direction.code,
     'amount': amount.toJson(),
     'balance': ?balance?.toJson(),
+    if (balanceNamed) 'balanceNamed': true,
     'fee': ?fee?.toJson(),
     'fromTail': ?fromTail,
     'toTail': ?toTail,
@@ -139,6 +142,9 @@ class Reading {
   final Direction direction;
   final Money amount;
   final Money? balance;
+
+  /// The message wrote [balance]'s currency. A bare one is taken as taka, so it can't tell a card's dollar part apart.
+  final bool balanceNamed;
   final Money? fee;
 
   /// Last visible digits of the account money left or reached.
