@@ -59,6 +59,12 @@ extension Changes on MyMoney {
         next = next._moving(entry, 1, except: counted);
       }
     }
+    if (answer.isMissing) {
+      for (final entry in answer.adds) {
+        next = next._moving(entry, 1);
+      }
+    }
+    if (answer.stopsAsking) next = next._stopAsking(questionId, true);
     if (change != null && named != null) {
       final after = {for (final entry in before) entry.id: change.appliedTo(entry)};
       next = next.copyWith(entries: [for (final e in next.entries) after[e.id] ?? e]);
@@ -132,10 +138,15 @@ extension Changes on MyMoney {
           if (a.name != given.answer.account?.name) a.name == given.into?.name ? given.into! : a,
       ],
     )._answering(questionId, null);
-    var moved = left;
+    var moved = given.answer.stopsAsking ? left._stopAsking(questionId, false) : left;
     if (given.answer.countedIn case final counted?) {
       for (final entry in given.answer.adds) {
         moved = moved._moving(entry, -1, except: counted);
+      }
+    }
+    if (given.answer.isMissing) {
+      for (final entry in given.answer.adds) {
+        moved = moved._moving(entry, -1);
       }
     }
     final wasIslamic = given.wasIslamic;
@@ -217,6 +228,13 @@ extension Changes on MyMoney {
   MyMoney remembering(String shop, String category) => copyWith(learned: {...learned, shop: category});
 
   /// Takes money out of one account and puts it in another. A direction of -1 does the opposite.
+  // ponytail: kept with the quiet banks, so no new column. A set of its own if more questions say "Stop asking".
+  MyMoney _stopAsking(String questionId, bool isStopped) => copyWith(
+    settings: settings.copyWith(
+      notQuiet: isStopped ? {...settings.notQuiet, questionId} : ({...settings.notQuiet}..remove(questionId)),
+    ),
+  );
+
   MyMoney _moving(Entry entry, int direction, {String? except}) {
     int changeFor(Account account) => account.name == except ? 0 : entry.movementIn(account) * direction;
 

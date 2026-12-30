@@ -10,7 +10,9 @@ import '../money/question.dart';
 import '../money/setup_left.dart';
 import '../money/taka.dart';
 import 'ask_about_gap.dart';
+import 'limit_gap_question.dart';
 import 'limit_question.dart';
+import 'read_settings.dart';
 import 'rows.dart';
 import 'shop_answers.dart';
 import 'statement_questions.dart';
@@ -78,6 +80,18 @@ class ReadQuestions {
       ...asked,
       ...paybacks,
       ..._unknownShops({...wasHeld, ...heldBy(paybacks)}),
+      ..._limitGaps,
+    ];
+  }
+
+  /// A card whose limit, what it owes and its bank's amount left don't add up (CC24), unless the person said
+  /// "Stop asking" to this gap.
+  List<Question> get _limitGaps {
+    final stopped = readSettings(_tables).notQuiet;
+    return [
+      for (final card in _accounts.where((a) => a.isCard))
+        if (limitGapQuestion(card, entries: _entries, accounts: _accounts, iconOf: _iconOf) case final question?)
+          if (!stopped.contains(question.id)) question,
     ];
   }
 

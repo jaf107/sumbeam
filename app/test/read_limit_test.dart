@@ -83,4 +83,36 @@ void main() {
     expect(readLimit(_card(), dollarAlert).isChosen, isFalse);
     expect(readLimit(_card(kind: 'one'), dollarAlert).kind, LimitKind.one);
   });
+
+  test('two alerts days apart that agree make the gap steady, unless a payment is near (CC24)', () {
+    final card = _card(kind: 'one', limit: 50000000);
+    final steady = readLimit(card, [
+      _entry('a', '01', amount: 100000, left: [_said(38000000)]),
+      _entry('b', '03', amount: 50000),
+      _entry('c', '05', amount: 20000, left: [_said(38000000 - 50000 - 20000)]),
+    ]);
+    expect(steady.steadySince, DateTime.utc(2026, 12, 1, 10));
+    // The bank's amount left means 10,000 more is owed than the app counts: a charge is missing.
+    expect(steady.gapWith(12070000 - 1000000), 1000000);
+    expect(steady.gapWith(12070000 - 1000000 + 1000000), isNull, reason: 'it adds up');
+
+    final tooClose = readLimit(card, [
+      _entry('a', '01', left: [_said(38000000)]),
+      _entry('c', '03', left: [_said(38000000)]),
+    ]);
+    expect(tooClose.steadySince, isNull, reason: 'under 3 days apart');
+
+    final nearPaid = readLimit(card, [
+      _entry('a', '01', left: [_said(38000000)]),
+      _entry('p', '06', kind: 'card_payment', from: 'bank', to: 'c', amount: 100000),
+      _entry('c', '07', left: [_said(38100000)]),
+    ]);
+    expect(nearPaid.steadySince, isNull, reason: 'the bank may not have booked the payment');
+
+    final disagree = readLimit(card, [
+      _entry('a', '01', left: [_said(38000000)]),
+      _entry('c', '05', left: [_said(37000000)]),
+    ]);
+    expect(disagree.steadySince, isNull);
+  });
 }

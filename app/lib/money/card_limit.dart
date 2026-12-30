@@ -6,7 +6,15 @@ enum LimitKind { one, parts }
 /// How a card's limit works, and what its bank says is left (CC21). Shown on the card's page only, and never counted
 /// as money the person has.
 class CardLimit {
-  const CardLimit({this.kind, this.isChosen = false, this.taka, this.dollar, this.takaLeft, this.dollarLeft});
+  const CardLimit({
+    this.kind,
+    this.isChosen = false,
+    this.taka,
+    this.dollar,
+    this.takaLeft,
+    this.dollarLeft,
+    this.steadySince,
+  });
 
   static const none = CardLimit();
 
@@ -26,6 +34,9 @@ class CardLimit {
   final int? takaLeft;
   final int? dollarLeft;
 
+  /// The first of two alerts, days apart, that agree on what is left (CC24). Null when no two do.
+  final DateTime? steadySince;
+
   bool get hasParts => kind == LimitKind.parts;
 
   /// What the person saved. The alerts' guess isn't saved.
@@ -39,7 +50,18 @@ class CardLimit {
     dollar: kind == LimitKind.parts ? dollar : null,
     takaLeft: takaLeft,
     dollarLeft: dollarLeft,
+    steadySince: steadySince,
   );
+
+  /// The limit less what is owed, less what the bank says is left (CC24). Above zero, a charge is missing; below, a
+  /// payment. Only for an open card with one limit typed, owing and within it, once two alerts agree.
+  int? gapWith(int owed) {
+    final (limit, left) = (taka, takaLeft);
+    if (kind != LimitKind.one || limit == null || left == null || steadySince == null) return null;
+    if (owed <= 0 || owed > limit) return null;
+    final gap = limit - left - owed;
+    return gap == 0 ? null : gap;
+  }
 
   /// The taka part's left, or the one limit's: the bank's word if sure, else the limit minus what is owed.
   // ponytail: a card with two parts and no sure taka alert counts all it owes against the taka part.
@@ -59,10 +81,11 @@ class CardLimit {
       other.dollar == dollar &&
       other.kind == kind &&
       other.takaLeft == takaLeft &&
-      other.dollarLeft == dollarLeft;
+      other.dollarLeft == dollarLeft &&
+      other.steadySince == steadySince;
 
   @override
-  int get hashCode => Object.hash(chosenKind, kind, taka, dollar, takaLeft, dollarLeft);
+  int get hashCode => Object.hash(chosenKind, kind, taka, dollar, takaLeft, dollarLeft, steadySince);
 }
 
 /// "$915". Cents are rounded away, as poisha are.
