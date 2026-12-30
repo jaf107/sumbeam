@@ -42,6 +42,13 @@ test('for a card it is what is owed: buying adds to it and paying the bill takes
   assert.deepEqual(await amounts(), { [CARD]: 7000, [BANK]: 70000 });
 });
 
+test('taka moved into a card\'s dollar part changes what is owed by nothing (CC20)', async () => {
+  await balance(CARD, 30000, '2026-12-10T10:00:00Z');
+  await entry('transfer', CARD, CARD, 40000, '2026-12-11T10:00:00Z');
+  assert.deepEqual(await amounts(), { [CARD]: 30000 });
+  await assert.rejects(entry('spend', CARD, CARD, 100, '2026-12-11T10:00:00Z'));
+});
+
 test('the newest confirmed amount wins, and one typed over a message is marked', async () => {
   await balance(BANK, 100000, '2026-12-10T10:00:00Z', 'message');
   await balance(BANK, 90000, '2026-12-11T10:00:00Z');

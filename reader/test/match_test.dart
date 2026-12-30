@@ -129,6 +129,27 @@ void main() {
     expect(r.questions, isEmpty);
   });
 
+  test('taka moved into the dollar part is a move inside the card, not a payment from nowhere (CC20)', () {
+    final r = run([
+      dualCard('2026-12-08T10:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 4:00:00 PM', '200000'),
+      dualCard('2026-12-08T11:00:00Z', 'PAYMENT', '400', 'USD', '12/8/2026 5:00:00 PM', 'USD 1000.00'),
+      dualCard('2026-12-08T12:00:00Z', 'PURCHASE', '80', 'BDT', '12/8/2026 6:00:00 PM', '149920'),
+    ]);
+    final e = r.entries[1];
+    expect((e.kind, e.from, e.to, e.taka), (Kind.transfer, 'dual', 'dual', 5000000));
+    expect(r.questions, isEmpty);
+  });
+
+  test('a dollar payment with no fall in the taka part stays a card payment', () {
+    final r = run([
+      dualCard('2026-12-08T10:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 4:00:00 PM', '200000'),
+      dualCard('2026-12-08T11:00:00Z', 'PAYMENT', '400', 'USD', '12/8/2026 5:00:00 PM', 'USD 1000.00'),
+      dualCard('2026-12-08T12:00:00Z', 'PURCHASE', '80', 'BDT', '12/8/2026 6:00:00 PM', '199920'),
+    ]);
+    final e = r.entries[1];
+    expect((e.kind, e.from, e.to), (Kind.cardPayment, null, 'dual'));
+  });
+
   test('a purchase on a separate dollar limit counts at about the last rate, and exactly once the bill is paid', () {
     final spent = [
       dualCard('2026-12-08T09:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 3:00:00 PM', '200000'),
