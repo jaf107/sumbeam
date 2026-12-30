@@ -913,6 +913,14 @@ class _BalanceCheck {
       if (bill != null) {
         bill.taka = -minor;
         matcher.sawRate(bill.amount.currency, bill.at, -minor / bill.amount.minor);
+        // Money from outside makes what is left rise. It falls only when the card's taka part paid its dollar part, so
+        // that is a move inside the card, never a payment from nowhere (CC20).
+        final asked = matcher.questions.any((q) => q is PossibleTransfer && q.entries.contains(bill.id));
+        if (bill.from == null && !asked && matcher._account(account)?.type == 'card') {
+          bill
+            ..from = account
+            ..kind = Kind.transfer;
+        }
         explained('paid the ${bill.amount.currency} bill');
         return gap;
       }
