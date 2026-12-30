@@ -21,6 +21,8 @@ The order matters, because the server and the app expect the database to be read
 2. **Server second.** In GitHub Actions, run "Put online" and pick the server.
 3. **Web app last.** Run it again and pick the web app.
 
+The choice `web app, on device` builds the web app that keeps everything in the browser. It replaces the web app at sumbeam.app, so it runs only on the move day ([step 4](#step-4-the-runbook-for-the-move)).
+
 Don't merge code into `main` that needs a migration before that migration is live, because the next person to put `main` online would break it. If it has to be merged first, say so clearly in the pull request.
 
 ## Traps we have met
@@ -114,6 +116,8 @@ flutter build ios --release --dart-define=ON_DEVICE=true --dart-define=SERVER=ht
 flutter build macos --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key>
 ```
 
+The web app's device build is made by GitHub in part 5 below, not on the Mac. Until then sumbeam.app keeps the server's build.
+
 The iPhone build is signed with Mahin's free Apple ID, as in `app/README.md`, so it must be installed again every 7 days. Installing again keeps the app's data; deleting the app deletes the phone's copy.
 
 #### 3. The move
@@ -125,9 +129,9 @@ The iPhone build is signed with Mahin's free Apple ID, as in `app/README.md`, so
    xcrun devicectl device install app --device <device id> build/ios/iphoneos/Runner.app
    ```
 
-3. **Mahin's yes.** Sign in, open Settings, Privacy and security, **Move your money here**, and **Start moving**. The page downloads, locks and checks (P25, P26). It must end with "Your money is on this phone now" and its counts of entries and accounts. If it stops, nothing is kept, and the row is still there for another try.
+3. **Mahin's yes.** Sign in; Home opens empty, because the data comes now. Open Settings, Privacy and security, **Move your money here**, and **Start moving**. The page downloads, locks and checks (P25, P26). It must end with "Your money is on this phone now" and its counts of entries and accounts. If it stops, nothing is kept, and the row is still there for another try.
 4. On the iPhone, connect Gmail again (the device reads it itself from now on), turn on **Sync across devices**, pick the **recovery key** as the way back in, and write it down on paper.
-5. Drag `build/macos/Build/Products/Release/Sumbeam.app` into Applications, open it, and use **No other device? Use your recovery key**. That also proves the recovery key works. The Mac gets the data through sync. The web app isn't the second device yet, because it still keeps the data key in the browser's storage.
+5. Drag `build/macos/Build/Products/Release/Sumbeam.app` into Applications, open it, and use **No other device? Use your recovery key**. That also proves the recovery key works. The Mac gets the data through sync. The web app joins in step 5, after the checks, because it shows the server's data for them.
 
 #### 4. The checks
 
@@ -142,6 +146,14 @@ Each check compares the iPhone, and then the Mac, with the web app, which still 
 - [ ] The iPhone is restarted. Sumbeam opened before the first unlock shows "Unlock your iPhone once"; after the unlock, the data is still there, and nothing asks for a new key.
 - [ ] A new SMS and a new bank email arrive on the iPhone by themselves.
 
+#### 5. The web app joins
+
+The web app keeps the data key only locked, with a key the browser made and can't give out (`app/lib/lock/key_kept_locked.dart`), so it can be a device too. Rehearsed on 30 December with invented data ([status.md](status.md)).
+
+1. **Mahin's yes.** In GitHub Actions, run "Put online" and pick `web app, on device`. It replaces the web app at sumbeam.app.
+2. Reload sumbeam.app in the browser Mahin used before. Still signed in, it opens "Add this browser" by itself. Use **No other device? Use your recovery key**. It must end with "This device syncs now", and the same accounts and Inbox count as the iPhone. The old offline copy of the server's build stays in the browser, unused: the device build keeps its own, so it never shows or sends the old one.
+- [ ] A change made on the web shows on the iPhone after it syncs, and one made on the iPhone shows on the web. Undo both afterwards.
+
 #### What stays on, and what turns off later
 
 Until step 5 of the table above, the server keeps everything and goes on reading: Gmail every three hours, and the old `/functions/v1/sms` path, which gets nothing once the old Shortcut is off. That is the way back. The device doesn't send its changes there, so the server's copy gets older each day.
@@ -150,7 +162,7 @@ Step 5 is its own session, after the checks pass on both devices, and with **Mah
 
 #### Going back, if a check fails
 
-- Before step 5, nothing on the server has changed. Sign out on the iPhone and the Mac, which removes their copies, and install the iPhone build without `ON_DEVICE` again. Changes made on a device since the move don't reach the server, so they are made again by hand in the web app.
+- Before step 5 of the table above, nothing on the server has changed. Sign out on the iPhone and the Mac, which removes their copies, and install the iPhone build without `ON_DEVICE` again. If the web app had joined, run "Put online" with `web app` again: the server's build opens in the same browser, still signed in, with the server's data (rehearsed on 30 December). Its locked data key and device copy stay in the browser, unused, until Mahin signs out there. Changes made on a device since the move don't reach the server, so they are made again by hand in the web app.
 - The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only before the move starts again from the beginning.
 - After step 5, the only way back is the backup: `pg_restore` of `live.dump` into a new Supabase project, with the same `MESSAGE_KEY`. So the image and `MESSAGE_KEY` are kept until Mahin decides they can go.
 

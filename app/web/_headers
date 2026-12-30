@@ -1,7 +1,8 @@
 # What Cloudflare sends along with every file. tool/build_web.sh fills in the address of our server.
 # The first line of rules says that the page may only run our own code, and may only talk to our own server and to Gmail, which the page reads by itself.
+# `blob:` workers: pdfrx starts its PDF reader from one it makes itself, from our own files (card bills, on device).
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' OUR_SERVER https://gmail.googleapis.com https://oauth2.googleapis.com; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'self' OUR_SERVER https://gmail.googleapis.com https://oauth2.googleapis.com; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

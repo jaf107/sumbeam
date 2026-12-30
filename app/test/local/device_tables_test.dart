@@ -88,6 +88,12 @@ void main() {
     final rows = answerRows(tables, 'categories', {'select': 'id,name', 'order': 'position,name', 'limit': '2'});
     expect([for (final r in rows) r['name']], ['C', 'A']);
     expect(rows.first.keys, ['id', 'name']);
+    expect(
+      [
+        for (final r in answerRows(tables, 'categories', {'name': 'neq.A'})) r['name'],
+      ],
+      ['B', 'C'],
+    );
   });
 
   test('a card’s amount goes up with spending, and a merged account counts for the one it joined', () {

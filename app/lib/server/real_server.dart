@@ -301,11 +301,18 @@ class RealServer implements Server {
   @override
   Future<MyMoney> loadMoney() async {
     final (_, money) = await _keeper.load();
-    if (money.accounts.isNotEmpty) return money;
+    if (money.accounts.isNotEmpty || await _dataWaits()) return money;
     final next = money.withAccount(const Account(name: 'Cash', kind: AccountKind.cash, amount: null));
     await _keeper.saveNow(money, next);
     return (await _keeper.load()).$2;
   }
+
+  /// A device that keeps nothing yet gets the person's accounts from the move or from sync. A Cash made here would stop
+  /// the move (`canMoveHere`), or come to every device a second time.
+  Future<bool> _dataWaits() async => switch (_calls) {
+    final DeviceCalls device => await device.dataWaits(),
+    _ => false,
+  };
 
   @override
   Future<bool> catchUp({bool isFirst = false}) async {

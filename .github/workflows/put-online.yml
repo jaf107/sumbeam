@@ -6,7 +6,9 @@ on:
       what:
         description: What to put online
         type: choice
-        options: [web app, server]
+        # "web app, on device" keeps everything in the browser. It replaces the web app at the same address, so it runs
+        # only on the move day (docs/live-system.md, step 4).
+        options: [web app, server, 'web app, on device']
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ concurrency:
 jobs:
   # Everything is built and tested without our keys. The jobs that hold a key only send the finished files.
   build-web:
-    if: inputs.what == 'web app' && github.ref == 'refs/heads/main'
+    if: startsWith(inputs.what, 'web app') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +40,7 @@ jobs:
           # Both are in the app itself, where everyone can read them. They open nothing without a sign-in.
           SERVER: https://hldhyjcbtkscaoucfsmf.supabase.co
           PUBLIC_KEY: sb_publishable_1eaX-UpcF8l-X8ARezoNkg_1ZSwDMgh
+          ON_DEVICE: ${{ inputs.what == 'web app, on device' }}
       - uses: actions/upload-artifact@v7
         with:
           name: web
