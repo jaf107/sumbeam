@@ -1,5 +1,6 @@
 import 'account.dart';
 import 'card_limit.dart';
+import 'card_picture.dart';
 import 'entry.dart';
 import 'halal.dart';
 import 'investment.dart';
@@ -313,6 +314,8 @@ extension Changes on MyMoney {
   MyMoney withClosed(String card, DateTime? day) => _changing(card, (c) => c.closedOnDay(day));
 
   MyMoney withLimit(String card, CardLimit limit) => _changing(card, (c) => c.withLimit(limit));
+
+  MyMoney withPicture(String card, CardPicture picture) => _changing(card, (c) => c.copyWith(picture: picture));
 
   MyMoney withBillSkipped(String card) => _changing(card, (c) => c.withBillSkipped());
 
