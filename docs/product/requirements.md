@@ -249,7 +249,7 @@ These are suggested targets for a two-week trial on real messages:
 | A9 | Ask once a week how much cash the person has. Record any missing amount as cash spending after they confirm. Let them turn this off. | Decided |
 | A23 | When adding or editing an account, ask the kind first, then offer the banks or MFS of that kind in Bangladesh. Keep any name that isn't on the list. Use the list only on these pages, never to read messages. | Decided |
 | A26 | When a new card number comes from a sender that already writes about one of the person's cards, the app asks whether it is the same card, and never guesses. "Same card as [card] ••[digits]" (up to three) on the new card's row in Starting amounts merges it, as Edit account does. Undo brings both back. Decided by the moderator for Mahin, 29 December 2026. | Decided |
-| A25 | Never ask for a full card or account number, a PIN, a CVV, an expiry date, a photo of a card or a bill password. A name box with five digits or more cannot be saved. | Decided |
+| A25 | Never ask for a full card or account number, a PIN, a CVV, an expiry date, a bill password, or a card photo with its number showing. A name box with five digits or more cannot be saved. | Decided |
 | A24 | The account pages never show card fees. "Which card?" offers only premium tiers (Platinum, Signature, Infinite, Titanium, World, World Elite), and keeps any other name as typed. | Decided |
 | A22 | If the person has more cash than expected, ask whether it came from an account, came from someone, or just needs correcting. | Decided |
 
@@ -295,7 +295,7 @@ The person always sees what they owe on each card, when to pay it, and how close
 | CC19 | Let each card say how its limit works: one limit, or taka and dollar parts. Guess it from the messages, and ask when not sure. | Built |
 | CC20 | On a card with two parts, count each part apart, and count a move from the taka part to the dollar part as a move inside the card. | Decided |
 | CC21 | Show the limit, what is used and what is left on the card's page only, never in "You have" or what is owed. Show money paid over what was owed as extra on the card. | Built |
-| CC22 | Show a picture of the card: the bank's sample picture, a drawn card, or the person's own photo with the number covered and kept only on the device. A card with no bank picture starts as a drawn card. | Decided |
+| CC22 | Show a picture of the card: the bank's sample picture, a drawn card, or the person's own photo with the number covered and kept only on the device. A card with no bank picture starts as a drawn card. | Built |
 | CC23 | Let the person close a card. Keep it in what is owed, with its bill reminders, until it reaches ৳0; then list it under "Closed cards". Count a purchase after closing, ask once whether the card is open again, and never open it again without the person. | Decided |
 | CC24 | When the bank's amount left and what is owed disagree with the limit by the same gap twice, ask whether a charge or payment is missing. | Decided |
 

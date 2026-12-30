@@ -125,6 +125,12 @@ class SaveAccounts {
             'limit_minor': account.limit.taka,
             'dollar_limit_minor': account.limit.dollar,
           }),
+        if (old.picture != account.picture)
+          Change.put('accounts', {
+            'id': _saved.account(account.name),
+            'picture': account.picture.kind?.name,
+            'picture_colour': account.picture.colour,
+          }),
         if (old.closedOn != account.closedOn)
           Change.put('accounts', {
             'id': _saved.account(account.name),

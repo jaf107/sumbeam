@@ -13,6 +13,7 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   flutter_secure_storage: ^11.2.0
   http: ^1.7.0
+  image_picker: ^1.2.4
   local_auth: ^3.0.4
   local_auth_darwin: ^2.2.0
   material_ui: ^1.1.0
@@ -43,6 +44,8 @@ flutter:
     - fonts/NotoSansBengali-licence.txt
     # See logos/README.md before anyone new gets the app.
     - logos/
+    # The banks' card pictures. See cards/README.md before anyone new gets the app.
+    - cards/
   fonts:
     - family: Manrope
       fonts:

@@ -20,10 +20,13 @@ import '../shared/detail_page.dart';
 import '../shared/entry_row.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../shared/tap_area.dart';
 import '../shared/split_page.dart';
 import 'close_card.dart';
 import 'correct_amount.dart';
 import 'edit_account.dart';
+import 'card_face.dart';
+import 'card_picture_page.dart';
 import 'limit_card.dart';
 import 'bill_password.dart';
 import 'locked_bill.dart';
@@ -61,9 +64,15 @@ class _AccountPageState extends State<AccountPage> {
     if (account == null) return const DetailPage(title: 'This account isn’t in your list any more');
     final name = account.name;
     final amount = account.amount;
-    final picture = account.logo == null ? null : AccountIcon(account, size: 56);
+    final icon = account.logo == null ? null : AccountIcon(account, size: 56);
     return DetailPage(
-      picture: account.isClosed && picture != null ? greyed(picture) : picture,
+      picture: account.isCard
+          ? TapArea(
+              onTap: () => openPage(context, CardPicturePage(name)),
+              label: 'Card picture',
+              child: CardFace(account),
+            )
+          : icon,
       title: !account.isCard || amount == null
           ? name
           : amount < 0

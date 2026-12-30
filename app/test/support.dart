@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -442,3 +444,12 @@ final withClosedCard = december.copyWith(
     Account(name: 'Old card', kind: AccountKind.card, amount: 0, closedOn: day(2026, 3, 2)),
   ],
 );
+
+/// A plain photo, as the picker would give it.
+Future<Uint8List> inventedPhoto(Size size) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(Offset.zero & size, ui.Paint()..color = const Color(0xff336699));
+  final image = await recorder.endRecording().toImage(size.width.toInt(), size.height.toInt());
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  return png!.buffer.asUint8List();
+}

@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of your card's front for its picture. It stays on this phone, with the number covered.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo of your card's front for its picture. It stays on this phone, with the number covered.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID opens Sumbeam when you turn it on. Your passcode works too.</string>
 	<key>LSRequiresIPhoneOS</key>

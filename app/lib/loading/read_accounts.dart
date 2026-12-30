@@ -1,6 +1,7 @@
 import '../money/account.dart';
 import '../money/card_fee.dart';
 import '../money/card_limit.dart';
+import '../money/card_picture.dart';
 import '../money/monthly.dart';
 import 'read_limit.dart';
 import 'rows.dart';
@@ -78,6 +79,10 @@ class ReadAccounts {
       iconColour: row['icon_colour'] as int?,
       closedOn: row.text('status') == 'closed' ? row.dayOf('status_at') : null,
       limit: kind == AccountKind.card ? readLimit(row, _entriesOn(id)) : CardLimit.none,
+      picture: CardPicture(
+        kind: PictureKind.values.asNameMap()[row.textOrNull('picture')],
+        colour: row['picture_colour'] as int? ?? 0,
+      ),
     );
   }
 

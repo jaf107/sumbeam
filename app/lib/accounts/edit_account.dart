@@ -5,6 +5,7 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/card_picture.dart';
 import '../money/card_limit.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
@@ -18,7 +19,10 @@ import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../shared/typing_page.dart';
 import '../why/why_page.dart';
+import 'card_face.dart';
 import 'card_limit_page.dart';
+import 'card_photos.dart';
+import 'card_picture_page.dart';
 import 'known_names.dart';
 import 'name_picker.dart';
 
@@ -217,6 +221,18 @@ class _EditAccountState extends State<EditAccount> {
                     hasArrow: true,
                     onTap: () => openFullPage(context, CardLimitPage(_account.name)),
                   ),
+                  if (MoneyScope.of(context).now.accountCalled(_account.name) case final card?)
+                    ListRow(
+                      picture: SizedBox(width: 38, child: Center(child: CardFace(card, width: 38))),
+                      name: 'Card picture',
+                      detail: switch (shownPicture(card, hasPhoto: CardPhotosScope.of(context).of(card) != null)) {
+                        PictureKind.bank => 'Bank’s picture',
+                        PictureKind.drawn => 'Drawn card',
+                        PictureKind.photo => 'My photo',
+                      },
+                      hasArrow: true,
+                      onTap: () => openPage(context, CardPicturePage(_account.name)),
+                    ),
                 ],
               ),
             ),
