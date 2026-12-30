@@ -1,0 +1,244 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam card limits drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--spend:#9c1f29;--spend3:#d9827f;--spend5:#f8dfdc;--needs:#e0a526;--moved:#2f5fa8;--movedbg:#e3ebf7}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+h2{font:700 16px system-ui;margin:20px 24px 8px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{width:360px;min-height:700px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box;position:relative;overflow:hidden}
+.short{min-height:auto}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:360px}
+.back{font-size:22px;color:var(--ink);height:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.head{font-weight:700;padding:10px 0 2px;display:flex;justify-content:space-between}
+.lr{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.lr.first,.head+.lr,.bar+.lr{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.amt{font-weight:700}.out{color:var(--spend)}.q{color:var(--quiet);font-weight:500}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--needs);flex:none}
+.arrow{color:var(--quiet);font-size:18px}
+.title{color:var(--quiet);margin-top:2px}
+.big{font:700 44px/1.15 system-ui;letter-spacing:-1.5px}
+.sub{color:var(--quiet);margin-top:2px}
+.pair{display:flex;gap:8px;margin-top:12px}.pair a{flex:1}
+.btn{display:block;text-align:center;border-radius:12px;padding:12px;font-weight:700;min-height:20px}
+.main{background:var(--main);color:#fff}.second{background:var(--tint);color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--spend3)}
+.lim{display:flex;justify-content:space-between;align-items:baseline;min-height:30px;padding-bottom:6px}
+.lim b{font-weight:700}.lim span{color:var(--quiet);font-size:13px}
+.pic{width:152px;height:96px;border-radius:10px;position:relative;overflow:hidden;color:#fff;font:700 11px system-ui;box-sizing:border-box;padding:10px;margin-bottom:12px}
+.pic .chip{position:absolute;left:12px;top:36px;width:22px;height:16px;border-radius:3px;background:#d8c27a}
+.pic .brand{position:absolute;right:10px;bottom:8px;font-style:italic;font-size:13px}
+.brac{background:linear-gradient(135deg,#1c1c1c,#3d3a36 60%,#6b6457)}
+.ebl{background:linear-gradient(135deg,#0a2a5c,#16407e 55%,#4d79b5)}
+.drawn{background:#5b3a6e}
+.photo{background:linear-gradient(160deg,#7b8794,#a9b3bd 45%,#5a6570)}
+.band{position:absolute;left:0;right:0;height:22px;background:#8a8f93;display:flex;align-items:center;justify-content:center;font-size:13px}
+.seg{display:flex;background:var(--tint);border-radius:12px;padding:3px;margin:8px 0 16px}
+.seg div{flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:700;font-size:14px}
+.seg .on{background:var(--page);color:var(--ink);box-shadow:0 1px 3px #0002}
+.lbl{font-weight:700;margin:4px 0 6px}
+.box{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;margin-bottom:14px;display:flex;gap:8px;min-height:22px}
+.box.live{border-color:var(--main)}
+.faint{opacity:.38}
+.foot{position:absolute;left:16px;right:16px;bottom:20px}
+.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px;background:var(--card)}
+.qc{text-align:center;padding-top:16px}
+.facts{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--quiet);font-size:13px;margin-top:4px}
+.qt{font:700 20px system-ui;margin:14px 0 18px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tile{border-radius:14px;padding:8px 4px;min-height:116px;background:var(--tint);text-align:center;font-weight:700;font-size:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tiles.low .tile{min-height:92px}
+.tile .ri{width:40px;height:40px;border-radius:20px;background:var(--quiet);color:#fff;display:grid;place-items:center;font-size:17px}
+.tile small{display:block;font-weight:500;font-size:13px;color:var(--ink)}
+.tile.red{background:var(--spend5)}.tile.red .ri{background:var(--spend)}
+.tile.green{background:#d3e6de}.tile.green .ri{background:var(--main)}
+.topq{display:flex;align-items:center;gap:10px;height:44px}.topq .pg{flex:1;height:4px;border-radius:2px;background:var(--line)}.topq .pg i{display:block;width:30%;height:100%;background:var(--needs);border-radius:2px}
+.sbtn{border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--card)}
+.lr.add{min-height:58px}
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.tick{width:24px;height:24px;border-radius:12px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;box-sizing:border-box}
+.tick.on{background:var(--main);border-color:var(--main)}
+.circles{display:flex;gap:6px;padding:0 0 12px 44px}
+.circ{width:44px;height:44px;display:grid;place-items:center}
+.circ i{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:#fff;font-size:13px;font-style:normal;box-sizing:border-box}
+.circ.sel i{outline:3px solid var(--ink);outline-offset:2px}
+.circ.was i{outline:2px solid var(--quiet);outline-offset:2px}
+.thumb{width:48px;height:30px;border-radius:5px;flex:none;position:relative;overflow:hidden}
+.frame{width:328px;height:207px;border-radius:14px;position:relative;overflow:hidden;margin:14px 0 18px}
+.grip{position:absolute;right:10px;color:#fff;letter-spacing:-2px}
+.new{outline:2px dashed var(--moved);outline-offset:3px;border-radius:10px}
+.rules{font-size:13px}.rules p{margin:0 0 8px}
+.sugg{color:var(--moved);font-weight:700}
+.phone p.dt{font-style:italic;border-left:3px solid #b9a6e6;padding-left:8px;color:#5e4f86}
+</style></head><body>
+<h1>Card limits and card pictures (CC19, CC21, CC22, CC24)</h1>
+<p class="note">Invented cards and amounts. $1 = ৳123. On today's screens, dashed parts are new. <i style="color:#5e4f86">Purple italic lines</i> are drawing notes, not screen text. <span class="sugg">Blue</span> marks Claude's suggestions, not in the approved specs. Closed cards (CC23) are built, so they are not drawn.</p>
+
+<h2>Card page and the Limit card (CC21)</h2>
+<div class="row">
+ <div><div class="cap">A · One-limit card</div><div class="phone">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="pic brac new"><span>BRAC BANK</span><div class="chip"></div><span class="brand">VISA</span></div>
+  <div class="title">You owe on BRAC Bank card</div><div class="big out">৳1,20,000</div>
+  <div class="pair"><a class="btn main">I paid this</a><a class="btn second">Correct it</a></div><div class="card"><div class="lr first"><div class="ic">🧾</div><div class="tx"><div class="nm">Pay by 12 January</div></div><div class="amt out">৳45,300</div></div></div>
+  <div class="card new"><div class="head">Limit</div><div class="bar"><i style="width:24%"></i></div><div class="lim"><b>৳3,80,000 left</b><span>of ৳5,00,000</span></div></div>
+  <div class="card"><div class="lr first"><div class="ic">📄</div><div class="tx"><div class="nm">Statements</div></div><div class="arrow">›</div></div></div><div class="card"><div class="lr first"><div class="ic">★</div><div class="tx"><div class="nm">Yearly fee</div></div><div class="arrow">›</div></div></div><div class="card"><div class="head">Latest</div>
+   <div class="lr"><div class="ic">☁</div><div class="tx"><div class="nm">Cloud service</div><div class="dt">$20</div></div><div class="amt out">৳2,460</div></div>
+   <div class="lr"><div class="ic">≡</div><div class="tx"><div class="nm">See all 140</div><div class="dt">In Activity</div></div><div class="arrow">›</div></div></div>
+ <p class="dt sugg">Claude's suggestion: the Limit card sits right under the bill card. Statements and Yearly fee are today's cards. A tap on the picture opens “Card picture”.</p></div></div>
+
+ <div><div class="cap">B · Card with taka and dollar parts</div><div class="phone">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="pic ebl new"><span>EBL</span><div class="chip"></div><span class="brand">VISA</span></div>
+  <div class="title">You owe on EBL card 5678</div><div class="big out">~৳72,455</div>
+  <div class="pair"><a class="btn main">I paid this</a><a class="btn second">Correct it</a></div><div class="card"><div class="lr first"><div class="ic">🧾</div><div class="tx"><div class="nm">Pay by 18 January</div></div><div class="amt out">~৳50,455</div></div></div>
+  <div class="card new"><div class="head">Limit</div><div class="bar"><i style="width:16%"></i></div><div class="lim"><b>৳3,18,000 left</b><span>of ৳3,80,000</span></div><div class="bar"><i style="width:8.5%"></i></div><div class="lim"><b>$915 left</b><span>of $1,000</span></div></div>
+  <div class="card"><div class="head">Latest</div>
+   <div class="lr"><div class="ic">⇄</div><div class="tx"><div class="nm">To dollar part</div><div class="dt">Moved, not spent</div></div><div class="amt">৳6,150</div></div>
+   <div class="lr"><div class="ic">≡</div><div class="tx"><div class="nm">See all 52</div><div class="dt">In Activity</div></div><div class="arrow">›</div></div></div>
+ </div></div>
+
+ <div><div class="cap">A2 · Other Limit card states</div><div class="phone short">
+  <div class="dt">Over the limit</div><div class="card "><div class="head">Limit</div><div class="bar"><i style="width:100%"></i></div><div class="lim"><b class=out>৳3,000 over</b><span>of ৳5,00,000</span></div></div>
+  <div class="dt">No limit typed</div><div class="card "><div class="head">Limit</div><div class="lr add"><div class="tx"><div class="nm">Add the limit</div></div><div class="arrow">›</div></div></div>
+  <div class="dt">Two parts, one part not typed (taka or dollar)</div><div class="card "><div class="head">Limit</div><div class="lr add"><div class="tx"><div class="nm">Add the taka limit</div></div><div class="arrow">›</div></div><div class="bar"><i style="width:8.5%"></i></div><div class="lim"><b>$915 left</b><span>of $1,000</span></div></div>
+  <div class="dt">Two parts, extra on the taka part</div><div class="card "><div class="head">Limit</div><div class="bar"><i style="width:0%"></i></div><div class="lim"><b>৳2,000 extra</b><span>of ৳3,80,000</span></div><div class="bar"><i style="width:8.5%"></i></div><div class="lim"><b>$915 left</b><span>of $1,000</span></div></div>
+ </div></div>
+
+ <div><div class="cap">A3 · Paid too much</div><div class="phone short">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div><div class="pic brac"><span>BRAC BANK</span><div class="chip"></div><span class="brand">VISA</span></div>
+  <div class="title">Extra on BRAC Bank card</div><div class="big">৳2,000</div><p class="dt">The buttons stay as they are today for a card at ৳0 or less.</p>
+  <div class="card "><div class="head">Limit</div><div class="bar"><i style="width:0%"></i></div><div class="lim"><b>৳5,00,000 left</b><span>of ৳5,00,000</span></div></div>
+  
+ </div></div>
+</div>
+
+<h2>Setting the limit (CC19)</h2>
+<div class="row">
+ <div><div class="cap">L · Edit this account: two new rows</div><div class="phone" style="min-height:800px">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Edit this account</div>
+  <div class="card"><div class="lr first"><div class="ic">✉</div><div class="tx"><div class="nm">Found in SMS</div><div class="dt">Ending 4321. See the SMS behind it</div></div><div class="arrow">›</div></div></div>
+  <div class="lbl">What is it?</div>
+  <div class="seg" style="margin-bottom:22px"><div>Bank</div><div class="on">Card</div><div>MFS</div><div>Cash</div></div>
+  <div class="lbl">Which bank gave the card?</div><div class="box">BRAC Bank</div>
+  <div class="card new"><div class="lr first"><div class="ic">▭</div><div class="tx"><div class="nm">Card limit</div><div class="dt">৳5,00,000</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">▣</div><div class="tx"><div class="nm">Card picture</div><div class="dt">Bank's picture</div></div><div class="arrow">›</div></div></div>
+  <div class="card"><div class="lr first"><div class="ic">⇆</div><div class="tx"><div class="nm">Merge with another account</div><div class="dt">If this one is in your list twice</div></div><div class="arrow">›</div></div></div>
+  <p class="dt sugg">Claude's suggestion: the rows sit between the name and "Merge". Detail for two parts: “৳3,80,000 and $1,000”; with no limit: “Not typed”. If the kind changes from Card, the rows go faint, so nothing moves.</p>
+  <div class="foot"><a class="btn main">Save</a></div>
+ </div></div>
+ <div><div class="cap">I1 · Kind not known yet</div><div class="phone">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Card limit</div>
+  <div class="lbl" style="margin-top:16px">How does the limit work?</div>
+  <div class="seg"><div class="">One limit</div><div class="">Taka and dollar</div></div>
+  <div class="lbl">Taka limit</div><div class="box live"><span class="q">৳</span>5,00,000</div>
+  <div class="lbl faint">Dollar limit</div><div class="box faint"><span class="q">$</span></div>
+  <div class="foot"><a class="btn main">Save</a></div>
+  <p class="dt">Saving keeps the kind open, so the reader can still ask (J). If J gets “Yes”, this limit becomes the taka part.</p>
+ </div></div>
+ <div><div class="cap">I2 · One limit, nothing typed</div><div class="phone">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Card limit</div>
+  <div class="lbl" style="margin-top:16px">How does the limit work?</div>
+  <div class="seg"><div class="on">One limit</div><div class="">Taka and dollar</div></div>
+  <div class="lbl">Taka limit</div><div class="box"><span class="q">৳</span></div>
+  <div class="lbl faint">Dollar limit</div><div class="box faint"><span class="q">$</span></div>
+  <div class="foot"><a class="btn main faint">Save</a></div>
+  <p class="dt">Save is off until a box has a number. A tap on the faint dollar box chooses “Taka and dollar”.</p>
+ </div></div>
+ <div><div class="cap">I3 · Taka and dollar</div><div class="phone">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Card limit</div>
+  <div class="lbl" style="margin-top:16px">How does the limit work?</div>
+  <div class="seg"><div class="">One limit</div><div class="on">Taka and dollar</div></div>
+  <div class="lbl">Taka limit</div><div class="box"><span class="q">৳</span>3,80,000</div>
+  <div class="lbl">Dollar limit</div><div class="box live"><span class="q">$</span>1,000</div>
+  <div class="foot"><a class="btn main">Save</a></div>
+  
+ </div></div>
+ <div><div class="cap">J · Inbox, when the reader can't tell</div><div class="phone">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><span class="badge">💳 EBL card 5678</span><div class="big" style="margin-top:6px">$20</div>
+   <div class="facts"><span>☁ Cloud service</span><span>📅 3 January</span></div>
+   <div class="qt">Does this card have a dollar limit?</div></div>
+  <div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile "><div class="ri">$</div>Yes, taka and dollar<small>= No change</small></div><div class="tile "><div class="ri">৳</div>No, one limit<small>= No change</small></div></div>
+  <p class="dt">Asked for a card with a dollar purchase when no alert named the currency of the amount left, or when a later alert points to the other kind.</p>
+ </div></div>
+</div>
+
+<h2>Card picture (CC22)</h2>
+<div class="row">
+ <div><div class="cap">C1 · Bank's picture chosen</div><div class="phone short">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Card picture</div><div class="card" style="margin-top:16px">
+   <div class="opt"><div class="tick on">✓</div><div class="thumb brac"></div><div class="tx nm">Bank's picture</div></div>
+   <div class="opt"><div class="tick"></div><div class="thumb drawn faint"></div><div class="tx nm">Drawn card</div></div>
+   <div class="circles faint"><div class="circ"><i style="background:#23395d"></i></div><div class="circ was"><i style="background:#5b3a6e"></i></div><div class="circ"><i style="background:#3a3f44"></i></div><div class="circ"><i style="background:#8a6a1f"></i></div><div class="circ"><i style="background:#4a6b7c"></i></div></div>
+   <div class="opt"><div class="tick"></div><div class="thumb" style="background:var(--line)"><div class="band" style="top:10px;height:10px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/></svg></div></div><div class="tx"><div class="nm">My photo</div><div class="dt">Only on this device</div></div><div class="arrow">›</div></div>
+  </div>
+  <p class="dt sugg">Claude's suggestion: small pictures on the rows. A card with no bank picture has no first row and starts on "Drawn card" (a new rule).</p>
+ </div></div>
+ <div><div class="cap">C2 · Drawn card chosen</div><div class="phone short">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Card picture</div><div class="card" style="margin-top:16px">
+   <div class="opt"><div class="tick"></div><div class="thumb brac faint"></div><div class="tx nm">Bank's picture</div></div>
+   <div class="opt"><div class="tick on">✓</div><div class="thumb drawn"></div><div class="tx nm">Drawn card</div></div>
+   <div class="circles"><div class="circ"><i style="background:#23395d"></i></div><div class="circ sel"><i style="background:#5b3a6e">✓</i></div><div class="circ"><i style="background:#3a3f44"></i></div><div class="circ"><i style="background:#8a6a1f"></i></div><div class="circ"><i style="background:#4a6b7c"></i></div></div>
+   <div class="opt"><div class="tick"></div><div class="thumb" style="background:var(--line)"><div class="band" style="top:10px;height:10px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/></svg></div></div><div class="tx"><div class="nm">My photo</div><div class="dt">Only on this device</div></div><div class="arrow">›</div></div>
+  </div>
+  <div class="dt" style="margin:18px 0 6px">The card page then shows:</div>
+  <div class="pic drawn"><span>BRAC Bank card</span><div class="chip"></div></div>
+  <p class="dt sugg">Claude's suggestion: the card's name on the drawn card.</p>
+ </div></div>
+ <div><div class="cap">K · My photo, after the system picker</div><div class="phone">
+  
+  <div class="qt" style="text-align:left;margin:4px 0 0">Front only. Cover the number.</div>
+  <div class="frame photo"><div class="chip" style="position:absolute;left:24px;top:62px;width:40px;height:30px;border-radius:5px;background:#d8c27a"></div>
+   <div style="position:absolute;left:24px;bottom:18px;color:#fff;font-weight:700">SAMPLE NAME</div>
+   <div class="band" style="top:100px;height:52px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg><span class="grip">⋮⋮</span></div></div>
+  <p class="dt">Drag and pinch the photo to fill the frame. Drag the band onto the number and date. “Cancel” keeps the old picture.</p>
+  <div class="foot pair"><a class="btn main">Use this photo</a><a class="btn second">Cancel</a></div>
+ </div></div>
+ <div><div class="cap">K2 · Card page with the photo</div><div class="phone short">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="pic photo"><div class="chip"></div><div class="band" style="top:48px;height:24px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div></div>
+  <div class="title">You owe on BRAC Bank card</div><div class="big out">৳1,20,000</div>
+  <p class="dt" style="margin-top:16px">Saved only on this device, with the band burned in. The full photo is deleted at once and never uploaded. Another device shows the bank's picture or the drawn card. On the web, only the photo library opens.</p>
+ </div></div>
+</div>
+
+<h2>A charge or payment the reader missed (CC24)</h2>
+<div class="row">
+ <div><div class="cap">H1 · Bank shows less left</div><div class="phone">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><span class="badge">💳 BRAC Bank card</span><div class="big" style="margin-top:6px">৳10,000</div>
+   <div class="facts"><span>▭ ৳3,70,000 left of ৳5,00,000</span><span>🧾 You owe ৳1,20,000</span></div>
+   <div class="qt">Is a charge missing?</div></div>
+  <div class="tiles low" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:8px"><div style="flex:1" class="tile red"><div class="ri">+</div>Add the charge<small>↑ More spending</small></div><div style="flex:1" class="tile "><div class="ri">✎</div>Correct what I owe<small>= No change</small></div><div style="flex:1" class="tile "><div class="ri">▭</div>Correct the limit<small>= No change</small></div></div><div style="display:flex;gap:8px"><div style="flex:1" class="tile "><div class="ri">⊘</div>Stop asking<small>= No change</small></div></div></div>
+  <p class="dt">"Add the charge" opens a new entry with a name and category.</p>
+ </div></div>
+ <div><div class="cap">H2 · Bank shows more left</div><div class="phone">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><span class="badge">💳 BRAC Bank card</span><div class="big" style="margin-top:6px">৳10,000</div>
+   <div class="facts"><span>▭ ৳3,90,000 left of ৳5,00,000</span><span>🧾 You owe ৳1,20,000</span></div>
+   <div class="qt">Is a payment missing?</div></div>
+  <div class="tiles low" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:8px"><div style="flex:1" class="tile "><div class="ri">⇄</div>Add a payment<small>= No change</small></div><div style="flex:1" class="tile green"><div class="ri">↩</div>Add a refund<small>↓ Less spending</small></div><div style="flex:1" class="tile "><div class="ri">✎</div>Correct what I owe<small>= No change</small></div></div><div style="display:flex;gap:8px"><div style="flex:1" class="tile "><div class="ri">▭</div>Correct the limit<small>= No change</small></div><div style="flex:1" class="tile "><div class="ri">⊘</div>Stop asking<small>= No change</small></div></div></div>
+  <p class="dt">"Add a payment" asks "Which one is it?" (the list "Already added" uses today) with money out of own accounts in the 3 days before the first alert that is not counted as spending, then "New payment".</p>
+ </div></div>
+ <div><div class="cap">H3 · Card page while it waits</div><div class="phone short">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div><div class="pic brac"><span>BRAC BANK</span><div class="chip"></div><span class="brand">VISA</span></div>
+  <div class="title">You owe on BRAC Bank card</div><div class="big out">৳1,20,000</div>
+  <div class="pair"><a class="btn main">I paid this</a><a class="btn second">Correct it</a></div><div class="card"><div class="lr first"><div class="ic">?</div><div class="tx"><div class="nm">Is a charge missing?</div><div class="dt">Answer it in Inbox</div></div><div class="dot"></div><div class="arrow">›</div></div></div><div class="card"><div class="lr first"><div class="ic">🧾</div><div class="tx"><div class="nm">Pay by 12 January</div></div><div class="amt out">৳45,300</div></div></div>
+  
+  <div class="card "><div class="head">Limit</div><div class="bar"><i style="width:26%"></i></div><div class="lim"><b>৳3,70,000 left</b><span>of ৳5,00,000</span></div></div>
+ </div></div>
+ <div><div class="cap">When it asks</div><div class="phone short rules">
+  <p>• Only an open one-limit card with a limit, while it owes and is within its limit.</p>
+  <p>• Gap = limit − amount left − what is owed.</p>
+  <p>• The same gap in 2 alerts at least 3 days apart, none within 3 days of a payment or refund.</p>
+  <p>• After "Stop asking", it asks again only when the gap changes, and the Limit card uses the limit minus what is owed (decisions.md).</p>
+ </div></div>
+</div>
+</body></html>
