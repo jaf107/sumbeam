@@ -25,7 +25,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of your card's front for its picture. It stays on this phone, with the number covered.</string>
+	<string>Sumbeam uses the camera to read a new device's QR code, and to take a photo of your card's front, which stays on this phone with the number covered.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo of your card's front for its picture. It stays on this phone, with the number covered.</string>
 	<key>NSFaceIDUsageDescription</key>

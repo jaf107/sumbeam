@@ -9,6 +9,7 @@ import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/unlock_once_page.dart';
 import 'package:sumbeam/sync/add_device.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
+import 'package:sumbeam/sync/scan_page.dart';
 import 'package:sumbeam/app.dart';
 import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/look/looks.dart';
@@ -476,3 +477,27 @@ final withLimitGap = () {
   )!;
   return money.copyWith(questions: [...money.questions, question]);
 }();
+
+/// Stands in for the camera on the scan page, which can't run in tests. [seen] and [problem] act as the camera would.
+class FakeCamera {
+  late ValueChanged<String> seen;
+  late ValueChanged<CameraProblem?> problem;
+
+  Widget call(ValueChanged<String> onSeen, ValueChanged<CameraProblem?> onProblem) {
+    seen = onSeen;
+    problem = onProblem;
+    return const EmptyCamera();
+  }
+}
+
+/// Opens the scan page with [camera].
+Future<void> openScanPage(WidgetTester tester, FakeCamera camera) async {
+  openFullPage(
+    tester.element(find.byType(Navigator).first),
+    ScanPage(onBack: () {}, onRead: (_) {}, camera: camera.call),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Every state of the scan page, as the camera brings them.
+const scanStates = [null, CameraProblem.busy, CameraProblem.refused, CameraProblem.none, null];

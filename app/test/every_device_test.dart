@@ -516,6 +516,17 @@ void main() {
           await _fits(tester, 'Moving your money here, ${shown.runtimeType}');
         }
       });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, scanning a new device’s QR code', (tester) async {
+        await openApp(tester, size: whole);
+        final camera = FakeCamera();
+        await openScanPage(tester, camera);
+        for (final problem in scanStates) {
+          camera.problem(problem);
+          await tester.pumpAndSettle();
+          await _fits(tester, 'Scan the QR code, $problem');
+        }
+      });
     }
   }
 }

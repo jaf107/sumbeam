@@ -197,7 +197,7 @@ class _NewDevicePageState extends State<NewDevicePage> {
     return SetupPage(
       onBack: widget.onBack,
       title: 'Add this $device',
-      text: 'Scan this with the camera of a phone that has Sumbeam',
+      text: 'Scan this from “Add a device” on your other device',
       problem: _problem,
       mayFail: true,
       buttons: [
