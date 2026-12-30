@@ -93,7 +93,7 @@ class Ledger {
 }
 
 /// Matches all of a person's messages again. [answeredAccounts] are the keys of new-account questions that were
-/// answered, and [answeredParts] the entries already asked about as part of a shared payment.
+/// answered, and [answeredParts] the entries already asked about as part of a shared payment. [rates] are the day's rates.
 Ledger ledger(
   List<Message> messages,
   List<AccountRow> accountRows, {
@@ -101,11 +101,12 @@ Ledger ledger(
   Set<String> answeredAccounts = const {},
   Set<String> answeredParts = const {},
   Map<String, String> shops = const {},
+  DayRates rates = const {},
 }) {
   final rows = joinMerged(accountRows);
   final accounts = [for (final r in rows) r.account];
   final named = [for (final m in messages) _withShop(m, banks)];
-  final result = match(named, accounts);
+  final result = match(named, accounts, dayRates: rates);
   _joinPlaces(result.entries, shops);
 
   final known = {for (final a in accounts) a.id};

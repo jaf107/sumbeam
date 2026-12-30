@@ -31,6 +31,8 @@ export interface LedgerInput {
   answeredParts: string[];
   /** The person's category of each shop, by its name in capitals. */
   shops?: Record<string, string>;
+  /** The day's rates, as the `rates` table keeps them (C34). */
+  rates?: { day: string; currency: string; taka: number }[];
 }
 
 /** A typed entry and the read one it is the same payment as. The read one takes over what is in `changed`. */

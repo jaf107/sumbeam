@@ -20,6 +20,9 @@ void main() {
   /// What Google answers when it is asked to end a key. Null is no internet.
   http.Response? google;
 
+  /// The rows of the `rates` table on our server.
+  var rates = <Map<String, Object?>>[];
+
   DeviceCalls device() {
     final kept = KeptWhileOpen();
     final calls = DeviceCalls(
@@ -33,7 +36,16 @@ void main() {
           expect(request.bodyFields, {'token': 'long-google-key'});
           return google ?? (throw http.ClientException('no internet'));
         }
+        final query = request.url.queryParameters;
         final body = switch (request.url.path) {
+          '/rest/v1/rates' =>
+            rates
+                .where(
+                  (r) => !query.containsKey('day') || (r['day']! as String).compareTo(query['day']!.substring(4)) >= 0,
+                )
+                .skip(int.parse(query['offset']!))
+                .take(int.parse(query['limit']!))
+                .toList(),
           '/auth/v1/user' => {'id': '00000000-0000-4000-8000-000000000001'},
           '/functions/v1/gmail/finish' => {'email': 'someone@example.com', 'refreshToken': 'long-google-key'},
           '/functions/v1/gmail/start' => {'url': 'https://accounts.google.com/o'},
@@ -63,6 +75,7 @@ void main() {
 
   setUp(() {
     asked = [];
+    rates = [];
     copy = CopyWhileOpen();
     google = http.Response("", 200);
   });
@@ -78,7 +91,28 @@ void main() {
     expect(again, [
       {'id': row['id'], 'name': 'Cash'},
     ]);
-    expect(asked.where((a) => !a.startsWith('POST /auth') && a != 'GET /auth/v1/user'), isEmpty);
+    // Only sign-in, and the day's rates, which are the same for everyone.
+    expect(
+      asked.where((a) => !a.startsWith('POST /auth') && a != 'GET /auth/v1/user' && a != 'GET /rest/v1/rates'),
+      isEmpty,
+    );
+  });
+
+  test('the day\'s rates are read once a day, page by page, and kept outside sync', () async {
+    rates = [
+      for (var i = 0; i < 1001; i++)
+        {
+          'day': '2026-11-${(i ~/ 40 + 1).toString().padLeft(2, '0')}',
+          'currency': 'C${i % 40}',
+          'taka': 1,
+          'source': 'test',
+        },
+    ];
+    await device().get('/rest/v1/accounts?select=id');
+    expect(asked.where((a) => a == 'GET /rest/v1/rates'), hasLength(2));
+    await device().get('/rest/v1/accounts?select=id');
+    expect(asked.where((a) => a == 'GET /rest/v1/rates'), hasLength(2)); // not again today
+    expect(await device().get('/rest/v1/rates?select=day'), hasLength(1001));
   });
 
   test('a save made of Change objects, as the app sends it, is saved like the server would', () async {

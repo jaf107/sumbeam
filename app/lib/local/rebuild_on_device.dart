@@ -55,6 +55,7 @@ import 'join_typed.dart';
       for (final s in tables['shops'])
         if (s['category_id'] != null) (s['name']! as String).toUpperCase(): s['category_id']! as String,
     },
+    rates: dayRates(tables['rates']),
   );
   final kept = {for (final e in result.entries) e['key']};
   _keepKeys(tables, result.entries, kept);
