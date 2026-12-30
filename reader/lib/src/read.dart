@@ -13,7 +13,7 @@ import 'receipt.dart';
 import 'types.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 11;
+const readerVersion = 12;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -303,17 +303,34 @@ final _noteRow = RegExp(
   multiLine: true,
 );
 
+/// Words in a remark that name an account, a bank or an app, not a purpose.
+final _notPurpose = _anyCase(r'a/c|[*X]{2,}\d|\bbank\b|\bltd\b|\bplc\b|^\s*[a-z]+(?:\.[a-z]+)+\s*$');
+
 String? _findNote(String text) {
+  final row = _noteRow.firstMatch(text)?[1];
+  if (row == null) return null;
   // Long numbers and ids are other people's accounts or references, which are not worth keeping here.
-  final note = _noteRow
-      .firstMatch(text)?[1]
-      ?.replaceAll(RegExp(r'(?:\b\w+:)?[A-Za-z]{0,3}\d[\d-]{4,}'), ' ')
+  String clean(String part) => part
+      .replaceAll(RegExp(r'(?:\b\w+:)?[A-Za-z]{0,3}\d[\d-]{4,}'), ' ')
       .replaceAllMapped(RegExp(r'\s+([,/])'), (m) => m[1]!)
       .replaceAll(RegExp(r'\s{2,}'), ' ')
       .replaceAll(RegExp(r'^[\s,/;:]+|[\s,/;:]+$'), '');
-  return note == null || note.isEmpty ? null : note;
+  // "APP Trans, From A/C NO. ***5244 TO: A/C:***1454, NAME, SAMPLE BANK LTD., BRANCH, due": only the purpose at the end
+  // helps. ponytail: the last part that names no account, bank or app, so a remark with no purpose keeps the branch.
+  final note = _notPurpose.hasMatch(row)
+      ? row.split(',').map(clean).lastWhere((p) => p.isNotEmpty && !_notPurpose.hasMatch(p), orElse: () => '')
+      : clean(row);
+  return note.isEmpty ? null : note;
 }
 
+final _filler = _anyCase(r'^(?:(?:other|another|any|unknown|third[- ]party) banks?\b|(?:n/?a|none|unknown|others?)$)');
+final _cashDeposit = _anyCase(r'cash deposit|deposited in cash|cash (?:has been |was )?deposited|নগদ জমা');
+
+/// A payment service's receipt to the person who paid: "We have received your payment". The bank's own words about a
+/// credit card bill are left alone.
+final _youPaid = _anyCase(
+  r'received your payment|your payment (?:of [^.\n]{0,40}?)?(?:has been |was |is )?(?:received|successful|completed)|thank you for your payment',
+);
 final _qr = _anyCase(r'\b[a-z]?qr\b|scan to pay');
 final _creditWord = _anyCase(
   r'\bcredit(?:ed)?\b(?! ?card)|\breceived\b|\bdeposit(?:ed)?\b|\badd money\b|জমা|ক্যাশ ইন|রিসিভ|গ্রহণ করেছেন|পেয়েছেন',
@@ -336,6 +353,9 @@ final _transferWord = _anyCase(
   if (_toCard.firstMatch(flat) case final m?) {
     final leftABank = _anyCase(r'\bdebited\b').hasMatch(flat);
     return (Kind.cardPayment, leftABank ? Direction.moneyOut : Direction.moneyIn, m);
+  }
+  if (_youPaid.firstMatch(flat) case final m? when !_anyCase(r'credit card').hasMatch(flat)) {
+    return (Kind.spend, Direction.moneyOut, m);
   }
 
   final credit = _creditWord.firstMatch(flat);
@@ -446,7 +466,9 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
     kind = Kind.transferOut;
   }
 
-  final (party, partyPlace) = _findParty(text, flatText, kind) ?? (null, null);
+  var (party, partyPlace) = _findParty(text, flatText, kind) ?? (null, null);
+  // A bank writes "OTHER BANK" where it doesn't know who sent the money. That names nobody.
+  if (party != null && _filler.hasMatch(party)) (party, partyPlace) = (null, null);
   final note = _findNote(text);
   final date = _findDate(flat, receivedAt);
   final card = _cardWord(flat, direction == Direction.moneyOut ? tails.from : tails.to);
@@ -472,6 +494,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
       printedAt: date?.$1,
       ref: _reference.firstMatch(flat)?[1],
       isCard: card != null,
+      fromCash: direction == Direction.moneyIn && _cashDeposit.hasMatch(flat),
       doubts: [
         if (amount.currency == null) 'No currency was stated.',
         if (kind == Kind.spend && party == null && note == null) 'No shop or person was named.',

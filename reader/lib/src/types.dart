@@ -92,6 +92,7 @@ class Reading {
     this.ref,
     this.isCard = false,
     this.isCash = false,
+    this.fromCash = false,
   });
 
   factory Reading.fromJson(Map<String, Object?> json) {
@@ -111,6 +112,7 @@ class Reading {
       ref: json['ref'] as String?,
       isCard: json['isCard'] == true,
       isCash: json['isCash'] == true,
+      fromCash: json['fromCash'] == true,
       doubts: (json['doubts']! as List<Object?>).cast(),
     );
   }
@@ -129,6 +131,7 @@ class Reading {
     'ref': ?ref,
     if (isCard) 'isCard': true,
     if (isCash) 'isCash': true,
+    if (fromCash) 'fromCash': true,
     'doubts': doubts,
   };
 
@@ -157,6 +160,9 @@ class Reading {
 
   /// A receipt that says it was paid in cash.
   final bool isCash;
+
+  /// Cash the person paid into an account, so a move from Cash.
+  final bool fromCash;
 
   /// Reasons a person should check this reading.
   final List<String> doubts;

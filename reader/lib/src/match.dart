@@ -369,6 +369,7 @@ class _Matcher {
     }
 
     if (reading.kind == Kind.cashWithdrawal) to ??= _cash;
+    if (reading.fromCash) from = _cash ?? from;
 
     final own = isOut ? from : to;
     final balance = reading.balance;
