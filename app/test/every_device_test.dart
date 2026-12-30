@@ -384,6 +384,15 @@ void main() {
         await _tapAndLook(tester, 'Close this card');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s limit', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^EBL card,'));
+        await _tapAndLook(tester, RegExp('^Edit this account'));
+        await _tapAndLook(tester, RegExp('^Card limit'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

@@ -31,9 +31,12 @@ const _usualRates = <String, double>{
 
 /// A balance the bank printed in a message.
 class Stated {
-  const Stated(this.money, {required this.account, required this.at, required this.message});
+  const Stated(this.money, {required this.account, required this.at, required this.message, this.named = false});
 
   final Money money;
+
+  /// The message wrote the currency. Only then is a card's amount left sure to be its taka or its dollar part.
+  final bool named;
   final String account;
   final DateTime at;
   final String message;
@@ -43,6 +46,7 @@ class Stated {
     'account': account,
     'at': at.toIso8601String(),
     'message': message,
+    if (named) 'named': true,
   };
 }
 
@@ -397,7 +401,8 @@ class _Matcher {
       note: reading.note,
       messages: [message.id],
       stated: [
-        if (balance != null && own != null && _isMine(own)) Stated(balance, account: own, at: at, message: message.id),
+        if (balance != null && own != null && _isMine(own))
+          Stated(balance, account: own, at: at, message: message.id, named: reading.balanceNamed),
       ],
       clocks: [?_printedClock(reading.printedAt)],
       refs: [?reading.ref],

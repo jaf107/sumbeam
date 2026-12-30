@@ -117,6 +117,14 @@ class SaveAccounts {
             'plain_icon': account.hasPlainIcon,
             'icon_colour': account.iconColour,
           }),
+        if ((old.limit.chosenKind, old.limit.taka, old.limit.dollar) !=
+            (account.limit.chosenKind, account.limit.taka, account.limit.dollar))
+          Change.put('accounts', {
+            'id': _saved.account(account.name),
+            'limit_kind': account.limit.chosenKind?.name,
+            'limit_minor': account.limit.taka,
+            'dollar_limit_minor': account.limit.dollar,
+          }),
         if (old.closedOn != account.closedOn)
           Change.put('accounts', {
             'id': _saved.account(account.name),

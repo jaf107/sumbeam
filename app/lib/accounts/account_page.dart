@@ -24,6 +24,7 @@ import '../shared/split_page.dart';
 import 'close_card.dart';
 import 'correct_amount.dart';
 import 'edit_account.dart';
+import 'limit_card.dart';
 import 'bill_password.dart';
 import 'locked_bill.dart';
 import 'statements_card.dart';
@@ -63,8 +64,12 @@ class _AccountPageState extends State<AccountPage> {
     final picture = account.logo == null ? null : AccountIcon(account, size: 56);
     return DetailPage(
       picture: account.isClosed && picture != null ? greyed(picture) : picture,
-      title: account.isCard && amount != null ? 'You owe on $name' : name,
-      amount: amount == null ? null : showTaka(amount),
+      title: !account.isCard || amount == null
+          ? name
+          : amount < 0
+          ? 'Extra on $name'
+          : 'You owe on $name',
+      amount: amount == null ? null : _amount(account, amount),
       subtitle: _subtitle(account, money.today),
       children: [
         _buttons(context, account),
@@ -84,6 +89,7 @@ class _AccountPageState extends State<AccountPage> {
           ),
         if (account.lockedBillOn != null) LockedBillCard(account),
         if (account.bill case final bill?) _BillCard(account: account, bill: bill),
+        if (account.isCard && !account.isClosed) LimitCard(account),
         if (account.isCard) StatementsCard(account),
         if (money.isHalal && account.isCard) CardInterest(account),
         if (account.isCard && !account.isClosed) AnnualFeeCard(account),
@@ -131,22 +137,20 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
-  String _subtitle(Account account, DateTime today) {
+  /// A card's extra shows without a minus. A dollar part that owes is counted at the last known rate (CC19).
+  String _amount(Account account, int amount) {
+    if (!account.isCard) return showTaka(amount);
+    return '${account.limit.isRough && amount > 0 ? '~' : ''}${showTaka(amount.abs())}';
+  }
+
+  /// A card's bill card says what is due, so the subtitle shows only without one.
+  String? _subtitle(Account account, DateTime today) {
     if (account.closedOn case final day?) return 'Closed ${day.longName}';
     if (account.amount == null) return 'No amount yet, so it’s left out of your total.';
     if (!account.isCard) return account.detail(today);
-    if (account.amount! <= 0) return 'Nothing to pay right now';
-    final bill = account.bill;
-    final now = account.lockedBillOn != null
-        ? 'This month’s bill is locked.'
-        : account.hasSkippedBill
-        ? 'You skipped this month’s bill.'
-        : account.toPay == 0
-        ? 'This month’s bill is done.'
-        : bill == null
-        ? 'This month’s bill isn’t here yet.'
-        : '${showTaka(account.toPay)} is due on ${bill.dueOn.longName}.';
-    return '$now The unused limit is never counted as your money.';
+    if (account.amount! < 0 || account.bill != null || account.lockedBillOn != null) return null;
+    if (account.amount! == 0) return 'Nothing to pay right now';
+    return account.hasSkippedBill ? 'You skipped this month’s bill.' : 'This month’s bill isn’t here yet.';
   }
 
   Widget _buttons(BuildContext context, Account account) {

@@ -110,22 +110,26 @@ class ReadEntries {
   };
 
   /// What to call an entry when no shop or person is named.
-  static String _nameless(Row row, String? toAccount, {required bool isBill}) =>
-      switch ((row.text('kind'), row.textOrNull('label'))) {
-        (_, 'interest') => 'Bank interest',
-        (_, 'halal_profit') => 'Halal profit',
-        (_, 'interest_charged') => 'Card interest',
-        (_, 'interest_given') => 'Interest given away',
-        (_, 'salary') => 'Salary',
-        ('cash_withdrawal', _) => 'Cash withdrawal',
-        ('card_payment', _) => toAccount == null ? 'Card bill' : '$toAccount bill',
-        ('transfer', _) when isBill && toAccount != null => '$toAccount bill',
-        ('transfer', _) => toAccount == null ? 'Move' : 'Move to $toAccount',
-        ('transfer_out', _) => 'Bank transfer',
-        ('refund', _) => 'Refund',
-        ('money_in' || 'transfer_in', _) => 'Money in',
-        _ => 'Payment',
-      };
+  static String _nameless(Row row, String? toAccount, {required bool isBill}) => switch ((
+    row.text('kind'),
+    row.textOrNull('label'),
+  )) {
+    (_, 'interest') => 'Bank interest',
+    (_, 'halal_profit') => 'Halal profit',
+    (_, 'interest_charged') => 'Card interest',
+    (_, 'interest_given') => 'Interest given away',
+    (_, 'salary') => 'Salary',
+    ('cash_withdrawal', _) => 'Cash withdrawal',
+    ('card_payment', _) => toAccount == null ? 'Card bill' : '$toAccount bill',
+    // Taka moved into the same card's dollar part (CC20).
+    ('transfer', _) when row['from_account'] != null && row['from_account'] == row['to_account'] => 'To dollar part',
+    ('transfer', _) when isBill && toAccount != null => '$toAccount bill',
+    ('transfer', _) => toAccount == null ? 'Move' : 'Move to $toAccount',
+    ('transfer_out', _) => 'Bank transfer',
+    ('refund', _) => 'Refund',
+    ('money_in' || 'transfer_in', _) => 'Money in',
+    _ => 'Payment',
+  };
 
   EntrySource _sourceOf(Row row) {
     if (row.yes('already_counted')) return EntrySource.noMessage;

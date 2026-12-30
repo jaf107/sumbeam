@@ -145,7 +145,9 @@ void main() {
     await openApp(tester);
     await openAccounts(tester);
     await tap(tester, RegExp('^BRAC card,'));
-    expect(find.textContaining('due on 5 January'), findsOneWidget);
+    // The bill card says when it is due, so the subtitle doesn't (CC21). The Limit card shows what is left.
+    expect(find.textContaining('due on 5 January'), findsNothing);
+    expect(words('৳181,360 left'), findsOneWidget);
     await tap(tester, 'I paid this');
     await tester.tap(button('BRAC Bank'));
     await tester.pumpAndSettle();

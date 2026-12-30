@@ -15,7 +15,7 @@ import 'types.dart';
 part 'statement.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 14;
+const readerVersion = 15;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -120,12 +120,15 @@ _Role _roleOf(String context) {
 }
 
 class _Found {
-  _Found(this.role, this.minor, this.currency, this.place);
+  _Found(this.role, this.minor, this.currency, this.place, {this.named = true});
 
   final _Role role;
   final int minor;
   final String? currency;
   final Place place;
+
+  /// The message wrote the currency next to the amount. A bare balance is taken as taka, which may be wrong.
+  final bool named;
 
   Money get money => Money(minor, currency ?? _home);
 }
@@ -157,7 +160,7 @@ List<_Found> _findMoney(String text, Flat flatText) {
         : role == _Role.balance
         ? _home
         : stated;
-    rows.add(_Found(role, toMinor(m[3]!), currency, afterLabel(m)));
+    rows.add(_Found(role, toMinor(m[3]!), currency, afterLabel(m), named: written != null));
   }
   if (rows.any((r) => r.role == _Role.amount)) return rows;
 
@@ -507,6 +510,7 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
       direction: direction,
       amount: amount.money,
       balance: balance?.money,
+      balanceNamed: balance?.named ?? false,
       fee: money.where((m) => m.role == _Role.fee && m.minor > 0).firstOrNull?.money,
       fromTail: tails.from,
       toTail: tails.to,

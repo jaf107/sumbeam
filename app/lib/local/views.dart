@@ -31,6 +31,7 @@ List<Row> shownEntries(DeviceTables tables) {
           'was_expected': c?['was_expected'] ?? false,
           'key': e['key'],
           'already_counted': e['already_counted'],
+          'card_left': e['card_left'],
           // An amount the person typed is exact.
           'taka_is_rough': e['taka_is_rough'] == true && !changed.contains('taka_minor'),
         };

@@ -261,4 +261,57 @@ void main() {
     ], rows);
     expect(dayKnown.questions.where((q) => q['type'] == 'bill_due'), isEmpty);
   });
+
+  group('a card’s amount left and how its limit works (CC19, CC21)', () {
+    Ledger read(String balance, {String? kind}) => ledger(
+      [cardPurchase('2026-12-08T10:00:00Z', 'CLOUD SERVICE', '20.00', '08/12/26, 04:00:00 PM', balance, 'USD')],
+      [for (final r in rows) r.account.id == 'card' ? AccountRow(r.account, limitKind: kind) : r],
+    );
+    List<Object?> asked(Ledger l) => [for (final q in l.questions) q['type']];
+
+    test('an amount left in dollars is kept, with its currency, and shows two parts without asking', () {
+      final result = read('USD 915.00');
+      expect(result.entries.single['card_left'], [
+        {'account': 'card', 'minor': 91500, 'currency': 'USD', 'named': true},
+      ]);
+      expect(asked(result), isNot(contains('limit_kind')));
+      expect(guessedLimitKind(result.entries, 'card'), 'parts');
+    });
+
+    test('a bare amount left can’t say which part it is, so the Inbox asks', () {
+      final result = read('95,000.00');
+      expect((result.entries.single['card_left']! as List).single, isNot(contains('named')));
+      expect(result.questions.singleWhere((q) => q['type'] == 'limit_kind')['key'], 'limit_kind:card');
+    });
+
+    test('a reading saved before the currency was noted, whose text is gone, still counts and only asks', () {
+      final fresh = cardPurchase(
+        '2026-12-08T10:00:00Z',
+        'CLOUD SERVICE',
+        '20.00',
+        '08/12/26, 04:00:00 PM',
+        'USD 915.00',
+        'USD',
+      );
+      final saved = (fresh.result.toJson()['reading']! as Map<String, Object?>)..remove('balanceNamed');
+      final old = Message.fromJson({
+        'id': fresh.id,
+        'channel': fresh.channel,
+        'sender': fresh.sender,
+        'receivedAt': fresh.receivedAt.toIso8601String(),
+        'result': {...fresh.result.toJson(), 'reading': saved},
+      });
+      final result = ledger([old], rows);
+      expect((result.entries.single['card_left']! as List).single, isNot(contains('named')));
+      expect(guessedLimitKind(result.entries, 'card'), isNull);
+      expect([for (final q in result.questions) q['type']], contains('limit_kind'));
+    });
+
+    test('the person’s choice wins, and a later alert that disagrees asks once more', () {
+      expect(asked(read('95,000.00', kind: 'one')), isNot(contains('limit_kind')));
+      expect(asked(read('USD 915.00', kind: 'parts')), isNot(contains('limit_kind')));
+      final disagrees = read('USD 915.00', kind: 'one').questions.singleWhere((q) => q['type'] == 'limit_kind');
+      expect(disagrees['key'], startsWith('limit_kind:card:'));
+    });
+  });
 }

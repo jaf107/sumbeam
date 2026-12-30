@@ -134,6 +134,7 @@ const columns = <String, Map<String, String?>>{
     'label': null,
     'already_counted': 'false',
     'taka_is_rough': 'false',
+    'card_left': null,
   },
   'entry_categories': {
     'user_id': 'person',

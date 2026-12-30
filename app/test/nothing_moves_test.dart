@@ -188,6 +188,23 @@ void main() {
     expect(find.text('20 December'), findsOneWidget);
   });
 
+  _onEveryWindow('choosing how a card’s limit works moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await tap(tester, RegExp('^EBL card,'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    await tap(tester, RegExp('^Card limit'));
+    final all = {
+      'the kinds': _segments,
+      'the taka box': find.bySemanticsLabel('Taka limit'),
+      'the button': find.byWidgetPredicate((w) => w is BigButton && w.name == 'Save'),
+    };
+    for (final kind in ['One limit', 'Taka and dollar', 'One limit']) {
+      await _staysPut(tester, kind, () => _press(tester, kind), all);
+    }
+  });
+
   _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await openWayBack(tester);
