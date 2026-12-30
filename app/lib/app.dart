@@ -8,6 +8,7 @@ import 'activity/activity_screen.dart';
 import 'entries/add_entry.dart';
 import 'home/home_screen.dart';
 import 'inbox/inbox_screen.dart';
+import 'accounts/card_photos.dart';
 import 'lock/kept_on_phone.dart';
 import 'lock/lock.dart';
 import 'lock/lock_screen.dart';
@@ -82,6 +83,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late final _kept = widget.kept ?? KeptWhileOpen();
   late final _lock = widget.lock ?? Lock(_kept);
   late final _setup = SetupMemory(_kept);
+  late final _photos = CardPhotos(_kept);
   late final AppLifecycleListener _comesAndGoes;
   KeepReminders? _reminders;
   final _pages = GlobalKey<NavigatorState>();
@@ -210,27 +212,30 @@ class _SumbeamAppState extends State<SumbeamApp> {
         onSignedOut: _signedOut,
         child: LockScope(
           lock: _lock,
-          child: MoneyScope(
-            store: _store,
-            // Draws again after a change, because the change may be a new theme.
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_store, _lock]),
-              child: page,
-              builder: (_, page) => LookScope(
-                look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
-                child: RoomScope(
-                  // The setup is one page at a time, however wide the window is.
-                  room: _isSignedIn ? Room.forWindow(MediaQuery.sizeOf(context)) : Room.phone,
-                  isComputer: widget.device == DeviceKind.computer,
-                  child: Stack(
-                    children: [
-                      // Behind the lock nothing is drawn or read out, but the open page stays as it was.
-                      Offstage(
-                        offstage: _lock.isLocked,
-                        child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
-                      ),
-                      if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
-                    ],
+          child: CardPhotosScope(
+            photos: _photos,
+            child: MoneyScope(
+              store: _store,
+              // Draws again after a change, because the change may be a new theme.
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_store, _lock]),
+                child: page,
+                builder: (_, page) => LookScope(
+                  look: _look(_store.now.settings, phoneIsDark: phoneIsDark),
+                  child: RoomScope(
+                    // The setup is one page at a time, however wide the window is.
+                    room: _isSignedIn ? Room.forWindow(MediaQuery.sizeOf(context)) : Room.phone,
+                    isComputer: widget.device == DeviceKind.computer,
+                    child: Stack(
+                      children: [
+                        // Behind the lock nothing is drawn or read out, but the open page stays as it was.
+                        Offstage(
+                          offstage: _lock.isLocked,
+                          child: ExcludeFocus(excluding: _lock.isLocked, child: page!),
+                        ),
+                        if (_lock.isLocked) LockScreen(lock: _lock, onTooMany: _tooManyTries),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -18,8 +18,8 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
     const banks = await bankNames(tx, userId);
     await nameAccounts(tx, userId, banks);
     const iso = (at: Date | string | null) => (at === null ? null : new Date(at).toISOString());
-    const accounts = (await tx.query<{ id: string; name: string; type: string; tails: string[]; senders: string[]; aliases: string[]; merged_into: string | null; gone_at: Date | string | null; closed_at: Date | string | null }>(
-      `select id, name, type, tails, senders, aliases, merged_into,
+    const accounts = (await tx.query<{ id: string; name: string; type: string; tails: string[]; senders: string[]; aliases: string[]; merged_into: string | null; gone_at: Date | string | null; closed_at: Date | string | null; limit_kind: string | null }>(
+      `select id, name, type, tails, senders, aliases, merged_into, limit_kind,
          case when status not in ('open', 'closed') then coalesce(status_at, created_at) end as gone_at,
          case when status = 'closed' then coalesce(status_at, created_at) end as closed_at
        from public.accounts where user_id = $1 order by created_at, id`, [userId])).map((a) => ({ ...a, gone_at: iso(a.gone_at), closed_at: iso(a.closed_at) }));
@@ -50,13 +50,13 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
 
     // All in one go: the server has two seconds of computing time, and a question for each entry would use them up.
     const saved = await tx.query<{ id: string; key: string }>(
-      `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, taka_is_rough, happened_at, arrived_at, party, note)
-       select $1, e.key, e.kind, e.from_account, e.to_account, e.outside_tail, e.amount_minor, e.currency, e.taka_minor, e.taka_is_rough, e.happened_at, e.arrived_at, e.party, e.note
+      `insert into public.entries (user_id, key, kind, from_account, to_account, outside_tail, amount_minor, currency, taka_minor, taka_is_rough, happened_at, arrived_at, party, note, card_left)
+       select $1, e.key, e.kind, e.from_account, e.to_account, e.outside_tail, e.amount_minor, e.currency, e.taka_minor, e.taka_is_rough, e.happened_at, e.arrived_at, e.party, e.note, e.card_left
        from jsonb_to_recordset($2::text::jsonb) as e(key uuid, kind text, from_account uuid, to_account uuid, outside_tail text,
-         amount_minor bigint, currency text, taka_minor bigint, taka_is_rough boolean, happened_at timestamptz, arrived_at timestamptz, party text, note text)
+         amount_minor bigint, currency text, taka_minor bigint, taka_is_rough boolean, happened_at timestamptz, arrived_at timestamptz, party text, note text, card_left jsonb)
        on conflict (user_id, key) do update set kind = excluded.kind, from_account = excluded.from_account, to_account = excluded.to_account,
          outside_tail = excluded.outside_tail, amount_minor = excluded.amount_minor, currency = excluded.currency, taka_minor = excluded.taka_minor, taka_is_rough = excluded.taka_is_rough,
-         happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note
+         happened_at = excluded.happened_at, arrived_at = excluded.arrived_at, party = excluded.party, note = excluded.note, card_left = excluded.card_left
        returning id, key`,
       [userId, JSON.stringify(entries)]);
     const rowOf = new Map(saved.map((row) => [row.key, row.id]));

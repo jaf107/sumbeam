@@ -3,18 +3,20 @@
 library;
 
 import 'account_names.dart';
+import 'limit_kind.dart';
 import 'match.dart';
 import 'types.dart';
 
 /// An account as it is saved: what the matcher needs, and whether it was merged into another or removed.
 class AccountRow {
-  const AccountRow(this.account, {this.mergedInto, this.goneAt, this.closedAt});
+  const AccountRow(this.account, {this.mergedInto, this.goneAt, this.closedAt, this.limitKind});
 
   factory AccountRow.fromJson(Map<String, Object?> json) => AccountRow(
     Account.fromJson(json),
     mergedInto: json['merged_into'] as String?,
     goneAt: _time(json['gone_at']),
     closedAt: _time(json['closed_at']),
+    limitKind: json['limit_kind'] as String?,
   );
 
   final Account account;
@@ -25,6 +27,9 @@ class AccountRow {
 
   /// When the person closed this card. Everything on it keeps counting (CC23).
   final DateTime? closedAt;
+
+  /// How the person says this card's limit works: "one" or "parts". Null until they say (CC19).
+  final String? limitKind;
 
   static DateTime? _time(Object? at) => at == null ? null : DateTime.parse(at as String).toUtc();
 }
@@ -62,6 +67,7 @@ List<AccountRow> joinMerged(List<AccountRow> rows) {
           ),
           goneAt: row.goneAt,
           closedAt: row.closedAt,
+          limitKind: row.limitKind,
         );
       }(),
   ];
@@ -143,12 +149,17 @@ Ledger ledger(
         !onKnown.contains(e) &&
         !(byId[e.id]!.result is Understood && (byId[e.id]!.result as Understood).reading.isCash),
   );
+  final saved = [for (final e in entries) _row(e, known, cards, byId)];
   final questions = [
     for (final q in _stillShared(result.questions, answeredParts))
       if (_about(q).every(kept.contains) && !isAboutGone(q))
         {'key': _questionKey(q), 'type': q.type, 'detail': q.toJson(), 'about': _about(q)},
     ..._newAccounts(unknown, byId, answeredAccounts, banks, _cardsBySender(entries, byId, accounts)),
     ..._closedCards(entries, rows, byId),
+    ...limitKindQuestions(saved, {
+      for (final r in rows)
+        if (r.account.type == 'card' && r.closedAt == null && r.goneAt == null) r.account.id: r.limitKind,
+    }),
     for (final i in result.ignored.where((i) => i.unclear))
       {
         'key': 'unclear:${i.message}',
@@ -157,7 +168,7 @@ Ledger ledger(
       },
   ];
   final bills = _bills(named, accounts, gone);
-  return Ledger._([for (final e in entries) _row(e, known, byId)], balances, [...questions, ..._dueDays(bills)], bills);
+  return Ledger._(saved, balances, [...questions, ..._dueDays(bills)], bills);
 }
 
 /// Asks once each time a card is closed, about the first purchase that arrives on it after that (CC23). The key holds
@@ -240,9 +251,14 @@ List<Map<String, Object?>> _bills(List<Message> messages, List<Account> accounts
   return rows.values.toList();
 }
 
-Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId) {
+Map<String, Object?> _row(Entry e, Set<String> known, Set<String> cards, Map<String, Message> byId) {
   String? own(String? id) => id != null && known.contains(id) ? id : null;
   final outside = [e.from, e.to].whereType<String>().where((id) => id.startsWith('ext:')).firstOrNull;
+  final left = [
+    for (final s in e.stated)
+      if (cards.contains(s.account))
+        {'account': s.account, 'minor': s.money.minor, 'currency': s.money.currency, if (s.named) 'named': true},
+  ];
   return {
     'key': e.id,
     'kind': e.kind.code,
@@ -257,6 +273,8 @@ Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId)
     'arrived_at': e.arrivedAt?.toIso8601String(),
     'party': e.party,
     'note': e.note,
+    // What a card's bank said is left after this payment, for the card's page (CC21). Never money the person has.
+    'card_left': left.isEmpty ? null : left,
     'messages': [
       for (final id in e.messages) {'message': id, 'tails': _tailsIn(byId[id]!)},
     ],

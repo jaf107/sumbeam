@@ -1,6 +1,7 @@
 import '../look/icons.dart';
 import '../look/tone.dart';
 import 'account.dart';
+import 'card_limit.dart';
 import 'entry.dart';
 import 'expected.dart';
 import 'investment.dart';
@@ -217,6 +218,10 @@ enum Needs {
 
   /// The day of the month a card's bill is due. [Answer.billOf] names the card.
   dueDay,
+
+  /// What [Answer.account], a card, owes, typed on "Correct it". Then its limit, on "Card limit" (CC24).
+  owed,
+  limit,
 }
 
 /// What an answer does to the totals.
@@ -258,6 +263,10 @@ class Answer {
     this.countedIn,
     this.sameAs,
     this.opens,
+    this.limitOf,
+    this.limitKind,
+    this.isMissing = false,
+    this.stopsAsking = false,
   });
 
   final String name;
@@ -314,6 +323,16 @@ class Answer {
   /// The closed card this answer opens again.
   final String? opens;
 
+  /// The card whose limit this answer says works as [limitKind] (CC19).
+  final String? limitOf;
+  final LimitKind? limitKind;
+
+  /// [adds] was in no amount yet, so every account it touches moves (CC24).
+  final bool isMissing;
+
+  /// The question isn't asked again until it changes. Its id is kept in the settings.
+  final bool stopsAsking;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -324,6 +343,7 @@ class Answer {
     List<Answer>? options,
     Needs needs = Needs.nothing,
     String? opens,
+    String? limitOf,
   }) => Answer(
     name,
     icon: icon,
@@ -348,6 +368,10 @@ class Answer {
     sameAs: sameAs,
     countedIn: countedIn,
     opens: opens ?? this.opens,
+    limitOf: limitOf ?? this.limitOf,
+    limitKind: limitKind,
+    isMissing: isMissing,
+    stopsAsking: stopsAsking,
   );
 
   Answer calling(String old, String name) => _copy(
@@ -356,6 +380,7 @@ class Answer {
     options: [for (final option in options) option.calling(old, name)],
     needs: needs,
     opens: opens == old ? name : null,
+    limitOf: limitOf == old ? name : null,
   );
 
   Answer withDueOn(DateTime day) => Answer(name, icon: icon, tone: tone, done: done, billOf: billOf, dueOn: day);
@@ -463,9 +488,13 @@ class GivenAnswer {
     this.bill,
     this.into,
     this.closedOn,
+    this.limit,
   });
 
   final Answer answer;
+
+  /// The card's limit as it was, when the answer said how it works.
+  final CardLimit? limit;
 
   /// The day the card was closed, when the answer opened it again.
   final DateTime? closedOn;

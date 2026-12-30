@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/load_tables.dart';
+import '../local/device_calls.dart';
 import '../loading/read_money.dart';
 import '../loading/rows.dart';
 import '../money/changes.dart';
@@ -34,6 +35,10 @@ class MoneyKeeper {
 
   final ServerCalls _calls;
   final PhoneCopy _copy;
+
+  /// A build that keeps everything here has its own names. On the move day it replaces the server's build in the same
+  /// browser or phone, and must never show or send again what that build kept (docs/live-system.md, step 4).
+  late final _names = _calls is DeviceCalls ? 'device-' : '';
 
   /// Lets the server look into Gmail. It calls [onSome] whenever it found something and there is more to read.
   final Future<EmailsRead> Function({Future<void> Function()? onSome}) _readNewEmails;
@@ -95,10 +100,10 @@ class MoneyKeeper {
 
   /// What this phone kept, so that Sumbeam opens at once. Null when there is nothing.
   Future<MyMoney?> readCopy() async {
-    final kept = await _copy.read('money');
+    final kept = await _copy.read('${_names}money');
     if (kept == null) return null;
     final money = _take(Tables.fromKept(jsonDecode(kept) as Row));
-    final waiting = await _copy.read('waiting');
+    final waiting = await _copy.read('${_names}waiting');
     if (waiting != null) {
       for (final MapEntry(key: id, value: entry) in (jsonDecode(waiting) as Row).entries) {
         _waiting[id] = entry == null ? null : EntryText.fromKept(entry as Row);
@@ -368,9 +373,10 @@ class MoneyKeeper {
 
   // On this phone
 
-  void _keep(Tables tables) => _write('money', () => jsonEncode(tables.toKept()));
+  void _keep(Tables tables) => _write('${_names}money', () => jsonEncode(tables.toKept()));
 
-  void _keepWaiting() => _write('waiting', () => jsonEncode(_waiting.map((id, e) => MapEntry(id, e?.toKept()))));
+  void _keepWaiting() =>
+      _write('${_names}waiting', () => jsonEncode(_waiting.map((id, e) => MapEntry(id, e?.toKept()))));
 
   void _write(String name, String Function() text) {
     _writing = _writing.then((_) async {

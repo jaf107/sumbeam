@@ -264,6 +264,16 @@ class DeviceCalls extends ServerCalls {
     return arrived;
   }
 
+  /// True when this person's data comes from elsewhere, so this device must not start it anew: our server keeps it until
+  /// the one-time move and step 5 (docs/live-system.md), or another device syncs it.
+  Future<bool> dataWaits() async {
+    final found = await Future.wait([
+      super.get('/rest/v1/accounts?select=id&limit=1'),
+      super.get('/rest/v1/locked_keys?select=key_check'),
+    ]);
+    return found.any((rows) => (rows! as List).isNotEmpty);
+  }
+
   /// For [DeviceGmail], which asks the server only to swap the Google key.
   Future<Object?> askServer(String path, Object body) => super.post(path, body);
 }

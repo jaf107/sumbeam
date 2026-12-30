@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/accounts/my_photo_page.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/sync/hand_over.dart';
 import 'package:sumbeam/sync/add_device.dart';
@@ -382,6 +383,40 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, RegExp('^BRAC card,'));
         await _tapAndLook(tester, 'Close this card');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s limit', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^EBL card,'));
+        await _tapAndLook(tester, RegExp('^Edit this account'));
+        await _tapAndLook(tester, RegExp('^Card limit'));
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s picture and my photo', (tester) async {
+        await openApp(tester, size: whole);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^BRAC card,'));
+        await _tapAndLook(tester, 'Card picture');
+        await _tapAndLook(tester, 'Drawn card');
+        final photo = (await tester.runAsync(() => inventedPhoto(const Size(800, 600))))!;
+        openFullPage(tester.element(find.text('Drawn card')), MyPhotoPage('BRAC card', photo: photo));
+        for (var i = 0; i < 3; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        await _fits(tester, 'on My photo');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s limit that doesn’t add up', (tester) async {
+        await openApp(tester, size: whole, data: withLimitGap);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^BRAC card,'));
+        await _tapAndLook(tester, RegExp('^Is a charge missing'));
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {

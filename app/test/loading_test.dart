@@ -88,6 +88,8 @@ void main() {
     }
     expect(_one({..._entry('a', 'transfer', from: 'bank', to: 'card'), 'party': null}).name, 'Card bill');
     expect(_one({..._entry('a', 'transfer', from: 'card', to: 'bank'), 'party': null}).name, 'Move to Bank');
+    // Taka moved into the same card's dollar part (CC20).
+    expect(_one({..._entry('a', 'transfer', from: 'card', to: 'card'), 'party': null}).name, 'To dollar part');
     expect(_one(_entry('a', 'money_in', to: 'bank')).kind, EntryKind.income);
     expect(_one(_entry('a', 'spend', from: 'card')).kind, EntryKind.spent);
   });

@@ -1,6 +1,8 @@
 import '../look/icons.dart';
 import '../look/logos.dart';
 import 'card_fee.dart';
+import 'card_limit.dart';
+import 'card_picture.dart';
 import 'days.dart';
 import 'taka.dart';
 
@@ -41,6 +43,8 @@ class Account {
     this.hasPlainIcon = false,
     this.iconColour,
     this.closedOn,
+    this.limit = CardLimit.none,
+    this.picture = CardPicture.none,
   });
 
   final String name;
@@ -150,6 +154,14 @@ class Account {
 
   bool get isClosed => closedOn != null;
 
+  /// A card's limit and what is left of it (CC19, CC21). Never money the person has.
+  final CardLimit limit;
+
+  Account withLimit(CardLimit limit) => copyWith(limit: limit);
+
+  /// The picture the person chose for a card (CC22).
+  final CardPicture picture;
+
   /// A closed card that owes nothing. It leaves "You owe" for the "Closed cards" page.
   bool get isDone => isClosed && (amount ?? 0) == 0;
 
@@ -175,6 +187,8 @@ class Account {
     hasPlainIcon: hasPlainIcon,
     iconColour: iconColour,
     closedOn: day,
+    limit: limit,
+    picture: picture,
   );
 
   /// Found in the person's emails or SMS, not typed by them.
@@ -202,6 +216,8 @@ class Account {
     List<Account>? merged,
     bool? hasPlainIcon,
     int? iconColour,
+    CardLimit? limit,
+    CardPicture? picture,
   }) => Account(
     name: name ?? this.name,
     key: key ?? this.key,
@@ -223,6 +239,8 @@ class Account {
     hasPlainIcon: hasPlainIcon ?? this.hasPlainIcon,
     iconColour: iconColour ?? this.iconColour,
     closedOn: closedOn,
+    limit: limit ?? this.limit,
+    picture: picture ?? this.picture,
   );
 
   Account withFee(CardFee? fee) =>
@@ -251,6 +269,8 @@ class Account {
           hasPlainIcon: hasPlainIcon,
           iconColour: iconColour,
           closedOn: closedOn,
+          limit: kind == AccountKind.card ? limit : CardLimit.none,
+          picture: kind == AccountKind.card ? picture : CardPicture.none,
         );
 
   /// Only a card has these. What is left out becomes empty.
@@ -276,6 +296,8 @@ class Account {
         hasPlainIcon: hasPlainIcon,
         iconColour: iconColour,
         closedOn: closedOn,
+        limit: limit,
+        picture: picture,
       );
 
   /// The line under the account's name in a list. What a card's bill needs comes before how many emails there were.

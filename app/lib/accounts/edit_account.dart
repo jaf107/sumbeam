@@ -5,6 +5,8 @@ import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/account.dart';
+import '../money/card_picture.dart';
+import '../money/card_limit.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/taka.dart';
@@ -17,6 +19,10 @@ import '../shared/small_parts.dart';
 import '../shared/tap_area.dart';
 import '../shared/typing_page.dart';
 import '../why/why_page.dart';
+import 'card_face.dart';
+import 'card_limit_page.dart';
+import 'card_photos.dart';
+import 'card_picture_page.dart';
 import 'known_names.dart';
 import 'name_picker.dart';
 
@@ -55,6 +61,15 @@ class _EditAccountState extends State<EditAccount> {
       );
     }
     Navigator.pop(context);
+  }
+
+  /// "৳5,00,000", "৳3,80,000 and $1,000", or "Not typed".
+  static String _limitText(CardLimit? limit) {
+    final parts = [
+      if (limit?.taka case final taka?) showTaka(taka),
+      if (limit?.dollar case final dollar?) showDollars(dollar),
+    ];
+    return parts.isEmpty ? 'Not typed' : parts.join(' and ');
   }
 
   void _askToMerge(List<Account> others) => showSheet(
@@ -190,6 +205,38 @@ class _EditAccountState extends State<EditAccount> {
             ),
           ],
         ),
+        if (_account.isCard)
+          // Faint while another kind is chosen, so nothing below moves.
+          Opacity(
+            opacity: _kind == AccountKind.card ? 1 : 0.4,
+            child: IgnorePointer(
+              ignoring: _kind != AccountKind.card,
+              child: ListCard(
+                children: [
+                  ListRow(
+                    icon: AppIcon.card,
+                    name: 'Card limit',
+                    detail: _limitText(MoneyScope.of(context).now.accountCalled(_account.name)?.limit),
+                    hasLine: false,
+                    hasArrow: true,
+                    onTap: () => openFullPage(context, CardLimitPage(_account.name)),
+                  ),
+                  if (MoneyScope.of(context).now.accountCalled(_account.name) case final card?)
+                    ListRow(
+                      picture: SizedBox(width: 38, child: Center(child: CardFace(card, width: 38))),
+                      name: 'Card picture',
+                      detail: switch (shownPicture(card, hasPhoto: CardPhotosScope.of(context).of(card) != null)) {
+                        PictureKind.bank => 'Bank’s picture',
+                        PictureKind.drawn => 'Drawn card',
+                        PictureKind.photo => 'My photo',
+                      },
+                      hasArrow: true,
+                      onTap: () => openPage(context, CardPicturePage(_account.name)),
+                    ),
+                ],
+              ),
+            ),
+          ),
         if (others.isNotEmpty)
           ListCard(
             children: [

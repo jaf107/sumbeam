@@ -27,6 +27,7 @@ class TextBox extends StatelessWidget {
     this.lines = 1,
     this.onDone,
     this.isSecret = false,
+    this.focus,
   });
 
   /// An iPhone zooms the whole page in when typed text is smaller than this, and doesn't zoom out again.
@@ -65,6 +66,9 @@ class TextBox extends StatelessWidget {
   /// Shows dots instead of what is typed, such as for a passcode.
   final bool isSecret;
 
+  /// For a page that puts the cursor here itself.
+  final FocusNode? focus;
+
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
@@ -83,6 +87,7 @@ class TextBox extends StatelessWidget {
                 type: MaterialType.transparency,
                 child: TextField(
                   controller: controller,
+                  focusNode: focus,
                   autofocus: startsOpen,
                   keyboardType: typing ?? (lines > 1 ? TextInputType.multiline : null),
                   autofillHints: fillsIn == null ? null : [fillsIn!],

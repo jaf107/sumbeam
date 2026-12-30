@@ -188,6 +188,43 @@ void main() {
     expect(find.text('20 December'), findsOneWidget);
   });
 
+  _onEveryWindow('choosing how a card’s limit works moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await tap(tester, RegExp('^EBL card,'));
+    await scrollTo(tester, button(RegExp('^Edit this account')));
+    await tap(tester, RegExp('^Edit this account'));
+    await tap(tester, RegExp('^Card limit'));
+    final all = {
+      'the kinds': _segments,
+      'the taka box': find.bySemanticsLabel('Taka limit'),
+      'the button': find.byWidgetPredicate((w) => w is BigButton && w.name == 'Save'),
+    };
+    for (final kind in ['One limit', 'Taka and dollar', 'One limit']) {
+      await _staysPut(tester, kind, () => _press(tester, kind), all);
+    }
+  });
+
+  _onEveryWindow('choosing a card’s picture moves nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Accounts');
+    await tap(tester, RegExp('^BRAC card,'));
+    await tap(tester, 'Card picture');
+    final all = {
+      'the bank row': find.text('Bank’s picture'),
+      'the drawn row': find.text('Drawn card'),
+      'the colours': find.bySemanticsLabel('Blue card'),
+      'the photo row': find.text('My photo'),
+    };
+    for (final (what, label) in [
+      ('Drawn card', 'Drawn card'),
+      ('a colour', 'Gold card'),
+      ('Bank’s picture', 'Bank’s picture'),
+    ]) {
+      await _staysPut(tester, what, () => _press(tester, label), all);
+    }
+  });
+
   _onEveryWindow('picking a way back in moves nothing', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text);
     await openWayBack(tester);

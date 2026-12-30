@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +15,10 @@ import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/look/words.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
+import 'package:sumbeam/loading/limit_gap_question.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/card_limit.dart';
+import 'package:sumbeam/money/changes.dart';
 import 'package:sumbeam/money/expected.dart';
 import 'package:sumbeam/money/monthly_bill.dart';
 import 'package:sumbeam/money/days.dart';
@@ -442,3 +447,32 @@ final withClosedCard = december.copyWith(
     Account(name: 'Old card', kind: AccountKind.card, amount: 0, closedOn: day(2026, 3, 2)),
   ],
 );
+
+/// A plain photo, as the picker would give it.
+Future<Uint8List> inventedPhoto(Size size) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(Offset.zero & size, ui.Paint()..color = const Color(0xff336699));
+  final image = await recorder.endRecording().toImage(size.width.toInt(), size.height.toInt());
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  return png!.buffer.asUint8List();
+}
+
+/// The BRAC card's bank says ৳5,000 less is left than the app counts, in two alerts days apart (CC24).
+final withLimitGap = () {
+  final card = december.accountCalled('BRAC card')!;
+  final limit = CardLimit(
+    kind: LimitKind.one,
+    isChosen: true,
+    taka: card.limit.taka,
+    takaLeft: card.limit.taka! - card.amount! - 500000,
+    steadySince: DateTime.utc(2026, 12, 20),
+  );
+  final money = december.withLimit(card.name, limit);
+  final question = limitGapQuestion(
+    money.accountCalled(card.name)!,
+    entries: money.entries,
+    accounts: money.accounts,
+    iconOf: (_) => AppIcon.card,
+  )!;
+  return money.copyWith(questions: [...money.questions, question]);
+}();
