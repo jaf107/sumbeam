@@ -7,6 +7,8 @@ import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/kept/phone_copy_kind.dart';
 import 'package:sumbeam/local/device_calls.dart';
 import 'package:sumbeam/lock/kept_on_phone.dart';
+import 'package:sumbeam/money/money_store.dart';
+import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/server/real_server.dart';
 import 'package:sumbeam/server/server_calls.dart';
 
@@ -30,9 +32,9 @@ void main() {
     return http.Response(jsonEncode(body ?? {'error': 'not_found'}), body == null ? 404 : 200);
   });
 
-  RealServer server({required bool onDevice}) {
+  RealServer server({required bool onDevice, CopyWhileOpen? copy}) {
     final kept = KeptWhileOpen()..write('sign-in', 'long');
-    final copy = CopyWhileOpen();
+    copy ??= CopyWhileOpen();
     final (address, key) = ('https://example.supabase.co', 'public');
     final calls = onDevice
         ? DeviceCalls(address: address, publicKey: key, kept: kept, copy: copy, client: client)
@@ -61,5 +63,17 @@ void main() {
 
   test('a build that reads from our server never moves', () async {
     expect(await server(onDevice: false).canMoveHere(), isFalse);
+  });
+
+  test('on the move day, the device build never shows or sends what the server build kept', () async {
+    final copy = CopyWhileOpen();
+    // Not even readable: the device build must not look at it.
+    await copy.write('money', 'the server build');
+    await copy.write('waiting', 'the server build');
+    final phone = server(onDevice: true, copy: copy)
+      ..follow(MoneyStore(MyMoney.forNewPerson(DateTime.utc(2026))), onSignInEnded: (_) {});
+    expect((await phone.open()).entries, isEmpty);
+    expect(await copy.read('money'), 'the server build', reason: 'the way back opens it again');
+    expect(await copy.read('waiting'), 'the server build');
   });
 }
