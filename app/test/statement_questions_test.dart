@@ -55,4 +55,24 @@ void main() {
     expect(q.holds, [paid]);
     expect(q.answers.map((a) => a.name), ['Keep it', 'Other card', 'Remove']);
   });
+  test('“Already added” lets the person pick the card’s entry near that day', () {
+    final shop = Entry(
+      id: 'e2',
+      kind: EntryKind.spent,
+      day: day(2026, 12, 7),
+      name: 'Sample shop',
+      category: 'Food',
+      amount: 120000,
+      account: 'Card A',
+    );
+    final q = StatementQuestions([card, bank], {'c1': 'Card A'}, {
+      'k1': paid,
+      'k2': shop,
+    }).build('q6', 'statement_line', line('purchase', 124000))!;
+    final already = q.answers.last;
+    expect(already.needs, Needs.option);
+    expect([for (final o in already.options) o.name], ['Sample shop']);
+    final none = questions.build('q7', 'statement_line', line('purchase', 124000))!.answers.last;
+    expect((none.needs, none.options.length), (Needs.nothing, 0));
+  });
 }

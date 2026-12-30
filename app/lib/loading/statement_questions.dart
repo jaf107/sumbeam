@@ -75,7 +75,36 @@ class StatementQuestions {
       waiting: null,
       answers: [
         add ?? Answer('Add it', icon: AppIcon.plus, tone: tone, effect: effect, done: 'Added', adds: [added()]),
-        const Answer('Already added', icon: AppIcon.check, effect: Effect.none, done: 'Kept as it is'),
+        _already(card, line),
+      ],
+    );
+  }
+
+  /// The card's entries near that day, to pick the one the line is, so it never comes back.
+  Answer _already(String card, StatementLine line) {
+    final near = [
+      for (final e in _byKey.values)
+        if ((e.account == card || e.toAccount == card) && e.day.difference(line.on).inDays.abs() <= 7) e,
+    ]..sort((a, b) => a.day.difference(line.on).inDays.abs().compareTo(b.day.difference(line.on).inDays.abs()));
+    const plain = Answer('Already added', icon: AppIcon.check, effect: Effect.none, done: 'Kept as it is');
+    if (near.isEmpty) return plain;
+    return Answer(
+      plain.name,
+      icon: plain.icon,
+      effect: Effect.none,
+      needs: Needs.option,
+      asks: 'Which one is it?',
+      done: plain.done,
+      options: [
+        for (final e in near.take(5))
+          Answer(
+            e.shownName,
+            icon: AppIcon.check,
+            detail: e.day.shortName,
+            amount: showTaka(e.amount),
+            effect: Effect.none,
+            done: 'Same as ${e.shownName}',
+          ),
       ],
     );
   }
