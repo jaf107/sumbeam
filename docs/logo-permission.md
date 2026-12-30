@@ -1,6 +1,6 @@
 # Asking banks for their logo
 
-Sumbeam shows each bank's and MFS's own logo beside its accounts (`app/logos/`). Nobody has given permission yet. Nothing is sent now (decision of 28 Dec). Before anyone besides Mahin uses the app, each owner below must say yes, or its logo comes out (`app/logos/README.md`).
+Sumbeam shows each bank's and MFS's own logo beside its accounts (`app/logos/`). Nobody has given permission yet. Nothing is sent now (decision of 28 Dec). Before anyone besides Mahin uses the app, each owner below must say yes, or its logo comes out (`app/logos/README.md`). The same goes for card pictures in `app/cards/`: ask for both in one letter.
 
 **Mahin sends these himself.** Claude never contacts a bank. Find each bank's brand, marketing or corporate communications contact on its own website, and keep the addresses out of this repository.
 
@@ -14,7 +14,9 @@ Sumbeam shows each bank's and MFS's own logo beside its accounts (`app/logos/`).
 >
 > When a person has a [BANK] account or card, Sumbeam shows your logo beside it, so they can find it quickly. The logo is shown small (about 38 by 38 points), unchanged, in its own colours or in one colour the person picks. It is never used for advertising, never suggests that [BANK] supports Sumbeam, and is not shown to anyone who doesn't have a [BANK] account.
 >
-> May Sumbeam show your logo this way? If you have brand rules or an official logo file you would like us to use, please send them, and we will follow them. If you would rather we don't use it, we will take it out.
+> For a [BANK] card, Sumbeam also shows the sample picture of its front from your website, with no number or name on it, so the person can tell their cards apart.
+>
+> May Sumbeam show your logo and card pictures this way? If you have brand rules or an official logo file you would like us to use, please send them, and we will follow them. If you would rather we don't use it, we will take it out.
 >
 > Kind regards,
 > [YOUR NAME]
