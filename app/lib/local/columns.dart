@@ -70,6 +70,16 @@ const columns = <String, Map<String, String?>>{
     'charge_is_wrong': 'false',
     'kept_charge': null,
   },
+  'card_statements': {
+    'id': 'id',
+    'user_id': 'person',
+    'card_id': null,
+    'message_id': null,
+    'billed_on': null,
+    'pdf': null,
+    'lines': '[]',
+    'whole': 'false',
+  },
   'categories': {'id': 'id', 'user_id': 'person', 'name': null, 'position': '0', 'hidden': 'false'},
   'corrections': {
     'entry_id': null,
@@ -282,6 +292,10 @@ const onlyOnce = <String, List<List<String>>>{
     ['card_id', 'starts_on'],
     ['id'],
   ],
+  'card_statements': [
+    ['message_id'],
+    ['id'],
+  ],
   'categories': [
     ['id', 'user_id'],
     ['id'],
@@ -364,6 +378,8 @@ const links = <({String table, String column, String target, String whenGone})>[
   (table: 'card_fee_choices', column: 'entry_id', target: 'entries', whenGone: 'delete'),
   (table: 'card_fee_rules', column: 'card_id', target: 'accounts', whenGone: 'delete'),
   (table: 'card_fee_years', column: 'card_id', target: 'accounts', whenGone: 'delete'),
+  (table: 'card_statements', column: 'card_id', target: 'accounts', whenGone: 'delete'),
+  (table: 'card_statements', column: 'message_id', target: 'messages', whenGone: 'delete'),
   (table: 'corrections', column: 'entry_id', target: 'entries', whenGone: 'delete'),
   (table: 'entry_categories', column: 'entry_id', target: 'entries', whenGone: 'delete'),
   (table: 'entry_messages', column: 'entry_id', target: 'entries', whenGone: 'delete'),

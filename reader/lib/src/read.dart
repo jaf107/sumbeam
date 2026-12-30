@@ -12,6 +12,8 @@ import 'pieces.dart';
 import 'receipt.dart';
 import 'types.dart';
 
+part 'statement.dart';
+
 /// Raise this when the rules change, so messages whose text is still kept are read again.
 const readerVersion = 13;
 
@@ -185,7 +187,8 @@ final _numbersOnly = _anyCase('(?<![\\d-/])(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4}|\
 /// Banks mix day-first, month-first and year-first dates, so the reading closest to the arrival time wins.
 DateTime? findDate(String flat, DateTime receivedAt) => _findDate(flat, receivedAt)?.$1;
 
-(DateTime, RegExpMatch)? _findDate(String flat, DateTime receivedAt) {
+/// With [first], the date written first wins, not the one closest to [receivedAt].
+(DateTime, RegExpMatch)? _findDate(String flat, DateTime receivedAt, {bool first = false}) {
   final seen = <(DateTime, RegExpMatch)>[];
 
   // The clock always sits in groups 4 to 7: hour, minute, second and AM or PM.
@@ -214,7 +217,12 @@ DateTime? findDate(String flat, DateTime receivedAt) => _findDate(flat, received
 
   (DateTime, RegExpMatch)? closest;
   for (final one in seen) {
-    if (closest == null || one.$1.difference(receivedAt).abs() < closest.$1.difference(receivedAt).abs()) closest = one;
+    if (closest == null ||
+        (first
+            ? one.$2.start < closest.$2.start
+            : one.$1.difference(receivedAt).abs() < closest.$1.difference(receivedAt).abs())) {
+      closest = one;
+    }
   }
   return closest;
 }
@@ -521,7 +529,8 @@ final _billTotal = _anyCase(
   '(?:total (?:amount )?(?:due|outstanding|payable)|(?:statement|closing) balance|bill - total|amount due)$_billMoney',
 );
 final _billMinimum = _anyCase('\\bmin(?:imum)?\\.? (?:amount )?(?:due|payment|payable)?$_billMoney');
-final _billCard = _anyCase('\\bcard\\b[^.;\\d]{0,30}?($_maskedNumber|\\b\\d{4}\\b)');
+// A statement writes the card's number in four groups, such as "4111 XXXX XXXX 1234".
+final _billCard = _anyCase('\\bcard\\b[^.;\\d]{0,30}?((?:[\\dXx*]{4}[ -]){3}\\d{4}|$_maskedNumber|\\b\\d{4}\\b)');
 final _dueDate = _anyCase(r'(?:payment )?due (?:date|on|by)|pay(?:ment)? by|last date of payment');
 
 /// A card's bill. Without the card's digits or the total it can't be kept, and the person types it as before.
@@ -537,7 +546,7 @@ Bill? _readBill(Flat flatText, DateTime receivedAt, Use use) {
   final dueWords = _dueDate.firstMatch(flat);
   final due = dueWords == null
       ? null
-      : _findDate(flat.substring(dueWords.end, min(flat.length, dueWords.end + 40)), receivedAt);
+      : _findDate(flat.substring(dueWords.end, min(flat.length, dueWords.end + 40)), receivedAt, first: true);
   DateTime day(DateTime at) {
     final dhaka = at.add(const Duration(minutes: _dhakaOffsetMinutes));
     return DateTime.utc(dhaka.year, dhaka.month, dhaka.day);
