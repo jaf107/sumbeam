@@ -299,4 +299,39 @@ void main() {
     expect(r.entries.single.kind, Kind.spend);
     expect(r.questions, isEmpty);
   });
+
+  test('cash paid into an account moves from Cash, and a receipt joins its card purchase', () {
+    const cash = Account(id: 'cash', name: 'Cash', type: 'cash');
+    final deposit = message(
+      'noreply@bank-a.example',
+      '2026-12-08T10:00:00Z',
+      'Cash Deposit of BDT 10,000.00 to your A/C **1111 on 08-Dec-26 by SAMPLE PERSON.',
+    );
+    final named = match([deposit], [...accounts, cash]);
+    final moved = named.entries.single;
+    expect((moved.kind, moved.from, moved.to, moved.party), (Kind.transfer, 'cash', 'bank', null));
+    final asking = named.questions.whereType<CheckReading>().single;
+    expect(asking.entries, [moved.id]);
+    expect(asking.paidInBy, 'SAMPLE PERSON');
+    // With no name on it, the cash is the person's own, and nothing is asked.
+    final noName = message(
+      'noreply@bank-a.example',
+      '2026-12-08T10:00:00Z',
+      'Cash Deposit of BDT 10,000.00 to your A/C **1111 on 08-Dec-26.',
+    );
+    final quiet = match([noName], [...accounts, cash]);
+    expect(quiet.entries.single.from, 'cash');
+    expect(quiet.questions, isEmpty);
+
+    final r = run([
+      buy('09:00:00', '4,150', '95,850', 'SAMPLE PAY*UNIVERSITY'),
+      message(
+        'receipt@pay.example',
+        '2026-12-08T09:01:00Z',
+        'Dear Customer, we have received your payment of BDT 4,150.00 for SAMPLE UNIVERSITY. Card: 400000******3333. Transaction ID: AB12CD34EF',
+      ),
+    ]);
+    expect(r.entries.single.messages, hasLength(2));
+    expect(r.entries.single.kind, Kind.spend);
+  });
 }

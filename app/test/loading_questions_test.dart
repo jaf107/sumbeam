@@ -236,6 +236,43 @@ void main() {
     expect(_answer(money, 1).entries, isEmpty);
   });
 
+  test('cash paid in under a name: "Me, from my cash" keeps the move, "Someone else" makes it money in', () {
+    final money = readMoney(
+      Tables({
+        'accounts': [
+          {'id': 'cash', 'name': 'Pocket', 'type': 'cash', 'status': 'open'},
+          {'id': 'bank', 'name': 'Bank', 'type': 'bank', 'status': 'open'},
+        ],
+        'shown_entries': [
+          _entry('a', 'transfer', from: 'cash', to: 'bank', more: {'party': null}),
+        ],
+        'questions': [
+          {
+            'id': 'q',
+            'key': 'k',
+            'type': 'check_reading',
+            'detail': {
+              'entries': ['key-a'],
+              'why': 'Who paid in this cash?',
+              'paidInBy': 'SAMPLE PERSON',
+            },
+          },
+        ],
+      }),
+      today: day(2026, 12, 25),
+    );
+    final question = money.questions.single;
+    expect(question.title, 'Who paid in this cash?');
+    expect([for (final a in question.answers) a.name], ['Me, from my cash', 'Someone else']);
+    final mine = _answer(money, 0).entries.single;
+    expect((mine.kind, mine.account, mine.toAccount), (EntryKind.moved, 'Pocket', 'Bank'));
+    final theirs = _answer(money, 1).entries.single;
+    expect(
+      (theirs.kind, theirs.account, theirs.name, theirs.amount),
+      (EntryKind.income, 'Bank', 'SAMPLE PERSON', 50000),
+    );
+  });
+
   test('a question about an entry the app can’t show waits', () {
     final foreign = _entry('b', 'spend', from: 'card', more: {'currency': 'USD'});
     final money = _ask(

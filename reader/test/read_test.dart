@@ -281,4 +281,48 @@ void main() {
       expect((into.direction, into.toTail, into.amount), (Direction.moneyIn, '5678', const Money(1000000, 'BDT')));
     });
   });
+
+  group("from Mahin's review", () {
+    test('a filler such as "OTHER BANK" names nobody', () {
+      final r = ok('Dear Customer, BDT 500.00 has been credited to your A/C **1111 from OTHER BANK on 10-Dec-26.');
+      expect(r.direction, Direction.moneyIn);
+      expect(r.party, isNull);
+      expect(
+        ok('Dear Customer, BDT 500.00 has been credited to your A/C **1111 from SAMPLE PERSON.').party,
+        'SAMPLE PERSON',
+      );
+    });
+
+    test('a transfer keeps only the purpose of its remarks', () {
+      String note(String remarks) => ok(alert(at, 'TRANSFER', '44.00', 'Debit', '10/12/2026', remarks).text).note ?? '';
+      expect(
+        note('APP Trans, From A/C NO. ****2222 TO: A/C:****5555, SAMPLE PERSON, BANK D LTD., SAMPLE AVENUE, due'),
+        'due',
+      );
+      expect(
+        note('APP Trans, BQR From A/C NO. ****2222 TO: A/C:****7777, SAMPLE PHARMACY, com.wallet'),
+        'SAMPLE PHARMACY',
+      );
+      expect(note('rent for May'), 'rent for May');
+    });
+
+    test('cash paid in is a move from Cash', () {
+      final r = ok('Cash Deposit of BDT 10,000.00 to your A/C **1111 on 10-Dec-26. Available balance BDT 60,000.00.');
+      expect(r.direction, Direction.moneyIn);
+      expect(r.fromCash, isTrue);
+      expect(ok('BDT 500.00 has been credited to your A/C **1111 from SAMPLE PERSON.').fromCash, isFalse);
+    });
+
+    test("a payment service's receipt is the person paying, not money in", () {
+      final r = ok(
+        'Dear Customer, we have received your payment of BDT 4,150.00 for SAMPLE UNIVERSITY. Card: 400000******3333. Transaction ID: AB12CD34EF',
+      );
+      expect((r.kind, r.direction, r.fromTail), (Kind.spend, Direction.moneyOut, '3333'));
+      // The bank's own words about a card bill stay a card payment.
+      expect(
+        ok('Your payment of BDT 5,000.00 to your credit card **3333 has been received.').direction,
+        Direction.moneyIn,
+      );
+    });
+  });
 }

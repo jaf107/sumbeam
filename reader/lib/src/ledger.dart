@@ -310,6 +310,7 @@ String _questionKey(Question q) => switch (q) {
     return '${q.type}:${q.account}:${q.currency}:${j['after']}:${j['before']}:${q.minor}';
   }(),
   PossiblePayback(:final entry) => '${q.type}:$entry',
+  CheckReading(:final entries, paidInBy: _?) => 'paid_in:${entries.single}',
   SharedPayment(:final purchase, :final parts) => '${q.type}:$purchase:${([...parts]..sort()).join(',')}',
   _ => '${q.type}:${([..._about(q)]..sort()).join(',')}',
 };

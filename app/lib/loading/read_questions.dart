@@ -86,7 +86,10 @@ class ReadQuestions {
       'possible_duplicate' when isWhole => _duplicate(id, about),
       'possible_transfer' when isWhole => _transfer(id, about.first, about.sublist(1)),
       'possible_reversal' when isWhole => _reversal(id, about),
-      'check_reading' when isWhole => _check(id, about.single),
+      'check_reading' when isWhole => switch (detail.textOrNull('paidInBy')) {
+        final name? => _paidIn(id, about.single, name),
+        _ => _check(id, about.single),
+      },
       'possible_payback' => _payback(id, detail),
       'shared_payment' => _shared(id, detail),
       'missing_money' when detail['currency'] == 'BDT' => _missing(id, detail),
@@ -241,6 +244,49 @@ class ReadQuestions {
           adds: [guessed == null ? entry : entry.copyWith(category: guessed)],
         ),
         Answer(isCash ? 'No' : 'Not a payment', icon: AppIcon.close, effect: Effect.none, done: 'Ignored'),
+      ],
+    );
+  }
+
+  /// Cash paid into an account under a name. It counts as the person's own cash until they say otherwise.
+  Question _paidIn(String id, Entry moved, String name) {
+    final into = moved.toAccount ?? moved.account;
+    return Question(
+      id: id,
+      title: 'Who paid in this cash?',
+      short: name,
+      icon: AppIcon.help,
+      tone: Tone.moved,
+      amount: showTaka(moved.amount),
+      when: moved.day.shortName,
+      facts: [_time(moved), (AppIcon.swap, 'To $into')],
+      account: into,
+      waiting: moved.amount,
+      holds: [moved],
+      seen: [_seen(moved)],
+      answers: [
+        Answer('Me, from my cash', tone: Tone.moved, effect: Effect.none, done: 'Moved, not income', adds: [moved]),
+        Answer(
+          'Someone else',
+          icon: AppIcon.close,
+          tone: Tone.income,
+          effect: Effect.moreIncome,
+          done: 'Money in from $name',
+          adds: [
+            Entry(
+              id: moved.id,
+              kind: EntryKind.income,
+              day: moved.day,
+              name: name,
+              category: 'Income',
+              amount: moved.wholeAmount,
+              account: into,
+              note: moved.note,
+              source: moved.source,
+              messages: moved.messages,
+            ),
+          ],
+        ),
       ],
     );
   }

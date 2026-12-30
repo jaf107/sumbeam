@@ -174,6 +174,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C9 | Treat card bill payments and moves between the person’s own accounts as transfers, not spending or income. | Decided |
 | C10 | When the same amount leaves one own account and reaches another within three working days, ask the person to confirm before marking it as a transfer. | Decided |
 | C11 | Treat cash from an ATM as money moved to Cash, not spending. | Decided |
+| C33 | Treat cash paid into an account as money moved from Cash. When the bank's message names who paid it in, ask "Who paid in this cash?": "Me, from my cash" keeps the move; "Someone else" makes it money in under that name. | Decided |
 | C12 | When a friend pays back their share, ask, then subtract it from that purchase. Each answer says what it does to the totals in words, and a message shows beside the entry it is about. | Decided |
 | C13 | Subtract a refund from the purchase it belongs to. Ask if several fit. | Decided |
 | C14 | Show everything in taka. | Decided |
