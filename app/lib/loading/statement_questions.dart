@@ -57,7 +57,11 @@ class StatementQuestions {
       toAccount: from == null ? null : card,
       source: EntrySource.noMessage,
     );
-    final add = line.kind == LineKind.cardPayment ? _payment(id, card, line, added) : null;
+    final add = switch (line.kind) {
+      LineKind.cardPayment => _payment(id, card, line, added),
+      LineKind.refund => _refund(card, line, added()),
+      _ => null,
+    };
     return Question(
       id: id,
       title: title,
@@ -105,6 +109,39 @@ class StatementQuestions {
             effect: Effect.none,
             done: 'Same as ${e.shownName}',
           ),
+      ],
+    );
+  }
+
+  /// A refund: which of the card's purchases came back, as "Card went up" asks (`ask_about_gap.dart`).
+  Answer? _refund(String card, StatementLine line, Entry added) {
+    final minor = line.amount.minor;
+    final purchases =
+        [
+          for (final e in _byKey.values)
+            if (e.kind == EntryKind.spent && e.account == card && !e.day.isAfter(line.on)) e,
+        ]..sort(
+          (a, b) => (a.amount == minor) == (b.amount == minor) ? b.day.compareTo(a.day) : (a.amount == minor ? -1 : 1),
+        );
+    if (purchases.isEmpty) return null;
+    return Answer(
+      'Add it',
+      icon: AppIcon.plus,
+      tone: Tone.income,
+      effect: Effect.lessSpending,
+      asks: 'Which one came back?',
+      needs: Needs.option,
+      options: [
+        for (final purchase in purchases.take(5))
+          Answer(
+            purchase.shownName,
+            icon: AppIcon.back,
+            detail: purchase.day.shortName,
+            amount: showTaka(purchase.amount),
+            done: '${purchase.shownName}, now ${showTaka(purchase.amount - minor)}',
+            change: EntryChange(purchase.id, paidBack: minor),
+          ),
+        Answer('Not here', icon: AppIcon.other, done: 'Added as a refund', adds: [added]),
       ],
     );
   }

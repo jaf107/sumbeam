@@ -75,4 +75,22 @@ void main() {
     final none = questions.build('q7', 'statement_line', line('purchase', 124000))!.answers.last;
     expect((none.needs, none.options.length), (Needs.nothing, 0));
   });
+
+  test('a refund line asks which of the card’s purchases came back', () {
+    final shop = Entry(
+      id: 'e3',
+      kind: EntryKind.spent,
+      day: day(2026, 12, 2),
+      name: 'Sample shop',
+      category: 'Food',
+      amount: 50000,
+      account: 'Card A',
+    );
+    final add = StatementQuestions([card, bank], {'c1': 'Card A'}, {
+      'k3': shop,
+    }).build('q8', 'statement_line', line('refund', 20000))!.answers.first;
+    expect([for (final o in add.options) o.name], ['Sample shop', 'Not here']);
+    expect((add.options.first.change?.entryId, add.options.first.change?.paidBack), ('e3', 20000));
+    expect(add.options.last.adds.single.kind, EntryKind.income);
+  });
 }
