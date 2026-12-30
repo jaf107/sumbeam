@@ -23,7 +23,33 @@ CardLimit readLimit(Row card, List<Row> entries) {
     dollar: kind == LimitKind.parts ? card.amount('dollar_limit_minor') : null,
     takaLeft: _left(id, kind, 'BDT', sorted),
     dollarLeft: kind == LimitKind.parts ? _left(id, kind, 'USD', sorted) : null,
+    steadySince: kind == LimitKind.one ? _steadySince(id, sorted) : null,
   );
+}
+
+const _apart = Duration(days: 3);
+
+/// When an older alert said the same as the newest, once both are counted forward to now (CC24). Then a gap between
+/// the limit and what is owed is no timing: a charge or payment is missing. An alert near a payment or refund to the
+/// card doesn't count, since the bank may not have booked it yet.
+DateTime? _steadySince(String card, List<Row> sorted) {
+  final paid = [
+    for (final e in sorted)
+      if (e['to_account'] == card) _at(e),
+  ];
+  bool isNearPaid(DateTime at) => paid.any((p) => p.difference(at).abs() < _apart);
+  // Each alert's amount left minus every change up to it. Two alerts that agree have the same.
+  final said = <(DateTime, int)>[];
+  var changed = 0;
+  for (final e in sorted) {
+    changed += _change(card, LimitKind.one, 'BDT', e);
+    for (final one in [...?(e['card_left'] as List?)].cast<Row>()) {
+      if (one['account'] == card && one['currency'] == 'BDT') said.add((_at(e), one.amount('minor')! - changed));
+    }
+  }
+  if (said.isEmpty || isNearPaid(said.last.$1)) return null;
+  final (newest, value) = said.last;
+  return said.where((s) => s.$2 == value && newest.difference(s.$1) >= _apart && !isNearPaid(s.$1)).firstOrNull?.$1;
 }
 
 /// The newest amount left that surely is this part's, plus what every later entry did to that part. With one limit,

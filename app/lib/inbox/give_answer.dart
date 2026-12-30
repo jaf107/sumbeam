@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../accounts/card_limit_page.dart';
+import '../accounts/correct_amount.dart';
 import '../coming_up/arrived.dart';
 import '../entries/ask.dart';
 import '../look/look.dart';
@@ -95,6 +97,13 @@ void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCal
           onSaved?.call();
         },
       );
+    // The question goes, and the page to correct it opens. If the gap stays, it asks again.
+    case Needs.owed:
+      save(answer);
+      askForAmount(context, answer.account!);
+    case Needs.limit:
+      save(answer);
+      openFullPage(context, CardLimitPage(answer.account!.name));
     default:
       _complete(context, answer, (fill) => save(fill(answer), fill));
   }

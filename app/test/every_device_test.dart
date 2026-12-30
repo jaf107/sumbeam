@@ -411,6 +411,14 @@ void main() {
         await _fits(tester, 'on My photo');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, a card’s limit that doesn’t add up', (tester) async {
+        await openApp(tester, size: whole, data: withLimitGap);
+        await tester.tap(button('Accounts').hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^BRAC card,'));
+        await _tapAndLook(tester, RegExp('^Is a charge missing'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

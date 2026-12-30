@@ -131,6 +131,7 @@ class Settings {
   final Set<String> notTrips;
 
   /// Quiet banks the person answered, by `Quiet.id`, or with `@` and the day of the last message. See `quiet.dart`.
+  /// Also a card's limit question after "Stop asking", by its id. See `limit_gap_question.dart`.
   final Set<String> notQuiet;
 
   /// The person said when their salary comes, or that it isn't fixed.

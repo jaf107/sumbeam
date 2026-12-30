@@ -72,8 +72,8 @@ class SaveEntries {
     final answer = question.given?.answer;
     final shown = {for (final entry in _after.entries) entry.id};
     return [
-      // Unknown shops are the app's own question. The shop's category is the answer.
-      if (!question.id.startsWith('shop:') && !isPaybackQuestion(question.id))
+      // Unknown shops and a card's limit gap are the app's own questions. What the answer changed is saved instead.
+      if (!question.id.startsWith('shop:') && !question.id.startsWith('limit_gap:') && !isPaybackQuestion(question.id))
         Change.put('questions', {
           'id': question.id,
           'answer': answer == null ? null : {'chose': answer.name},
