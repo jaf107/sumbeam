@@ -16,6 +16,8 @@ void main() {
       "SAMPLE HOTEL Cox's Bazar": 'SAMPLE HOTEL',
       'SAMPLE SWEETS TANGAIL': 'SAMPLE SWEETS',
       'SAMPLE PHARMA Moulvibazar BD': 'SAMPLE PHARMA',
+      'SAMPLE LTDDhaka': 'SAMPLE LTD',
+      'SAMPLE FOODS LIMITEDChattogram': 'SAMPLE FOODS LIMITED',
     };
     for (final MapEntry(key: written, value: name) in names.entries) {
       expect(shopName(written), name);
@@ -33,6 +35,7 @@ void main() {
       'SAMPLE CAFE 24',
       'Feni', // the district is the whole name
       'SAMPLE FARID', // a district cut short is a person's name
+      'SAMPLE Dhaka Kitchen', // the city isn't at the end
     ]) {
       expect(shopName(name), name);
     }

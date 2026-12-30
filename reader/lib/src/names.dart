@@ -40,6 +40,9 @@ final _cutCity = RegExp('\\s$_notPartOfName(?:${_oneOf(_cutCities)})\$');
 
 /// A name that fills its 25 places runs into the city: "Sample Family Restaurant1DHAKA".
 final _gluedCity = RegExp('(?<=^.{25})(?:${_oneOf(_cutCities)})[A-Z]*\$');
+
+/// A city written straight after a word in capitals: "SAMPLE LTDDhaka".
+final _joinedCity = RegExp('(?<=[A-Z]{2})(?:${_oneOf(_cities.where((c) => !c.contains(' ')))})\$');
 final _ends = [
   RegExp(r'\s+(?:https?://)?(?:[\w-]+\.)+[A-Za-z]{2,}(?:/\S*)?$'), // help.shop.example, g.co/
   RegExp(r'\s+\+\d[\d-]*$'),
@@ -51,7 +54,7 @@ final _ends = [
 String shopName(String written) {
   var name = written.trim();
   while (true) {
-    var shorter = name.replaceFirst(_gluedCity, '');
+    var shorter = name.replaceFirst(_gluedCity, '').replaceFirst(_joinedCity, '');
     for (final end in [..._ends, _country, _city, _cutCity]) {
       shorter = shorter.replaceFirst(end, '').trimRight();
     }
