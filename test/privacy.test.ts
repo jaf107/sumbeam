@@ -45,6 +45,8 @@ const rows = (who: string): Record<string, string> => ({
 });
 
 const serverOnly = ['device_gmail_keys', 'gmail_connections', 'gmail_states', 'sms_keys'];
+/** Public numbers with nothing about any person, which every signed-in person reads. Only the server writes them. */
+const shared = ['rates'];
 
 /** Runs one statement as the app would for this person, and undoes it. */
 async function as(who: string | null, sql: string): Promise<{ rows: any[]; changed: number } | 'refused'> {
@@ -65,7 +67,9 @@ async function as(who: string | null, sql: string): Promise<{ rows: any[]; chang
 before(async () => {
   ({ pg } = await database());
   for (const who of [ANN, BEN]) for (const [table, row] of Object.entries(rows(who))) await pg.exec(`insert into public.${table} ${row}`);
-  tables = (await pg.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).rows.map((r) => r.name);
+  tables = (await pg.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).rows.map((r) => r.name)
+    .filter((name) => !shared.includes(name));
+  await pg.exec("insert into public.rates values ('2026-12-30', 'USD', 125, 'test')");
 });
 
 test('every table has a sample row here and is locked', async () => {
@@ -97,6 +101,17 @@ test('nobody can change, delete or take over another person’s rows', async () 
 
 test('nobody can add a row in another person’s name', async () => {
   for (const table of tables) assert.equal(await as(BEN, `insert into public.${table} ${rows(ANN)[table]}`), 'refused', table);
+});
+
+test('the day’s rates are read by everyone signed in, and changed by nobody', async () => {
+  assert.deepEqual(await as(BEN, 'select currency from public.rates'), { rows: [{ currency: 'USD' }], changed: 0 });
+  assert.equal(await as(null, 'select 1 from public.rates'), 'refused');
+  for (const who of [BEN, null]) {
+    assert.equal(await as(who, "insert into public.rates values ('2026-12-31', 'USD', 1, 'me')"), 'refused');
+    assert.equal(await as(who, 'update public.rates set taka = 1'), 'refused');
+    assert.equal(await as(who, 'delete from public.rates'), 'refused');
+    assert.equal(await as(who, 'truncate public.rates'), 'refused');
+  }
 });
 
 test('nobody can point their own row at another person’s record', async () => {

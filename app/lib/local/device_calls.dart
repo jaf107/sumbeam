@@ -61,9 +61,35 @@ class DeviceCalls extends ServerCalls {
       kept.state['cleanedOn'] = today;
       await _keep(kept);
     }
+    // The day's rates (C34), once a day. A read that fails keeps the ones already here.
+    if (kept.state['ratesOn'] != today && await _readRates(kept.tables)) {
+      kept.state['ratesOn'] = today;
+      await _keep(kept);
+    }
     // A Gmail key that couldn't be ended at Google when it was disconnected.
     if (await revokeWaiting(kept.state, _http)) await _keep(kept);
     return kept;
+  }
+
+  /// Adds the day's rates from the newest day kept here on. They are public numbers, and the request names nothing of
+  /// the person's money. The server gives at most 1000 rows at once, so they come page by page.
+  Future<bool> _readRates(DeviceTables tables) async {
+    final newest = tables['rates'].map((r) => r['day']! as String).fold('', (a, b) => a.compareTo(b) > 0 ? a : b);
+    try {
+      for (var from = 0; ; from += 1000) {
+        final since = newest.isEmpty ? '' : '&day=gte.$newest';
+        final page = await super.get(
+          '/rest/v1/rates?select=day,currency,taka,source$since&order=day,currency&limit=1000&offset=$from',
+        );
+        final rows = (page! as List).cast<Row>();
+        for (final r in rows) {
+          tables.add('rates', r); // a row kept already is left as it is
+        }
+        if (rows.length < 1000) return true;
+      }
+    } on Object {
+      return false;
+    }
   }
 
   Future<Row?> _readCopy() async => switch (copy) {

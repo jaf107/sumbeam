@@ -170,6 +170,62 @@ void main() {
     expect(r.questions, isEmpty);
   });
 
+  group('the day\'s rate (C34)', () {
+    final spent = [
+      dualCard('2026-12-08T09:00:00Z', 'PURCHASE', '100', 'BDT', '12/8/2026 3:00:00 PM', '200000'),
+      dualCard('2026-12-08T10:00:00Z', 'PURCHASE', '120', 'USD', '12/8/2026 4:00:00 PM', 'USD 880.00'),
+    ];
+    double? cost(Map<String, double> days) => match(spent, accounts, dayRates: {'USD': days}).entries[1].taka! / 12000;
+
+    test('comes before the fixed table, from the newest day up to the purchase', () {
+      expect(cost({'2026-12-08': 122}), 122);
+      expect(cost({'2026-12-07': 122, '2026-12-09': 123}), 122);
+      expect(
+        match(
+          spent,
+          accounts,
+          dayRates: {
+            'USD': {'2026-12-08': 122},
+          },
+        ).entries[1].isRough,
+        isTrue,
+      );
+    });
+
+    test('a later day only when no earlier one is kept, and only within a week', () {
+      expect(cost({'2026-12-10': 123}), 123);
+      expect(cost({'2026-11-20': 121, '2026-12-10': 123}), 125); // the fixed table
+      expect(cost({'2026-11-30': 121}), 125);
+    });
+
+    test('the person\'s own recent rate comes first, and the bank\'s taka is never changed', () {
+      final paid = [
+        ...spent,
+        dualCard('2026-12-20T11:00:00Z', 'PAYMENT', '120', 'USD', '12/20/2026 5:00:00 PM', 'USD 1000.00'),
+        dualCard('2026-12-20T12:00:00Z', 'PURCHASE', '80', 'BDT', '12/20/2026 6:00:00 PM', '184800'),
+        dualCard('2026-12-21T10:00:00Z', 'PURCHASE', '10', 'USD', '12/21/2026 4:00:00 PM', 'USD 990.00'),
+        dualCard('2027-01-25T10:00:00Z', 'PURCHASE', '10', 'USD', '1/25/2027 4:00:00 PM', 'USD 980.00'),
+      ];
+      final days = {'2026-12-08': 120.0, '2026-12-21': 120.0, '2027-01-25': 123.0};
+      final r = match(paid, accounts, dayRates: {'USD': days});
+      expect((r.entries[1].taka, r.entries[1].isRough), (1512000, false)); // the bank's taka
+      expect((r.entries[4].taka, r.entries[4].isRough), (126000, true)); // own rate, a day old
+      expect((r.entries[5].taka, r.entries[5].isRough), (123000, true)); // own rate too old, so the day's
+      // Without a day's rate, an old own rate still beats the fixed table.
+      expect(match(paid, accounts).entries[5].taka, 126000);
+    });
+
+    test('reads the rows of the rates table', () {
+      final rates = dayRates([
+        {'day': '2026-12-30', 'currency': 'USD', 'taka': 125.4},
+        {'day': '2026-12-31T00:00:00.000Z', 'currency': 'USD', 'taka': '125.5'},
+      ]);
+      expect(rates, {
+        'USD': {'2026-12-30': 125.4, '2026-12-31': 125.5},
+      });
+    });
+  });
+
   test('one email that comes late does not make three false questions', () {
     // Bought at 10:30, but its email came after the one about 11:00.
     final late = cardPurchase('2026-12-08T11:20:00Z', 'SLOW SHOP', '500', '08/12/26, 04:30:00 PM', '49,500');

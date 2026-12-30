@@ -273,12 +273,26 @@ class MatchResult {
   };
 }
 
-MatchResult match(List<Message> messages, List<Account> accounts, {Map<String, double> rates = const {}}) =>
-    _Matcher(messages, accounts, {..._usualRates, ...rates}).run();
+/// The day's rates our server fetches from a public source (C34): taka for one unit of a currency, by currency and then
+/// by day, as in `2026-12-30`.
+typedef DayRates = Map<String, Map<String, double>>;
+
+/// Rows of the `rates` table, each with a `day`, a `currency` and its `taka`.
+DayRates dayRates(Iterable<Map<String, Object?>> rows) {
+  final rates = <String, Map<String, double>>{};
+  for (final r in rows) {
+    final taka = num.parse('${r['taka']}').toDouble();
+    rates.putIfAbsent(r['currency']! as String, () => {})['${r['day']}'.substring(0, 10)] = taka;
+  }
+  return rates;
+}
+
+MatchResult match(List<Message> messages, List<Account> accounts, {DayRates dayRates = const {}}) =>
+    _Matcher(messages, accounts, {..._usualRates}, dayRates).run();
 
 /// The work happens in five steps, in the order [run] calls them.
 class _Matcher {
-  _Matcher(List<Message> messages, this.accounts, this.rates)
+  _Matcher(List<Message> messages, this.accounts, this.rates, this.dayRates)
     : messages = messages.toList(),
       byId = {for (final m in messages) m.id: m} {
     // mergeSort keeps messages that arrived together in their original order.
@@ -291,6 +305,8 @@ class _Matcher {
 
   /// Taka for one unit of each currency, corrected as real costs are seen.
   final Map<String, double> rates;
+
+  final DayRates dayRates;
 
   /// Every rate that a balance proved, by currency and in the order it was found.
   final seenRates = <String, List<(DateTime, double)>>{};
@@ -625,15 +641,41 @@ class _Matcher {
     }
   }
 
-  /// The newest proven rate up to then, or else the first one after it, or else the usual one.
+  /// The first that exists: the person's own proven rate within 30 days, the day's rate, the person's own older rate
+  /// (Claude's suggestion, waiting for Mahin), the usual one.
   double? rateAt(String currency, DateTime at) {
-    final seen = seenRates[currency];
-    if (seen == null) return rates[currency];
+    final seen = seenRates[currency] ?? const [];
+    return _ownRate(seen.where((r) => r.$1.difference(at).abs() <= const Duration(days: 30)), at) ??
+        _dayRate(currency, at) ??
+        _ownRate(seen, at) ??
+        rates[currency];
+  }
+
+  /// The newest proven rate up to then, or else the first one after it.
+  double? _ownRate(Iterable<(DateTime, double)> seen, DateTime at) {
+    if (seen.isEmpty) return null;
     final before = seen.where((r) => !r.$1.isAfter(at));
     final best = before.isEmpty
         ? seen.reduce((a, b) => b.$1.isBefore(a.$1) ? b : a)
         : before.reduce((a, b) => b.$1.isBefore(a.$1) ? a : b);
     return best.$2;
+  }
+
+  /// The rate of the newest day up to the day in Dhaka, at most a week before. A later day only when no earlier one is
+  /// kept, so an estimate doesn't change when the next day's rate arrives.
+  double? _dayRate(String currency, DateTime at) {
+    final days = dayRates[currency];
+    if (days == null) return null;
+    final day = at.add(_dhakaOffset);
+    String text(int shift) => day.add(Duration(days: shift)).toIso8601String().substring(0, 10);
+    for (var back = 0; back <= 7; back++) {
+      if (days[text(-back)] case final rate?) return rate;
+    }
+    if (days.keys.any((d) => d.compareTo(text(0)) < 0)) return null;
+    for (var ahead = 1; ahead <= 7; ahead++) {
+      if (days[text(ahead)] case final rate?) return rate;
+    }
+    return null;
   }
 
   // Step 5: money from someone else that looks like their share of something you paid for. Always asked, never assumed.

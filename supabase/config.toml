@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.account]
 # Checked inside, where a sign-in that has ended is refused too. It also lets a browser ask first what it may send.
 verify_jwt = false
+
+[functions.rates]
+# Only the database's daily schedule calls it, with its own secret instead of a sign-in.
+verify_jwt = false

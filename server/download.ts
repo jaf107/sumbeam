@@ -3,7 +3,7 @@ import type { Seal } from './seal.ts';
 
 /**
  * The tables a device keeps (`app/lib/local/columns.dart`), without the ones that stay on each device or on the server:
- * sign-ins, and the keys for Gmail and the Shortcut. `test/download.test.ts` checks this list against `columns.dart`.
+ * sign-ins, the keys for Gmail and the Shortcut, and the day's rates, which each device reads by itself. `test/download.test.ts` checks this list against `columns.dart`.
  */
 export const DOWNLOADED = [
   'accounts', 'balances', 'card_bills', 'card_fee_choices', 'card_fee_rules', 'card_fee_years', 'categories', 'corrections',
