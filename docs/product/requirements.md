@@ -112,7 +112,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | No. | The app must | Status |
 | --- | --- | --- |
 | S15 | For sync, sign in with email, Apple or Google. Someone who started with email can link Apple or Google to the same account later. | Decided |
-| S16 | Let the person lock the app with Face ID, a fingerprint or a six-digit passcode. In the web app it is off until they turn it on, and the lock page has a way to sign out. | Decided |
+| S16 | Let the person lock the app with Face ID, a fingerprint or a six-digit passcode. In the web app it is off until they turn it on, and the lock page has a way to sign out. A face or finger added or removed in the device's settings turns Face ID off until the person turns it on again. | Decided |
 | S17 | After five wrong passcodes, ask sync users to sign in again. Make the others wait longer after each wrong try. | Decided |
 | S18 | Hide amounts in lock screen notifications and in the list of recent apps. | Decided |
 | S19 | With sync, let the person remove a lost phone from another phone. | Open |

@@ -60,6 +60,7 @@ class Lock extends ChangeNotifier {
     final name = faceName;
     if (name == null || !hasPasscode) return false;
     if (await _face.ask('Turn on $name for Sumbeam') != FaceAnswer.yes) return false;
+    if (!await _face.remember()) return false;
     _kept.write(_faceKept, name);
     notifyListeners();
     return true;
@@ -71,10 +72,17 @@ class Lock extends ChangeNotifier {
   }
 
   /// A face is as good as the right passcode, so it clears the wrong tries. After the last wrong try it is too late.
+  ///
+  /// Someone who knows the phone's PIN can add their own face in the phone's settings. So when the faces changed, Face
+  /// ID goes off and only the passcode opens Sumbeam.
   Future<FaceAnswer> openWithFace() async {
     final name = faceUnlock;
     if (name == null || !_isLocked) return FaceAnswer.no;
     if ((int.tryParse(_kept.read(_wrongName) ?? '') ?? 0) >= mostTries) return FaceAnswer.no;
+    if (!await _face.sameFaces()) {
+      turnFaceOff();
+      return FaceAnswer.changed;
+    }
     final answer = await _face.ask('Unlock Sumbeam');
     if (answer != FaceAnswer.yes || !_isLocked) return answer;
     _kept.remove(_wrongName);

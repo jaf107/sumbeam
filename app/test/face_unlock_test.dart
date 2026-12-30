@@ -172,4 +172,33 @@ void main() {
     ]);
     expect(find.text('Sumbeam is locked'), findsNothing, reason: 'the third face opened it');
   });
+
+  testWidgets('a face added in the phone’s settings turns Face ID off, and the passcode still works', (tester) async {
+    final face = FakeFace([FaceAnswer.yes, FaceAnswer.yes]);
+    final lock = await _locked(KeptWhileOpen(), face);
+    await lock.turnFaceOn();
+    expect(face.remembered, isTrue, reason: 'turning it on keeps the secret');
+    face.remembered = false;
+    lock.close();
+    await openApp(tester, lock: lock);
+    expect(find.text('Face ID changed, so it is off. Type your passcode.'), findsOneWidget);
+    expect(face.asked, 1, reason: 'it never asks the new face');
+    expect(lock.faceUnlock, isNull);
+    expect(button(RegExp('^Use ')), findsNothing);
+    await _enter(tester, '274910');
+    expect(find.text('Sumbeam is locked'), findsNothing);
+  });
+
+  test('Face ID stays off when the secret can’t be kept', () async {
+    final lock = await _locked(KeptWhileOpen(), _NoKeychain([FaceAnswer.yes]));
+    expect(await lock.turnFaceOn(), isFalse);
+    expect(lock.faceUnlock, isNull);
+  });
+}
+
+class _NoKeychain extends FakeFace {
+  _NoKeychain(super.answers);
+
+  @override
+  Future<bool> remember() async => false;
 }

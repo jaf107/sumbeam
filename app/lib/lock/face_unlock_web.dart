@@ -9,4 +9,10 @@ class DeviceFaceUnlock implements FaceUnlock {
 
   @override
   Future<FaceAnswer> ask(String reason) async => FaceAnswer.no;
+
+  @override
+  Future<bool> remember() async => false;
+
+  @override
+  Future<bool> sameFaces() async => false;
 }

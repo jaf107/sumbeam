@@ -411,6 +411,15 @@ class FakeFace implements FaceUnlock {
 
   @override
   Future<FaceAnswer> ask(String reason) async => asked < answers.length ? answers[asked++] : FaceAnswer.no;
+
+  /// What the Keychain holds: true after [remember], false once a face or finger was added or removed.
+  var remembered = false;
+
+  @override
+  Future<bool> remember() async => remembered = true;
+
+  @override
+  Future<bool> sameFaces() async => remembered;
 }
 
 /// A lock with a passcode and Face ID on, closed. [answers] are what Face ID says after it was turned on.
