@@ -282,6 +282,17 @@ The person always sees what they owe on each card, when to pay it, and how close
 | CC7 | Count card fees, VAT and interest as spending, each under its own name. | Decided |
 | CC18 | If the bill is a locked PDF, open it by itself only when the card’s last four digits are the password. Otherwise say the bill has arrived and ask for the amount and due date. Never ask for the full card number. | Decided |
 
+### Limit and picture
+
+| No. | The app must | Status |
+| --- | --- | --- |
+| CC19 | Let each card say how its limit works: one limit, or taka and dollar parts. Guess it from the messages, and ask when not sure. | Decided |
+| CC20 | On a card with two parts, count each part apart, and count a move from the taka part to the dollar part as a move inside the card. | Decided |
+| CC21 | Show the limit, what is used and what is left on the card's page only, never in "You have" or what is owed. Show money paid over what was owed as extra on the card. | Decided |
+| CC22 | Show a picture of the card: the bank's sample picture, a drawn card, or the person's own photo with the number covered and kept only on the device. | Decided |
+| CC23 | Let the person close a card. Keep it in what is owed, with its bill reminders, until it reaches ৳0; then list it under "Closed cards". Count a purchase after closing, ask once whether the card is open again, and never open it again without the person. | Decided |
+| CC24 | When the bank's amount left and what is owed disagree with the limit by the same gap twice, ask whether a charge or payment is missing. | Decided |
+
 ### Avoiding the yearly fee
 
 | No. | The app must | Status |
