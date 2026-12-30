@@ -231,29 +231,38 @@ Map<String, Object?> _row(Entry e, Set<String> known, Map<String, Message> byId)
 }
 
 /// A receipt paid in cash comes from the shop itself, so its sender says who was paid.
-/// "SAMPLE CAFE" and "SAMPLE CAFE GULSHAN" are one shop: the word after it is a place, even one no list knows.
+/// "SAMPLE CAFE" and "SAMPLE CAFE GULSHAN" are one shop: the word after it is a place, even one no list knows. So are
+/// "SAMPLE CAFE 12" (a store number), and "SAMPLE CAFE Gulsh" beside "SAMPLE CAFE GULSHAN" (a place cut short), even
+/// when "SAMPLE CAFE" alone is never seen (C31).
 /// Only for shops. "RAHIM UDDIN" and "RAHIM UDDIN KHAN" are two people. When unsure, they stay apart: "SAMPLE" and
 /// "SAMPLE DAIRY" are two shops of one brand, and so are two names the person gave different categories. [categories]
 /// are the person's, by the shop's name in capitals.
-// ponytail: one word at a time and only when the short name is seen too. A shop seen only with its place keeps it.
+// ponytail: one word at a time. A shop seen only with one place or number keeps it.
 void _joinPlaces(List<Entry> entries, Map<String, String> categories) {
   final kinds = {Kind.spend, Kind.refund};
   final names = {
     for (final e in entries)
       if (kinds.contains(e.kind) && e.party != null) e.party!.toUpperCase(),
   };
-  final place = RegExp(r'\s+(\p{L}{3,})$', unicode: true);
+  final place = RegExp(r'\s+(\p{L}{3,}|#?\d{1,5})$', unicode: true);
+  // "GULSH" and "GULSHAN": one is the other cut short.
+  bool cutShort(String a, String b) =>
+      a != b && (a.length < b.length ? b.startsWith(a) : a.startsWith(b)) && (a.length < b.length ? a : b).length >= 4;
   for (final e in entries) {
     final party = e.party;
     if (!kinds.contains(e.kind) || party == null) continue;
     final word = place.firstMatch(party)?[1];
-    if (word == null || _businessWords.contains(word.toLowerCase())) continue;
+    // "PHARM" may be "PHARMACY" cut short, which is a business word too.
+    if (word == null || _businessWords.any((w) => w.startsWith(word.toLowerCase()))) continue;
     final short = party.substring(0, party.length - word.length).trimRight();
     final (long, base) = (party.toUpperCase(), short.toUpperCase());
     final isOneWord = !base.contains(' ');
     final hasOtherCategory =
         categories[long] != null && categories[base] != null && categories[long] != categories[base];
-    if (!isOneWord && !hasOtherCategory && names.contains(base)) e.party = short;
+    final sameCut = names.any(
+      (n) => n.startsWith('$base ') && cutShort(n.substring(base.length + 1), word.toUpperCase()),
+    );
+    if (!isOneWord && !hasOtherCategory && (names.contains(base) || sameCut)) e.party = short;
   }
 }
 

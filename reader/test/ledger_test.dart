@@ -93,6 +93,23 @@ void main() {
     expect(alone.entries.single['party'], 'SAMPLE CAFE UTTARKHAN', reason: 'nothing says the last word is a place');
   });
 
+  test('a store number, or a place cut short, still gives one name (C31)', () {
+    List<Object?> parties(List<String> shops) => [
+      for (final e in ledger([
+        for (final (i, shop) in shops.indexed)
+          cardPurchase('2026-12-0${i + 1}T10:00:00Z', shop, '100', '0${i + 1}/12/26, 04:00:00 PM', '${90 - i},000'),
+      ], rows).entries)
+        e['party'],
+    ];
+    expect(parties(['SAMPLE CAFE', 'SAMPLE CAFE 12']), ['SAMPLE CAFE', 'SAMPLE CAFE']);
+    expect(parties(['SAMPLE CAFE Gulsh', 'SAMPLE CAFE GULSHAN']), ['SAMPLE CAFE', 'SAMPLE CAFE']);
+    expect(parties(['SAMPLE LTDDhaka', 'SAMPLE LTD']), ['SAMPLE LTD', 'SAMPLE LTD']);
+    // Two places with nothing more said stay two shops, and so does a one-word name with a number.
+    expect(parties(['SAMPLE CAFE GULSHAN', 'SAMPLE CAFE BANANI']), ['SAMPLE CAFE GULSHAN', 'SAMPLE CAFE BANANI']);
+    expect(parties(['ROUTE', 'ROUTE 66']), ['ROUTE', 'ROUTE 66']);
+    expect(parties(['SAMPLE MART Pharm', 'SAMPLE MART PHARMACY']), ['SAMPLE MART Pharm', 'SAMPLE MART PHARMACY']);
+  });
+
   test('when unsure, two names stay two shops: a business word, a one-word name, or another category', () {
     List<Object?> parties(String short, String long, {Map<String, String> shops = const {}}) => [
       for (final e in ledger(
