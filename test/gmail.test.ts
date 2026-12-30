@@ -48,6 +48,14 @@ test('connecting asks Google for read-only mail and stores the access in the vau
   assert.deepEqual(row, { email: 'ann@example.com', secret: 'refresh-1' });
 });
 
+test('a connection the iPhone or Mac app started goes back to the app', async () => {
+  const { body } = await call(ANN, 'POST', '/start', { back: 'app' });
+  const state = new URL(body.url).searchParams.get('state')!;
+  const back = await call(undefined, 'GET', `/callback?code=good-code&state=${state}`);
+  assert.match(back.body.location, /^app\.sumbeam:\/\/gmail\?code=good-code&state=app-/);
+  assert.equal((await call(ANN, 'POST', '/finish', { code: 'good-code', state })).status, 200);
+});
+
 test('a connection started by one person cannot be finished by another, or twice', async () => {
   const { body } = await call(ANN, 'POST', '/start');
   const state = new URL(body.url).searchParams.get('state')!;

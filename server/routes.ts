@@ -35,9 +35,10 @@ async function route(req: Request, env: Env): Promise<Response> {
 
   switch (path) {
     case 'POST /start': {
-      const asked = await req.json().catch(() => ({})) as { choice?: unknown; day?: unknown };
+      const asked = await req.json().catch(() => ({})) as { choice?: unknown; day?: unknown; back?: unknown };
       const start = readStart(asked);
-      const state = crypto.randomUUID() + crypto.randomUUID();
+      // The state tells the callback where to hand the answer back: the iPhone or Mac app, or the web app.
+      const state = (asked.back === 'app' ? APP_STATE : '') + crypto.randomUUID() + crypto.randomUUID();
       await env.db.query("delete from public.gmail_states where expires_at < now()");
       await env.db.query("insert into public.gmail_states (state, user_id, expires_at, start_choice, read_from) values ($1, $2, now() + interval '10 minutes', $3, $4)",
         [state, userId, start?.choice ?? null, start?.from.toISOString() ?? null]);
@@ -105,8 +106,12 @@ const PASSES_AN_HOUR = 20;
 
 const sha256 = async (text: string) => toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
+/** The iPhone and Mac apps open Google's page in Apple's sign-in window, which closes when it reaches this address. */
+const APP_URL = 'app.sumbeam://gmail';
+const APP_STATE = 'app-';
+
 function callback(url: URL, appUrl: string): Response {
-  const target = new URL(appUrl);
+  const target = new URL(url.searchParams.get('state')?.startsWith(APP_STATE) ? APP_URL : appUrl);
   for (const name of ['code', 'state', 'error']) {
     const value = url.searchParams.get(name);
     if (value) target.searchParams.set(name, value);

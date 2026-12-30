@@ -56,8 +56,9 @@ class RealServer implements Server {
   /// What Google or Apple answered, when the person is just back from its page.
   Map<String, String> _fromOutside;
 
-  /// Opens Google's page for Gmail. Null where Sumbeam can't connect Gmail yet.
-  final Future<void> Function(Uri address)? _openPage;
+  /// Opens Google's page for Gmail, and gives back what Google answered. The web app leaves for Google's page and starts
+  /// again when it comes back, so there this never ends.
+  final Future<Map<String, String>> Function(Uri address) _openPage;
   late final OutsideSignIn _outside;
 
   /// Google lets an app read about 100 emails a minute. After that, the server says so and this waits before going on.
@@ -303,20 +304,19 @@ class RealServer implements Server {
 
   @override
   Future<GmailAnswer> connectGmail({StartChoice? start}) async {
-    final openPage = _openPage;
-    if (openPage == null) {
-      throw const ServerProblem('Connect Gmail in the web app for now. It then works here too.');
-    }
     await _keeper.saveAll();
-    final address = switch (await _calls.post('/functions/v1/gmail/start', {'choice': ?start?.name})) {
+    // The iPhone and Mac apps get Google's answer back in Apple's sign-in window (`server/routes.ts`).
+    final back = signInReturn == null ? null : 'app';
+    final address = switch (await _calls.post('/functions/v1/gmail/start', {'choice': ?start?.name, 'back': ?back})) {
       {'url': final String url} => Uri.tryParse(url),
       _ => null,
     };
     // Someone who types their Google password has to be on Google's page.
     if (address == null || address.origin != 'https://accounts.google.com') throw ServerProblem.noInternet;
     _outside.forget();
-    await openPage(address);
-    return GmailAnswer.refused;
+    _fromOutside = await _openPage(address);
+    // Closing the window is the same as saying no on Google's page.
+    return await finishGmail() ?? GmailAnswer.refused;
   }
 
   @override

@@ -15,6 +15,7 @@ This repository is the one place for the project. If a chat, an older document o
 | --- | --- |
 | What must it do? | [product/requirements.md](product/requirements.md) |
 | Does this belong in version 1, 2 or 3? | [product/versions.md](product/versions.md) |
+| How will charts, other currencies and sharing work? | [product/next-plans.md](product/next-plans.md) |
 | Why is it like this, and who decided it? | [decisions.md](decisions.md) |
 | What is missing or unproven right now? | [status.md](status.md) |
 | How should a screen look and behave? | [design.md](design.md) |

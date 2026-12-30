@@ -4,7 +4,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 
 **Version 1 records your money correctly. Version 2 plans the month and shows everything you own and owe. Version 3 holds the features that can wait.**
 
-**Decided** means that Mahin asked for it or picked it. **Suggested** is open to cutting.
+**Decided** means that Mahin asked for it or picked it. **Suggested** is open to cutting. [next-plans.md](next-plans.md) says how charts, currencies and sharing will work; where it places them is Claude's suggestion.
 
 ## Version 1: record it correctly
 
@@ -17,6 +17,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Asks in Inbox when it isn’t sure
 - Subtracts what friends pay back from the shared bill, after asking
 - Shows everything in taka
+- A foreign purchase not yet charged in taka is estimated with the person's own rate, then the day's rate, which our server fetches each day (C34)
 - Home shows the money you have now, split into Banks, MFS and Cash
 - A chart of spending, income or both, for 7 days, 30 days or this month
 - Category tiles sized by spending
@@ -41,7 +42,7 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - Refunds linked to the original purchase
 - Adding cash by hand
 - Categories that learn from corrections
-- Search, notes and tags
+- Search, notes and tags, with the number and total of what a search finds
 - An alert when a bank’s messages stop arriving
 - Sign-in for sync only, app lock, data export and account deletion
 - Light and dark mode
@@ -59,12 +60,15 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 - July to June tax summary
 - Zakat calculator
 - Sharing chosen accounts or budgets, starting with a spouse (needs sync, not worked out yet)
-- Shared expenses and settling up
+- Shared expenses and settling up: split it yourself, trips, a spouse, then groups ([plan](next-plans.md#4-sharing))
+- The bank's markup over the day's rate on a foreign purchase (C35)
 - Questions in plain language, such as “how much did I spend on food in Ramadan?”
 
 **Suggested**
 
-- Subscriptions found automatically, with price-rise alerts
+- Subscriptions found automatically, with price-rise alerts, as part of Coming up
+- A trend for each category over 6 or 12 months, with its budget
+- Money kept in another currency, such as an RFCD account or Payoneer, counted at the day's rate
 - Receipt scanning (Mahin wants it planned; version 2 is a suggestion)
 - Statement import (PDF and CSV) to fill gaps
 - Weekly summary
@@ -76,9 +80,9 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 
 **Suggested release order.** Version 2 is now the biggest version, so it is safer to release it in three parts:
 
-1. **Planning:** budgets, subscriptions, statement import and the weekly summary
-2. **Whole picture:** net worth, property, investments, loans, Zakat and the tax summary
-3. **Sharing and extras:** sharing, shared expenses, plain-language questions, voice, receipts, Bangla and the widget
+1. **Planning:** budgets, category trends, subscriptions, the bank's markup, statement import and the weekly summary
+2. **Whole picture:** net worth, property, investments, loans, money in other currencies, Zakat and the tax summary
+3. **Sharing and extras:** splitting by yourself and trips first, then sharing with a spouse and with groups, plain-language questions, voice, receipts, Bangla and the widget
 
 ## Version 3: what can wait
 
@@ -95,6 +99,10 @@ What belongs in which version. It doesn’t say what is built; [status.md](../st
 ## Halal and Regular options
 
 Decided: the basics go into version 1 and Zakat into version 2. Details are in [Halal and Regular options](halal.md).
+
+## Other countries
+
+Decided: groundwork only, with no target country yet. New code never adds a fixed currency or time zone. [The plan](next-plans.md#3-getting-ready-for-other-countries) lists what is fixed to Bangladesh today.
 
 ## No version yet
 
