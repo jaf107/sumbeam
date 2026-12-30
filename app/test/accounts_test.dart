@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/look/looks.dart';
 
 import 'support.dart';
@@ -32,6 +33,11 @@ Future<void> _erase(WidgetTester tester, int times) async {
   for (var i = 0; i < times; i++) {
     await tester.tap(button('Erase'));
   }
+}
+
+Future<void> top(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, 3000));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -81,6 +87,60 @@ void main() {
     expect(words('৳86,407'), findsOneWidget);
   });
 
+  testWidgets('a card is closed on a day, opened again, and Undo works for both', (tester) async {
+    await openApp(tester);
+    await openAccounts(tester);
+    await tap(tester, RegExp('^BRAC card,'));
+    await scrollTo(tester, button('Close this card'));
+    await tap(tester, 'Close this card');
+    expect(find.textContaining('Close BRAC card?', findRichText: true), findsOneWidget);
+    expect(words('You still owe ৳18,640.'), findsOneWidget);
+    expect(words('25 December'), findsOneWidget);
+    await tap(tester, 'Close it');
+    expect(find.text('BRAC card closed'), findsOneWidget);
+    await top(tester);
+    expect(words('Closed 25 December'), findsWidgets);
+    expect(words('Annual fee'), findsNothing);
+    expect(button('I paid this'), findsOneWidget);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    await top(tester);
+    expect(words('Closed 25 December'), findsNothing);
+    await scrollTo(tester, button('Close this card'));
+    await tap(tester, 'Close this card');
+    await tap(tester, 'Close it');
+    await scrollTo(tester, button('Open this card'));
+    await tap(tester, 'Open this card');
+    expect(find.text('BRAC card open again'), findsOneWidget);
+    await top(tester);
+    expect(words('Closed 25 December'), findsNothing);
+    await tester.tap(button('Undo'));
+    await tester.pumpAndSettle();
+    await top(tester);
+    expect(words('Closed 25 December'), findsWidgets);
+  });
+
+  testWidgets('a closed card stays in what is owed until ৳0, then is under Closed cards', (tester) async {
+    await openApp(
+      tester,
+      data: withClosedCard.copyWith(
+        accounts: [
+          ...withClosedCard.accounts,
+          Account(name: 'Owing card', kind: AccountKind.card, amount: 320000, closedOn: day(2026, 12, 20)),
+          Account(name: 'Extra card', kind: AccountKind.card, amount: -50000, closedOn: day(2026, 12, 21)),
+        ],
+      ),
+    );
+    await openAccounts(tester);
+    expect(button(RegExp('^Owing card, Closed 20 December')), findsOneWidget);
+    expect(button(RegExp('^Extra card, Extra, ৳500')), findsOneWidget);
+    expect(button(RegExp('^Old card')), findsNothing);
+    // ৳18,640 and ৳9,360 on the open cards and ৳3,200 on the closed one. The extra lowers nothing.
+    expect(words('৳31,200'), findsOneWidget);
+    await tap(tester, 'Closed cards');
+    expect(button(RegExp('^Old card, Closed 2 March')), findsOneWidget);
+  });
+
   testWidgets('a card is paid from an account', (tester) async {
     await openApp(tester);
     await openAccounts(tester);
@@ -101,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(button('Remove Cash'));
     await tester.pumpAndSettle();
-    await tester.tap(button('Close it, keep its entries'));
+    await tester.tap(button('Remove it, keep its entries'));
     await tester.pumpAndSettle();
     expect(find.text('Cash removed'), findsOneWidget);
     expect(button(RegExp('^Cash,')), findsNothing);

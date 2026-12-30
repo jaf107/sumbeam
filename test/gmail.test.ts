@@ -486,6 +486,20 @@ test('a removed account’s open questions go, answered ones stay, and Undo brin
   assert.equal(await open(), 1);
 });
 
+test('a closed card keeps its entries and questions, and a purchase after closing asks once', async () => {
+  const same = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+  await save(message('alerts@bank-a.example', recent(3), same), message('alerts@bank-a.example', new Date(Date.parse(recent(3)) + 60_000).toISOString(), same),
+    message('alerts@bank-a.example', recent(2), 'You spent BDT 400 at OTHER SHOP. Card ***3333'));
+  await db.query("update public.accounts set status = 'closed', status_at = $1 where name = 'Card A'", [recent(2.5)]);
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await count('public.entries'), 3);
+  assert.equal(await count("public.questions where type = 'possible_duplicate'"), 1);
+  assert.equal(await count("public.questions where type = 'card_closed'"), 1);
+  await db.query("update public.accounts set status = 'removed' where name = 'Card A'");
+  await call(ANN, 'POST', '/rebuild');
+  assert.equal(await count("public.questions where type in ('possible_duplicate', 'card_closed')"), 0);
+});
+
 test('better rules read saved messages again, but only while their text is kept', async () => {
   await save(purchase(3), cardPurchase(recent(2), 'OTHER SHOP', '300.00', recent(2).slice(0, 10), '48,500.00'));
   const wrong = JSON.stringify(read('Your OTP is 123456.', recent(1)));

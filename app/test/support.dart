@@ -434,3 +434,11 @@ Future<Lock> lockedWithFace([List<FaceAnswer> answers = const []]) async {
   lock.close();
   return lock;
 }
+
+/// An old card the person closed, which owes nothing. It is on the "Closed cards" page.
+final withClosedCard = december.copyWith(
+  accounts: [
+    ...december.accounts,
+    Account(name: 'Old card', kind: AccountKind.card, amount: 0, closedOn: day(2026, 3, 2)),
+  ],
+);

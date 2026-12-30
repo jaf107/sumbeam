@@ -8,19 +8,25 @@ import 'types.dart';
 
 /// An account as it is saved: what the matcher needs, and whether it was merged into another or removed.
 class AccountRow {
-  const AccountRow(this.account, {this.mergedInto, this.goneAt});
+  const AccountRow(this.account, {this.mergedInto, this.goneAt, this.closedAt});
 
   factory AccountRow.fromJson(Map<String, Object?> json) => AccountRow(
     Account.fromJson(json),
     mergedInto: json['merged_into'] as String?,
-    goneAt: json['gone_at'] == null ? null : DateTime.parse(json['gone_at']! as String).toUtc(),
+    goneAt: _time(json['gone_at']),
+    closedAt: _time(json['closed_at']),
   );
 
   final Account account;
   final String? mergedInto;
 
-  /// When the person closed or removed it. Nothing new appears on it after that.
+  /// When the person removed it. Nothing new appears on it after that.
   final DateTime? goneAt;
+
+  /// When the person closed this card. Everything on it keeps counting (CC23).
+  final DateTime? closedAt;
+
+  static DateTime? _time(Object? at) => at == null ? null : DateTime.parse(at as String).toUtc();
 }
 
 /// Follows merged accounts to the one that is still in the list.
@@ -55,6 +61,7 @@ List<AccountRow> joinMerged(List<AccountRow> rows) {
             aliases: all((p) => p.aliases),
           ),
           goneAt: row.goneAt,
+          closedAt: row.closedAt,
         );
       }(),
   ];
@@ -141,6 +148,7 @@ Ledger ledger(
       if (_about(q).every(kept.contains) && !isAboutGone(q))
         {'key': _questionKey(q), 'type': q.type, 'detail': q.toJson(), 'about': _about(q)},
     ..._newAccounts(unknown, byId, answeredAccounts, banks, _cardsBySender(entries, byId, accounts)),
+    ..._closedCards(entries, rows, byId),
     for (final i in result.ignored.where((i) => i.unclear))
       {
         'key': 'unclear:${i.message}',
@@ -150,6 +158,31 @@ Ledger ledger(
   ];
   final bills = _bills(named, accounts, gone);
   return Ledger._([for (final e in entries) _row(e, known, byId)], balances, [...questions, ..._dueDays(bills)], bills);
+}
+
+/// Asks once each time a card is closed, about the first purchase that arrives on it after that (CC23). The key holds
+/// when it was closed, so once answered, later purchases go in without asking. The purchase counts either way.
+List<Map<String, Object?>> _closedCards(List<Entry> entries, List<AccountRow> rows, Map<String, Message> byId) {
+  final closed = {
+    for (final r in rows)
+      if (r.closedAt != null) r.account.id: r.closedAt!,
+  };
+  DateTime at(Entry e) => byId[e.id]!.receivedAt;
+  final first = <String, Entry>{};
+  for (final e in entries) {
+    final card = e.from;
+    if (e.kind != Kind.spend || card == null || closed[card] == null || !at(e).isAfter(closed[card]!)) continue;
+    if (first[card] == null || at(e).isBefore(at(first[card]!))) first[card] = e;
+  }
+  return [
+    for (final MapEntry(key: card, value: e) in first.entries)
+      {
+        'key': 'card_closed:$card:${_iso(closed[card]!)}',
+        'type': 'card_closed',
+        'detail': {'account': card, 'entry': e.id},
+        'about': [e.id],
+      },
+  ];
 }
 
 /// Asks once for each card whose bills from email never say when they are due (CC4). The key is the card's, so a

@@ -40,6 +40,7 @@ class Account {
     this.found = Found.nowhere,
     this.hasPlainIcon = false,
     this.iconColour,
+    this.closedOn,
   });
 
   final String name;
@@ -144,6 +145,38 @@ class Account {
 
   bool get isCard => kind == AccountKind.card;
 
+  /// The day the person closed this card. Null while it is open (CC23).
+  final DateTime? closedOn;
+
+  bool get isClosed => closedOn != null;
+
+  /// A closed card that owes nothing. It leaves "You owe" for the "Closed cards" page.
+  bool get isDone => isClosed && (amount ?? 0) == 0;
+
+  /// Closed on [day], or open again when that is null.
+  Account closedOnDay(DateTime? day) => Account(
+    name: name,
+    key: key,
+    firstName: firstName,
+    endings: endings,
+    merged: merged,
+    found: found,
+    kind: kind,
+    amount: amount,
+    updatedBy: updatedBy,
+    countedOn: countedOn,
+    wasCorrected: wasCorrected,
+    bill: bill,
+    isIslamic: isIslamic,
+    fee: fee,
+    lockedBillOn: lockedBillOn,
+    hasSkippedBill: hasSkippedBill,
+    messagesSay: messagesSay,
+    hasPlainIcon: hasPlainIcon,
+    iconColour: iconColour,
+    closedOn: day,
+  );
+
   /// Found in the person's emails or SMS, not typed by them.
   bool get isFromMessages => updatedBy != UpdatedBy.you;
 
@@ -189,6 +222,7 @@ class Account {
     messagesSay: messagesSay,
     hasPlainIcon: hasPlainIcon ?? this.hasPlainIcon,
     iconColour: iconColour ?? this.iconColour,
+    closedOn: closedOn,
   );
 
   Account withFee(CardFee? fee) =>
@@ -216,6 +250,7 @@ class Account {
           messagesSay: messagesSay,
           hasPlainIcon: hasPlainIcon,
           iconColour: iconColour,
+          closedOn: closedOn,
         );
 
   /// Only a card has these. What is left out becomes empty.
@@ -240,6 +275,7 @@ class Account {
         messagesSay: messagesSay,
         hasPlainIcon: hasPlainIcon,
         iconColour: iconColour,
+        closedOn: closedOn,
       );
 
   /// The line under the account's name in a list. What a card's bill needs comes before how many emails there were.

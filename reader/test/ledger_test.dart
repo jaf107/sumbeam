@@ -49,6 +49,44 @@ void main() {
     expect([for (final q in ledger(messages, rows).questions) q['type']], ['possible_duplicate']);
   });
 
+  test('everything on a closed card keeps counting, and its questions stay', () {
+    const text = 'You spent BDT 250 at SAMPLE SHOP. Card ***3333';
+    final messages = [
+      message('BANK A', '2026-12-08T10:00:00Z', text),
+      message('BANK A', '2026-12-08T10:01:00Z', text),
+      cardPurchase('2026-12-08T14:00:00Z', 'OTHER SHOP', '500', '08/12/26, 08:00:00 PM', '94,500'),
+    ];
+    final closed = [
+      for (final r in rows) r.account.id == 'card' ? AccountRow(r.account, closedAt: DateTime.utc(2026, 12, 8, 12)) : r,
+    ];
+    final result = ledger(messages, closed);
+    expect([for (final e in result.entries) e['party']], containsAll(['SAMPLE SHOP', 'OTHER SHOP']));
+    expect([for (final q in result.questions) q['type']], containsAll(['possible_duplicate', 'card_closed']));
+  });
+
+  test('a purchase after closing asks once each time the card is closed, about the first one', () {
+    Ledger after(DateTime closedAt) => ledger(
+      [
+        cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE SHOP', '1,000', '08/12/26, 04:00:00 PM', '95,000'),
+        cardPurchase('2026-12-08T14:00:00Z', 'OTHER SHOP', '500', '08/12/26, 08:00:00 PM', '94,500'),
+        cardPurchase('2026-12-08T16:00:00Z', 'THIRD SHOP', '200', '08/12/26, 10:00:00 PM', '94,300'),
+        cardPaid('2026-12-08T17:00:00Z', '1,000', '08/12/26, 11:00:00 PM', '95,300'),
+      ],
+      [for (final r in rows) r.account.id == 'card' ? AccountRow(r.account, closedAt: closedAt) : r],
+    );
+    final first = after(DateTime.utc(2026, 12, 8, 12));
+    final asked = first.questions.singleWhere((q) => q['type'] == 'card_closed');
+    expect(asked['key'], 'card_closed:card:2026-12-08T12:00:00.000Z');
+    final about = first.entries.singleWhere((e) => e['party'] == 'OTHER SHOP');
+    expect(asked['detail'], {'account': 'card', 'entry': about['key']});
+    expect(
+      after(DateTime.utc(2026, 12, 8, 15)).questions.singleWhere((q) => q['type'] == 'card_closed')['key'],
+      isNot(asked['key']),
+    );
+    // A payment or a purchase from before never asks.
+    expect(after(DateTime.utc(2026, 12, 8, 16, 30)).questions.where((q) => q['type'] == 'card_closed'), isEmpty);
+  });
+
   test('an account with a blank sender claims only messages without a sender, never a named one', () {
     final blank = AccountRow.fromJson({
       'id': 'blank',

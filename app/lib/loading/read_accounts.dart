@@ -34,9 +34,10 @@ class ReadAccounts {
       if (id != account && _whole(id) == account) row,
   ];
 
+  /// Open accounts, and closed cards, whose entries keep counting.
   List<Account> get all => [
     for (final row in _tables['accounts'])
-      if (row.text('status') == 'open') _account(row),
+      if (const {'open', 'closed'}.contains(row.text('status'))) _account(row),
   ];
 
   static AccountKind _kindOf(Row row) => switch (row.text('type')) {
@@ -73,6 +74,7 @@ class ReadAccounts {
       fee: _fee(id),
       hasPlainIcon: row.yes('plain_icon'),
       iconColour: row['icon_colour'] as int?,
+      closedOn: row.text('status') == 'closed' ? row.dayOf('status_at') : null,
     );
   }
 
