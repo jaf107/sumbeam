@@ -22,6 +22,11 @@ const columns = <String, Map<String, String?>>{
     'icon_colour': null,
     'merged_into': null,
     'first_name': null,
+    'limit_kind': null,
+    'limit_minor': null,
+    'dollar_limit_minor': null,
+    'picture': null,
+    'picture_colour': null,
   },
   'balances': {
     'id': 'id',

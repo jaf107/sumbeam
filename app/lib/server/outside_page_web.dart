@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:web/web.dart';
 
-// ignore: unnecessary_nullable_for_final_variable_declarations, so both files promise the same
-const Future<void> Function(Uri address)? openOutsidePage = _open;
+const Future<Map<String, String>> Function(Uri address) openOutsidePage = _openOutside;
 
 /// The web app comes back to the site's own address.
 const String? signInReturn = null;
@@ -13,6 +12,11 @@ const Future<Map<String, String>> Function(Uri address)? openSignInPage = _openS
 
 /// The answer loads Sumbeam again from the start, so this only ends, with nothing, after the browser's Back button.
 Future<Map<String, String>> _openSignIn(Uri address) async {
+  await _open(address);
+  return const {};
+}
+
+Future<Map<String, String>> _openOutside(Uri address) async {
   await _open(address);
   return const {};
 }
