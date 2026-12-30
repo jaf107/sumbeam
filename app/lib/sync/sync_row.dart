@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../lock/lock.dart';
@@ -101,13 +102,14 @@ class _SyncRowState extends State<SyncRow> {
         isOn: _isOn,
         onChange: (on) => on ? _turnOn() : _change(on: false),
       ),
-      // Always there, so turning sync on moves nothing.
+      // Always there, so turning sync on moves nothing. Off in the iPhone and Mac apps: a phone's camera opens the
+      // QR code's link in the web app, and catching it in the app needs universal links (the paid Apple program).
       ListRow(
         icon: AppIcon.plus,
         name: 'Add a device',
-        detail: 'With its QR code',
-        hasArrow: _isOn,
-        onTap: _isOn
+        detail: kIsWeb ? 'With its QR code' : 'Not in this app yet',
+        hasArrow: _isOn && kIsWeb,
+        onTap: _isOn && kIsWeb
             ? () {
                 markAddingDevice(LockScope.of(context).kept);
                 openFullPage(

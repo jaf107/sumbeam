@@ -54,6 +54,9 @@ void main() {
   /// Whether the person really leaves, instead of coming straight back.
   var leaves = false;
 
+  /// What Apple's sign-in window gives back from Google's page, as in the iPhone and Mac apps.
+  Map<String, String> Function(Uri address) google = (_) => const {};
+
   const sms = 'Payment Tk 500.00 to SAMPLE SHOP is successful. Fee Tk 0.00. Balance Tk 1,500.00. TrxID AAA1BBB2CC';
 
   /// Like opening Sumbeam again: only what the phone keeps is still there.
@@ -65,7 +68,7 @@ void main() {
       kept: kept,
       openPage: (address) {
         opened.add(address);
-        return leaves ? Completer<void>().future : Future.value();
+        return leaves ? Completer<Map<String, String>>().future : Future.value(google(address));
       },
       openSignIn: (address) {
         opened.add(address);
@@ -109,6 +112,7 @@ void main() {
     copy = CopyWhileOpen();
     signedOutBecause = null;
     leaves = false;
+    google = (_) => const {};
     open();
   });
   tearDown(() => supabase.stop());
@@ -290,6 +294,15 @@ void main() {
     expect(store.now.accountsToCheck.single.account.name, 'Cash');
     expect(store.now.accountCalled('Bank-a card')!.amount, 70000);
     expect(store.now.entries, hasLength(150));
+  });
+
+  test('the iPhone and Mac apps connect Gmail in Apple’s sign-in window', () async {
+    await signIn();
+    google = (address) => {'code': 'good-code', 'state': address.queryParameters['state']!};
+    expect(await server.connectGmail(), GmailAnswer.allowed);
+    expect(opened.single.queryParameters['state'], startsWith('app-'));
+    google = (_) => const {};
+    expect(await server.connectGmail(), GmailAnswer.refused);
   });
 
   test('coming back from Google without permission, or twice, connects nothing', () async {
