@@ -67,11 +67,11 @@ Nothing here has run yet. Mahin does the steps himself, in one session, in this 
 These must be true before the move starts. Each one is its own step, with its own yes.
 
 - [ ] **Mahin's yes.** Two-step sign-in is on for Mahin's Google, email and Supabase accounts (G7).
-- [ ] The server with `GET /gmail/download` (#109) is online.
-- [x] The `ON_DEVICE` iPhone build ran against a local Supabase with invented data: passed 29 Dec ([status.md](status.md)).
+- [x] The server with `GET /gmail/download` (#109) is online.
+- [x] The `ON_DEVICE` iPhone build ran against a local Supabase with invented data: passed 29 Dec, and the whole move with the web joining passed on 31 Dec ([status.md](status.md)).
 - [x] The migration `20261229120000_device_gmail_keys.sql` ran on the live project: done 29 Dec, with Mahin's yes. The device needs it to read Gmail, so that new emails after the move reach the device.
 - [ ] SMS reach Gmail through the email Shortcut (P22, [technical-plan.md](technical-plan.md#the-iphone-shortcut-for-sms)), and the old Shortcut that sends to `server/sms.ts` is turned off on the iPhone. Otherwise an SMS that comes after the move reaches only the server.
-- [ ] On the Mac: Xcode, Flutter as in `.github/workflows/checks.yml`, the Supabase CLI, Docker, and `pg_dump` and `pg_restore` of the live database's major version or newer (`brew install postgresql@17`; compare `pg_dump --version` with `select version()` on the live project).
+- [x] On the Mac: Xcode, Flutter as in `.github/workflows/checks.yml`, the Supabase CLI, Docker, and `pg_dump` and `pg_restore` of the live database's major version or newer (`brew install postgresql@17`; compare `pg_dump --version` with `select version()` on the live project). Checked 30 Dec: `pg_dump` 17.12, the same as the live database, with Docker, the Supabase CLI and Xcode.
 
 #### 1. The backup
 
