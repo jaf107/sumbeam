@@ -19,6 +19,10 @@ List<Reminder> remindersFor(MyMoney money, DateTime now) {
       if (on.contains(bill.kind == ComingKind.cardBill ? NoticeAbout.cardBill : NoticeAbout.otherBill) &&
           (bill.kind == ComingKind.bill || bill.kind == ComingKind.cardBill))
         (at: morning(bill.day, -1), title: bill.name, text: '${bill.name} is due tomorrow.', everyDay: false),
+    // A card bill also 5 days before (CC6). goingOut drops it once fully paid.
+    for (final bill in money.goingOut)
+      if (bill.kind == ComingKind.cardBill && on.contains(NoticeAbout.cardBill))
+        (at: morning(bill.day, -5), title: bill.name, text: '${bill.name} is due in 5 days.', everyDay: false),
     if (on.contains(NoticeAbout.expectedMoney))
       for (final one in money.comingIn)
         // While the Inbox asks about it, nothing is called late (E16).
