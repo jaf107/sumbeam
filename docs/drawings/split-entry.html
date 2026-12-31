@@ -1,0 +1,196 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam split an entry drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--spend:#9c1f29;--spend3:#d9827f;--spend5:#f8dfdc;--needs:#e0a526;--moved:#2f5fa8;--movedbg:#e3ebf7}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+h2{font:700 16px system-ui;margin:20px 24px 8px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{width:360px;min-height:700px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box;position:relative;overflow:hidden}
+.short{min-height:auto}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:360px}
+.back{font-size:22px;color:var(--ink);height:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.head{font-weight:700;padding:10px 0 2px;display:flex;justify-content:space-between}
+.lr{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.lr.first,.head+.lr,.bar+.lr{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.amt{font-weight:700}.out{color:var(--spend)}.q{color:var(--quiet);font-weight:500}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--needs);flex:none}
+.arrow{color:var(--quiet);font-size:18px}
+.title{color:var(--quiet);margin-top:2px}
+.big{font:700 44px/1.15 system-ui;letter-spacing:-1.5px}
+.sub{color:var(--quiet);margin-top:2px}
+.pair{display:flex;gap:8px;margin-top:12px}.pair a{flex:1}
+.btn{display:block;text-align:center;border-radius:12px;padding:12px;font-weight:700;min-height:20px}
+.main{background:var(--main);color:#fff}.second{background:var(--tint);color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--spend3)}
+.lim{display:flex;justify-content:space-between;align-items:baseline;min-height:30px;padding-bottom:6px}
+.lim b{font-weight:700}.lim span{color:var(--quiet);font-size:13px}
+.pic{width:152px;height:96px;border-radius:10px;position:relative;overflow:hidden;color:#fff;font:700 11px system-ui;box-sizing:border-box;padding:10px;margin-bottom:12px}
+.pic .chip{position:absolute;left:12px;top:36px;width:22px;height:16px;border-radius:3px;background:#d8c27a}
+.pic .brand{position:absolute;right:10px;bottom:8px;font-style:italic;font-size:13px}
+.brac{background:linear-gradient(135deg,#1c1c1c,#3d3a36 60%,#6b6457)}
+.ebl{background:linear-gradient(135deg,#0a2a5c,#16407e 55%,#4d79b5)}
+.drawn{background:#5b3a6e}
+.photo{background:linear-gradient(160deg,#7b8794,#a9b3bd 45%,#5a6570)}
+.band{position:absolute;left:0;right:0;height:22px;background:#8a8f93;display:flex;align-items:center;justify-content:center;font-size:13px}
+.seg{display:flex;background:var(--tint);border-radius:12px;padding:3px;margin:8px 0 16px}
+.seg div{flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:700;font-size:14px}
+.seg .on{background:var(--page);color:var(--ink);box-shadow:0 1px 3px #0002}
+.lbl{font-weight:700;margin:4px 0 6px}
+.box{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:16px;margin-bottom:14px;display:flex;gap:8px;min-height:22px}
+.box.live{border-color:var(--main)}
+.faint{opacity:.38}
+.foot{position:absolute;left:16px;right:16px;bottom:20px}
+.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px;background:var(--card)}
+.qc{text-align:center;padding-top:16px}
+.facts{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--quiet);font-size:13px;margin-top:4px}
+.qt{font:700 20px system-ui;margin:14px 0 18px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tile{border-radius:14px;padding:8px 4px;min-height:116px;background:var(--tint);text-align:center;font-weight:700;font-size:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tiles.low .tile{min-height:92px}
+.tile .ri{width:40px;height:40px;border-radius:20px;background:var(--quiet);color:#fff;display:grid;place-items:center;font-size:17px}
+.tile small{display:block;font-weight:500;font-size:13px;color:var(--ink)}
+.tile.red{background:var(--spend5)}.tile.red .ri{background:var(--spend)}
+.tile.green{background:#d3e6de}.tile.green .ri{background:var(--main)}
+.topq{display:flex;align-items:center;gap:10px;height:44px}.topq .pg{flex:1;height:4px;border-radius:2px;background:var(--line)}.topq .pg i{display:block;width:30%;height:100%;background:var(--needs);border-radius:2px}
+.sbtn{border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--card)}
+.lr.add{min-height:58px}
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.tick{width:24px;height:24px;border-radius:12px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;box-sizing:border-box}
+.tick.on{background:var(--main);border-color:var(--main)}
+.circles{display:flex;gap:6px;padding:0 0 12px 44px}
+.circ{width:44px;height:44px;display:grid;place-items:center}
+.circ i{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:#fff;font-size:13px;font-style:normal;box-sizing:border-box}
+.circ.sel i{outline:3px solid var(--ink);outline-offset:2px}
+.circ.was i{outline:2px solid var(--quiet);outline-offset:2px}
+.thumb{width:48px;height:30px;border-radius:5px;flex:none;position:relative;overflow:hidden}
+.frame{width:328px;height:207px;border-radius:14px;position:relative;overflow:hidden;margin:14px 0 18px}
+.grip{position:absolute;right:10px;color:#fff;letter-spacing:-2px}
+.new{outline:2px dashed var(--moved);outline-offset:3px;border-radius:10px}
+.rules{font-size:13px}.rules p{margin:0 0 8px}
+.sugg{color:var(--moved);font-weight:700}
+.phone p.dt{font-style:italic;border-left:3px solid #b9a6e6;padding-left:8px;color:#5e4f86}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--page);border-radius:22px 22px 0 0;padding:22px 16px 24px;box-shadow:0 -4px 20px #0002}
+.sheet .h{font:700 20px/27px system-ui;margin-bottom:6px}
+.dim{position:absolute;inset:0;background:#0004}
+.r{text-align:right}
+</style></head><body>
+<h1>Split an entry into parts (T13)</h1>
+<p class="note">Invented names and amounts. Dashed parts are new. <i style="color:#5e4f86">Purple italic lines</i> are drawing notes, not screen text. Only spending can be split, and not a loan. A part has only an amount, a category and a link. A rebuild, a sync or a merge of two messages into one entry keeps the split and its links on the entry that stays. When only the entry that goes is split, its parts move to the one that stays; when both are, the one that stays keeps its own. A link to the entry that goes moves to the one that stays, and a link to its own entry is dropped. Splitting saves the entry as Spending, as the person's choice, so a new reading never makes it a move or removes the split.</p>
+
+<div class="row">
+ <div><div class="cap">A · Entry page, today plus one row</div><div class="phone">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="title">To Nabila</div><div class="big">৳12,000</div><div class="sub">20 December, bKash</div>
+  <div class="card"><div class="head">What was it?</div><div class="dt" style="padding:6px 0 10px">Spending · I lent it · Card bill paid · My own account</div></div>
+  <div class="card">
+   <div class="lr first"><div class="ic">👪</div><div class="tx"><div class="nm">Category</div><div class="dt">Family</div></div><div class="arrow">›</div></div>
+   <div class="lr new"><div class="ic">✂</div><div class="tx"><div class="nm">Split</div><div class="dt">One category</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">▭</div><div class="tx"><div class="nm">Amount</div><div class="dt">৳12,000</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">📅</div><div class="tx"><div class="nm">Date</div><div class="dt">20 December</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">⋯</div><div class="tx"><div class="nm q">Account, Paid back, Labels, Note</div></div></div>
+  </div>
+  <p class="dt">The first tap on Split opens C. B opens once there are two parts. The source card's “Not the same, split them” becomes “Not the same, make two entries”; the email entry keeps the parts.</p>
+ </div></div>
+
+ <div><div class="cap">C · Add a part: amount, then category</div><div class="phone">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">How much is for something else?</div>
+  <div class="box live" style="margin-top:16px"><span class="q">৳</span>3,000</div>
+  <div class="dt">Family keeps ৳9,000.</div>
+  <div class="foot"><a class="btn main">Next</a></div>
+  <p class="dt">Next opens today's category picker, without the categories already in the split; choosing one opens B. Closing the picker goes back to C with the amount kept; nothing saves until a category is chosen. On the same line instead, with Next off: ৳0 shows nothing; an amount that leaves Family ৳0 or less says “Leave some for Family.” The most is what the entry counts, less the other parts but Family and this one, less ৳1.</p>
+ </div></div>
+
+ <div><div class="cap">B · Split page</div><div class="phone">
+  <div class="back">✕</div><div class="big" style="font-size:28px;letter-spacing:-.8px">Split ৳12,000</div><div class="sub">To Nabila, 20 December</div>
+  <div class="card"><div class="head">Parts <span class="badge">৳12,000</span></div>
+   <div class="lr"><div class="ic">👪</div><div class="tx"><div class="nm">Family</div><div class="dt">The rest</div></div><div class="amt">৳9,000</div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">✈</div><div class="tx"><div class="nm">Travel</div><div class="dt">Goes with Passport office, 14 Dec</div></div><div class="amt">৳3,000</div><div class="arrow">›</div></div>
+   <div class="lr add"><div class="ic">＋</div><div class="tx"><div class="nm">Add a part</div></div><div class="arrow">›</div></div>
+  </div>
+  <div class="card"><div class="lr first"><div class="ic out">↶</div><div class="tx"><div class="nm out">Make it one again</div><div class="dt">All of it goes back to Family</div></div><div class="arrow">›</div></div></div>
+  <p class="dt">The first part is the entry's own category and holds what is left, so the parts always add up. Its row opens today's category picker, without the other parts' categories. It remembers the category for the shop, as today, but a shop's category never changes a split entry's parts. Each change saves at once, with Undo in the notice.</p>
+ </div></div>
+</div>
+
+<div class="row">
+ <div><div class="cap">D · Tap on another part</div><div class="phone">
+  <div class="dim"></div>
+  <div class="sheet"><div class="h">Travel, ৳3,000</div>
+   <div class="lr first"><div class="ic">▭</div><div class="tx"><div class="nm">Amount</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">✈</div><div class="tx"><div class="nm">Category</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">🔗</div><div class="tx"><div class="nm">Goes with</div><div class="dt">Passport office, 14 Dec</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic out">🗑</div><div class="tx"><div class="nm out">Remove this part</div><div class="dt">Its ৳3,000 goes back to Family</div></div></div>
+  </div>
+  <p class="dt" style="position:relative;color:#fff;border-color:#fff">Amount opens C with the same rules; its button says Save and closes it. With no link: “Goes with”, “Link an entry”. Removing the last other part ends the split: B closes, the entry page shows, notice “Split removed” with Undo.</p>
+ </div></div>
+
+ <div><div class="cap">E · Goes with</div><div class="phone">
+  <div class="dim"></div>
+  <div class="sheet"><div class="h">Which entry does it go with?</div><div class="dt" style="margin-bottom:8px">Totals don't change.</div>
+   <div class="lr first"><div class="ic">✈</div><div class="tx"><div class="nm">Passport office, ৳5,750, 14 Dec</div></div><div class="tick on">✓</div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Photo studio, ৳600, 13 Dec</div></div><div class="tick"></div></div>
+   <div class="lr"><div class="ic out">✕</div><div class="tx"><div class="nm out">Unlink</div></div></div>
+  </div>
+  <p class="dt" style="position:relative;color:#fff;border-color:#fff">Other spending within 30 days either side, nearest first, up to 8. Unlink only when linked. None: “No spending within 30 days.”</p>
+ </div></div>
+
+ <div><div class="cap">F · Entry page after the split</div><div class="phone">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="title">To Nabila</div><div class="big">৳12,000</div><div class="sub">20 December, bKash</div>
+  <div class="card"><div class="head">What was it?</div><div class="dt" style="padding:6px 0 10px">Spending · I lent it · Card bill paid · My own account</div></div>
+  <div class="card">
+   <div class="lr first"><div class="ic">👪</div><div class="tx"><div class="nm">Category</div><div class="dt">Family, Travel</div></div><div class="arrow">›</div></div>
+   <div class="lr new"><div class="ic">✂</div><div class="tx"><div class="nm">Split</div><div class="dt">2 parts</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">▭</div><div class="tx"><div class="nm">Amount</div><div class="dt">৳12,000</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">📅</div><div class="tx"><div class="nm">Date</div><div class="dt">20 December</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">⋯</div><div class="tx"><div class="nm q">Account, Paid back, Labels, Note</div></div></div>
+  </div>
+  <p class="dt">Category and Split both open B. A typed amount changes the first part, and so do a friends' payback (C12) and a refund (C13), which raise I when too big; when Family would keep ৳0 or less, the sheet says “Leave some for Family.” and Save stays off. While I waits, the Split row has the needs-you dot and “Parts are ৳1,000 too much”. Choosing anything but Spending makes it one again: notice “Split removed”, with Undo.</p>
+ </div></div>
+</div>
+
+<div class="row">
+ <div><div class="cap">G · The linked entry's page</div><div class="phone short">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="title">Passport office</div><div class="big">৳5,750</div><div class="sub">14 December, City Bank card</div>
+  <div class="card">
+   <div class="lr first"><div class="ic">✈</div><div class="tx"><div class="nm">Category</div><div class="dt">Travel</div></div><div class="arrow">›</div></div>
+   <div class="lr new"><div class="ic">🔗</div><div class="tx"><div class="nm">Goes with</div><div class="dt">৳3,000 of To Nabila, 20 Dec</div></div><div class="arrow">›</div></div>
+   <div class="lr"><div class="ic">⋯</div><div class="tx"><div class="nm q">Split, Amount, Date…</div></div></div>
+  </div>
+  <p class="dt">The row opens To Nabila. It shows only while linked, one row per linked part. A merge that removes either entry moves the link to the entry that stays. Deleting either entry removes only the link; Undo brings it back.</p>
+ </div></div>
+
+ <div><div class="cap">H · Activity and category totals</div><div class="phone short">
+  <div class="card"><div class="head">20 December</div>
+   <div class="lr new"><div class="ic">✂</div><div class="tx"><div class="nm">To Nabila</div><div class="dt">Family, Travel</div></div><div class="amt out">৳12,000</div></div>
+  </div>
+  <div class="card"><div class="head">December by category</div>
+   <div class="lr"><div class="ic">👪</div><div class="tx"><div class="nm">Family</div></div><div class="amt out">৳9,000</div></div>
+   <div class="lr"><div class="ic">✈</div><div class="tx"><div class="nm">Travel</div></div><div class="amt out">৳8,750</div></div>
+  </div>
+  <div class="card"><div class="head">Travel <span class="badge">৳8,750</span></div>
+   <div class="lr new"><div class="ic">✂</div><div class="tx"><div class="nm">To Nabila</div><div class="dt">৳3,000 of ৳12,000</div></div><div class="amt out">৳3,000</div></div>
+   <div class="lr"><div class="ic">✈</div><div class="tx"><div class="nm">Passport office</div></div><div class="amt out">৳5,750</div></div>
+  </div>
+  <p class="dt">Each part counts in its own category.</p>
+ </div></div>
+
+ <div><div class="cap">I · The other parts are more than the entry</div><div class="phone short">
+  <div class="qc"><div class="badge">✂ ৳2,000</div><div class="facts"><span>20 Dec</span><span>bKash</span></div>
+  <div class="qt">To Nabila is now ৳2,000. The other parts are ৳3,000.</div><div class="dt" style="margin:-10px 0 14px">Counts as Family until answered.</div></div>
+  <div class="tiles low"><div class="tile"><div class="ri">↶</div>Make it one again<small>All Family</small></div><div class="tile"><div class="ri">✂</div>Change the parts<small>Opens the split</small></div><div class="tile"><div class="ri">…</div>Later</div></div>
+  <div class="card"><div class="head">Parts <span class="badge">৳2,000</span></div>
+   <div class="lr"><div class="dot"></div><div class="ic">👪</div><div class="tx"><div class="nm">Family</div><div class="dt">Parts are ৳1,000 too much</div></div><div class="amt">৳2,000</div><div class="arrow">›</div></div>
+   <div class="lr faint"><div class="ic">✈</div><div class="tx"><div class="nm">Travel</div><div class="dt">Not counted until answered</div></div><div class="amt">৳3,000</div><div class="arrow">›</div></div></div>
+  <p class="dt">Above: B while the question waits. All ৳2,000 counts as Family. Rare. It asks after a better reading of the message, a friends' payback (C12) or a refund (C13) bigger than Family's part, or parts added on two devices at once. The parts stay saved and are never trimmed.</p>
+ </div></div>
+</div>
+</body></html>
