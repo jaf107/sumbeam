@@ -7,6 +7,7 @@ import '../lock/lock.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
 import '../recovery/way_back_row.dart';
+import '../server/server_scope.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/room.dart';
@@ -72,8 +73,8 @@ class PrivacyAndSecurityPage extends StatelessWidget {
               hasArrow: true,
               onTap: () => downloadEntries(context),
             ),
-            if (onDevice) const WayBackRow(),
-            if (onDevice) const MoveHereRow(),
+            // A guest has no account to keep a way back in, or to move money from.
+            if (onDevice && !ServerScope.of(context).isGuest) ...const [WayBackRow(), MoveHereRow()],
           ],
         ),
         // The rows are always there, so turning the lock or Face ID on or off moves nothing, even when scrolled to the

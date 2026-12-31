@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
@@ -78,7 +80,9 @@ class SetupPage extends StatelessWidget {
                   builder: (_, place) => SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: AboveButtons.isWide(context) ? 0 : place.maxHeight - 32),
+                      constraints: BoxConstraints(
+                        minHeight: AboveButtons.isWide(context) ? 0 : max(0, place.maxHeight - 32),
+                      ),
                       child: Column(
                         mainAxisAlignment: icon == null && picture == null
                             ? MainAxisAlignment.start

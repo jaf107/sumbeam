@@ -153,6 +153,8 @@ class DeviceCalls extends ServerCalls {
     final where = uri.path;
     // Sync's own tables hold only locked boxes, and live on the server.
     final isSync = where.startsWith('/rest/v1/locked_') || where.startsWith('/rest/v1/device_handoffs');
+    // A guest with no sign-in is nobody to our server, and has no email or Google to list.
+    if (where == '/auth/v1/user' && !isSignedIn && guest != null) return const <String, Object?>{};
     if (isSync || where.startsWith('/auth/') || where.startsWith('/functions/v1/account/')) {
       return method == 'GET' ? super.get(path) : super.post(path, body);
     }
