@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'kept/phone_copy.dart';
 import 'local/device_calls.dart';
+import 'local/google_keys.dart';
 import 'local/on_device.dart';
 import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
@@ -40,7 +41,13 @@ Future<void> main() async {
       server: isReal
           ? RealServer(
               onDevice
-                  ? DeviceCalls(address: _address, publicKey: _publicKey, kept: kept, copy: copy)
+                  ? DeviceCalls(
+                      address: _address,
+                      publicKey: _publicKey,
+                      kept: kept,
+                      copy: copy,
+                      google: googleKeysHere(),
+                    )
                   : ServerCalls(address: _address, publicKey: _publicKey, kept: kept),
               copy: copy,
               kept: kept,
