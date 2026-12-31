@@ -72,11 +72,12 @@ class DeviceFaceUnlock implements FaceUnlock {
     }
   }
 
-  // ponytail: Android always answers yes. It needs a key with setInvalidatedByBiometricEnrollment and
-  // BIOMETRIC_STRONG, which waits for the Android build.
+  /// Android keeps a key that a new or removed finger drops (`FaceSet.kt`).
+  static const _android = MethodChannel('app.sumbeam/face-set');
+
   @override
   Future<bool> remember() async {
-    if (Platform.isAndroid) return true;
+    if (Platform.isAndroid) return await _android.invokeMethod<bool>('remember') ?? false;
     try {
       // A fresh item each time, since changing one that is there would ask for a face.
       await _store.delete(key: _secret);
@@ -89,7 +90,7 @@ class DeviceFaceUnlock implements FaceUnlock {
 
   @override
   Future<bool> sameFaces() async {
-    if (Platform.isAndroid) return true;
+    if (Platform.isAndroid) return await _android.invokeMethod<bool>('same') ?? false;
     try {
       // A dropped item reads as nothing. Reading one that is there would need a face, so the Keychain says no.
       await _store.read(key: _secret);

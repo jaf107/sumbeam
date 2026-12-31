@@ -97,3 +97,25 @@ The app runs in Apple's App Sandbox. It may only reach the internet and its own 
 3. `flutter run -d macos` opens it with the invented data. Add `--dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` for the real server.
 4. `flutter build macos --dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` builds `build/macos/Build/Products/Release/Sumbeam.app`. Drag it into Applications.
 5. `flutter test -d macos integration_test` tests the Keychain and the locked database on the Mac, with invented data. The test app has the same name as Sumbeam, but uses its own Keychain account and its own folder.
+
+## The Android app
+
+It is the iPhone app on Android: the same `_phone.dart` files. Each part that needs Android itself is a small Kotlin file in `android/app/src/main/kotlin/app/sumbeam/`.
+
+- `SignInWindow.kt` opens Google's sign-in page in the phone's browser. The page comes back to `app.sumbeam://signed-in`, which `AndroidManifest.xml` sends to the open app.
+- `SaveFile.kt` saves the entries file and the recovery key with Android's own save page.
+- `FaceSet.kt` keeps a key that Android drops when a finger is added or removed, so fingerprint unlock turns off.
+- The sign-in and the data key are in Android's locked store (`flutter_secure_storage`), and the device tables are in the locked SQLCipher database, as on the iPhone.
+
+Gmail isn't made for Android yet: it needs its own Google client (`docs/status.md`).
+
+You need the Android SDK and Java 21. `brew install --cask android-commandlinetools` and `brew install openjdk@21` give both. Set `JAVA_HOME=/opt/homebrew/opt/openjdk@21` before each build.
+
+1. `flutter build apk --release --dart-define=SERVER=... --dart-define=PUBLIC_KEY=...` builds `build/app/outputs/flutter-apk/app-release.apk`. Leave out the two `--dart-define` for the invented data.
+2. On the phone, open Settings, About phone, and tap Build number 7 times. Then turn on Developer options, USB debugging.
+3. Plug in the phone and allow the Mac when the phone asks.
+4. `adb install -r build/app/outputs/flutter-apk/app-release.apk` installs it. `flutter run --release` does the same and opens it.
+
+The release build is signed with the debug key for now, so the Play Store won't take it. Install the next one over it the same way; the data stays.
+
+To test on an emulator: `flutter emulators --launch <name>`, then `flutter test integration_test/android_test.dart integration_test/phone_database_test.dart`. `android_test.dart` says how to also test the sign-in return. An emulator needs about 8 GB of free disk.
