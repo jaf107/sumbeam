@@ -84,6 +84,7 @@ void main() {
     await tap(tester, 'Undo');
     expect(button('5 to answer'), findsOneWidget);
     await tap(tester, 'Two payments');
+    await backToTabs(tester);
     await tap(tester, 'Accounts');
     await _openInbox(tester);
     expect(words('Paid twice?'), findsNothing);
@@ -123,7 +124,7 @@ void main() {
     await tap(tester, RegExp('^৳640 not explained yet'));
     await tester.tap(button('Food').first);
     await tester.pumpAndSettle();
-    await tap(tester, 'Accounts');
+    await backToTabs(tester);
     expect(find.text('৳640 not explained yet'), findsNothing);
   });
 

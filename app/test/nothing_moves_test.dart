@@ -19,6 +19,8 @@ import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/account.dart';
+import 'package:sumbeam/money/money_store.dart';
+import 'package:sumbeam/shared/notice_bar.dart';
 import 'package:sumbeam/made_up/questions.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
@@ -705,9 +707,26 @@ void main() {
       for (final name in [...switches, ...switches]) {
         await _staysPut(tester, name, () => _press(tester, RegExp(name)), {'the last switch': _area(RegExp(last))});
       }
+      await backToTabs(tester);
       await tap(tester, 'Home');
     }
   });
+
+  // On a wide screen Settings is in the menu, and a new place clears the notice.
+  for (final (size, text) in _windows.where((w) => w.$1.width < 600)) {
+    testWidgets('a notice stays put while Settings opens and closes, ${size.width.round()} wide, text $text', (
+      tester,
+    ) async {
+      await openApp(tester, size: size, textScale: text);
+      MoneyScope.read(tester.element(find.byType(NoticeBar))).say('Saved');
+      await tester.pumpAndSettle();
+      final place = tester.getRect(words('Saved'));
+      await tap(tester, 'Settings and your account');
+      expect(tester.getRect(words('Saved')), place, reason: 'on Settings');
+      await tap(tester, 'Back');
+      expect(tester.getRect(words('Saved')), place, reason: 'back on Home');
+    });
+  }
 
   _onEveryWindow('answering the reminders sheet moves nothing behind it', (tester, size, text) async {
     await openApp(tester, size: size, textScale: text, reminders: FakePhone());

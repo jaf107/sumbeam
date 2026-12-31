@@ -190,13 +190,15 @@ void main() {
           await openApp(tester, size: size);
           if (size != whole) tester.view.padding = FakeViewPadding.zero;
           await tester.pumpAndSettle();
-          for (final tab in ['Activity', 'Accounts', RegExp('^Inbox'), 'Home']) {
+          for (final tab in ['Activity', 'Accounts', 'Home']) {
             final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
             await tester.tap(place.hitTestable().last);
             await tester.pumpAndSettle();
-            await _fits(tester, '$tab');
+            await _fits(tester, tab);
           }
-          await tap(tester, RegExp('^Inbox'));
+          await _tapAndLook(tester, RegExp('^Settings'));
+          await backToTabs(tester);
+          await _tapAndLook(tester, RegExp('^Inbox'));
           await _tapAndLook(tester, RegExp('^Where did it go'));
           await _tapAndLook(tester, 'Before and after');
           await tester.pumpWidget(const SizedBox());

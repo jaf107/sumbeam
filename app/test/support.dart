@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/lock/face_unlock.dart';
 import 'package:sumbeam/kept/move_here_page.dart';
 import 'package:sumbeam/kept/move_step.dart';
@@ -134,6 +135,14 @@ Future<void> tap(WidgetTester tester, Pattern label) async {
   await tester.pumpAndSettle();
   await tester.tap(button(label));
   await tester.pumpAndSettle();
+}
+
+/// Goes back past Settings, the Inbox or Months, which hide the bottom bar on a phone, until the tabs can be tapped.
+Future<void> backToTabs(WidgetTester tester) async {
+  final bar = find.byType(BottomBar);
+  while (bar.evaluate().isNotEmpty && bar.hitTestable().evaluate().isEmpty) {
+    await tap(tester, 'Back');
+  }
 }
 
 /// Scrolls down until it is there, since a long page only builds what is in sight.
