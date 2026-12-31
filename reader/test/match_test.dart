@@ -411,4 +411,58 @@ void main() {
     expect(r.entries.single.messages, hasLength(2));
     expect(r.entries.single.kind, Kind.spend);
   });
+
+  test('old SMS sent on together keep the date they print, not the day they arrived', () {
+    final r = run([
+      // Sent on in one run on 28 December, newest first.
+      sendMoney('2026-12-28T10:00:00Z', '200.00', '800.00', '06/10/2026 18:00', 'BB12CD34EF'),
+      sendMoney('2026-12-28T10:00:01Z', '500.00', '1,000.00', '05/10/2026 09:30'),
+      // A fresh one prints a time within the day, so its arrival stays.
+      sendMoney('2026-12-28T10:05:00Z', '100.00', '700.00', '28/12/2026 16:04', 'CC12CD34EF'),
+    ]);
+    expect(
+      [for (final e in r.entries) e.at],
+      [DateTime.utc(2026, 10, 5, 3, 30), DateTime.utc(2026, 10, 6, 12), DateTime.utc(2026, 12, 28, 10, 5)],
+    );
+    expect([for (final e in r.entries) e.from], everyElement('wallet'));
+    expect(r.questions, isEmpty, reason: 'in date order the balances add up');
+  });
+
+  test('a card charge given back days later with no message is asked about, as a failed payment', () {
+    final r = run([
+      buy('10:00:00', '50,000.00', '100,000'),
+      // A failed charge tried again a minute later. Both left the card.
+      buy('10:02:00', '1,200.00', '98,800'),
+      buy('10:03:00', '1,200.00', '97,600'),
+      cardPurchase('2026-12-09T10:00:00Z', 'SAMPLE CAFE', '300.00', '09/12/26, 04:00:00 PM', '97,300'),
+      cardPurchase('2026-12-11T10:00:00Z', 'SAMPLE BOOKS', '500.00', '11/12/26, 04:00:00 PM', '96,800'),
+      // A week later the bank gave one back, so the card has 1,200 more than the entries say.
+      cardPurchase('2026-12-15T10:00:00Z', 'SAMPLE MART', '700.00', '15/12/26, 04:00:00 PM', '97,300'),
+    ]);
+    final q = r.questions.single as PossibleReversal;
+    expect(q.minor, 120000);
+    expect(q.entries, [r.entries[1].id]);
+  });
+
+  test('a card check given back later is asked about, but not when two charges could be it', () {
+    List<Message> check(String second, String left, String last) => [
+      buy('10:00:00', '50,000.00', '100,000'),
+      buy('10:05:00', '10.00', '99,990', 'SAMPLE APP'),
+      cardPurchase('2026-12-10T10:00:00Z', 'SAMPLE CAFE', second, '10/12/26, 04:00:00 PM', left),
+      // By now the bank gave the 10 back.
+      cardPurchase('2026-12-13T10:00:00Z', 'SAMPLE MART', '700.00', '13/12/26, 04:00:00 PM', last),
+    ];
+    final r = run(check('300.00', '99,690', '99,000'));
+    expect((r.questions.single as PossibleReversal).entries, [r.entries[1].id]);
+    expect(asked(run(check('10.00', '99,980', '99,290'))), isNot(contains('possible_reversal')));
+  });
+
+  test('a retry whose alert shows the same amount left asks whether it failed', () {
+    final r = run([
+      buy('10:00:00', '50,000.00', '100,000'),
+      buy('10:02:00', '1,200.00', '98,800'),
+      buy('10:05:00', '1,200.00', '98,800'),
+    ]);
+    expect(asked(r), ['possible_reversal']);
+  });
 }

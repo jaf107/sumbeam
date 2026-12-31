@@ -119,4 +119,35 @@ void main() {
     expect(paidInCash(text), isNull);
     expect(paidInCash('ক্যাশ ইন ১,০০০.০০ টাকা সফল হয়েছে। ব্যালেন্স ২,২০০.০০ টাকা।'), isNull);
   });
+
+  test('a ride paid to the driver by Send Money is one entry from the wallet, not cash', () {
+    const wallet = Account(id: 'cash', name: 'Cash', type: 'cash');
+    final receipt = message('receipts@rides.example', '2026-12-10T11:50:00Z', ride('| Cash | BDT 310.50 |'));
+    final paid = sendMoney('2026-12-10T11:44:00Z', '310.50', '1,689.50', '10/12/2026 17:44');
+    final r = match([receipt, paid], [...accounts, wallet]);
+    final e = r.entries.single;
+    expect((e.from, e.kind), ('wallet', Kind.spend));
+    expect(e.messages, [paid.id, receipt.id]);
+    expect(r.questions, isEmpty);
+
+    // Two payments could be it, so the receipt stays apart and is asked about.
+    final other = sendMoney('2026-12-10T12:30:00Z', '310.50', '1,379.00', '10/12/2026 18:30', 'BB12CD34EF');
+    final unsure = match([receipt, paid, other], [...accounts, wallet]);
+    expect([for (final e in unsure.entries) e.from], containsAll(['cash', 'wallet']));
+    expect(unsure.questions.whereType<CheckReading>(), isNotEmpty);
+  });
+
+  test('a ride is cash only when its receipt names cash alone', () {
+    expect(paidInCash(ride('| Payments |\n| Cash | BDT 310.50 |'))?.amount.minor, 31050);
+    expect(paidInCash(ride('Payment method: Cash'))?.amount.minor, 31050);
+    for (final payments in [
+      '',
+      'Payment: Cash or bKash',
+      'Payment method: Cash/bKash',
+      'Pay the driver in cash or by bKash.',
+      'পরিশোধ: নগদ বা বিকাশ',
+    ]) {
+      expect(paidInCash(ride(payments)), isNull, reason: payments);
+    }
+  });
 }
