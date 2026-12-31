@@ -115,8 +115,8 @@ These must be true before the move starts. Each one is its own step, with its ow
 From `app/`, with the live address and key (the same values as the web app's):
 
 ```bash
-flutter build ios --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key>
-flutter build macos --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key>
+flutter build ios --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key> --dart-define=GOOGLE_CLIENT=<apps' Google client id>
+flutter build macos --release --dart-define=ON_DEVICE=true --dart-define=SERVER=https://<ref>.supabase.co --dart-define=PUBLIC_KEY=<public key> --dart-define=GOOGLE_CLIENT=<apps' Google client id>
 ```
 
 The web app's device build is made by GitHub in part 5 below, not on the Mac. Until then sumbeam.app keeps the server's build.
@@ -161,13 +161,27 @@ The web app keeps the data key only locked, with a key the browser made and can'
 
 Until step 5 of the table above, the server keeps everything and goes on reading: Gmail every three hours, and the old `/functions/v1/sms` path, which gets nothing once the old Shortcut is off. That is the way back. The device doesn't send its changes there, so the server's copy gets older each day.
 
-Step 5 is its own step, after the checks pass on both devices, and with **Mahin's yes**. [move-day.md](move-day.md#the-server-stops-reading-step-5-of-moving-off-server-reading) has its commands: `private.stop_server_reading` stops the server reading and deletes its Gmail and SMS keys, and a week later `private.delete_server_copy` deletes the readable data. The server then keeps only sign-in, `devices`, the hashes of the devices' Gmail keys and the locked tables of sync (`locked_changes`, `locked_keys`, `device_handoffs`). The rates stay: they hold and read nothing about any person. `MESSAGE_KEY` stays too, because the `gmail` function needs it to start and the backup needs it. One trap: the device and the server share one Google client, and Google may end every key of that client when one key is ended. So step 5 deletes the server's key without asking Google to end it, and nobody presses "Disconnect Gmail" anywhere before then.
+Step 5 is its own step, after the checks pass on both devices, and with **Mahin's yes**. [move-day.md](move-day.md#the-server-stops-reading-step-5-of-moving-off-server-reading) has its commands: `private.stop_server_reading` stops the server reading and deletes its Gmail and SMS keys, and a week later `private.delete_server_copy` deletes the readable data. The server then keeps only sign-in, `devices`, the hashes of the web app's Gmail keys and the locked tables of sync (`locked_changes`, `locked_keys`, `device_handoffs`). The rates stay: they hold and read nothing about any person. `MESSAGE_KEY` stays too, because the `gmail` function needs it to start and the backup needs it. One trap: the web app and the server share one Google client, and Google may end every key of that client when one key is ended. So step 5 deletes the server's key without asking Google to end it, and nobody presses "Disconnect Gmail" in the web app before then. The iPhone and Mac apps have their own Google client since 1 January 2027, so their "Disconnect Gmail" can't end the server's key; they never send a key of the server's client to Google.
 
 #### Going back, if a check fails
 
 - Before step 5 of the table above, nothing on the server has changed. Sign out on the iPhone and the Mac, which removes their copies, and install the iPhone build without `ON_DEVICE` again. If the web app had joined, run "Put online" with `web app` again: the server's build opens in the same browser, still signed in, with the server's data (rehearsed on 30 December). Its locked data key and device copy stay in the browser, unused, until Mahin signs out there. Changes made on a device since the move don't reach the server, so they are made again by hand in the web app.
 - The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only before the move starts again from the beginning.
 - After `stop_server_reading` and before `delete_server_copy`, the way back is in [move-day.md](move-day.md#the-server-stops-reading-step-5-of-moving-off-server-reading). After `delete_server_copy`, the only way back is the backup: `pg_restore` of `live.dump` into a new Supabase project, with the same `MESSAGE_KEY`. So the image and `MESSAGE_KEY` are kept until Mahin decides they can go.
+
+## Gmail in the iPhone and Mac apps
+
+The apps get and renew their Gmail key straight from Google (P20, decided 1 January 2027). They need Google's "iOS" client, which serves the Mac too. Both apps have the bundle id `app.sumbeam`, so one client is enough. Mahin makes it once:
+
+1. Open console.cloud.google.com and pick the project that reads Gmail today.
+2. Go to **APIs & Services**, then **Credentials**.
+3. Press **Create credentials**, then **OAuth client ID**.
+4. Set **Application type** to **iOS**, **Name** to `Sumbeam apps` and **Bundle ID** to `app.sumbeam`. Leave the other fields empty.
+5. Press **Create** and copy the **Client ID**. There is no secret. Send the id to the moderator.
+
+Nothing else changes: the consent screen and its Gmail permission stay, so the server's reading is not affected. No redirect address or URL scheme is typed; the iOS client allows its own reversed id.
+
+The id is not a secret. The app builds get it beside `SERVER` and `PUBLIC_KEY`: `--dart-define=GOOGLE_CLIENT=<id>.apps.googleusercontent.com`. A build without it says "Gmail isn’t set up in this build." Anonymous sign-ins stay off in live Supabase: nothing needs them.
 
 ## Before anyone but Mahin uses the app
 

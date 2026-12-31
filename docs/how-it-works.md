@@ -39,7 +39,8 @@ Step 5 can run any number of times with the same result. That is why a better re
 | The server stops reading for a person whose data moved (`moved_off_server`, `410 moved`), and later deletes what it could read | `supabase/migrations/20270101120000_moved_off_server.sql`, `hasMoved` in `server/db.ts`, `server/routes.ts`, `server/sms.ts` | `test/moved_off_server.test.ts` |
 | Sync across devices: which rows travel, finding what changed and merging the other devices' changes | `app/lib/sync/merge.dart`, and `syncNow` in `app/lib/local/device_calls.dart` | `app/test/sync/merge_test.dart`, `app/test/sync/sync_test.dart` |
 | Adding a device: the QR code's one-time key, the old phone sending the data key, and "No other device?" | `app/lib/sync/hand_over.dart`, `new_device_page.dart`, `add_device.dart`, and `needsAdding` to `useDataKey` in `app/lib/server/real_server.dart` | `app/test/sync/add_device_test.dart`, `app/test/sync/new_device_page_test.dart` |
-| Handing Google keys to the device (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
+| Handing Google keys to the web app (`/finish` with `keep: 'device'`, `/pass`) | `server/routes.ts`, `server/google.ts` | `test/pass.test.ts` |
+| Getting and renewing Google keys straight from Google in the iPhone and Mac apps (PKCE) | `app/lib/local/google_keys.dart` | `app/test/local/google_keys_test.dart` |
 | What a rebuild saves | `reader/lib/src/ledger.dart`, `reader/lib/src/typed.dart` | `reader/test/ledger_test.dart`, `reader/test/typed_test.dart`, `test/gmail.test.ts`, `test/typed.test.ts` |
 | Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
 | Names of shops, people and banks | `reader/lib/src/names.dart`, `reader/lib/src/account_names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `reader/test/account_names_test.dart`, `test/gmail.test.ts` |

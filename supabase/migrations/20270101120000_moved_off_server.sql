@@ -16,8 +16,9 @@ create policy no_guests on public.moved_off_server as restrictive for all to aut
   with check (not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
 
 -- The server refuses to read for a person in `moved_off_server` (`server/routes.ts`, `server/sms.ts`), so an old web
--- app can't connect Gmail to the server again. The Gmail key is deleted without asking Google to end it: the devices use
--- the same Google client, and Google may end all of that client's keys when one is ended (S21).
+-- app can't connect Gmail to the server again. The Gmail key is deleted without asking Google to end it: the web app uses
+-- the same Google client, and Google may end all of that client's keys when one is ended (S21). The iPhone and Mac apps
+-- have their own client.
 create function private.stop_server_reading(person uuid) returns void language sql set search_path = '' as $$
   insert into public.moved_off_server (user_id) values (person) on conflict do nothing;
   delete from public.gmail_connections where user_id = person; -- the trigger `forget_token` deletes the key in the vault

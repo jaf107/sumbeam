@@ -59,6 +59,34 @@ void main() {
       expect([...all.map((r) => r.at)], orderedEquals([...all.map((r) => r.at)]..sort()));
     });
 
+    test('a card bill 5 days and 1 day before, and none once it is fully paid (CC6)', () {
+      List<Reminder> card(MyMoney money) =>
+          remindersFor(money, _noon).where((r) => r.title == 'BRAC card bill').toList();
+      expect(card(_money()), [
+        (
+          at: DateTime(2026, 12, 31, 9),
+          title: 'BRAC card bill',
+          text: 'BRAC card bill is due in 5 days.',
+          everyDay: false,
+        ),
+        (
+          at: DateTime(2027, 1, 4, 9),
+          title: 'BRAC card bill',
+          text: 'BRAC card bill is due tomorrow.',
+          everyDay: false,
+        ),
+      ]);
+      final paid = _money().copyWith(
+        accounts: [for (final a in december.accounts) a.name == 'BRAC card' ? a.copyWith(amount: 0) : a],
+      );
+      expect(card(paid), isEmpty);
+      expect(card(_money(notices: {NoticeAbout.otherBill})), isEmpty, reason: 'the card bill switch is off');
+      expect(
+        remindersFor(_money(), DateTime(2027, 1, 1)).where((r) => r.text.contains('BRAC card bill is due in')),
+        isEmpty,
+      );
+    });
+
     test('the Inbox once a day at the chosen time, with the count, and only when something waits', () {
       final two = _money(questions: [_ask('a'), _ask('b')]);
       expect(remindersFor(two, _noon).first, (

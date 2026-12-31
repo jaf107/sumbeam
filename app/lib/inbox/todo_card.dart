@@ -73,7 +73,12 @@ class TodoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isChosen = this.isChosen;
-    final card = SameHeight(index: done == null ? 0 : 1, children: [_todo(context), if (done != null) _done(context)]);
+    // The decision sits in the middle of the room the card kept.
+    final card = SameHeight(
+      index: done == null ? 0 : 1,
+      alignment: AlignmentDirectional.centerStart,
+      children: [_todo(context), if (done != null) _done(context)],
+    );
     return ListCard(
       isOpen: isOpen,
       children: [
@@ -195,7 +200,7 @@ class TodoCard extends StatelessWidget {
     );
     return hasLargeText(context)
         ? Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             spacing: 8,
             children: [
               what,
