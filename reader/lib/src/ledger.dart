@@ -148,7 +148,8 @@ Ledger ledger(
   final unknown = result.entries.where(
     (e) =>
         !onKnown.contains(e) &&
-        !(byId[e.id]!.result is Understood && (byId[e.id]!.result as Understood).reading.isCash),
+        !(_reading(byId[e.id]!)?.isCash ?? false) &&
+        !(e.to == null && _isShopRefund(_reading(byId[e.id]!)!)),
   );
   final saved = [for (final e in entries) _row(e, known, cards, byId)];
   final questions = [
@@ -329,10 +330,14 @@ const _businessWords = {
 
 Message _withShop(Message m, BankNames banks) {
   final result = m.result;
-  if (result is! Understood || !result.reading.isCash || result.reading.party != null || m.sender.isEmpty) return m;
+  if (result is! Understood || result.reading.party != null || m.sender.isEmpty) return m;
+  if (!result.reading.isCash && !_isShopRefund(result.reading)) return m;
   final reading = Reading.fromJson({...result.reading.toJson(), 'party': nameFor(m.sender, banks: banks)});
   return Message(id: m.id, channel: m.channel, sender: m.sender, receivedAt: m.receivedAt, result: Understood(reading));
 }
+
+/// A shop's own refund names no account, so it comes from the shop, as a receipt does.
+bool _isShopRefund(Reading r) => r.kind == Kind.refund && r.fromTail == null && r.toTail == null && r.balance == null;
 
 Reading? _reading(Message m) => switch (m.result) {
   Understood(:final reading) => reading,

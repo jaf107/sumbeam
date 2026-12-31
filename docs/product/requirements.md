@@ -38,7 +38,7 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | --- | --- | --- |
 | P1 | Keep everything on the person's device by default, locked. Ask nothing about it in the setup. | Decided |
 | P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided, version 2 |
-| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. On the apps (not the web), "Start without an account" on the first page; a guest connects Gmail through an anonymous sign-in that reaches nothing else, gets one Inbox reminder after 30 entries or 14 days, and can add an account or delete everything. | Built, 31 December |
+| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. On the apps (not the web), "Start without an account" on the first page; a guest connects Gmail straight to Google, with no sign-in, gets one Inbox reminder after 30 entries or 14 days, and can add an account or delete everything. | Built, 31 December |
 | P4 | Keep the entries and the Gmail key locked on the device. | Required |
 | P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
 | P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided, version 2 |
@@ -60,7 +60,7 @@ When the app opens after a delay, it has to catch up on email first:
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided, version 2 |
 | P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided, version 2 |
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Replaced by P22 |
-| P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. | Decided |
+| P20 | In the web app, keep the Google key in the browser, locked. Let our server only swap it for a one-hour pass, keep nothing and never fetch an email. The iPhone and Mac apps get and renew the key straight from Google (Google's iOS client, PKCE, no secret), so no server of ours sees it. | Decided; apps built 1 Jan 2027 |
 | P22 | On the iPhone, let a Shortcut send each bank SMS on as an email to the person's own Gmail, and read it with the other emails. Take only an email the person's own account sent, with the subject "Sumbeam SMS". Keep it as an SMS, at the time the SMS came. | Decided |
 | P21 | Say where devices differ: an iPhone can't read SMS, so it has Gmail and typed entries; nothing checks Gmail while every device is off, and the app catches up when it opens; Android can also check in the background. | Decided |
 | P22 | When one device removes an entry or an account while another device edits it, keep it removed on every device. | Decided |

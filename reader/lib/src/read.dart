@@ -15,7 +15,7 @@ import 'types.dart';
 part 'statement.dart';
 
 /// Raise this when the rules change, so messages whose text is still kept are read again.
-const readerVersion = 15;
+const readerVersion = 16;
 
 const _home = 'BDT';
 const _dhakaOffsetMinutes = 6 * 60;
@@ -476,7 +476,11 @@ ReadResult _read(String wholeMessage, DateTime receivedAt, Use whole) {
   final tails = _findTails(flat, direction);
   // A payment names an account or card, a transaction number or a balance. A newsletter or a price list can say
   // "received" next to an amount, but shows none of them.
-  if (tails.found.isEmpty && balance == null && !_reference.hasMatch(flat)) return const Ignored('no_account');
+  // A shop that gives money back inside its own app names an order, not an account. It may cancel a purchase.
+  final shopRefund = kind == Kind.refund && _orderNumber.hasMatch(flat);
+  if (tails.found.isEmpty && balance == null && !_reference.hasMatch(flat) && !shopRefund) {
+    return const Ignored('no_account');
+  }
   // Money that goes from one account to another is a transfer, even if the message never says so.
   final twoAccounts = tails.from != null && tails.to != null;
   if (kind == Kind.spend && twoAccounts && !_qr.hasMatch(flat) && !_merchantLine.hasMatch(text)) {
