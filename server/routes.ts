@@ -1,4 +1,4 @@
-import type { Db } from './db.ts';
+import { hasMoved, type Db } from './db.ts';
 import { download } from './download.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
@@ -26,6 +26,8 @@ export interface Env {
  */
 /** All a guest's anonymous sign-in may do. */
 const GUEST_PATHS = new Set(['POST /start', 'POST /finish', 'POST /pass']);
+/** All a person whose data moved to their devices may do: the devices read Gmail themselves, and borrow only our key swap. */
+const MOVED_PATHS = new Set([...GUEST_PATHS, 'GET /status', 'POST /disconnect']);
 
 export const handle = (req: Request, env: Env): Promise<Response> => guarded(() => route(req, env));
 
@@ -40,6 +42,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   const guestId = person || !GUEST_PATHS.has(path) ? undefined : await env.guest?.(req);
   const userId = person ?? guestId;
   if (!userId) return json({ error: 'sign_in' }, 401);
+  const moved = person !== undefined && await hasMoved(env.db, person);
+  if (moved && !MOVED_PATHS.has(path)) return json({ error: 'moved' }, 410);
 
   switch (path) {
     case 'POST /start': {
@@ -78,7 +82,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ start: await startStatus(env.db, userId) });
     }
     case 'POST /finish':
-      return await finish(req, env, userId, guestId !== undefined);
+      return await finish(req, env, userId, guestId !== undefined ? 'sign_in' : moved ? 'moved' : undefined);
     case 'POST /pass': { // the device keeps the refresh token, and only borrows our client secret to swap it
       const { refreshToken } = await req.json().catch(() => ({})) as { refreshToken?: unknown };
       if (typeof refreshToken !== 'string' || !refreshToken) return json({ error: 'bad_request' }, 400);
@@ -129,11 +133,12 @@ function callback(url: URL, appUrl: string): Response {
   return new Response(null, { status: 302, headers: { location: target.href } });
 }
 
-async function finish(req: Request, env: Env, userId: string, isGuest: boolean): Promise<Response> {
+/** [onlyDevice] is why the token may only go back to the device: a guest, or a person who moved. */
+async function finish(req: Request, env: Env, userId: string, onlyDevice?: 'sign_in' | 'moved'): Promise<Response> {
   const { code, state, keep } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown; keep?: unknown };
   if (typeof code !== 'string' || typeof state !== 'string') return json({ error: 'bad_request' }, 400);
-  // Our server never reads a guest's email: their token goes back to the device.
-  if (isGuest && keep !== 'device') return json({ error: 'sign_in' }, 401);
+  // Our server never reads a guest's email, or a moved person's: their token goes back to the device.
+  if (onlyDevice && keep !== 'device') return json({ error: onlyDevice }, onlyDevice === 'moved' ? 410 : 401);
   const [valid] = await env.db.query<{ start_choice: string | null; read_from: Date | string | null }>('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning start_choice, read_from', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
 

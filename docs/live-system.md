@@ -60,7 +60,7 @@ Step 3 is built (`app/lib/sync/`): the tables, sending the locked data key, each
 
 ### Step 4: the runbook for the move
 
-Nothing here has run yet. Mahin does the steps himself, in one session, in this order, and stops at the first one that fails. **Mahin's yes** marks each step that changes or reads the live project. Every value in angle brackets comes from Mahin's own accounts and stays out of this repository: `<ref>` is the project's id in its Supabase address, `<public key>` is the publishable key, `<device id>` comes from `xcrun devicectl list devices`.
+[move-day.md](move-day.md) has the order of the whole day and who does each step. This part has the long commands. Nothing here has run on the live project yet. Mahin does the steps himself, in one session, in this order, and stops at the first one that fails. **Mahin's yes** marks each step that changes or reads the live project. Every value in angle brackets comes from Mahin's own accounts and stays out of this repository: `<ref>` is the project's id in its Supabase address, `<public key>` is the publishable key, `<device id>` comes from `xcrun devicectl list devices`.
 
 #### Before the day
 
@@ -161,13 +161,13 @@ The web app keeps the data key only locked, with a key the browser made and can'
 
 Until step 5 of the table above, the server keeps everything and goes on reading: Gmail every three hours, and the old `/functions/v1/sms` path, which gets nothing once the old Shortcut is off. That is the way back. The device doesn't send its changes there, so the server's copy gets older each day.
 
-Step 5 is its own session, after the checks pass on both devices, and with **Mahin's yes**. The `day-rates` schedule, the `rates` function, its `rates_cron` secret and the `rates` table stay: they hold and read nothing about any person, and devices read the rates from there. It turns off the server's reading (the `gmail-sync` schedule and the SMS function), removes the server's Gmail key, deletes the readable data (`messages`, `readings`, `entries` and the rest), and removes `MESSAGE_KEY`. The server then keeps only sign-in and the locked tables of sync (`locked_changes`, `locked_keys`, `device_handoffs`). One trap: the device and the server share one Google client, and Google may end every key of that client when one key is ended. So step 5 deletes the server's key without asking Google to end it, and nobody presses "Disconnect Gmail" anywhere before then.
+Step 5 is its own step, after the checks pass on both devices, and with **Mahin's yes**. [move-day.md](move-day.md#the-server-stops-reading-step-5-of-moving-off-server-reading) has its commands: `private.stop_server_reading` stops the server reading and deletes its Gmail and SMS keys, and a week later `private.delete_server_copy` deletes the readable data. The server then keeps only sign-in, `devices`, the hashes of the devices' Gmail keys and the locked tables of sync (`locked_changes`, `locked_keys`, `device_handoffs`). The rates stay: they hold and read nothing about any person. `MESSAGE_KEY` stays too, because the `gmail` function needs it to start and the backup needs it. One trap: the device and the server share one Google client, and Google may end every key of that client when one key is ended. So step 5 deletes the server's key without asking Google to end it, and nobody presses "Disconnect Gmail" anywhere before then.
 
 #### Going back, if a check fails
 
 - Before step 5 of the table above, nothing on the server has changed. Sign out on the iPhone and the Mac, which removes their copies, and install the iPhone build without `ON_DEVICE` again. If the web app had joined, run "Put online" with `web app` again: the server's build opens in the same browser, still signed in, with the server's data (rehearsed on 30 December). Its locked data key and device copy stay in the browser, unused, until Mahin signs out there. Changes made on a device since the move don't reach the server, so they are made again by hand in the web app.
 - The rows that sync added to `locked_changes` and `locked_keys` hold only locked boxes. **Mahin's yes** to delete them, only before the move starts again from the beginning.
-- After step 5, the only way back is the backup: `pg_restore` of `live.dump` into a new Supabase project, with the same `MESSAGE_KEY`. So the image and `MESSAGE_KEY` are kept until Mahin decides they can go.
+- After `stop_server_reading` and before `delete_server_copy`, the way back is in [move-day.md](move-day.md#the-server-stops-reading-step-5-of-moving-off-server-reading). After `delete_server_copy`, the only way back is the backup: `pg_restore` of `live.dump` into a new Supabase project, with the same `MESSAGE_KEY`. So the image and `MESSAGE_KEY` are kept until Mahin decides they can go.
 
 ## Before anyone but Mahin uses the app
 

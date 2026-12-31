@@ -42,9 +42,10 @@ const rows = (who: string): Record<string, string> => ({
   locked_changes: `(user_id, device_id, box, key_check) values ('${who}', '${id(who, 9)}', 'locked', 'check')`,
   locked_keys: `(user_id, locked, key_check) values ('${who}', '{}', 'check')`,
   device_handoffs: `(id, user_id, box) values ('${id(who, 10)}', '${who}', 'locked')`,
+  moved_off_server: `(user_id) values ('${who}')`,
 });
 
-const serverOnly = ['device_gmail_keys', 'gmail_connections', 'gmail_states', 'sms_keys'];
+const serverOnly = ['device_gmail_keys', 'gmail_connections', 'gmail_states', 'moved_off_server', 'sms_keys'];
 /** Public numbers with nothing about any person, which everyone reads, also with no sign-in. Only the server writes them. */
 const shared = ['rates'];
 
