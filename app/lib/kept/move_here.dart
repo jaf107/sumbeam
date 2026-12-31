@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../lock/lock.dart';
 import '../look/icons.dart';
+import '../money/money_store.dart';
+import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
@@ -50,7 +52,7 @@ const _shares = {MovePart.downloading: 0.1, MovePart.locking: 0.6, MovePart.chec
 /// Runs the move on its page. The unlock step shows only when the person asks for a passcode. [onDone] is called when
 /// the page closes.
 void openMoveHere(BuildContext context, {required VoidCallback onDone}) {
-  final (lock, server) = (LockScope.of(context), ServerScope.of(context));
+  final (lock, server, store) = (LockScope.of(context), ServerScope.of(context), MoneyScope.read(context));
   final step = ValueNotifier<MoveStep>(lock.hasPasscode ? const UnlockToMove() : const ReadyToMove());
   void unlocked() {
     if (!lock.isLocked && step.value is UnlockToMove) step.value = const ReadyToMove();
@@ -93,7 +95,15 @@ void openMoveHere(BuildContext context, {required VoidCallback onDone}) {
           onStart: move,
           onTryAgain: move,
           onStop: close,
-          onOpen: close,
+          onOpen: () async {
+            close();
+            // Home still shows what was loaded before the money was here.
+            try {
+              store.show(await server.loadMoney());
+            } on ServerProblem {
+              // It shows the next time Sumbeam catches up.
+            }
+          },
         );
       },
     ),
