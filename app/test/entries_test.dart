@@ -108,6 +108,7 @@ void main() {
     await openApp(tester);
     await tap(tester, 'Activity');
     await tap(tester, RegExp('^M S Enterprise'));
+    await scrollTo(tester, words('One entry from 2 messages'));
     expect(words('One entry from 2 messages'), findsOneWidget);
     await tap(tester, RegExp('^Category'));
     await _press(tester, 'Household');

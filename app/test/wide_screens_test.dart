@@ -150,6 +150,7 @@ void main() {
     await _openOnComputer(tester);
     await _menu(tester, 'Activity');
     final deleted = _open(tester);
+    await scrollTo(tester, button(RegExp('^Delete this entry')));
     await tap(tester, RegExp('^Delete this entry'));
     expect(_open(tester), isNot(deleted));
     await tap(tester, 'Undo');

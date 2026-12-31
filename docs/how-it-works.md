@@ -45,7 +45,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 | SMS | `server/sms.ts` | `test/sms.test.ts` |
 | Tables and who may read them | a new file in `supabase/migrations/`, then `UPDATE=1 node --test test/device_columns.test.ts` so the device knows the new columns | `test/privacy.test.ts`, `test/device_columns.test.ts` |
 | Reminders the phone makes: what is planned, planning again after a change, and the first-time sheet | `app/lib/notify/` | `app/test/reminders_test.dart` |
-| Lent and borrowed: what is owed, linking a payback, and the Inbox's payback question | `app/lib/money/loans.dart`, `app/lib/entries/what_was_it.dart` | `app/test/loans_test.dart` |
+| Lent and borrowed, and work costs the office pays back: what is owed, linking a payback, and the Inbox's payback question | `app/lib/money/loans.dart`, `app/lib/entries/what_was_it.dart` | `app/test/loans_test.dart`, `app/test/work_costs_test.dart` |
 | Closed cards: `accounts.status` `closed` keeps every entry counting, unlike `removed`, and asks once about a purchase after closing | `app/lib/accounts/close_card.dart`, `AccountRow.closedAt` and `_closedCards` in `reader/lib/src/ledger.dart` | `app/test/closed_card_test.dart`, `reader/test/ledger_test.dart`, `test/gmail.test.ts` |
 | A screen | its folder in `app/lib/` | the test with the same name in `app/test/` |
 | Saving and loading as a whole | `app/lib/saving/`, `app/lib/loading/` | `app/test/whole_trip_test.dart` |

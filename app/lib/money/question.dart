@@ -253,6 +253,7 @@ class Answer {
     this.done = '',
     this.adds = const [],
     this.change,
+    this.moreChanges = const [],
     this.needs = Needs.nothing,
     this.settles,
     this.isIslamic,
@@ -294,6 +295,9 @@ class Answer {
   final String done;
   final List<Entry> adds;
   final EntryChange? change;
+
+  /// Other entries this answer changes too, such as several work costs that one payment from the office pays back.
+  final List<EntryChange> moreChanges;
   final Needs needs;
 
   /// The bill or the expected money this answer says is here, by name.
@@ -358,6 +362,7 @@ class Answer {
     done: done ?? this.done,
     adds: adds ?? this.adds,
     change: change ?? this.change,
+    moreChanges: moreChanges,
     needs: needs,
     settles: settles,
     isIslamic: isIslamic,

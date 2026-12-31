@@ -52,7 +52,8 @@ extension Changes on MyMoney {
     bool isMeant(Entry entry) =>
         entry.id == change!.entryId ||
         (change.isForShop && change.category != null && _isUnsortedAt(entry, named!.name));
-    final before = named == null ? const <Entry>[] : [...entries.where(isMeant)];
+    final more = {for (final c in answer.moreChanges) c.entryId: c};
+    final before = [if (named != null) ...entries.where(isMeant), ...entries.where((e) => more.containsKey(e.id))];
     var next = copyWith(entries: [...entries, ...answer.adds]);
     // The gap's own account already shows the move. The other account doesn't yet.
     if (answer.countedIn case final counted?) {
@@ -66,8 +67,12 @@ extension Changes on MyMoney {
       }
     }
     if (answer.stopsAsking) next = next._stopAsking(questionId, true);
+    if (more.isNotEmpty) next = next.copyWith(entries: [for (final e in next.entries) more[e.id]?.appliedTo(e) ?? e]);
     if (change != null && named != null) {
-      final after = {for (final entry in before) entry.id: change.appliedTo(entry)};
+      final after = {
+        for (final entry in before)
+          if (isMeant(entry)) entry.id: change.appliedTo(entry),
+      };
       next = next.copyWith(entries: [for (final e in next.entries) after[e.id] ?? e]);
       if (change.isForShop && change.category != null) {
         for (final shop in {for (final entry in before) entry.name}) {

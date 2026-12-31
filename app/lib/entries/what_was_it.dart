@@ -26,6 +26,8 @@ class WhatWasIt extends StatelessWidget {
     'borrowed': 'Not counted as income. Shows under “You owe”.',
     'paid to you': 'Not counted as income. Takes it off “Owed to you”.',
     'paid by you': 'Not counted as spending. Takes it off “You owe”.',
+    'work': 'Not counted as spending. Shows under “Office owes”.',
+    'paid by office': 'Not counted as income. Takes it off “Office owes”.',
   };
 
   @override
@@ -73,11 +75,13 @@ class WhatWasIt extends StatelessWidget {
                 () => askAccount(context, title: 'From which account?', except: entry.account, onChoose: moveFrom),
               ),
               if (entry.loan == Loan.lent) _choice('Paid back to you', AppIcon.back, true, () {}),
+              if (entry.loan == Loan.work) _choice('Paid back by office', AppIcon.back, true, () {}),
             ],
             switch (entry.loan) {
               null => 'income',
               Loan.borrowed => 'borrowed',
               Loan.lent => 'paid to you',
+              Loan.work => 'paid by office',
             },
           )
         : (
@@ -114,6 +118,13 @@ class WhatWasIt extends StatelessWidget {
                   onChoose: moveTo,
                 ),
               ),
+              // Last, so the four choices above stay where they were.
+              _choice(
+                'Work cost',
+                AppIcon.work,
+                !isMoved && entry.loan == Loan.work,
+                () => save(plain.copyWith(loan: Loan.work), 'Not counted as spending'),
+              ),
               if (!isMoved && entry.loan == Loan.borrowed) _choice('Paid back a loan', AppIcon.back, true, () {}),
             ],
             isMoved
@@ -122,6 +133,7 @@ class WhatWasIt extends StatelessWidget {
                     null => 'spent',
                     Loan.lent => 'lent',
                     Loan.borrowed => 'paid by you',
+                    Loan.work => 'work',
                   },
           );
     return ListCard(
@@ -175,11 +187,30 @@ class PaidBackRow extends StatelessWidget {
             onTap: () {
               final now = store.now;
               final loan = now.entries.firstWhere((e) => e.id == entry.id);
-              final back = other.amount < loan.owed ? other.amount : loan.owed;
+              final back = loan.loan == Loan.work || other.amount < loan.owed ? other.amount : loan.owed;
               store.change(now.withPayback(loan, other), notice: '${showTaka(back)} paid back');
             },
           ),
       ],
     );
   }
+}
+
+/// For a work cost the office paid only part of: the rest becomes spending, on the cost's own day.
+class RestSpentRow extends StatelessWidget {
+  const RestSpentRow(this.entry, {super.key});
+
+  final Entry entry;
+
+  @override
+  Widget build(BuildContext context) => ListRow(
+    icon: AppIcon.shopping,
+    name: 'Office won’t pay the rest',
+    detail: '${showTaka(entry.owed)} becomes spending',
+    hasArrow: true,
+    onTap: () {
+      final store = MoneyScope.read(context);
+      store.change(store.now.withRestSpent(entry), notice: '${showTaka(entry.owed)} counted as spending');
+    },
+  );
 }

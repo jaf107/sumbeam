@@ -226,34 +226,39 @@ void main() {
     expect(_view(laptop), _view(phone));
   });
 
-  test('an entry marked as lent stays lent after a sync, a rebuild and the same SMS read on the other device', () {
-    final (phone, laptop) = (_Device('phone'), _Device('laptop'));
-    phone
-      ..readSms('sms-1', _sms)
-      ..addWallet();
-    final id = phone.shown.single['id']! as String;
-    phone.save('put', 'corrections', {
-      'entry_id': id,
-      'label': 'lent',
-      'changed': ['label'],
-      'paid_back_minor': 1000,
-    });
-    _settle(phone, laptop);
-    laptop.readSms('sms-1', _sms);
-    // The laptop changes the note meanwhile. Both changes stay.
-    laptop.save('put', 'corrections', {
-      'entry_id': id,
-      'note': 'For a friend',
-      'changed': ['note'],
-    });
-    _settle(phone, laptop);
-    for (final device in [phone, laptop]) {
-      rebuildOnDevice(device.tables);
-      final entry = device.shown.single;
-      expect((entry['label'], entry['paid_back_minor'], entry['note']), ('lent', 1000, 'For a friend'));
-    }
-    expect(_view(laptop), _view(phone));
-  });
+  for (final label in ['lent', 'work']) {
+    test(
+      'an entry marked as $label stays $label after a sync, a rebuild and the same SMS read on the other device',
+      () {
+        final (phone, laptop) = (_Device('phone'), _Device('laptop'));
+        phone
+          ..readSms('sms-1', _sms)
+          ..addWallet();
+        final id = phone.shown.single['id']! as String;
+        phone.save('put', 'corrections', {
+          'entry_id': id,
+          'label': label,
+          'changed': ['label'],
+          'paid_back_minor': 1000,
+        });
+        _settle(phone, laptop);
+        laptop.readSms('sms-1', _sms);
+        // The laptop changes the note meanwhile. Both changes stay.
+        laptop.save('put', 'corrections', {
+          'entry_id': id,
+          'note': 'For a friend',
+          'changed': ['note'],
+        });
+        _settle(phone, laptop);
+        for (final device in [phone, laptop]) {
+          rebuildOnDevice(device.tables);
+          final entry = device.shown.single;
+          expect((entry['label'], entry['paid_back_minor'], entry['note']), (label, 1000, 'For a friend'));
+        }
+        expect(_view(laptop), _view(phone));
+      },
+    );
+  }
 
   test('a correction that arrives before its message waits, and counts once the message is read', () {
     final (phone, laptop) = (_Device('phone'), _Device('laptop'));
