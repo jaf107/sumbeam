@@ -59,9 +59,12 @@ class HomeNumbers {
         entry,
   ];
 
+  /// With a category chosen, each part of a split entry counts in its own category (T13).
   late final List<Entry> _inPeriod = [
     for (final entry in _inView)
-      if (!entry.day.isBefore(firstDay) && !entry.day.isAfter(today) && choice.matches(entry)) entry,
+      if (!entry.day.isBefore(firstDay) && !entry.day.isAfter(today))
+        for (final one in choice.category == null ? [entry] : entry.byShare)
+          if (choice.matches(one)) one,
   ];
 
   /// The entries behind the total, newest first.
@@ -103,7 +106,9 @@ class HomeNumbers {
   /// What the tiles show, largest first.
   late final List<Group> groups = () {
     final totals = <String, int>{};
-    for (final entry in entries) {
+    for (final entry in [
+      for (final e in entries) ...(choice.category == null ? e.byShare : [e]),
+    ]) {
       // In "Both", the income tile would dwarf the rest. What was kept takes its place.
       if (isBoth && entry.kind == EntryKind.income) continue;
       final name = choice.category == null ? groupOf(entry) : entry.shownName;

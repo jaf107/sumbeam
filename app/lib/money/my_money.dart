@@ -85,7 +85,7 @@ class MyMoney {
   AppIcon iconOfKind(String kind) => built_in.incomeKinds[kind] ?? settings.ownIcons[kind] ?? AppIcon.plus;
 
   AppIcon iconFor(Entry entry) => switch (entry.kind) {
-    EntryKind.spent => iconOf(entry.category),
+    EntryKind.spent => entry.isSplit && entry.wholeOfSplit == null ? AppIcon.split : iconOf(entry.category),
     EntryKind.income => iconOfKind(entry.name),
     EntryKind.moved => entry.interest == Interest.givenAway ? AppIcon.gift : AppIcon.swap,
   };

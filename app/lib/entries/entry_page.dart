@@ -10,6 +10,7 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
+import '../money/split.dart';
 import '../money/taka.dart';
 import '../shared/account_icon.dart';
 import '../shared/ask_amount.dart';
@@ -22,6 +23,7 @@ import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import '../why/why_page.dart';
 import 'ask.dart';
+import 'parts_page.dart';
 import 'what_was_it.dart';
 
 /// One entry: every part can be changed, and it says where it came from.
@@ -93,6 +95,11 @@ class EntryPage extends StatelessWidget implements AboutOne {
     void save(Entry changed, String notice) => _save(context, entry, changed, notice);
     final isMoved = entry.kind == EntryKind.moved;
     final isReturn = entry.loan != null && !entry.isLoan;
+    final money = MoneyScope.of(context).now;
+    final canSplit = entry.kind == EntryKind.spent && entry.loan == null;
+    // What the other parts of a split take, so the entry's own category keeps something (T13).
+    final inParts = entry.amount - entry.rest;
+    final keep = 'Leave some for ${entry.category}.';
     return [
       if (entry.isLoan) PaidBackRow(entry),
       if (entry.loan == Loan.work && entry.paidBack > 0 && entry.owed > 0) RestSpentRow(entry),
@@ -100,21 +107,46 @@ class EntryPage extends StatelessWidget implements AboutOne {
         ListRow(
           icon: MoneyScope.of(context).now.iconOf(entry.category),
           name: 'Category',
-          detail: entry.category,
+          detail: entry.categories,
           hasLine: false,
           hasArrow: true,
-          onTap: () => askCategory(
-            context,
-            text: 'Sumbeam remembers this for ${entry.shownName}.',
-            chosen: entry.category,
-            onChoose: (category) {
-              final store = MoneyScope.read(context);
-              store.change(
-                store.now.withChanged(entry, entry.copyWith(category: category)).remembering(entry.name, category),
-                notice: 'New ${entry.shownName} entries will be $category',
-              );
-            },
-          ),
+          onTap: () => entry.isSplit
+              ? openPage(context, PartsPage(entry.id))
+              : askCategory(
+                  context,
+                  text: 'Sumbeam remembers this for ${entry.shownName}.',
+                  chosen: entry.category,
+                  onChoose: (category) {
+                    final store = MoneyScope.read(context);
+                    store.change(
+                      store.now
+                          .withChanged(entry, entry.copyWith(category: category))
+                          .remembering(entry.name, category),
+                      notice: 'New ${entry.shownName} entries will be $category',
+                    );
+                  },
+                ),
+        ),
+      if (canSplit)
+        ListRow(
+          icon: AppIcon.split,
+          name: 'Split',
+          detail: !entry.isSplit
+              ? 'One category'
+              : entry.partsTooMuch
+              ? 'Parts are ${showTaka(-entry.rest)} too much'
+              : '${entry.parts.length + 1} parts',
+          needsAnswer: entry.partsTooMuch,
+          hasArrow: true,
+          onTap: () => entry.isSplit ? openPage(context, PartsPage(entry.id)) : addPart(context, entry.id),
+        ),
+      for (final (other, part) in money.goingWith(entry))
+        ListRow(
+          icon: AppIcon.link,
+          name: 'Goes with',
+          detail: '${showTaka(part.amount)} of ${other.shownName}, ${other.day.shortName}',
+          hasArrow: true,
+          onTap: () => openPage(context, EntryPage(other.id)),
         ),
       if (entry.kind == EntryKind.income && entry.loan == null)
         ListRow(
@@ -140,7 +172,10 @@ class EntryPage extends StatelessWidget implements AboutOne {
           AskAmount(
             title: '${entry.shownName}, the right amount',
             start: entry.wholeAmount,
-            help: (_) => '${entry.wasTyped ? 'You typed' : 'The message said'} ${showTaka(entry.wholeAmount)}.',
+            least: entry.isSplit ? entry.paidBack + inParts + 1 : null,
+            help: (typed) => entry.isSplit && (typed ?? 0) <= entry.paidBack + inParts
+                ? keep
+                : '${entry.wasTyped ? 'You typed' : 'The message said'} ${showTaka(entry.wholeAmount)}.',
             onSave: (amount) => save(
               // Friends can't have paid back more than it cost.
               entry.copyWith(amount: amount, paidBack: entry.paidBack > amount ? 0 : null),
@@ -201,8 +236,10 @@ class EntryPage extends StatelessWidget implements AboutOne {
               title: 'Paid back for ${entry.shownName}',
               start: entry.paidBack == 0 ? null : entry.paidBack,
               mayBeZero: true,
-              most: entry.wholeAmount,
-              help: (typed) => (typed ?? 0) > entry.wholeAmount
+              most: entry.isSplit ? entry.wholeAmount - inParts - 1 : entry.wholeAmount,
+              help: (typed) => entry.isSplit && (typed ?? 0) >= entry.wholeAmount - inParts
+                  ? keep
+                  : (typed ?? 0) > entry.wholeAmount
                   ? 'That’s more than the ${showTaka(entry.wholeAmount)} you paid.'
                   : 'Your spending goes down by this much.',
               onSave: (back) =>
@@ -338,7 +375,7 @@ class _SourceCard extends StatelessWidget {
         if (source == EntrySource.emailAndSms)
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 8),
-            child: BigButton('Not the same, split them', isMain: false, onTap: () => _split(context)),
+            child: BigButton('Not the same, make two entries', isMain: false, onTap: () => _split(context)),
           ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/accounts/my_photo_page.dart';
@@ -535,6 +536,28 @@ void main() {
         await _fits(tester, 'Send bank SMS to your Gmail');
         await _tapAndLook(tester, 'Done, wait for one');
         expect(button('Continue'), findsOneWidget, reason: 'the SMS arrived');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, splitting an entry', (tester) async {
+        await openApp(tester, size: whole);
+        await tap(tester, 'Activity');
+        await tap(tester, RegExp('^Shwapno, Food, ৳1,860'));
+        await scrollTo(tester, button(RegExp('^Split')));
+        await _tapAndLook(tester, RegExp('^Split'));
+        await _fits(tester, 'How much is for something else?');
+        // A computer's own number keys, because a sideways phone may hide some of the large keys.
+        for (final key in [LogicalKeyboardKey.digit5, LogicalKeyboardKey.digit0, LogicalKeyboardKey.digit0]) {
+          await tester.sendKeyEvent(key);
+        }
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, 'Next');
+        await _tapAndLook(tester, RegExp('^Household'));
+        await _fits(tester, 'Split ৳1,860');
+        // On a short sideways phone the notice covers the part's row until it goes.
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp(r'^Household.*৳500'));
+        await _fits(tester, 'Household, ৳500');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, reminders', (tester) async {

@@ -148,7 +148,10 @@ class MonthNumbers {
   Map<String, int> _byCategory(DateTime month, int lastDate) {
     final sums = <String, int>{};
     for (final entry in _entriesOf(EntryKind.spent, month)) {
-      if (entry.day.day <= lastDate) sums[entry.category] = (sums[entry.category] ?? 0) + entry.amount;
+      if (entry.day.day > lastDate) continue;
+      for (final (category, share) in entry.shares) {
+        sums[category] = (sums[category] ?? 0) + share;
+      }
     }
     return sums;
   }

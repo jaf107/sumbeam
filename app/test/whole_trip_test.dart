@@ -3,7 +3,7 @@ import 'package:sumbeam/loading/load_tables.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
 import 'package:sumbeam/look/icons.dart';
-import 'package:sumbeam/look/looks.dart';
+import 'package:sumbeam/look/looks.dart' hide Part;
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/card_fee.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -85,7 +85,8 @@ void main() {
     final shown = money;
     String line(Entry e) => [
       e.id, e.kind, e.day, e.name, e.category, e.wholeAmount, e.paidBack, e.account, e.toAccount, e.note, //
-      e.source, e.interest, e.fee, e.wasExpected, e.labels, e.foreign?.text, e.isRough, e.loan,
+      e.source, e.interest, e.fee, e.wasExpected, e.labels, e.foreign?.text, e.isRough, e.loan, //
+      [for (final p in e.parts) '${p.category} ${p.amount} ${p.goesWith}'],
     ].join(' | ');
     final (before, known) = (amounts(), saved);
     await load();
@@ -365,6 +366,26 @@ void main() {
     expect((await expectSameAfterLoading()).entries.single.labels, ['Trip', 'Work']);
     await change(money.withLabels(money.entries.single, []));
     expect((await expectSameAfterLoading()).entries.single.labels, isEmpty);
+  });
+
+  test('a split entry comes back with each part and its link, and making it one again too (T13)', () async {
+    await change(money.withEntry(entry('Passport office', amount: 575000)));
+    await change(money.withEntry(entry('Zibbo Quarn', amount: 1200000)));
+    Entry named(String name) => money.entries.firstWhere((e) => e.name == name);
+    final passport = named('Passport office');
+    await change(
+      money.withChanged(
+        named('Zibbo Quarn'),
+        named('Zibbo Quarn').copyWith(
+          category: 'Family',
+          parts: [Part('Travel', 300000, goesWith: passport.id)],
+        ),
+      ),
+    );
+    final loaded = await expectSameAfterLoading();
+    expect(loaded.entries.firstWhere((e) => e.name == 'Zibbo Quarn').shares, [('Family', 900000), ('Travel', 300000)]);
+    await change(money.withChanged(named('Zibbo Quarn'), named('Zibbo Quarn').copyWith(parts: const [])));
+    expect((await expectSameAfterLoading()).entries.firstWhere((e) => e.name == 'Zibbo Quarn').isSplit, isFalse);
   });
 
   test('sorting a whole shop comes back for each of its entries, and Undo too', () async {

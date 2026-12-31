@@ -222,6 +222,9 @@ enum Needs {
   /// What [Answer.account], a card, owes, typed on "Correct it". Then its limit, on "Card limit" (CC24).
   owed,
   limit,
+
+  /// The split page of [Answer.change]'s entry opens, to change its parts (T13).
+  parts,
 }
 
 /// What an answer does to the totals.
@@ -448,6 +451,7 @@ class EntryChange {
     this.name,
     this.movedFrom,
     this.movedTo,
+    this.unsplit = false,
   });
 
   final String entryId;
@@ -462,6 +466,9 @@ class EntryChange {
   final String? movedFrom;
   final String? movedTo;
 
+  /// The entry's parts go, and all of it is its own category again (T13).
+  final bool unsplit;
+
   EntryChange withCategory(String category) => EntryChange(entryId, category: category, isForShop: isForShop);
 
   EntryChange calling(String old, String name) => EntryChange(
@@ -474,7 +481,11 @@ class EntryChange {
     movedTo: movedTo == old ? name : movedTo,
   );
 
-  Entry appliedTo(Entry entry) => movedTo == null
+  Entry appliedTo(Entry entry) => unsplit
+      ? entry.copyWith(parts: const [])
+      : category == null && paidBack == 0 && movedTo == null
+      ? entry
+      : movedTo == null
       ? entry.copyWith(category: category, paidBack: (entry.paidBack + paidBack).clamp(0, entry.wholeAmount))
       : entry.copyWith(
           kind: EntryKind.moved,

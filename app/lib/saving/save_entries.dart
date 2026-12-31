@@ -6,6 +6,7 @@ import '../money/loans.dart';
 import '../money/make_id.dart';
 import '../money/my_money.dart';
 import '../money/question.dart';
+import '../money/split.dart';
 import 'change.dart';
 import 'saved.dart';
 
@@ -73,7 +74,10 @@ class SaveEntries {
     final shown = {for (final entry in _after.entries) entry.id};
     return [
       // Unknown shops and a card's limit gap are the app's own questions. What the answer changed is saved instead.
-      if (!question.id.startsWith('shop:') && !question.id.startsWith('limit_gap:') && !isPaybackQuestion(question.id))
+      if (!question.id.startsWith('shop:') &&
+          !question.id.startsWith('limit_gap:') &&
+          !isPaybackQuestion(question.id) &&
+          !isPartsQuestion(question.id))
         Change.put('questions', {
           'id': question.id,
           'answer': answer == null ? null : {'chose': answer.name},
@@ -148,8 +152,10 @@ class SaveEntries {
     final known = _saved.entries[entry.id]!;
     _saved.entries[entry.id] = entry;
     final hasMoved = known.kind != entry.kind || known.account != entry.account || known.toAccount != entry.toAccount;
+    final sameParts = _partsText(known) == _partsText(entry);
     final changed = {
-      if (hasMoved) ..._places(entry),
+      // A split is the person's choice of spending, so a new reading never makes it a move (T13).
+      if (hasMoved || (entry.isSplit && !known.isSplit)) ..._places(entry),
       // In taka, so that it also works for a purchase in dollars.
       if (known.wholeAmount != entry.wholeAmount) 'taka_minor': entry.wholeAmount,
       if (known.day != entry.day) 'happened_at': _moment(entry.day),
@@ -163,6 +169,7 @@ class SaveEntries {
     final isSortedByShop = known.category == 'Not sorted' && _after.learned[entry.name] == entry.category;
     if (isSortedByShop &&
         changed.isEmpty &&
+        sameParts &&
         known.paidBack == entry.paidBack &&
         listEquals(known.labels, entry.labels)) {
       return const [];
@@ -177,19 +184,37 @@ class SaveEntries {
         'tags': entry.labels,
         'deleted_at': null,
       }),
-      if (known.category != entry.category || known.kind != entry.kind) ..._category(entry),
+      if (known.category != entry.category || known.kind != entry.kind || !sameParts) ..._category(entry),
     ];
   }
 
+  /// One row for the entry's own category, which holds the rest, and one for each other part of a split (T13).
   List<Change> _category(Entry entry) {
     final id = _saved.entry(entry.id);
+    final isSpent = entry.kind == EntryKind.spent;
     return [
-      if (entry.kind == EntryKind.spent && entry.category != 'Not sorted')
-        Change.put('entry_categories', {'entry_id': id, 'category': entry.category, 'amount_minor': entry.wholeAmount})
-      else
-        Change.delete('entry_categories', {'entry_id': id}),
+      Change.delete('entry_categories', {'entry_id': id}),
+      if (isSpent && entry.category != 'Not sorted')
+        Change.add('entry_categories', {
+          'entry_id': id,
+          'category': entry.category,
+          'amount_minor': entry.wholeAmount,
+          'is_rest': true,
+        }),
+      if (isSpent)
+        for (final part in entry.parts)
+          Change.add('entry_categories', {
+            'entry_id': id,
+            'category': part.category,
+            'amount_minor': part.amount,
+            'is_rest': false,
+            'linked_entry_id': part.goesWith == null ? null : _saved.entry(part.goesWith!),
+          }),
     ];
   }
+
+  static String _partsText(Entry entry) =>
+      [for (final p in entry.parts) '${p.category}:${p.amount}:${p.goesWith}'].join('|');
 
   /// The kind and the two sides, as the database calls them.
   Map<String, Object?> _places(Entry entry) {

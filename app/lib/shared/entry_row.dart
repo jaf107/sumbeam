@@ -6,6 +6,7 @@ import '../money/days.dart';
 import '../money/entry.dart';
 import '../money/halal.dart';
 import '../money/money_store.dart';
+import '../money/taka.dart';
 import 'open_page.dart';
 import 'small_parts.dart';
 import 'split_page.dart';
@@ -38,7 +39,7 @@ class EntryRow extends StatelessWidget {
       name: entry.shownName,
       detail:
           detail ??
-          '${money.kindNote(entry) ?? entry.category}, ${entry.day == today ? 'today' : entry.day.shortName}'
+          '${money.kindNote(entry) ?? _what(entry)}, ${entry.day == today ? 'today' : entry.day.shortName}'
               '${entry.foreign == null ? '' : ', ${entry.foreign!.text}'}',
       amount: '${entry.kind == EntryKind.income ? '+' : ''}${entry.amountText}',
       amountColor: switch (entry.kind) {
@@ -52,4 +53,10 @@ class EntryRow extends StatelessWidget {
       onTap: onTick ?? () => openPage(context, EntryPage(entry.id)),
     );
   }
+
+  /// "Family, Travel" for a split entry, and "৳3,000 of ৳12,000" for one of its parts in a list of one category.
+  static String _what(Entry entry) => switch (entry.wholeOfSplit) {
+    final whole? => '${showTaka(entry.amount)} of ${showTaka(whole)}',
+    null => entry.categories,
+  };
 }
