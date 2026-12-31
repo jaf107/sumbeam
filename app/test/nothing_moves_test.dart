@@ -427,7 +427,23 @@ void main() {
     };
     await _staysPut(tester, 'I lent it', () => _press(tester, 'I lent it'), choices);
     expect(words('Not counted as spending. Shows under “Owed to you”.'), findsOneWidget);
+    await _staysPut(tester, 'Work cost', () => _press(tester, 'Work cost'), choices);
+    expect(words('Not counted as spending. Shows under “Office owes”.'), findsOneWidget);
     await _staysPut(tester, 'Spending', () => _press(tester, 'Spending'), choices);
+  });
+
+  _onEveryWindow('answering whether the office paid back leaves the next question where it is', (
+    tester,
+    size,
+    text,
+  ) async {
+    await openApp(tester, data: withWorkCost, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final answer = RegExp('^Yes, paid back');
+    await _bring(tester, _area(answer));
+    final below = {'the question': _area(answer)};
+    await _staysPut(tester, 'Yes', () => _press(tester, answer), below);
+    await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
   });
 
   _onEveryWindow('splitting an entry, and making it one again, moves no row on its page (T13)', (

@@ -192,6 +192,38 @@ final withLoan = december.copyWith(
   ],
 );
 
+final workCost = Entry(
+  id: 'work cost',
+  kind: EntryKind.spent,
+  day: day(2026, 12, 18),
+  name: 'SAMPLE HOTEL',
+  category: 'Travel',
+  amount: taka(3450),
+  account: 'bKash',
+  source: EntrySource.sms,
+  loan: Loan.work,
+);
+
+final fromOffice = Entry(
+  id: 'from office',
+  kind: EntryKind.income,
+  day: december.today,
+  name: 'SAMPLE OFFICE LTD',
+  category: 'Income',
+  amount: taka(3450),
+  account: 'bKash',
+  source: EntrySource.sms,
+);
+
+/// December with a work cost the office pays back, and the office's payment waiting in the Inbox.
+final withWorkCost = december.copyWith(
+  entries: [...december.entries, workCost],
+  questions: [
+    ...december.questions,
+    ...paybackQuestions([workCost, fromOffice]),
+  ],
+);
+
 final empty = MyMoney(today: december.today, accounts: const [], entries: const []);
 
 /// December with seven shops that have no category yet, so "Pick categories" is a step of the setup.

@@ -102,6 +102,7 @@ class EntryPage extends StatelessWidget implements AboutOne {
     final keep = 'Leave some for ${entry.category}.';
     return [
       if (entry.isLoan) PaidBackRow(entry),
+      if (entry.loan == Loan.work && entry.paidBack > 0 && entry.owed > 0) RestSpentRow(entry),
       if (entry.kind == EntryKind.spent && entry.loan == null)
         ListRow(
           icon: MoneyScope.of(context).now.iconOf(entry.category),
