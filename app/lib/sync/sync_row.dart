@@ -103,8 +103,8 @@ class _SyncRowState extends State<SyncRow> {
         isOn: _isOn,
         onChange: (on) => on ? _turnOn() : _change(on: false),
       ),
-      // Always there, so turning sync on moves nothing. The iPhone and Mac apps scan the QR code themselves; the web
-      // shows the steps, and a phone's camera opens the link in the web app.
+      // Always there, so turning sync on moves nothing. The apps scan the QR code themselves; the web shows steps that
+      // point to the app. A link that a phone's camera opens still works where the camera opens the web app (Android).
       ListRow(
         icon: AppIcon.plus,
         name: 'Add a device',

@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam web QR steps drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--moved:#2f5fa8}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+h2{font:700 16px system-ui;margin:20px 24px 8px}
+p.note{margin:0 24px 16px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:300px}
+.phone{width:300px;height:620px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box;position:relative;overflow:hidden}
+.side{width:620px;height:300px}
+.mac{width:640px;height:440px;border-radius:12px;padding:0}
+.mac .bar0{height:28px;background:#e7ebe9;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;padding-left:10px}
+.mac .bar0 i{width:11px;height:11px;border-radius:6px;background:#c9cfcc}
+.back{font-size:22px;font-weight:700;width:44px;height:44px;display:flex;align-items:center}
+.t{font:700 28px/34px system-ui;letter-spacing:-.8px;margin:4px 0 16px}
+.s{color:var(--quiet);margin-bottom:14px}
+.step{display:flex;gap:12px;align-items:center;margin:0 0 16px}
+.n{width:36px;height:36px;border-radius:18px;background:var(--tint);display:grid;place-items:center;font-weight:700;flex:none}
+.new{outline:2px dashed var(--moved);outline-offset:3px;border-radius:10px}
+.old{text-decoration:line-through;color:var(--quiet)}
+.quiet{color:var(--quiet)}
+.link{text-align:center;font-weight:700;color:var(--main);padding:12px}
+.foot{position:absolute;left:16px;right:16px;bottom:20px;min-height:47px}
+.qrpic{width:220px;height:220px;margin:0 auto;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/22px 22px;border:10px solid #fff;box-sizing:border-box}
+.code{font:700 28px system-ui;text-align:center;margin-top:12px}
+.dn{font-size:13px;font-style:italic;border-left:3px solid #b9a6e6;padding-left:8px;color:#5e4f86;margin-top:10px;background:#fff}
+.sugg{color:var(--moved);font-weight:700;font-style:normal}
+</style></head><body>
+<h1>The web app's “Add a device” steps</h1>
+<p class="note">Invented code 482 913. Dashed parts change. <i style="color:#5e4f86">Purple italic lines</i> are drawing notes, not screen text. <span class="sugg">Blue</span> marks Claude's suggestions.</p>
+
+<h2>Which device adds which</h2>
+<p class="note">
+An app (iPhone, Mac, Android) → anything: the app scans in the app. No change.<br>
+Web → anything: today, step 2 sends the person to the phone's camera. On an iPhone, the camera opens the link in another browser tab, which can't see the home-screen web app, so it fails. On a computer there is no phone camera. <span class="sugg">Claude's suggestion, moderator agreed:</span> the steps point to the app. With no app, the new device opens with its passkey, passcode or recovery key. No scan in the web app for now.
+</p>
+
+<h2>The old device: the web app</h2>
+<div class="row">
+ <div><div class="cap">A · Today</div><div class="phone">
+  <div class="back">‹ Back</div><div class="t">Add a device</div>
+  <div class="step"><div class="n">1</div><div>Sign in on the new device</div></div>
+  <div class="step"><div class="n">2</div><div>Scan its QR code with this phone’s camera</div></div>
+  <div class="step"><div class="n">3</div><div>Say yes if the codes match</div></div>
+  <p class="dn">On an iPhone, this fails with “Open “Add a device” first”.</p>
+ </div></div>
+
+ <div><div class="cap">B · New: phone (home-screen web app)</div><div class="phone">
+  <div class="back">‹ Back</div><div class="t">Add a device</div>
+  <div class="step"><div class="n">1</div><div>Sign in on the new device</div></div>
+  <div class="step new"><div class="n">2</div><div>In the Sumbeam phone or Mac app, open “Add a device” and scan its QR code</div></div>
+  <div class="step"><div class="n">3</div><div>Say yes if the codes match</div></div>
+  <div class="s new" style="margin-top:8px">No app? Choose “No other device?” on the new device</div>
+  <p class="dn">The same page and steps, so nothing moves.</p>
+ </div></div>
+</div>
+
+<h2>Other sizes</h2>
+<div class="row">
+ <div><div class="cap">B on a phone held sideways</div><div class="phone side">
+  <div style="max-width:420px;margin:0 auto"><div class="back">‹ Back</div><div class="t">Add a device</div>
+  <div class="step"><div class="n">1</div><div>Sign in on the new device</div></div>
+  <div class="step new"><div class="n">2</div><div>In the Sumbeam phone or Mac app, open “Add a device” and scan its QR code</div></div></div>
+  <p class="dn" style="position:absolute;right:12px;top:12px;width:150px">Step 3 and “No app?” are below. The page scrolls.</p>
+ </div></div>
+ <div><div class="cap">B on a computer's browser</div><div class="phone mac"><div class="bar0"><i></i><i></i><i></i></div>
+  <div style="padding:16px 24px;max-width:420px;margin:0 auto"><div class="back">‹ Back</div><div class="t">Add a device</div>
+  <div class="step"><div class="n">1</div><div>Sign in on the new device</div></div>
+  <div class="step new"><div class="n">2</div><div>In the Sumbeam phone or Mac app, open “Add a device” and scan its QR code</div></div>
+  <div class="step"><div class="n">3</div><div>Say yes if the codes match</div></div>
+  <div class="s new" style="margin-top:8px">No app? Choose “No other device?” on the new device</div></div>
+ </div></div>
+</div>
+
+<h2>The new device (unchanged, for reference)</h2>
+<div class="row">
+ <div><div class="cap">C · Add this computer</div><div class="phone">
+  <div class="back">‹ Back</div><div class="t" style="margin-bottom:4px">Add this computer</div><div class="s">Scan this from “Add a device” on your other device</div>
+  <div class="qrpic"></div><div class="code">482&nbsp;913</div>
+  <div class="foot"><div class="link">No other device? Use your passcode</div></div>
+  <p class="dn">B's last line points here. The link names the person's own way back in.</p>
+ </div></div>
+</div>
+</body></html>

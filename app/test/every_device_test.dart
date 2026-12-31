@@ -486,6 +486,7 @@ void main() {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
         await _fits(tester, 'Add a device');
+        expect(find.textContaining('open “Add a device” and scan', findRichText: true), findsOneWidget);
         final request = readAddLink(Uri.parse((await NewDevice.start()).link(Uri.base, 'phone')).fragment)!;
         final here = tester.element(find.byType(Navigator).last);
         markAddingDevice(LockScope.of(here).kept);
