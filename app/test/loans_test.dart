@@ -205,6 +205,7 @@ void main() {
     await tester.tap(yes);
     await tester.pumpAndSettle();
     expect(find.text('৳3,000 still owed'), findsOneWidget);
+    await backToTabs(tester);
     await tester.tap(button('Activity').hitTestable().last);
     await tester.pumpAndSettle();
     await tap(tester, 'Look back at other months');

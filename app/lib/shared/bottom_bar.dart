@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
+import 'open_page.dart' show notATab;
+
 import '../look/icons.dart';
 import '../look/look.dart';
 import '../look/words.dart';
@@ -118,6 +120,44 @@ class BottomBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Knows when Settings, the Inbox or Months is open on a phone, so the bar can fade out under it.
+class NotATabWatch extends NavigatorObserver with ChangeNotifier {
+  ModalRoute<dynamic>? open;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name != notATab.name || route is! ModalRoute || open != null) return;
+    open = route;
+    // The bar is back once the page has slid away, or when a back swipe is let go halfway.
+    route.animation!.addStatusListener((status) {
+      if (status.isDismissed) _close(route);
+    });
+    notifyListeners();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _close(route);
+
+  void _close(Route<dynamic> route) {
+    if (route != open) return;
+    open = null;
+    notifyListeners();
+  }
+
+  /// The bar fades with the page's slide and keeps its place, so a notice above it never moves.
+  Widget fade(Widget bar) => ListenableBuilder(
+    listenable: this,
+    builder: (_, _) => switch (open) {
+      null => bar,
+      final page => IgnorePointer(
+        child: ExcludeSemantics(
+          child: FadeTransition(opacity: ReverseAnimation(page.animation!), child: bar),
+        ),
+      ),
+    },
+  );
 }
 
 /// The space at the top of a page, below the clock and the camera.

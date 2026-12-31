@@ -198,6 +198,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'Pets');
     await tester.pumpAndSettle();
     await _press(tester, 'Add');
+    await backToTabs(tester);
     await _press(tester, 'Add an entry');
     await _press(tester, RegExp('^Category'));
     expect(button('Pets'), findsOneWidget);
@@ -228,7 +229,7 @@ void main() {
     await tap(tester, RegExp('^Disconnect Gmail'));
     await _press(tester, 'Disconnect');
     expect(words('Gmail isn’t connected'), findsOneWidget);
-    await tap(tester, 'Home');
+    await backToTabs(tester);
     expect(button('Inbox, 5 waiting'), findsOneWidget);
   });
 
