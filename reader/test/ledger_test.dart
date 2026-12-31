@@ -314,4 +314,22 @@ void main() {
       expect(disagrees['key'], startsWith('limit_kind:card:'));
     });
   });
+
+  test('a refund inside a shop’s own app asks to cancel the purchase from that shop', () {
+    final buy = cardPurchase('2026-12-08T10:00:00Z', 'SAMPLE FOOD', '450.00', '08/12/26, 04:00:00 PM', '95,000');
+    final refund = message(
+      'orders@samplefood.example',
+      '2026-12-09T10:00:00Z',
+      'Your refund of Tk 450.00 for order #AB123456 has been added to your Sample Food wallet.',
+    );
+    final result = ledger([buy, refund], rows);
+    final q = result.questions.singleWhere((q) => q['type'] == 'possible_payback');
+    expect(q['detail'], containsPair('purchases', [buy.id]));
+    expect(result.questions.where((q) => q['type'] == 'new_account'), isEmpty);
+
+    // With no purchase from that shop, nothing is saved or asked, as before.
+    final alone = ledger([refund], rows);
+    expect(alone.entries, isEmpty);
+    expect(alone.questions, isEmpty);
+  });
 }

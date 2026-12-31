@@ -17,6 +17,12 @@ const _unsureReceiptWindow = Duration(hours: 2);
 const _transferWorkingDays = 3;
 const _paybackWindow = Duration(days: 7);
 const _refundWindow = Duration(days: 60);
+
+/// How long a bank may take to give back a card check or a charge that failed and was tried again.
+const _reversalWindow = Duration(days: 14);
+
+/// How far apart a ride receipt and the wallet payment to its driver can be.
+const _driverWindow = Duration(hours: 2);
 const _dhakaOffset = Duration(hours: 6);
 const _home = 'BDT';
 
@@ -296,7 +302,7 @@ class _Matcher {
     : messages = messages.toList(),
       byId = {for (final m in messages) m.id: m} {
     // mergeSort keeps messages that arrived together in their original order.
-    mergeSort(this.messages, compare: (a, b) => a.receivedAt.compareTo(b.receivedAt));
+    mergeSort(this.messages, compare: (a, b) => _when(a).compareTo(_when(b)));
   }
 
   final List<Message> messages;
@@ -328,6 +334,7 @@ class _Matcher {
           break; // A bill is no payment. The ledger keeps it apart.
       }
     }
+    _joinPaidToDriver();
     for (final e in entries) {
       if (e.doubts.isNotEmpty) questions.add(CheckReading(entries: [e.id], why: e.doubts.join(' ')));
     }
@@ -380,7 +387,7 @@ class _Matcher {
   // Step 1: make an entry from each message, or join it to the entry that is already there.
 
   void _add(Message message, Reading reading) {
-    final at = message.receivedAt;
+    final at = _when(message);
     final isOut = reading.direction == Direction.moneyOut;
     var from = _byTail(reading.fromTail, own: isOut);
     var to = _byTail(reading.toTail, own: !isOut);
@@ -528,6 +535,42 @@ class _Matcher {
       }
     }
     return (twin: twin, unsure: unsure);
+  }
+
+  bool _isCashReceipt(Entry e) => e.messages.any((id) => _readingOf(id)?.isCash ?? false);
+  Reading? _readingOf(String message) => switch (byId[message]?.result) {
+    Understood(:final reading) => reading,
+    _ => null,
+  };
+
+  /// A ride app writes "Cash" for whatever the person handed the driver, and that is often a wallet's Send Money. The
+  /// one payment of the same amount, from a wallet or bank account and close in time, is that payment: one entry, from
+  /// that account, so the ride isn't counted twice or put on Cash. A card would have been named on the receipt.
+  void _joinPaidToDriver() {
+    for (final receipt in entries.where(_isCashReceipt).toList()) {
+      final fits = entries.where((e) {
+        final account = _account(e.from);
+        return account != null &&
+            account.type != 'card' &&
+            account.type != 'cash' &&
+            !_isMine(e.to) &&
+            (e.kind == Kind.spend || e.kind == Kind.transferOut) &&
+            e.amount == receipt.amount &&
+            !_isCashReceipt(e) &&
+            e.at.difference(receipt.at).abs() <= _driverWindow;
+      }).toList();
+      if (fits.length != 1) continue;
+      final paid = fits.single;
+      final shop = receipt.party;
+      receipt
+        ..from = null
+        ..doubts = [];
+      _join(paid, receipt);
+      paid
+        ..kind = Kind.spend
+        ..party = shop ?? paid.party;
+      entries.remove(receipt);
+    }
   }
 
   void _join(Entry twin, Entry copy) {
@@ -760,10 +803,12 @@ class _Matcher {
   /// where that doesn't help, the exact amount does.
   void _findRefunds() {
     for (final e in entries) {
-      if (e.kind != Kind.refund || !_isMine(e.to)) continue;
+      // A refund inside a shop's own app names no account. It can belong only to a purchase from that shop.
+      final inShop = e.to == null && e.from == null && e.stated.isEmpty;
+      if (e.kind != Kind.refund || !(_isMine(e.to) || inShop)) continue;
       final before = entries.where((p) {
         return p.kind == Kind.spend &&
-            p.from == e.to &&
+            (inShop ? _isMine(p.from) : p.from == e.to) &&
             !p.maybeReversed &&
             p.amount.currency == e.amount.currency &&
             p.amount.minor >= e.amount.minor &&
@@ -774,7 +819,9 @@ class _Matcher {
       final sameShop = before.where((p) => _words(p).any((a) => shop.any((b) => _alike(a, b)))).toList();
       final sameAmount = before.where((p) => p.amount == e.amount).toList();
       final both = sameShop.where(sameAmount.contains).toList();
-      final fits = [both, sameShop, sameAmount].firstWhereOrNull((some) => some.isNotEmpty);
+      final fits = (inShop ? [both, sameShop] : [both, sameShop, sameAmount]).firstWhereOrNull((s) => s.isNotEmpty);
+      // The money stays with the shop, so it is shown on the purchase's account until the person answers.
+      if (inShop && fits != null) e.to = fits.last.from;
       if (fits != null) questions.add(PossiblePayback(entry: e.id, purchases: [for (final p in fits) p.id]));
     }
   }
@@ -937,7 +984,7 @@ class _BalanceCheck {
         for (final l in earlier.skip(max(0, index - 5)))
           if (l.sign < 0 && !l.entry.maybeReversed && before.difference(l.at) < const Duration(days: 2)) l.entry,
       ];
-      final givenBack = _addUpTo(recent, minor);
+      final givenBack = _addUpTo(recent, minor) ?? _lateReversal(earlier, Money(minor, currency), before);
       if (givenBack != null) {
         for (final e in givenBack) {
           e.maybeReversed = true;
@@ -1018,6 +1065,17 @@ class _BalanceCheck {
   }
 }
 
+/// When the payment happened. A message's own date wins over its arrival, as for old SMS sent on together. Within a day
+/// the arrival is kept: it has the real clock, and a printed time may be in another time zone or only a date.
+DateTime _when(Message message) {
+  final printed = switch (message.result) {
+    Understood(:final reading) => reading.printedAt,
+    _ => null,
+  };
+  if (printed == null || message.receivedAt.difference(printed) <= const Duration(days: 1)) return message.receivedAt;
+  return printed;
+}
+
 DateTime? _printedClock(DateTime? printed) {
   // A bare date is read as midnight in Dhaka, which says nothing about the time.
   if (printed == null) return null;
@@ -1048,6 +1106,26 @@ Set<String> _words(Entry e) {
 }
 
 bool _alike(String a, String b) => a == b || (min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+/// A bank can give back a card check, or a charge that failed and was tried again, days later and with no message.
+/// Only one earlier charge of exactly that amount fits, or the first of a charge made twice at one shop within an hour,
+/// which is the retry. Null when more than one could be it.
+List<Entry>? _lateReversal(List<_Leg> earlier, Money back, DateTime before) {
+  final same = [
+    for (final l in earlier)
+      if (l.sign < 0 && !l.entry.maybeReversed && l.entry.amount == back && before.difference(l.at) < _reversalWindow)
+        l.entry,
+  ];
+  if (same.length == 1) return same;
+  final retried = [
+    for (final (i, e) in same.indexed)
+      if (same
+          .skip(i + 1)
+          .any((later) => later.party == e.party && later.at.difference(e.at) <= const Duration(hours: 1)))
+        e,
+  ];
+  return retried.length == 1 ? retried : null;
+}
 
 int _total(List<Entry> entries) => entries.fold(0, (sum, e) => sum + e.amount.minor);
 

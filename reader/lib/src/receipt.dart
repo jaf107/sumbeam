@@ -17,7 +17,12 @@ final _cashLine = _line(
 final _totalLine = _line(
   '((?:grand |net |order )?total(?: (?:paid|amount|fare|price|bill))?|সর্বমোট|মোট(?: টাকা)?)\\s*:?\\s*$_amountOrBare',
 );
-const _onlyCash = r'(cash\b(?!\s*(?:back|app|card|out|in\b|on delivery))|নগদ|ক্যাশ(?! (?:ইন|আউট)))';
+
+/// "Cash or bKash" names two ways to pay, and says nothing about which one was used. A ride app writes that, and the
+/// person often pays the driver by wallet.
+const _orAnother = r'(?!\s*(?:or\b|and\b|/|&|বা\s|অথবা))';
+const _onlyCash =
+    '(cash\\b(?!\\s*(?:back|app|card|out|in\\b|on delivery))$_orAnother|নগদ$_orAnother|ক্যাশ(?! (?:ইন|আউট))$_orAnother)';
 final _cashMethod = RegExp(
   '\\b(?:(?:payment|paid) (?:method|mode|type|by|via|with|in)|payment)\\s*:?\\s*$_onlyCash'
   '|পরিশোধ\\s*:?\\s*$_onlyCash|$_onlyCash(?:ে)? (?:পরিশোধিত|পরিশোধ)',

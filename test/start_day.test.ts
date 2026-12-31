@@ -34,7 +34,7 @@ async function syncAll() {
 }
 const count = async (table: string) => Number((await db.query<{ n: number }>(`select count(*) n from ${table}`))[0]!.n);
 const recent = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-const purchase = (days: number) => cardPurchase(recent(days), `SHOP ${days}`, `${100 + days}.00`, recent(days).slice(0, 10), `${90_000 - days}.00`);
+const purchase = (days: number) => cardPurchase(recent(days), `SHOP ${days}`, `${100 + days}.00`, recent(days).slice(0, 10), `${50_000 + days * 10}.00`);
 const older = async () => (await call('GET', '/start-day')).body.start.older;
 
 beforeEach(async () => {
