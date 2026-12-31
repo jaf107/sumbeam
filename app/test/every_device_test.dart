@@ -461,6 +461,13 @@ void main() {
         await _tapAndLook(tester, RegExp('^Is a charge missing'));
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, whether two shop names are one shop', (tester) async {
+        await openApp(tester, size: whole, data: withSameShop);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^One shop'));
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a provident fund', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

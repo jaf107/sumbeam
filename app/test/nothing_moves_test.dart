@@ -459,6 +459,14 @@ void main() {
     await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
   });
 
+  _onEveryWindow('answering whether two shop names are one shop moves nothing (C31)', (tester, size, text) async {
+    await openApp(tester, data: withSameShop, size: size, textScale: text);
+    await tap(tester, RegExp('^Inbox'));
+    final below = {'the question': _area(RegExp('^One shop'))};
+    await _staysPut(tester, 'Same shop', () => _press(tester, 'Same shop'), below);
+    await _staysPut(tester, 'Undo', () => _press(tester, 'Undo'), below);
+  });
+
   _onEveryWindow('saying a new card is the same card moves nothing above it', (tester, size, text) async {
     Map<String, Object?> found(String id, String tail, {required bool isCard}) => {
       'id': id,
