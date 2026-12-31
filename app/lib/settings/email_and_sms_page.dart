@@ -29,7 +29,7 @@ class EmailAndSmsPage extends StatelessWidget {
       title: 'Email and SMS',
       children: [
         // The Android app can't connect Gmail yet, but it shows a Gmail connected elsewhere.
-        if (ServerScope.of(context).mayConnectGmail || gmail.state != SourceState.turnedOff)
+        if (mayConnectGmail || gmail.state != SourceState.turnedOff)
           ListCard(
             children: [
               _source(context, gmail),
@@ -84,7 +84,7 @@ class EmailAndSmsPage extends StatelessWidget {
     onTap: () => openPage(context, SourcePage(source.kind)),
   );
 
-  static bool _waits(Source source) => source.state.needsPerson || source.state == SourceState.notSetUp;
+  static bool _waits(Source source) => source.needsPerson || source.state == SourceState.notSetUp;
 
   /// Whether the row in Settings gets the dot.
   static bool needsPerson(MyMoney money) => SourceKind.values.map(money.sourceOf).any(_waits);

@@ -128,6 +128,12 @@ Future<void> openSetup(
 /// Finds something to tap the way a screen reader does.
 Finder button(Pattern label) => find.bySemanticsLabel(label);
 
+/// Acts as the Android app, which can't connect Gmail yet, until the test ends.
+void androidApp() {
+  mayConnectGmail = false;
+  addTearDown(() => mayConnectGmail = true);
+}
+
 Finder words(String text) =>
     find.byWidgetPredicate((w) => (w is Words && w.text == text) || (w is Paragraph && w.text == text));
 

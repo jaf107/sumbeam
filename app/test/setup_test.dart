@@ -147,11 +147,8 @@ void main() {
   });
 
   testWidgets('the Android app sets up without Gmail, since it can\'t connect it yet', (tester) async {
-    await openSetup(
-      tester,
-      device: DeviceKind.android,
-      server: MadeUpServer(speed: Duration.zero)..mayConnectGmail = false,
-    );
+    androidApp();
+    await openSetup(tester, device: DeviceKind.android);
     await _useEmail(tester, 'new@example.com');
     expect(find.text('Connect your Gmail'), findsNothing);
     expect(find.text('Add your accounts'), findsOneWidget);

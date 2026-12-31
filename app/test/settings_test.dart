@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/look/looks.dart';
 import 'package:sumbeam/look/telling_apart.dart';
 import 'package:sumbeam/made_up/december.dart';
-import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/categories.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/source.dart';
@@ -126,12 +125,11 @@ void main() {
 
   testWidgets('the Android app offers no Gmail it can\'t connect, but shows one that stopped', (tester) async {
     const off = Source(kind: SourceKind.gmail, state: SourceState.turnedOff, latest: '', since: '');
-    final server = MadeUpServer(speed: Duration.zero)..mayConnectGmail = false;
+    androidApp();
     await openApp(
       tester,
       data: december.copyWith(sources: const [off]),
       device: DeviceKind.android,
-      server: server,
     );
     await _openSettings(tester);
     await tap(tester, RegExp('^Email and SMS'));
@@ -144,9 +142,14 @@ void main() {
       tester,
       data: december.copyWith(sources: const [stopped]),
       device: DeviceKind.android,
-      server: server,
     );
+    // Nothing asks the person to reconnect what this app can't reconnect: not Home, the Inbox or Settings.
+    expect(find.text('Gmail stopped working'), findsNothing);
+    await tap(tester, RegExp('^Inbox'));
+    expect(find.text('Gmail stopped working'), findsNothing);
+    await tap(tester, 'Back');
     await _openSettings(tester);
+    expect(button('Email and SMS, Gmail needs you'), findsNothing);
     await tap(tester, RegExp('^Email and SMS'));
     await tap(tester, 'Gmail, Nothing since 23 December');
     expect(button('Reconnect'), findsNothing);

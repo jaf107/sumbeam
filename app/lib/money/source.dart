@@ -1,3 +1,8 @@
+/// False in the Android app, which has no Google client for Gmail yet (`docs/status.md`). Then nothing offers to
+/// connect Gmail, and a stopped one asks nothing of the person. `main.dart` sets it once; tests set it too.
+// ponytail: one value for the whole app, because the device never changes while it runs.
+bool mayConnectGmail = true;
+
 enum SourceKind {
   gmail('Gmail'),
   sms('SMS');
@@ -42,6 +47,9 @@ class Source {
   final List<(String, int)> found;
 
   bool get isWorking => state == SourceState.working;
+
+  /// Home and the Inbox say so until it is solved, unless this device can't solve it.
+  bool get needsPerson => state.needsPerson && (kind != SourceKind.gmail || mayConnectGmail);
 
   /// The line on Home and in the Inbox when it stopped.
   String get problem => kind == SourceKind.gmail ? 'Gmail stopped working' : 'No SMS since $since';

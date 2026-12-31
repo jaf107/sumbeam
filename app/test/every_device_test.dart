@@ -106,12 +106,8 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
 Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) async {
   // The Android app can't connect Gmail yet, so its setup goes to the accounts instead.
   final hasGmail = device != DeviceKind.android;
-  await openSetup(
-    tester,
-    size: size,
-    device: device,
-    server: MadeUpServer(speed: Duration.zero)..mayConnectGmail = hasGmail,
-  );
+  if (!hasGmail) androidApp();
+  await openSetup(tester, size: size, device: device);
   if (device == DeviceKind.iphoneBrowser) tester.view.padding = FakeViewPadding.zero;
   await tester.pumpAndSettle();
   await _fits(tester, 'Welcome');

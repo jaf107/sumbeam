@@ -9,6 +9,7 @@ import 'local/google_keys.dart';
 import 'local/on_device.dart';
 import 'lock/kept_here.dart';
 import 'lock/kept_on_phone.dart';
+import 'money/source.dart';
 import 'lock/unlock_once_page.dart';
 import 'made_up/made_up_server.dart';
 import 'notify/phone_reminders.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
     }
   });
   final isReal = _address.isNotEmpty;
+  mayConnectGmail = mayConnectGmailHere;
   // Reading the Keychain needs Flutter's link to iOS, so it must be ready first.
   WidgetsFlutterBinding.ensureInitialized();
   // Right after a restart, until the first unlock, "Unlock your iPhone once" shows. The next runApp replaces it.

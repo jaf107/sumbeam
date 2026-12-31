@@ -56,7 +56,7 @@ class SourcePage extends StatelessWidget implements AboutOne {
       },
       children: [
         // The Android app can't connect Gmail yet.
-        if (!source.isWorking && (!isGmail || ServerScope.of(context).mayConnectGmail))
+        if (!source.isWorking && (!isGmail || mayConnectGmail))
           BigButton(switch ((isGmail, source.state == SourceState.stopped)) {
             (true, true) => 'Reconnect',
             (true, false) => 'Connect Gmail',
