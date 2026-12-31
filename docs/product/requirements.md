@@ -38,7 +38,7 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | --- | --- | --- |
 | P1 | Keep everything on the person's device by default, locked. Ask nothing about it in the setup. | Decided |
 | P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided, version 2 |
-| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. | Required |
+| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. On the apps (not the web), "Start without an account" on the first page; a guest connects Gmail through an anonymous sign-in that reaches nothing else, gets one Inbox reminder after 30 entries or 14 days, and can add an account or delete everything. | Built, 31 December |
 | P4 | Keep the entries and the Gmail key locked on the device. | Required |
 | P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
 | P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided, version 2 |
@@ -126,7 +126,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | S20 | Let the person download all their entries. | Decided |
 | S21 | When Gmail is disconnected, stop reading and delete the key at once. Keep the entries. | Decided |
 | S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. Wipe the copy on each device too. | Required |
-| S27 | Ask for a fresh code from the account's email before deleting the account, so a stolen sign-in alone can't delete it. | Built, 29 December |
+| S27 | Ask for a fresh code from the account's email before deleting the account, so a stolen sign-in alone can't delete it. A guest has no email: they delete everything on the device with no code. | Built, 29 December |
 | S23 | If data leaks and could cause harm, tell the authority and the people affected. | Required |
 
 ### Before other people can use it
