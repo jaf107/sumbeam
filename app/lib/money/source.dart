@@ -1,3 +1,8 @@
+/// False in the Android app, which has no Google client for Gmail yet (`docs/status.md`). Then nothing offers to
+/// connect Gmail, and a stopped one says to reconnect it at sumbeam.app. `main.dart` sets it once; tests set it too.
+// ponytail: one value for the whole app, because the device never changes while it runs.
+bool mayConnectGmail = true;
+
 enum SourceKind {
   gmail('Gmail'),
   sms('SMS');

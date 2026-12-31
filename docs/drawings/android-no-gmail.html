@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam Android app without Gmail drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--needs:#e0a526}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{width:360px;min-height:560px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box}
+.short{min-height:auto}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:360px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.lr{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.card>.lr:first-child{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--needs);flex:none}
+.back{font-weight:700;margin:4px 0 16px}
+.t{font:700 26px system-ui;margin:8px 0 6px}.s{color:var(--quiet);margin:0 0 8px}
+.btn{border-radius:14px;padding:14px;text-align:center;font-weight:700;margin-top:10px;background:var(--main);color:#fff}
+.btn2{background:var(--tint);color:var(--ink)}
+.link{text-align:center;font-weight:700;margin-top:14px}
+.strip{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:14px;padding:14px;font-weight:700}
+.todo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.chip{display:inline-block;margin-top:10px;border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px}
+.new{outline:2px dashed #5e4f86;outline-offset:3px;border-radius:8px}
+.mine{color:#5e4f86;font-style:italic}
+</style></head><body>
+<h1>The Android app without Gmail (N15, N21, P21)</h1>
+<p class="note">Invented data. Only the Android app changes; the web app on Android, the iPhone and the Mac keep Gmail. The Android app has no Google client for Gmail yet and doesn't read SMS by itself, so people paste bank SMS. A dashed outline marks what differs from the iPhone. <span class="mine">The words are the session's own, after designer and PO rounds; not yet seen by Mahin.</span></p>
+<div class="row">
+ <div><div class="cap">A · You're new here</div><div class="phone">
+  <div class="back">‹ Back</div>
+  <div class="t">You’re new here</div>
+  <p class="s">There’s no Sumbeam account for new@example.com yet. Setting one up takes about a minute.</p>
+  <div class="card">
+   <div class="lr new"><div class="ic">🏦</div><div class="tx"><div class="nm">Add your accounts</div><div class="dt">Then paste a bank SMS for Sumbeam to read</div></div></div>
+   <div class="lr"><div class="ic">☰</div><div class="tx"><div class="nm">The rest can wait</div><div class="dt">Home keeps a short list of what’s left</div></div></div>
+  </div>
+  <div class="btn">Set up Sumbeam</div>
+  <div class="btn btn2">Look around first</div>
+  <div class="link">Use another account</div>
+  <p class="s" style="margin-top:14px;font-size:13px">"Set up Sumbeam" opens "Add your accounts" (the page that exists). A guest starts there too.</p>
+ </div></div>
+
+ <div><div class="cap">B · Everything is back, Gmail stopped</div><div class="phone">
+  <div class="back">‹ Back</div>
+  <div class="t">Everything is back</div>
+  <p class="s">Your accounts, entries and categories came with your account.</p>
+  <div class="card">
+   <div class="lr"><div class="ic">☰</div><div class="tx"><div class="nm">6 accounts and all your entries</div><div class="dt">Up to date as of today</div></div></div>
+   <div class="lr new"><span class="dot"></span><div class="ic">✉</div><div class="tx"><div class="nm">Gmail needs connecting again</div><div class="dt">Reconnect it at sumbeam.app. New bank emails wait until then.</div></div></div>
+   <div class="lr"><div class="ic">📱</div><div class="tx"><div class="nm">Your other devices stay signed in</div><div class="dt">You can sign them out in Settings.</div></div></div>
+  </div>
+  <div class="btn new">Continue</div>
+  <p class="s" style="margin-top:14px;font-size:13px">No "Connect Gmail again" and no "Not now". "Continue" sits where "Connect Gmail again" was.</p>
+ </div></div>
+
+ <div><div class="cap">C · Home and Inbox, Gmail stopped</div><div class="phone short">
+  <div class="strip"><span class="dot"></span>Gmail stopped working<span style="margin-left:auto">›</span></div>
+  <div class="todo"><div class="nm">✉ Gmail stopped working</div><div class="dt">New entries don’t arrive</div><span class="chip new">🔗 See how</span></div>
+  <p class="s" style="margin-top:14px;font-size:13px">As on the iPhone (N21), but the button says "See how", because this app can't reconnect.</p>
+ </div></div>
+
+ <div><div class="cap">D · Gmail's page, stopped</div><div class="phone short">
+  <div class="back">‹ Email and SMS</div>
+  <div class="t">Gmail stopped working</div>
+  <p class="s new">No bank emails since 23 December. Nothing is lost. Reconnect Gmail at sumbeam.app to fill in the missing days.</p>
+  <div class="card"><div class="lr"><div class="ic">⏭</div><div class="tx"><div class="nm">Disconnect Gmail</div><div class="dt">Entries you already have stay</div></div></div></div>
+  <p class="s" style="font-size:13px">No "Reconnect" button.</p>
+ </div></div>
+
+ <div><div class="cap">E · Email and SMS, Gmail never connected</div><div class="phone short">
+  <div class="back">‹ Settings</div>
+  <div class="t">Email and SMS</div>
+  <div class="card"><div class="lr"><div class="ic">💬</div><div class="tx"><div class="nm">SMS</div><div class="dt">Working</div></div></div><div class="lr"><div class="ic">📝</div><div class="tx"><div class="nm">Paste an SMS</div></div></div></div>
+  <p class="s new" style="font-size:13px">No Gmail card. A Gmail connected on another device still shows, with no Connect or Reconnect.</p>
+ </div></div>
+</div>
+</body></html>

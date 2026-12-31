@@ -303,6 +303,7 @@ class EverythingIsBackPage extends StatelessWidget {
     required this.onBack,
     required this.accounts,
     required this.gmailWorks,
+    this.mayConnectGmail = true,
     required this.needsSms,
     this.problem,
     required this.onContinue,
@@ -312,6 +313,9 @@ class EverythingIsBackPage extends StatelessWidget {
   final VoidCallback onBack;
   final int accounts;
   final bool gmailWorks;
+
+  /// False in the Android app, which can't connect Gmail yet. Then nothing asks for it.
+  final bool mayConnectGmail;
   final bool needsSms;
 
   /// Why Gmail couldn't be connected again just now.
@@ -321,6 +325,8 @@ class EverythingIsBackPage extends StatelessWidget {
   /// Goes on without connecting Gmail again.
   final VoidCallback onLater;
 
+  bool get _asksForGmail => !gmailWorks && mayConnectGmail;
+
   @override
   Widget build(BuildContext context) => SetupPage(
     onBack: onBack,
@@ -328,8 +334,8 @@ class EverythingIsBackPage extends StatelessWidget {
     text: 'Your accounts, entries and categories came with your account.',
     problem: problem,
     buttons: [
-      BigButton(gmailWorks ? 'Continue' : 'Connect Gmail again', onTap: onContinue),
-      if (!gmailWorks) LinkButton('Not now', onTap: onLater),
+      BigButton(_asksForGmail ? 'Connect Gmail again' : 'Continue', onTap: onContinue),
+      if (_asksForGmail) LinkButton('Not now', onTap: onLater),
     ],
     children: [
       ListCard(
@@ -341,6 +347,13 @@ class EverythingIsBackPage extends StatelessWidget {
           ),
           if (gmailWorks)
             const FactRow('Gmail is still connected', 'Nothing to do', logo: ServiceLogo.gmail)
+          else if (!mayConnectGmail)
+            const FactRow(
+              'Gmail needs connecting again',
+              'Reconnect it at sumbeam.app. New bank emails wait until then.',
+              logo: ServiceLogo.gmail,
+              needsAnswer: true,
+            )
           else
             const FactRow(
               'Gmail needs connecting again',

@@ -9,3 +9,6 @@ DeviceKind get thisDevice => switch (Platform.operatingSystem) {
   'macos' when !Platform.environment.containsKey('FLUTTER_TEST') => DeviceKind.computer,
   _ => DeviceKind.iphoneIcon,
 };
+
+/// The Android app has no Google client of its own for Gmail yet (`docs/status.md`).
+bool get mayConnectGmailHere => !Platform.isAndroid;

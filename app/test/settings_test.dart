@@ -8,6 +8,7 @@ import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/settings/entries_file.dart';
 import 'package:sumbeam/settings/settings.dart';
+import 'package:sumbeam/setup/device_kind.dart';
 
 import 'support.dart';
 
@@ -120,6 +121,39 @@ void main() {
     await tap(tester, RegExp('^Email and SMS'));
     expect(button('Gmail, Nothing since 23 December'), findsOneWidget);
     expect(button(RegExp('^Read emails from')), findsNothing);
+  });
+
+  testWidgets('the Android app offers no Gmail it can\'t connect, and says where to reconnect one that stopped', (
+    tester,
+  ) async {
+    const off = Source(kind: SourceKind.gmail, state: SourceState.turnedOff, latest: '', since: '');
+    androidApp();
+    await openApp(
+      tester,
+      data: december.copyWith(sources: const [off]),
+      device: DeviceKind.android,
+    );
+    await _openSettings(tester);
+    await tap(tester, RegExp('^Email and SMS'));
+    expect(button(RegExp('^Gmail')), findsNothing);
+    expect(button(RegExp('^SMS')), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+
+    const stopped = Source(kind: SourceKind.gmail, state: SourceState.stopped, latest: 'today', since: '23 December');
+    await openApp(
+      tester,
+      data: december.copyWith(sources: const [stopped]),
+      device: DeviceKind.android,
+    );
+    // N21: the person still hears that Gmail stopped, but no button offers what this app can't do.
+    expect(find.text('Gmail stopped working'), findsWidgets);
+    await tap(tester, RegExp('^Inbox'));
+    expect(button('See how'), findsOneWidget);
+    expect(button('Reconnect'), findsNothing);
+    await tap(tester, 'See how');
+    expect(find.textContaining('Reconnect Gmail at sumbeam.app'), findsOneWidget);
+    expect(button(RegExp('^Connect Gmail|^Reconnect')), findsNothing);
+    expect(button(RegExp('^Disconnect Gmail')), findsOneWidget);
   });
 
   testWidgets('a theme is chosen, and Undo brings the old one back', (tester) async {
