@@ -29,7 +29,7 @@
   }
  ],
  "person": "00000000-0000-4000-8000-00000000000a",
- "readerVersion": 15,
+ "readerVersion": 16,
  "steps": [
   {
    "messages": [
@@ -203,11 +203,69 @@
        "doubts": []
       }
      }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000007",
+     "external_id": "gmail-7",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-10T13:00:00.000Z",
+     "created_at": "2026-12-10T13:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 20000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 9360000,
+        "currency": "BDT"
+       },
+       "fromTail": "3333",
+       "party": "SAMPLE CAFE GULSHAN",
+       "printedAt": "2026-12-10T13:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
+    },
+    {
+     "id": "20000000-0000-4000-8000-000000000008",
+     "external_id": "gmail-8",
+     "channel": "email",
+     "sender": "noreply@bank-a.example",
+     "sender_name": null,
+     "received_at": "2026-12-10T14:00:00.000Z",
+     "created_at": "2026-12-10T14:00:05.000Z",
+     "result": {
+      "status": "read",
+      "reading": {
+       "kind": "spend",
+       "direction": "out",
+       "amount": {
+        "minor": 10000,
+        "currency": "BDT"
+       },
+       "balance": {
+        "minor": 9350000,
+        "currency": "BDT"
+       },
+       "fromTail": "3333",
+       "party": "SAMPLE CAFE BANANI",
+       "printedAt": "2026-12-10T14:00:00.000Z",
+       "isCard": true,
+       "doubts": []
+      }
+     }
     }
    ],
    "typed": [
     {
-     "id": "20000000-0000-4000-8000-000000000007",
+     "id": "20000000-0000-4000-8000-000000000009",
      "kind": "spend",
      "from_account": "10000000-0000-4000-8000-000000000003",
      "amount_minor": 100000,
@@ -223,8 +281,8 @@
   {
    "messages": [
     {
-     "id": "20000000-0000-4000-8000-000000000008",
-     "external_id": "gmail-8",
+     "id": "20000000-0000-4000-8000-000000000010",
+     "external_id": "gmail-10",
      "channel": "email",
      "sender": "noreply@bank-a.example",
      "sender_name": null,
@@ -252,8 +310,8 @@
      }
     },
     {
-     "id": "20000000-0000-4000-8000-000000000009",
-     "external_id": "gmail-9",
+     "id": "20000000-0000-4000-8000-000000000011",
+     "external_id": "gmail-11",
      "channel": "email",
      "sender": "noreply@bank-a.example",
      "sender_name": null,
@@ -296,6 +354,12 @@
     {
      "key": "new_account:9999",
      "answer": "not_mine"
+    },
+    {
+     "key": "same_shop:SAMPLE CAFE BANANI|SAMPLE CAFE GULSHAN",
+     "answer": {
+      "chose": "Same shop"
+     }
     }
    ]
   }
@@ -363,7 +427,37 @@
     "note": null
    },
    {
+    "ref": "20000000-0000-4000-8000-000000000007",
+    "source": "message",
+    "kind": "spend",
+    "from": "10000000-0000-4000-8000-000000000003",
+    "to": null,
+    "outside": null,
+    "amount": 20000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-10T13:00:00.000Z",
+    "party": "SAMPLE CAFE",
+    "note": null
+   },
+   {
     "ref": "20000000-0000-4000-8000-000000000008",
+    "source": "message",
+    "kind": "spend",
+    "from": "10000000-0000-4000-8000-000000000003",
+    "to": null,
+    "outside": null,
+    "amount": 10000,
+    "currency": "BDT",
+    "taka": null,
+    "rough": false,
+    "at": "2026-12-10T14:00:00.000Z",
+    "party": "SAMPLE CAFE",
+    "note": null
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000010",
     "source": "message",
     "kind": "spend",
     "from": "10000000-0000-4000-8000-000000000003",
@@ -417,8 +511,22 @@
     ]
    },
    {
+    "ref": "20000000-0000-4000-8000-000000000007",
+    "message": "20000000-0000-4000-8000-000000000007",
+    "tails": [
+     "3333"
+    ]
+   },
+   {
     "ref": "20000000-0000-4000-8000-000000000008",
     "message": "20000000-0000-4000-8000-000000000008",
+    "tails": [
+     "3333"
+    ]
+   },
+   {
+    "ref": "20000000-0000-4000-8000-000000000010",
+    "message": "20000000-0000-4000-8000-000000000010",
     "tails": [
      "3333"
     ]
@@ -450,7 +558,7 @@
     "amount": 480000,
     "minimum": 50000,
     "currency": "BDT",
-    "message": "20000000-0000-4000-8000-000000000009",
+    "message": "20000000-0000-4000-8000-000000000011",
     "by": "email"
    }
   ],
@@ -469,13 +577,12 @@
     "answer": null
    },
    {
-    "key": "missing_money:10000000-0000-4000-8000-000000000003:BDT:1796904000000:1796983200000:-100000",
+    "key": "missing_money:10000000-0000-4000-8000-000000000003:BDT:1796911200000:1796983200000:-70000",
     "type": "missing_money",
     "detail": {
-     "hint": "exactly USD 8 at your usual rate",
      "type": "missing_money",
-     "after": 1796904000000,
-     "minor": -100000,
+     "after": 1796911200000,
+     "minor": -70000,
      "before": 1796983200000,
      "account": "10000000-0000-4000-8000-000000000003",
      "currency": "BDT"
@@ -497,6 +604,28 @@
      ]
     },
     "answer": "not_mine"
+   },
+   {
+    "key": "same_shop:SAMPLE CAFE BANANI|SAMPLE CAFE GULSHAN",
+    "type": "same_shop",
+    "detail": {
+     "keep": "SAMPLE CAFE",
+     "names": [
+      {
+       "last": "2026-12-10T13:00:00.000Z",
+       "name": "SAMPLE CAFE GULSHAN",
+       "payments": 1
+      },
+      {
+       "last": "2026-12-10T14:00:00.000Z",
+       "name": "SAMPLE CAFE BANANI",
+       "payments": 1
+      }
+     ]
+    },
+    "answer": {
+     "chose": "Same shop"
+    }
    }
   ],
   "corrections": [

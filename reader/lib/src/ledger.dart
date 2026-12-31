@@ -5,6 +5,7 @@ library;
 import 'account_names.dart';
 import 'limit_kind.dart';
 import 'match.dart';
+import 'same_shop.dart';
 import 'types.dart';
 
 /// An account as it is saved: what the matcher needs, and whether it was merged into another or removed.
@@ -93,7 +94,8 @@ class Ledger {
 }
 
 /// Matches all of a person's messages again. [answeredAccounts] are the keys of new-account questions that were
-/// answered, and [answeredParts] the entries already asked about as part of a shared payment. [rates] are the day's rates.
+/// answered, and [answeredParts] the entries already asked about as part of a shared payment. [shopAnswers] are the
+/// answered same-shop questions, as `applyShopAnswers` takes them. [rates] are the day's rates.
 Ledger ledger(
   List<Message> messages,
   List<AccountRow> accountRows, {
@@ -101,13 +103,14 @@ Ledger ledger(
   Set<String> answeredAccounts = const {},
   Set<String> answeredParts = const {},
   Map<String, String> shops = const {},
+  Map<String, String?> shopAnswers = const {},
   DayRates rates = const {},
 }) {
   final rows = joinMerged(accountRows);
   final accounts = [for (final r in rows) r.account];
   final named = [for (final m in messages) _withShop(m, banks)];
   final result = match(named, accounts, dayRates: rates);
-  _joinPlaces(result.entries, shops);
+  _joinPlaces(result.entries, shops, apart: applyShopAnswers(result.entries, shopAnswers));
 
   final known = {for (final a in accounts) a.id};
   bool isOwn(String? id) => id != null && known.contains(id);
@@ -157,6 +160,7 @@ Ledger ledger(
         {'key': _questionKey(q), 'type': q.type, 'detail': q.toJson(), 'about': _about(q)},
     ..._newAccounts(unknown, byId, answeredAccounts, banks, _cardsBySender(entries, byId, accounts)),
     ..._closedCards(entries, rows, byId),
+    ...sameShopQuestions(entries, shops, shopAnswers.keys.toSet()),
     ...limitKindQuestions(saved, {
       for (final r in rows)
         if (r.account.type == 'card' && r.closedAt == null && r.goneAt == null) r.account.id: r.limitKind,
@@ -288,24 +292,23 @@ Map<String, Object?> _row(Entry e, Set<String> known, Set<String> cards, Map<Str
 /// when "SAMPLE CAFE" alone is never seen (C31).
 /// Only for shops. "RAHIM UDDIN" and "RAHIM UDDIN KHAN" are two people. When unsure, they stay apart: "SAMPLE" and
 /// "SAMPLE DAIRY" are two shops of one brand, and so are two names the person gave different categories. [categories]
-/// are the person's, by the shop's name in capitals.
+/// are the person's, by the shop's name in capitals. Names in [apart] the person said are different shops.
 // ponytail: one word at a time. A shop seen only with one place or number keeps it.
-void _joinPlaces(List<Entry> entries, Map<String, String> categories) {
+void _joinPlaces(List<Entry> entries, Map<String, String> categories, {Set<String> apart = const {}}) {
   final kinds = {Kind.spend, Kind.refund};
   final names = {
     for (final e in entries)
       if (kinds.contains(e.kind) && e.party != null) e.party!.toUpperCase(),
   };
-  final place = RegExp(r'\s+(\p{L}{3,}|#?\d{1,5})$', unicode: true);
   // "GULSH" and "GULSHAN": one is the other cut short.
   bool cutShort(String a, String b) =>
       a != b && (a.length < b.length ? b.startsWith(a) : a.startsWith(b)) && (a.length < b.length ? a : b).length >= 4;
   for (final e in entries) {
     final party = e.party;
-    if (!kinds.contains(e.kind) || party == null) continue;
-    final word = place.firstMatch(party)?[1];
+    if (!kinds.contains(e.kind) || party == null || apart.contains(party.toUpperCase())) continue;
+    final word = placeAtEnd.firstMatch(party)?[1];
     // "PHARM" may be "PHARMACY" cut short, which is a business word too.
-    if (word == null || _businessWords.any((w) => w.startsWith(word.toLowerCase()))) continue;
+    if (word == null || isBusinessWord(word)) continue;
     final short = party.substring(0, party.length - word.length).trimRight();
     final (long, base) = (party.toUpperCase(), short.toUpperCase());
     final isOneWord = !base.contains(' ');
@@ -317,15 +320,6 @@ void _joinPlaces(List<Entry> entries, Map<String, String> categories) {
     if (!isOneWord && !hasOtherCategory && (names.contains(base) || sameCut)) e.party = short;
   }
 }
-
-/// Words that name what a shop is, not where. "SAMPLE MART PHARMACY" is another shop than "SAMPLE MART".
-const _businessWords = {
-  'store', 'stores', 'shop', 'shopping', 'mart', 'supershop', 'super', 'market', 'mall', 'bazar', 'bazaar', //
-  'pharmacy', 'pharma', 'dairy', 'food', 'foods', 'kabab', 'kebab', 'cafe', 'coffee', 'tea', 'restaurant', 'kitchen',
-  'grill', 'bakery', 'bakers', 'sweets', 'pizza', 'burger', 'chicken', 'juice', 'grocery', 'express', 'plus', 'online',
-  'ltd', 'limited', 'plc', 'enterprise', 'traders', 'house', 'center', 'centre', 'corner', 'hotel', 'fashion',
-  'electronics', 'telecom', 'hospital', 'clinic', 'diagnostic', 'lab', 'salon', 'parlour', 'gym', 'books', 'outlet',
-};
 
 Message _withShop(Message m, BankNames banks) {
   final result = m.result;

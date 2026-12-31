@@ -20,6 +20,7 @@ import 'join_typed.dart';
   ]);
   _nameAccounts(tables, banks);
 
+  final shopAnswers = _sameShopAnswers(tables);
   final readings = {for (final r in tables['readings']) r['message_id']: r};
   final accounts = [...tables['accounts']]..sort(_byCreated);
   final result = ledger(
@@ -55,6 +56,7 @@ import 'join_typed.dart';
       for (final s in tables['shops'])
         if (s['category_id'] != null) (s['name']! as String).toUpperCase(): s['category_id']! as String,
     },
+    shopAnswers: shopAnswers,
     rates: dayRates(tables['rates']),
   );
   final kept = {for (final e in result.entries) e['key']};
@@ -122,6 +124,32 @@ import 'join_typed.dart';
   // An answered question stays, so the answer still counts and can be undone.
   tables.delete('questions', (q) => q['answer'] == null && !asked.containsKey(q['key']));
   return (entries: result.entries.length, questions: asked.length);
+}
+
+/// The same as on the server: the person's answers to "Are these one shop?" (C31), the name kept or null for
+/// "Different shops". The kept name takes the category one of the names had, unless it has one.
+Map<String, String?> _sameShopAnswers(DeviceTables tables) {
+  final answers = <String, String?>{};
+  for (final q in tables['questions']) {
+    if (q['type'] != 'same_shop' || q['answer'] == null) continue;
+    final detail = q['detail']! as Row;
+    final isSame = (q['answer']! as Row)['chose'] == 'Same shop';
+    answers[q['key']! as String] = isSame ? detail['keep']! as String : null;
+    if (!isSame) continue;
+    final keep = (detail['keep']! as String).toUpperCase();
+    final names = {for (final n in detail['names']! as List) ((n as Row)['name']! as String).toUpperCase()};
+    final category = ([
+      ...tables['shops'].where((s) => names.contains(s['name']) && s['category_id'] != null),
+    ]..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'))).firstOrNull?['category_id'];
+    if (category == null) continue;
+    final row = tables.find('shops', {'name': keep});
+    if (row == null) {
+      tables.add('shops', {'name': keep, 'category_id': category});
+    } else {
+      row['category_id'] ??= category;
+    }
+  }
+  return answers;
 }
 
 /// The same as on the server: a bill the person typed or skipped, or one from a locked file, is never changed, and
