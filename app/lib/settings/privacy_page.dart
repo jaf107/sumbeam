@@ -23,18 +23,13 @@ class PrivacyPage extends StatelessWidget {
             detail: '90 days, then it’s deleted. The entry and the words it was read from stay.',
           ),
           // A guest keeps it all on the device (P3).
-          if (ServerScope.of(context).isGuest) ...[
+          if (ServerScope.of(context).isGuest)
             ListRow(
               icon: AppIcon.phone,
               name: 'All of it on this ${RoomScope.deviceName(context)}',
               detail: 'Encrypted. Nothing about you or your money goes to our server.',
-            ),
-            const ListRow(
-              icon: AppIcon.person,
-              name: 'An account with no name or email',
-              detail: 'Only once you connect Gmail, so our server can renew Google’s key',
-            ),
-          ] else ...const [
+            )
+          else ...const [
             ListRow(
               icon: AppIcon.cloud,
               name: 'All of it on our server',

@@ -103,3 +103,10 @@ Sample dualCard(String at, String type, String amount, String currency, String p
   'Dear Valued Cardholder,\n\n'
       '${_table({' Card Number': '500000**4444', ' Transaction Date': printed, ' Transaction Amount': amount, ' Transaction Currency': currency, ' Transaction Type': type, ' Merchant Name': type == 'PAYMENT' ? 'CARDS CENTER' : 'SAMPLE UNIVERSITY', ' Available Amount': balance})}',
 );
+
+/// A wallet's Send Money SMS, from the wallet account's sender. [printed] is in Dhaka time, as "05/10/2026 09:30".
+Sample sendMoney(String at, String amount, String balance, String printed, [String id = 'AB12CD34EF']) => message(
+  'bkash',
+  at,
+  'You have sent Tk $amount to 01700000000. Fee Tk 0.00. Balance Tk $balance. TrxID $id at $printed',
+);
