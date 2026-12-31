@@ -36,9 +36,12 @@ int? typedTaka(TextEditingController controller) {
   return whole == null ? null : taka(whole);
 }
 
-/// Keeps whole taka and writes them with commas. Bangla digits work too, and poisha after the point are left out.
+/// Keeps whole taka, or dollars, and writes them with commas. Bangla digits work too, and poisha after the point are left out.
 class TakaFormat extends TextInputFormatter {
-  const TakaFormat();
+  const TakaFormat([this.write = digits]);
+
+  /// Puts the commas in. A dollar box gives [foreignDigits].
+  final String Function(int) write;
 
   static const _bangla = '০১২৩৪৫৬৭৮৯';
   static const _mostDigits = 9;
@@ -52,7 +55,7 @@ class TakaFormat extends TextInputFormatter {
     final only = latin.replaceAll(RegExp(r'\D'), '');
     // One digit too many changes nothing. Cutting it off would leave another amount than the one that was meant.
     if (only.length > _mostDigits) return old;
-    final text = only.isEmpty ? '' : digits(taka(int.parse(only)));
+    final text = only.isEmpty ? '' : write(taka(int.parse(only)));
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

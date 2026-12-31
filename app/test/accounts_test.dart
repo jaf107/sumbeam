@@ -49,7 +49,7 @@ void main() {
   testWidgets('shows what you have, owe and invested', (tester) async {
     await openApp(tester);
     await openAccounts(tester);
-    for (final text in ['৳125,500', 'You owe', '৳28,000', 'Invested', '৳232,400', '৳86,400']) {
+    for (final text in ['৳1,25,500', 'You owe', '৳28,000', 'Invested', '৳2,32,400', '৳86,400']) {
       expect(words(text), findsOneWidget, reason: text);
     }
     expect(find.text('৳640 not explained yet'), findsOneWidget);
@@ -147,7 +147,7 @@ void main() {
     await tap(tester, RegExp('^BRAC card,'));
     // The bill card says when it is due, so the subtitle doesn't (CC21). The Limit card shows what is left.
     expect(find.textContaining('due on 5 January'), findsNothing);
-    expect(words('৳181,360 left'), findsOneWidget);
+    expect(words('৳1,81,360 left'), findsOneWidget);
     await tap(tester, 'I paid this');
     await tester.tap(button('BRAC Bank'));
     await tester.pumpAndSettle();
@@ -271,7 +271,7 @@ void main() {
     await tester.tap(button('Save'));
     await tester.pumpAndSettle();
     expect(words('Gold'), findsOneWidget);
-    expect(words('৳241,400'), findsOneWidget);
+    expect(words('৳2,41,400'), findsOneWidget);
   });
 
   testWidgets('a provident fund is added from its statement, and each salary since then adds to it', (tester) async {
@@ -295,7 +295,7 @@ void main() {
     expect(find.text('Provident fund added'), findsOneWidget, reason: 'no day is asked: the salary is tracked');
     await tester.tap(button(RegExp('^Provident fund')).first);
     await tester.pumpAndSettle();
-    expect(words('৳105,000'), findsWidgets, reason: 'the December salary added ৳5,000');
+    expect(words('৳1,05,000'), findsWidgets, reason: 'the December salary added ৳5,000');
     expect(find.text('From your salary'), findsOneWidget);
     expect(find.text('With your salary'), findsOneWidget);
     await tap(tester, RegExp('^Stop adding each month'));

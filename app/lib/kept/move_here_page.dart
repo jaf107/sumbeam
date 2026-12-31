@@ -77,7 +77,7 @@ class MoveHerePage extends StatelessWidget {
       ),
       Moved(:final entries, :final accounts) => _page(
         title: 'Your money is on this phone now',
-        text: 'Locked with your data key. Our server keeps only locked copies.',
+        text: 'Locked on this phone. The online copy is deleted later.',
         middle: [
           Words('${_count(entries, 'entry', 'entries')}, ${_count(accounts, 'account', 'accounts')}', heavy: true),
         ],

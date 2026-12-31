@@ -40,6 +40,8 @@ class ActivityChoice {
       ?entry.loanNote,
       amount,
       amount.replaceAll(',', ''),
+      // Also as banks write it, for an amount copied from a message.
+      foreignDigits(entry.amount),
     ];
     return texts.any((text) => text.toLowerCase().contains(words)) ||
         // From its start, or "5 December" would also find the 15th and the 25th.

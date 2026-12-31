@@ -294,11 +294,11 @@ final crowded = MyMoney(
       Question(
         id: '$i',
         title: 'What is a shop with a very long name number $i?',
-        amount: '−৳9,876,543',
+        amount: '−৳98,76,543',
         when: '31 Dec',
         account: 'Shahjalal Islami Bank',
         waiting: taka(9876543),
-        seen: const [Seen(AppIcon.mail, 'Email from Shahjalal Islami Bank', 'A long line of words', '৳9,876,543')],
+        seen: const [Seen(AppIcon.mail, 'Email from Shahjalal Islami Bank', 'A long line of words', '৳98,76,543')],
         answers: const [
           Answer('Yes, it was a transfer', done: 'Moved'),
           Answer('No, I paid for something', needs: Needs.category),

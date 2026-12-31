@@ -65,20 +65,24 @@ class ChoiceButtons extends StatelessWidget {
     spacing: 8,
     children: [
       for (var i = 0; i < choices.length; i += 2)
-        Row(
-          spacing: 8,
-          children: [
-            for (final choice in choices.skip(i).take(2))
-              Expanded(
-                child: _ChoiceButton(
-                  choice,
-                  onTap: () {
-                    onTap?.call();
-                    choice.onTap();
-                  },
+        // Both are as high when one name needs a second line.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final choice in choices.skip(i).take(2))
+                Expanded(
+                  child: _ChoiceButton(
+                    choice,
+                    onTap: () {
+                      onTap?.call();
+                      choice.onTap();
+                    },
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
     ],
   );
@@ -189,7 +193,7 @@ class _ChoiceButton extends StatelessWidget {
           spacing: 10,
           children: [
             if (choice.account case final account?) AccountIcon(account, size: 26, plain: icon) else icon,
-            Expanded(child: Words(choice.name, heavy: true, color: fill.text)),
+            Expanded(child: Words(choice.name, heavy: true, color: fill.text, lines: 2)),
           ],
         ),
       ),

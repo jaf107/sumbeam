@@ -16,7 +16,7 @@ void main() {
 
   testWidgets('shows the numbers', (tester) async {
     await openApp(tester);
-    for (final text in ['৳125,500', '৳43,550', '৳1,850 less than Nov', '12 Dec, ৳7,200', '−৳18,000', '+৳95,000']) {
+    for (final text in ['৳1,25,500', '৳43,550', '৳1,850 less than Nov', '12 Dec, ৳7,200', '−৳18,000', '+৳95,000']) {
       expect(words(text), findsOneWidget, reason: text);
     }
   });
@@ -78,16 +78,16 @@ void main() {
   testWidgets('the split opens, and Invested stays out of the total', (tester) async {
     await openApp(tester);
     await tap(tester, RegExp('Show the amounts'));
-    expect(words('৳118,150'), findsOneWidget);
+    expect(words('৳1,18,150'), findsOneWidget);
     expect(words('not in this total'), findsOneWidget);
-    expect(words('৳125,500'), findsOneWidget);
+    expect(words('৳1,25,500'), findsOneWidget);
   });
 
   testWidgets('scrolling keeps the total in sight', (tester) async {
     await openApp(tester);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await tester.pumpAndSettle();
-    expect(words('৳125,500').hitTestable(), findsOneWidget);
+    expect(words('৳1,25,500').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a new account has no cards and says what will come', (tester) async {

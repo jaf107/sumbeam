@@ -28,7 +28,7 @@ The exact colours, sizes and fonts are in `app/lib/look/`. Run the app to see th
 
 ## Words and numbers
 
-- Write amounts as ৳1,860, without .00. Income starts with a plus sign.
+- Write amounts as ৳1,860, without .00, and large ones with lakh and crore commas: ৳2,00,000, ৳12,50,000. Other currencies keep a comma every three digits: $1,250. Income starts with a plus sign.
 - Say "You have", never "Available balance".
 - Say "Moved, not spent" for card bills and moves between own accounts.
 - Ask short questions: "Did you move ৳20,000 to yourself?"

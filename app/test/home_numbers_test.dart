@@ -29,7 +29,7 @@ Entry _spent(DateTime day, int amount, {String name = 'Shop', String category = 
 
 void main() {
   test('amounts are shown in whole taka', () {
-    expect(showTaka(12550000), '৳125,500');
+    expect(showTaka(12550000), '৳1,25,500');
     expect(showTaka(-99), '−৳1');
     expect(showChange(30000), '+৳300');
     expect(showTaka(0), '৳0');

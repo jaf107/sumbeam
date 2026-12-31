@@ -53,7 +53,7 @@ class Foreign {
 
   /// "US$60", "US$59.99" or "SGD 12".
   String get text {
-    final whole = digits(minor - minor % 100);
+    final whole = foreignDigits(minor - minor % 100);
     final cents = minor % 100 == 0 ? '' : '.${'${minor % 100}'.padLeft(2, '0')}';
     return '${_signs[currency] ?? '$currency '}$whole$cents';
   }
