@@ -89,4 +89,4 @@ class CardLimit {
 }
 
 /// "$915". Cents are rounded away, as poisha are.
-String showDollars(int cents) => '${cents < 0 ? '−' : ''}\$${digits(cents)}';
+String showDollars(int cents) => '${cents < 0 ? '−' : ''}\$${foreignDigits(cents)}';

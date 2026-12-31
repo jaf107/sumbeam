@@ -99,7 +99,7 @@ void main() {
     await _press(tester, 'Save');
     expect(find.text('Added ৳350 to Transport'), findsOneWidget);
     expect(words('৳43,900'), findsOneWidget);
-    expect(words('৳125,150'), findsOneWidget);
+    expect(words('৳1,25,150'), findsOneWidget);
     await _press(tester, 'Undo');
     expect(words('৳43,550'), findsOneWidget);
   });
@@ -108,6 +108,7 @@ void main() {
     await openApp(tester);
     await tap(tester, 'Activity');
     await tap(tester, RegExp('^M S Enterprise'));
+    await scrollTo(tester, words('One entry from 2 messages'));
     expect(words('One entry from 2 messages'), findsOneWidget);
     await tap(tester, RegExp('^Category'));
     await _press(tester, 'Household');

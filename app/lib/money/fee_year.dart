@@ -157,10 +157,10 @@ class FeeYear {
   }
 }
 
-/// "24", or "৳150,000" for spending.
+/// "24", or "৳1,50,000" for spending.
 String feeNumber(FeeCount by, int number) => by == FeeCount.spending ? showTaka(number) : digits(taka(number));
 
-/// "24 purchases", "1 purchase" or "৳150,000 spent".
+/// "24 purchases", "1 purchase" or "৳1,50,000 spent".
 String inWords(FeeCount by, int number) {
   final unit = number == 1 && by != FeeCount.spending ? by.unit.substring(0, by.unit.length - 1) : by.unit;
   return '${feeNumber(by, number)} $unit';
