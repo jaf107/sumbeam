@@ -5,6 +5,8 @@ import 'package:sumbeam/kept/move_here_page.dart';
 import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/lock/unlock_once_page.dart';
+import 'package:sumbeam/money/money_store.dart';
+import 'package:sumbeam/money/my_money.dart';
 import 'package:sumbeam/settings/privacy_and_security_page.dart';
 import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/shared/small_parts.dart';
@@ -131,6 +133,19 @@ void main() {
       expect(words('347 entries, 9 accounts'), findsOneWidget);
       await tap(tester, 'Open Sumbeam');
       expect(find.text('Move your money here'), findsNothing);
+    });
+
+    testWidgets('Open Sumbeam shows the money that just came, without opening Sumbeam again', (tester) async {
+      await openApp(tester);
+      await openRow(tester);
+      final store = MoneyScope.read(tester.element(find.byType(MoveHereRow)));
+      // Home as it was before the move: nothing here yet.
+      store.show(MyMoney(today: store.now.today, accounts: const [], entries: const []));
+      await tap(tester, RegExp('^Move your money here'));
+      await tap(tester, 'Start moving');
+      expect(store.now.accounts, isEmpty);
+      await tap(tester, 'Open Sumbeam');
+      expect(store.now.accounts, isNotEmpty);
     });
 
     testWidgets('with a passcode, Unlock asks for it first', (tester) async {

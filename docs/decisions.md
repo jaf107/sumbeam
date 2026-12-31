@@ -133,7 +133,7 @@ Add new rows at the top. When a decision changes, add a new row and leave the ol
 
 These are Claude's ideas. Some are built already, so they can be tried. Any of them can still be cut.
 
-- **Built, waits for Mahin:** in C34, when the person's own rate is more than 30 days from the purchase and no day's rate is kept within 7 days of it, the old own rate still comes before the fixed table. It is what the reader did before, and it holds the bank's markup. If Mahin says no, `rateAt` in `reader/lib/src/match.dart` drops the line.
+- **Built, approved by Mahin on 31 December:** in C34, when the person's own rate is more than 30 days from the purchase and no day's rate is kept within 7 days of it, the old own rate still comes before the fixed table. It is what the reader did before, and it holds the bank's markup.
 - **Built:** the day's rate (C34) comes from fawazahmed0's currency-api on jsDelivr (its Cloudflare mirror when that is down) and from ExchangeRate-API's open access. Both are free and need no key. A rate is saved only when the two agree within 3%, or, with one source, within 20% of the last saved rate. An answer more than 2 days old is refused. Only the 28 currencies of the fixed table are kept, every day, for C35. A purchase takes the newest day up to its own day in Dhaka, at most 7 days before, so its estimate doesn't change when the next day's rate arrives. The person's own rate counts as recent within 30 days.
 
 - **Built:** on the web, the data key is kept locked with a non-extractable WebCrypto key in IndexedDB, not plain in localStorage. If the browser loses that key, Sumbeam stops with "The data key is missing" and never makes a new one; the way back in opens the data again.

@@ -181,7 +181,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C13 | Subtract a refund from the purchase it belongs to. Ask if several fit. | Decided |
 | C14 | Show everything in taka. | Decided |
 | C15 | For a foreign purchase, use the real drop in the taka balance. If there is none, show an estimate until the bill is paid. | Decided |
-| C34 | Estimate a foreign purchase's taka with the person's own recent rate in that currency, then the day's rate, then the fixed table. Our server fetches the day's rate once a day from a public source, with nothing about any person in the request. Mark the estimate `~৳` until the bank's taka arrives. | Decided |
+| C34 | Estimate a foreign purchase's taka with the person's own recent rate in that currency, then the day's rate, then the fixed table. An own rate from more than 30 days before the purchase still comes before the fixed table when no day's rate is kept within 7 days of it. Our server fetches the day's rate once a day from a public source, with nothing about any person in the request. Mark the estimate `~৳` until the bank's taka arrives. | Decided |
 | C35 | When the bank's taka for a foreign purchase arrives, show how much it was over the day's rate, in taka and as a percentage. | Decided, version 2 |
 | C31 | Treat shop names that are the same without the city, the area and the store number as one shop. Ask once when two names are only close. | Decided |
 | C28 | Ask about any receipt that says it was paid in cash. After a yes it is spending from Cash. A receipt paid any other way is left to the bank’s message, so it never counts twice. | Decided |
