@@ -347,7 +347,14 @@ class EverythingIsBackPage extends StatelessWidget {
           ),
           if (gmailWorks)
             const FactRow('Gmail is still connected', 'Nothing to do', logo: ServiceLogo.gmail)
-          else if (mayConnectGmail)
+          else if (!mayConnectGmail)
+            const FactRow(
+              'Gmail needs connecting again',
+              'Reconnect it at sumbeam.app. New bank emails wait until then.',
+              logo: ServiceLogo.gmail,
+              needsAnswer: true,
+            )
+          else
             const FactRow(
               'Gmail needs connecting again',
               'Google ended the permission. New bank emails wait until you reconnect.',

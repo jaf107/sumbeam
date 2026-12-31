@@ -331,7 +331,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
                   logo: ServiceLogo.gmail,
                 )
               else
-                const FactRow('Add your accounts', 'Then paste a bank SMS to add it', icon: AppIcon.bank),
+                const FactRow('Add your accounts', 'Then paste a bank SMS for Sumbeam to read', icon: AppIcon.bank),
               const FactRow('The rest can wait', 'Home keeps a short list of what’s left', icon: AppIcon.list),
             ],
           ),

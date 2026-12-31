@@ -65,7 +65,7 @@ class MyMoney {
   final List<CardStatement> statements;
 
   /// Stopped, so entries from it no longer arrive. One that the person turned off is no problem.
-  Source? get problem => sources.where((s) => s.needsPerson).firstOrNull;
+  Source? get problem => sources.where((s) => s.state.needsPerson).firstOrNull;
 
   /// One that was never connected counts as turned off.
   Source sourceOf(SourceKind kind) =>
@@ -145,7 +145,7 @@ class MyMoney {
 
   /// What is only done once isn't counted. See `setup_left.dart`.
   int get waitingInInbox =>
-      sources.where((s) => s.needsPerson).length +
+      sources.where((s) => s.state.needsPerson).length +
       quietSources(today).length +
       openQuestions.length +
       withLockedBill.length +

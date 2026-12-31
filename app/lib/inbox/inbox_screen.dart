@@ -358,7 +358,15 @@ class _InboxScreenState extends State<InboxScreen> {
       isOpen: Beside.isOpen(context, SourcePage(source.kind)),
       openLabel: 'See details',
       onOpen: open,
-      buttons: [TodoButton(isGmail ? 'Reconnect' : 'Check it', icon: AppIcon.link, tone: Tone.moved, onTap: open)],
+      buttons: [
+        // The Android app can't reconnect Gmail; its page says where to.
+        TodoButton(
+          isGmail ? (mayConnectGmail ? 'Reconnect' : 'See how') : 'Check it',
+          icon: AppIcon.link,
+          tone: Tone.moved,
+          onTap: open,
+        ),
+      ],
     );
   }
 

@@ -84,7 +84,7 @@ class EmailAndSmsPage extends StatelessWidget {
     onTap: () => openPage(context, SourcePage(source.kind)),
   );
 
-  static bool _waits(Source source) => source.needsPerson || source.state == SourceState.notSetUp;
+  static bool _waits(Source source) => source.state.needsPerson || source.state == SourceState.notSetUp;
 
   /// Whether the row in Settings gets the dot.
   static bool needsPerson(MyMoney money) => SourceKind.values.map(money.sourceOf).any(_waits);

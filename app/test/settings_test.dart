@@ -123,7 +123,9 @@ void main() {
     expect(button(RegExp('^Read emails from')), findsNothing);
   });
 
-  testWidgets('the Android app offers no Gmail it can\'t connect, but shows one that stopped', (tester) async {
+  testWidgets('the Android app offers no Gmail it can\'t connect, and says where to reconnect one that stopped', (
+    tester,
+  ) async {
     const off = Source(kind: SourceKind.gmail, state: SourceState.turnedOff, latest: '', since: '');
     androidApp();
     await openApp(
@@ -143,16 +145,14 @@ void main() {
       data: december.copyWith(sources: const [stopped]),
       device: DeviceKind.android,
     );
-    // Nothing asks the person to reconnect what this app can't reconnect: not Home, the Inbox or Settings.
-    expect(find.text('Gmail stopped working'), findsNothing);
+    // N21: the person still hears that Gmail stopped, but no button offers what this app can't do.
+    expect(find.text('Gmail stopped working'), findsWidgets);
     await tap(tester, RegExp('^Inbox'));
-    expect(find.text('Gmail stopped working'), findsNothing);
-    await tap(tester, 'Back');
-    await _openSettings(tester);
-    expect(button('Email and SMS, Gmail needs you'), findsNothing);
-    await tap(tester, RegExp('^Email and SMS'));
-    await tap(tester, 'Gmail, Nothing since 23 December');
+    expect(button('See how'), findsOneWidget);
     expect(button('Reconnect'), findsNothing);
+    await tap(tester, 'See how');
+    expect(find.textContaining('Reconnect Gmail at sumbeam.app'), findsOneWidget);
+    expect(button(RegExp('^Connect Gmail|^Reconnect')), findsNothing);
     expect(button(RegExp('^Disconnect Gmail')), findsOneWidget);
   });
 

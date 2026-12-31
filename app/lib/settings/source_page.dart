@@ -44,6 +44,10 @@ class SourcePage extends StatelessWidget implements AboutOne {
         SourceState.working when source.latest.isEmpty => 'New ones become entries by themselves.',
         SourceState.working =>
           isGmail ? 'The latest bank email came ${source.latest}.' : 'The latest SMS came ${source.latest}.',
+        // The Android app can't reconnect Gmail, but the web app can.
+        SourceState.stopped when isGmail && !mayConnectGmail =>
+          'No bank emails since ${source.since}. Nothing is lost. Reconnect Gmail at sumbeam.app to fill in the '
+              'missing days.',
         SourceState.stopped =>
           isGmail
               ? 'No bank emails since ${source.since}. Google asks for permission again now and then. Nothing is lost, '

@@ -6,6 +6,7 @@ import 'package:sumbeam/lock/lock.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/money/my_money.dart';
+import 'package:sumbeam/money/source.dart';
 import 'package:sumbeam/server/server.dart';
 import 'package:sumbeam/settings/settings.dart';
 
@@ -96,6 +97,17 @@ Future<void> _unlock(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Signed in, with a Gmail that another device connected and that stopped since.
+class _StoppedGmail extends _SignedIn {
+  @override
+  Future<MyMoney> loadMoney() async {
+    final money = await super.loadMoney();
+    return money.copyWith(
+      sources: const [Source(kind: SourceKind.gmail, state: SourceState.stopped, since: '23 December')],
+    );
+  }
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -142,6 +154,15 @@ void main() {
     await _open(tester, _SignedIn(), step: 'back');
     expect(find.text('Everything is back'), findsOneWidget);
     expect(words('You have'), findsNothing);
+  });
+
+  testWidgets('in the Android app, what came back says where to reconnect Gmail, and only goes on', (tester) async {
+    androidApp();
+    await _open(tester, _StoppedGmail(), step: 'back');
+    expect(find.textContaining('Reconnect it at sumbeam.app'), findsOneWidget);
+    expect(button('Connect Gmail again'), findsNothing);
+    expect(button('Not now'), findsNothing);
+    expect(button('Continue'), findsOneWidget);
   });
 
   testWidgets('without internet it can be tried again', (tester) async {
