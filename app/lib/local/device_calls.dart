@@ -18,6 +18,7 @@ import 'device_rest.dart';
 import 'device_sms.dart';
 import 'device_tables.dart';
 import 'from_server.dart';
+import 'google_keys.dart';
 import 'relabel.dart';
 import 'rebuild_on_device.dart';
 import 'save_on_device.dart';
@@ -32,6 +33,7 @@ class DeviceCalls extends ServerCalls {
     required this.copy,
     super.client,
     this._clock,
+    this.google,
   }) : _http = client ?? http.Client();
 
   static const _name = 'device';
@@ -39,6 +41,9 @@ class DeviceCalls extends ServerCalls {
   final PhoneCopy copy;
   final http.Client _http;
   final DateTime Function()? _clock;
+
+  /// Where the apps get Gmail keys straight from Google. Null on the web, which asks our server.
+  final GoogleKeys? google;
 
   Future<_Kept>? _opening;
 
@@ -167,12 +172,19 @@ class DeviceCalls extends ServerCalls {
     } else if (where.startsWith('/rest/v1/') && method == 'GET') {
       return answerRows(kept.tables, where.substring('/rest/v1/'.length), uri.queryParameters);
     } else if (where.startsWith('/functions/v1/gmail/')) {
-      answer = await DeviceGmail(
-        kept.tables,
-        kept.state,
-        this,
-        _http,
-      ).answer('$method ${where.substring('/functions/v1/gmail'.length)}', {...uri.queryParameters, ...asked});
+      try {
+        answer = await DeviceGmail(
+          kept.tables,
+          kept.state,
+          this,
+          _http,
+          google,
+        ).answer('$method ${where.substring('/functions/v1/gmail'.length)}', {...uri.queryParameters, ...asked});
+      } on ServerSaidNo {
+        // Kept, so "Connect Gmail again" shows on Home (`last_error`).
+        await _keep(kept);
+        rethrow;
+      }
     } else if (where == '/functions/v1/sms/paste') {
       answer = {'message': pasteSms(kept.tables, asked['text'])};
     } else if (where == '/functions/v1/sms/key' || where == '/functions/v1/sms/stop') {
@@ -329,12 +341,8 @@ class DeviceCalls extends ServerCalls {
     return found.any((rows) => (rows! as List).isNotEmpty);
   }
 
-  /// For [DeviceGmail], which asks the server only to swap the Google key.
-  Future<Object?> askServer(String path, Object body) async {
-    // A guest gets an anonymous sign-in the first time, only for this. Our server refuses it everything else.
-    if (!isSignedIn && guest != null) super.startSignIn(await postSignedOut('/auth/v1/signup', const {}));
-    return super.post(path, body);
-  }
+  /// For [DeviceGmail] on the web, which asks the server only to swap the Google key. The web has no guests.
+  Future<Object?> askServer(String path, Object body) => super.post(path, body);
 }
 
 class _Kept {

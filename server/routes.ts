@@ -12,10 +12,8 @@ export interface Env {
   db: Db;
   google: Google;
   seal: Seal;
-  /** Returns the signed-in person's id, or undefined. A guest's anonymous sign-in is undefined here. */
+  /** Returns the signed-in person's id, or undefined. An anonymous sign-in is undefined here. */
   user(req: Request): Promise<string | undefined>;
-  /** Returns the id of a guest's anonymous sign-in, or undefined. */
-  guest?(req: Request): Promise<string | undefined>;
   /** Where Google's answer is handed back to the app. */
   appUrl: string;
 }
@@ -24,9 +22,6 @@ export interface Env {
  * start -> Google -> callback -> app -> finish.
  * The app finishes the connection while signed in, so a link sent by someone else can't attach your Gmail to their account.
  */
-/** All a guest's anonymous sign-in may do. */
-const GUEST_PATHS = new Set(['POST /start', 'POST /finish', 'POST /pass']);
-
 export const handle = (req: Request, env: Env): Promise<Response> => guarded(() => route(req, env));
 
 async function route(req: Request, env: Env): Promise<Response> {
@@ -35,10 +30,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (path === 'GET /callback') return callback(new URL(req.url), env.appUrl);
   if (path === 'POST /cron') return await cron(req, env);
 
-  const person = await env.user(req);
-  // A guest keeps everything on the device. Their anonymous sign-in only lets our server swap their Google key.
-  const guestId = person || !GUEST_PATHS.has(path) ? undefined : await env.guest?.(req);
-  const userId = person ?? guestId;
+  // Guests never come here: the iPhone and Mac apps get and renew Gmail keys straight from Google.
+  const userId = await env.user(req);
   if (!userId) return json({ error: 'sign_in' }, 401);
 
   switch (path) {
@@ -78,18 +71,17 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ start: await startStatus(env.db, userId) });
     }
     case 'POST /finish':
-      return await finish(req, env, userId, guestId !== undefined);
-    case 'POST /pass': { // the device keeps the refresh token, and only borrows our client secret to swap it
+      return await finish(req, env, userId);
+    case 'POST /pass': { // the web keeps the refresh token, and only borrows our client secret to swap it
       const { refreshToken } = await req.json().catch(() => ({})) as { refreshToken?: unknown };
       if (typeof refreshToken !== 'string' || !refreshToken) return json({ error: 'bad_request' }, 400);
       // Only a token that /finish gave this person, so a token taken from a device can't be used from another account.
-      // A guest who adds an account brings their token along: one a guest's anonymous sign-in got moves to the account.
       const [key] = await env.db.query<{ passes: number }>(
-        `update public.device_gmail_keys set user_id = $1,
+        `update public.device_gmail_keys set
            passes = case when counted_from < now() - interval '1 hour' then 1 else passes + 1 end,
            counted_from = case when counted_from < now() - interval '1 hour' then now() else counted_from end
-         where token_hash = $2 and (user_id = $1 or ($3 and user_id in (select id from auth.users where is_anonymous)))
-         returning passes`, [userId, await sha256(refreshToken), guestId === undefined]);
+         where token_hash = $2 and user_id = $1
+         returning passes`, [userId, await sha256(refreshToken)]);
       if (!key) return json({ error: 'reconnect' }, 409);
       if (key.passes > PASSES_AN_HOUR) return json({ error: 'try_again' }, 429);
       return json(await env.google.pass(refreshToken));
@@ -129,11 +121,9 @@ function callback(url: URL, appUrl: string): Response {
   return new Response(null, { status: 302, headers: { location: target.href } });
 }
 
-async function finish(req: Request, env: Env, userId: string, isGuest: boolean): Promise<Response> {
+async function finish(req: Request, env: Env, userId: string): Promise<Response> {
   const { code, state, keep } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown; keep?: unknown };
   if (typeof code !== 'string' || typeof state !== 'string') return json({ error: 'bad_request' }, 400);
-  // Our server never reads a guest's email: their token goes back to the device.
-  if (isGuest && keep !== 'device') return json({ error: 'sign_in' }, 401);
   const [valid] = await env.db.query<{ start_choice: string | null; read_from: Date | string | null }>('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning start_choice, read_from', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
 
