@@ -1,0 +1,96 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam same shop drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--spend:#9c1f29;--needs:#e0a526}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{width:360px;min-height:640px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box;position:relative}
+.short{min-height:auto}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:360px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.head{font-weight:700;padding:10px 0 2px;color:var(--quiet)}
+.lr{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.head+.lr{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.amt{font-weight:700}.out{color:var(--spend)}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--needs);flex:none}
+.qc{text-align:center;padding-top:16px}
+.qt{font:700 20px system-ui;margin:14px 0 6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.tile{border-radius:14px;padding:8px 4px;min-height:116px;background:var(--tint);text-align:center;font-weight:700;font-size:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tile .ri{width:40px;height:40px;border-radius:20px;background:var(--quiet);color:#fff;display:grid;place-items:center;font-size:17px}
+.tile small{display:block;font-weight:500;font-size:13px}
+.topq{display:flex;align-items:center;gap:10px;height:44px}.topq .pg{flex:1;height:4px;border-radius:2px;background:var(--line)}.topq .pg i{display:block;width:30%;height:100%;background:var(--needs);border-radius:2px}
+.sbtn{border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--card)}
+.done{margin-top:16px;text-align:center;font-weight:700}
+.undo{text-align:center;margin-top:8px;font-weight:700;text-decoration:underline}
+.bar2{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;min-height:32px}.bar2 b{flex:1}.ok{color:var(--main);font-weight:700}
+.rules{font-size:13px}.rules p{margin:0 0 8px}
+.mine{color:#5e4f86;font-style:italic}
+</style></head><body>
+<h1>Ask once when two shop names are only close (C31)</h1>
+<p class="note">Invented names. Names that are the same without the city, area or store number already become one shop without a question. This draws the question for names that are only close.</p>
+<div class="row">
+ <div><div class="cap">A · Inbox list (no amount: no money changes)</div><div class="phone short">
+  <div class="card"><div class="head">Needs you</div>
+   <div class="lr"><span class="dot"></span><div class="ic">🛍</div><div class="tx"><div class="nm">One shop?</div><div class="dt">Sample Cafe Gulshan and 2 more</div></div></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">B1 · Branches of one name</div><div class="phone">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><div class="qt">Are these one shop?</div></div>
+  <div class="card">
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe Gulshan</div><div class="dt">6 payments · last 2 Dec</div></div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe Banani</div><div class="dt">2 payments · last 28 Nov</div></div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe 12</div><div class="dt">1 payment · 14 Nov</div></div></div>
+  </div>
+  <div class="tiles">
+   <div class="tile"><div class="ri">=</div>Same shop<small>= No change</small></div>
+   <div class="tile"><div class="ri">✕</div>Different shops<small>= No change</small></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">B2 · One letter apart</div><div class="phone short">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><div class="qt">Are these one shop?</div></div>
+  <div class="card">
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Bakery</div><div class="dt">4 payments · last 1 Dec</div></div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sampel Bakery</div><div class="dt">1 payment · 20 Nov</div></div></div>
+  </div>
+  <div class="tiles">
+   <div class="tile"><div class="ri">=</div>Same shop<small>= No change</small></div>
+   <div class="tile"><div class="ri">✕</div>Different shops<small>= No change</small></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">C · The bar after answering (one bar, two states)</div><div class="phone short">
+  <div class="topq"><span style="font-size:22px">‹</span><div class="pg"><i></i></div><span class="sbtn">🕒 Later</span></div>
+  <div class="qc"><div class="qt">Are these one shop?</div></div>
+  <div class="card">
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe Gulshan</div><div class="dt">6 payments · last 2 Dec</div></div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe Banani</div><div class="dt">2 payments · last 28 Nov</div></div></div>
+   <div class="lr"><div class="ic">🛍</div><div class="tx"><div class="nm">Sample Cafe 12</div><div class="dt">1 payment · 14 Nov</div></div></div>
+  </div>
+  <div class="bar2"><span class="ok">✓</span><span class="dt">Last answer:</span> <b>Now Sample Cafe</b><u>Undo</u></div>
+  <div class="dt" style="margin-top:10px">Or, after "Different shops":</div>
+  <div class="bar2" style="margin-top:4px"><span class="ok">✓</span><span class="dt">Last answer:</span> <b>Kept apart</b><u>Undo</u></div>
+ </div></div>
+
+
+ <div><div class="cap">When it asks</div><div class="phone short rules">
+  <p>• Shops only (purchases and refunds), never people.</p>
+  <p>• Branches: names that differ only in their last word, a place or a number ("Sample Gulshan" and "Sample Banani" too).</p>
+  <p>• One word one letter apart, or with two letters swapped, and the rest of the name the same; the word has 5 letters or more ("Sample Bakery", "Sampel Bakery"). A digit is never a typo: "Sample Cafe 12" and "13" are branches.</p>
+  <p>• Branches with the same shared part are one question. One-letter names are asked in pairs.</p>
+  <p>• Never when the words that differ include a business word (Pharmacy, Ltd), or when the person gave the names different categories.</p>
+  <p>• Not sure, or only some are one shop? "Different shops" changes nothing. It also stops these names from ever being joined without a question.</p>
+  <p>• Asked once. A sync or a rebuild keeps the answer. Undo brings back the question. A new close name asks again only with the names it is close to. A name the person gave a payment always wins.</p>
+  <p>• The joined shop takes the category one of the names had. A category the person gave one payment stays.</p>
+  <p class="mine">• Suggestion by Claude: branches become the shared part ("Sample Cafe"); a branch seen later then joins it as names with a place already do. One letter apart: the name with a category, else the one with the most payments, else the one seen first.</p>
+ </div></div>
+</div>
+</body></html>

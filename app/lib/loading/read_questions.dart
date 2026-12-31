@@ -120,6 +120,7 @@ class ReadQuestions {
       'bill_differs' => _statements.build(id, row.text('type'), detail),
       'card_closed' => _cardClosed(id, detail),
       'limit_kind' => _limitKind(id, detail),
+      'same_shop' => _sameShop(id, detail),
       _ => null,
     };
   }
@@ -553,6 +554,33 @@ class ReadQuestions {
       answers: [
         Answer('Yes, open again', effect: Effect.none, opens: card.name, done: 'Open again'),
         const Answer('No, still closed', icon: AppIcon.close, effect: Effect.none, done: 'Still closed'),
+      ],
+    );
+  }
+
+  /// Shop names that are only close (C31). Neither answer changes money, so nothing is held.
+  Question _sameShop(String id, Row detail) {
+    final names = (detail['names']! as List).cast<Row>();
+    final keep = showName(detail.text('keep'));
+    return Question(
+      id: id,
+      title: 'Are these one shop?',
+      short: 'One shop?',
+      when: '${showName(names.first.text('name'))} and ${names.length - 1} more',
+      icon: AppIcon.shopping,
+      relatedName: '',
+      related: [
+        for (final n in names)
+          Seen(
+            AppIcon.shopping,
+            showName(n.text('name')),
+            '${n.amount('payments')} ${n.amount('payments') == 1 ? 'payment' : 'payments'} · '
+            '${n.amount('payments') == 1 ? '' : 'last '}${dhakaDay(DateTime.parse(n.text('last'))).shortName}',
+          ),
+      ],
+      answers: [
+        Answer('Same shop', icon: AppIcon.same, effect: Effect.none, done: 'Now $keep', joinsShops: true),
+        const Answer('Different shops', icon: AppIcon.close, effect: Effect.none, done: 'Kept apart', joinsShops: true),
       ],
     );
   }

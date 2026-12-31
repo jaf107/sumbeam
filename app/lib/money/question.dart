@@ -267,6 +267,7 @@ class Answer {
     this.limitKind,
     this.isMissing = false,
     this.stopsAsking = false,
+    this.joinsShops = false,
   });
 
   final String name;
@@ -333,6 +334,9 @@ class Answer {
   /// The question isn't asked again until it changes. Its id is kept in the settings.
   final bool stopsAsking;
 
+  /// The answer changes which shop names join, so the messages are matched again (C31).
+  final bool joinsShops;
+
   /// The entry a label can go on. Null when this answer leaves none.
   String? get entryId => adds.firstOrNull?.id ?? change?.entryId;
 
@@ -372,6 +376,7 @@ class Answer {
     limitKind: limitKind,
     isMissing: isMissing,
     stopsAsking: stopsAsking,
+    joinsShops: joinsShops,
   );
 
   Answer calling(String old, String name) => _copy(
