@@ -127,7 +127,7 @@ void main() {
 
   testWidgets('Home shows where the money is and which days without a tap', (tester) async {
     await _openOnComputer(tester);
-    expect(words('৳118,150'), findsOneWidget);
+    expect(words('৳1,18,150'), findsOneWidget);
     expect(button(RegExp('change the period')), findsNothing);
     await tap(tester, '7 days');
     expect(words('Spent in the last 7 days'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
     expect(words('Settings'), findsOneWidget);
     await tester.tap(button('Back'));
     await tester.pumpAndSettle();
-    expect(words('৳125,500'), findsOneWidget);
+    expect(words('৳1,25,500'), findsOneWidget);
   });
 
   testWidgets('someone with no entries yet has nothing to open', (tester) async {

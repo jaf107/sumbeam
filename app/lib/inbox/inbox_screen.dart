@@ -176,7 +176,24 @@ class _InboxScreenState extends State<InboxScreen> {
     return Stack(
       children: [
         Positioned.fill(child: page),
-        Positioned(left: 0, right: 0, bottom: _barSpace(context), child: _chosenBar(money, chosen)),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          // A phone hides the bottom bar in the Inbox, so this one stands in its place, and no card shows below it.
+          child: Room.of(context).isWide
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+                  child: _chosenBar(money, chosen),
+                )
+              : ColoredBox(
+                  color: Look.of(context).page,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 12, bottom: BottomBar.spaceBelow(context)),
+                    child: _chosenBar(money, chosen),
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -203,11 +220,6 @@ class _InboxScreenState extends State<InboxScreen> {
       ),
     );
   }
-
-  /// Above the bottom bar, where the notices show. A notice only comes once the choosing is done.
-  double _barSpace(BuildContext context) => Room.of(context).isWide
-      ? MediaQuery.paddingOf(context).bottom + 24
-      : BottomBar.spaceBelow(context) + BottomBar.height + 12;
 
   /// How many are chosen, the answers that fit every one of them, and Later.
   Widget _chosenBar(MyMoney money, Set<String> chosen) {

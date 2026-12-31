@@ -180,6 +180,7 @@ void main() {
     await tap(tester, RegExp('^EBL card,'));
     await scrollTo(tester, find.text('৳380 interest this month'));
     await tap(tester, RegExp('^৳380 interest this month'));
+    await scrollTo(tester, words('Interest you paid'));
     expect(words('Interest you paid'), findsOneWidget);
   });
 

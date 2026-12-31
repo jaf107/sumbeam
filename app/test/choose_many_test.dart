@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/inbox/inbox_screen.dart';
 import 'package:sumbeam/made_up/december.dart';
@@ -64,8 +66,46 @@ Future<void> _undo(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Whether the first text that says [text] ends in "…".
+bool _isCutOff(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(find.descendant(of: find.text(text).first, matching: find.byType(RichText)))
+    .didExceedMaxLines;
+
 void main() {
   setUpAll(loadFonts);
+
+  testWidgets('the bar with the answers stands at the bottom of a phone, where the hidden bottom bar was', (
+    tester,
+  ) async {
+    await openApp(tester, data: _with(_three), size: const Size(390, 844));
+    await tap(tester, RegExp('^Inbox'));
+    await tap(tester, 'Choose');
+    await tap(tester, 'Choose all 3');
+    expect(tester.getBottomLeft(button('Later').last).dy, greaterThan(844 - 60));
+  });
+
+  testWidgets('no answer is cut off on a phone', (tester) async {
+    await openApp(
+      tester,
+      data: withLimitGap.copyWith(questions: [withLimitGap.questions.last]),
+      size: const Size(390, 844),
+    );
+    await tap(tester, RegExp('^Inbox'));
+    await tester.tap(find.text('Is a charge missing?').first);
+    await tester.pumpAndSettle();
+    final effect = find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains('More spending'));
+    expect(tester.renderObject<RenderParagraph>(effect).didExceedMaxLines, isFalse);
+    expect(_isCutOff(tester, 'Add the charge'), isFalse);
+  });
+
+  testWidgets('no kind of entry is cut off on a phone', (tester) async {
+    await openApp(tester, size: const Size(390, 844));
+    await tap(tester, 'Activity');
+    await tap(tester, RegExp('^Pathao'));
+    for (final said in ['Spending', 'I lent it', 'Card bill paid', 'My own account']) {
+      expect(_isCutOff(tester, said), isFalse, reason: said);
+    }
+  });
 
   group('shared answers', () {
     test('are those every chosen question has', () {

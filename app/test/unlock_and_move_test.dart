@@ -62,7 +62,7 @@ void main() {
       ),
       const Moved(entries: 347, accounts: 9): (
         'Your money is on this phone now',
-        ['Locked with your data key. Our server keeps only locked copies.', '347 entries, 9 accounts'],
+        ['Locked on this phone. The online copy is deleted later.', '347 entries, 9 accounts'],
         ['Open Sumbeam'],
       ),
     };

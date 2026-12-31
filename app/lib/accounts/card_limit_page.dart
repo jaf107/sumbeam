@@ -37,7 +37,7 @@ class _CardLimitPageState extends State<CardLimitPage> {
     _was = MoneyScope.read(context).now.accountCalled(widget.cardName)?.limit ?? CardLimit.none;
     _kind = _was.kind;
     if (_was.taka case final taka?) _taka.text = digits(taka);
-    if (_was.dollar case final dollar?) _dollar.text = digits(dollar);
+    if (_was.dollar case final dollar?) _dollar.text = foreignDigits(dollar);
   }
 
   @override
@@ -126,7 +126,7 @@ class _CardLimitPageState extends State<CardLimitPage> {
                     label: 'Dollar limit',
                     hint: '0',
                     typing: digitsOnly,
-                    formats: const [TakaFormat()],
+                    formats: const [TakaFormat(foreignDigits)],
                     isRight: true,
                     before: Padding(
                       padding: const EdgeInsets.only(right: 4),

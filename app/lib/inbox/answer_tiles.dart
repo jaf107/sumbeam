@@ -118,13 +118,23 @@ class _AnswerTile extends StatelessWidget {
     final icon = RoundIcon(answer.icon, answer.tone.strong(look), size: isLow ? 40 : 46);
     final said = answer.result.isNotEmpty ? answer.result : (answer.effect?.name ?? '');
     final effect = switch (answer.effect) {
-      final effect? => Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 3,
-        children: [
-          LineIcon(effect.icon, size: 14, color: look.ink, thickness: 2.4),
-          Flexible(child: Words(said, size: WordSize.small)),
-        ],
+      final effect? => Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: LineIcon(effect.icon, size: 14, color: look.ink, thickness: 2.4),
+              ),
+            ),
+            TextSpan(text: said),
+          ],
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: isWide ? TextAlign.start : TextAlign.center,
+        style: wordsStyle(context, WordSize.small),
       ),
       null => null,
     };
