@@ -18,6 +18,7 @@ import 'device_rest.dart';
 import 'device_sms.dart';
 import 'device_tables.dart';
 import 'from_server.dart';
+import 'relabel.dart';
 import 'rebuild_on_device.dart';
 import 'save_on_device.dart';
 
@@ -49,11 +50,29 @@ class DeviceCalls extends ServerCalls {
   });
 
   Future<_Kept> _read() async {
-    final person = (await super.get('/auth/v1/user') as Row)['id']! as String;
+    final guest = this.guest;
+    Row? user;
+    try {
+      if (isSignedIn) user = await super.get('/auth/v1/user') as Row;
+    } on ServerProblem {
+      // A guest opens without internet too, and their data never needed the sign-in.
+      if (guest == null) rethrow;
+    }
+    // A guest's anonymous sign-in, made only for Gmail, doesn't change whose data it is.
+    final account = user?['is_anonymous'] == true ? null : user?['id'] as String?;
+    final person = account ?? guest ?? (throw const SignInEnded());
     final json = await _readCopy();
+    if (json != null && account != null && guest != null && (json['tables'] as Row)['person'] == guest) {
+      // The guest just added an account. Their data stays, with the account's id.
+      json['tables'] = relabel(json['tables']! as Row, from: guest, to: account);
+    }
     final kept = json != null && (json['tables'] as Row)['person'] == person
         ? _Kept(DeviceTables.fromJson(json['tables']! as Row, clock: _clock), json)
         : _Kept(DeviceTables(person: person, clock: _clock), {});
+    if (account != null && guest != null) {
+      await _keep(kept);
+      this.kept.remove(ServerCalls.guestName);
+    }
     // As the server's daily clean-up.
     final today = kept.tables.nowText().substring(0, 10);
     if (kept.state['cleanedOn'] != today) {
@@ -78,9 +97,9 @@ class DeviceCalls extends ServerCalls {
     try {
       for (var from = 0; ; from += 1000) {
         final since = newest.isEmpty ? '' : '&day=gte.$newest';
-        final page = await super.get(
-          '/rest/v1/rates?select=day,currency,taka,source$since&order=day,currency&limit=1000&offset=$from',
-        );
+        final path = '/rest/v1/rates?select=day,currency,taka,source$since&order=day,currency&limit=1000&offset=$from';
+        // They are open to everyone, so a guest reads them with no sign-in at all.
+        final page = await (guest == null ? super.get(path) : getSignedOut(path));
         final rows = (page! as List).cast<Row>();
         for (final r in rows) {
           tables.add('rates', r); // a row kept already is left as it is
@@ -112,6 +131,13 @@ class DeviceCalls extends ServerCalls {
   void forgetSignIn() {
     _opening = null;
     super.forgetSignIn();
+  }
+
+  /// A new sign-in may be a guest's new account, so the data is read again (`_read`).
+  @override
+  void startSignIn(Object? answer) {
+    _opening = null;
+    super.startSignIn(answer);
   }
 
   @override
@@ -293,6 +319,7 @@ class DeviceCalls extends ServerCalls {
   /// True when this person's data comes from elsewhere, so this device must not start it anew: our server keeps it until
   /// the one-time move and step 5 (docs/live-system.md), or another device syncs it.
   Future<bool> dataWaits() async {
+    if (guest != null) return false;
     final found = await Future.wait([
       super.get('/rest/v1/accounts?select=id&limit=1'),
       super.get('/rest/v1/locked_keys?select=key_check'),
@@ -301,7 +328,11 @@ class DeviceCalls extends ServerCalls {
   }
 
   /// For [DeviceGmail], which asks the server only to swap the Google key.
-  Future<Object?> askServer(String path, Object body) => super.post(path, body);
+  Future<Object?> askServer(String path, Object body) async {
+    // A guest gets an anonymous sign-in the first time, only for this. Our server refuses it everything else.
+    if (!isSignedIn && guest != null) super.startSignIn(await postSignedOut('/auth/v1/signup', const {}));
+    return super.post(path, body);
+  }
 }
 
 class _Kept {
