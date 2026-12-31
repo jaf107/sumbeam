@@ -12,6 +12,7 @@ import '../server/server_scope.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
+import '../settings/add_account_page.dart';
 import '../shared/switch_row.dart';
 import 'add_device.dart';
 import 'new_device_page.dart';
@@ -43,27 +44,7 @@ class _SyncRowState extends State<SyncRow> {
     final needsAdding = await ServerScope.of(context).needsAdding().catchError((_) => false);
     if (!mounted) return;
     if (needsAdding) return _addThis();
-    final count = MoneyScope.read(context).now.entries.length;
-    showQuestion(
-      context,
-      // `digits` groups whole taka, so a count goes in as poisha: 1240 is written 1,240.
-      title: 'Sync your ${digits(count * 100)} ${count == 1 ? 'entry' : 'entries'}?',
-      text: 'They are locked before they leave. Only your devices can open them.',
-      firstIsMain: true,
-      answers: [
-        (
-          'Sync',
-          () {
-            if (wayBackIn(LockScope.of(context).kept) != null) {
-              _change(on: true);
-            } else {
-              openWayBack(context, onLocked: () => _change(on: true));
-            }
-          },
-        ),
-        ('Not now', () {}),
-      ],
-    );
+    askToSync(context, onSync: () => _change(on: true));
   }
 
   Future<void> _change({required bool on}) async {
@@ -94,33 +75,59 @@ class _SyncRowState extends State<SyncRow> {
   );
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      SwitchRow(
-        icon: AppIcon.cloud,
-        name: 'Sync across devices',
-        detail: 'Locked, so only your devices can read it',
-        isOn: _isOn,
-        onChange: (on) => on ? _turnOn() : _change(on: false),
-      ),
-      // Always there, so turning sync on moves nothing. The apps scan the QR code themselves; the web shows steps that
-      // point to the app. A link that a phone's camera opens still works where the camera opens the web app (Android).
-      ListRow(
-        icon: AppIcon.plus,
-        name: 'Add a device',
-        detail: 'With its QR code',
-        hasArrow: _isOn,
-        onTap: _isOn
-            ? () {
-                if (!kIsWeb) return openScan(context);
-                markAddingDevice(LockScope.of(context).kept);
-                openFullPage(
-                  context,
-                  Builder(builder: (page) => AddDevicePage(onBack: () => Navigator.of(page).pop())),
-                );
-              }
-            : null,
-      ),
+  Widget build(BuildContext context) {
+    // A guest's rows stay in their places, and open "Add an account".
+    final isGuest = ServerScope.of(context).isGuest;
+    return Column(
+      children: [
+        SwitchRow(
+          icon: AppIcon.cloud,
+          name: 'Sync across devices',
+          detail: isGuest ? 'Needs an account' : 'Locked, so only your devices can read it',
+          isOn: _isOn,
+          onChange: (on) => isGuest
+              ? openAddAccount(context)
+              : on
+              ? _turnOn()
+              : _change(on: false),
+        ),
+        // Always there, so turning sync on moves nothing. The apps scan the QR code themselves; the web shows steps that
+        // point to the app. A link that a phone's camera opens still works where the camera opens the web app (Android).
+        ListRow(
+          icon: AppIcon.plus,
+          name: 'Add a device',
+          detail: isGuest ? 'Needs an account' : 'With its QR code',
+          hasArrow: _isOn,
+          onTap: isGuest
+              ? () => openAddAccount(context)
+              : _isOn
+              ? () {
+                  if (!kIsWeb) return openScan(context);
+                  markAddingDevice(LockScope.of(context).kept);
+                  openFullPage(
+                    context,
+                    Builder(builder: (page) => AddDevicePage(onBack: () => Navigator.of(page).pop())),
+                  );
+                }
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks once. The first time, the person also picks a way back in, so a lost device doesn't lose the data.
+void askToSync(BuildContext context, {required VoidCallback onSync}) {
+  final count = MoneyScope.read(context).now.entries.length;
+  showQuestion(
+    context,
+    // `digits` groups whole taka, so a count goes in as poisha: 1240 is written 1,240.
+    title: 'Sync your ${digits(count * 100)} ${count == 1 ? 'entry' : 'entries'}?',
+    text: 'They are locked before they leave. Only your devices can open them.',
+    firstIsMain: true,
+    answers: [
+      ('Sync', () => wayBackIn(LockScope.of(context).kept) != null ? onSync() : openWayBack(context, onLocked: onSync)),
+      ('Not now', () {}),
     ],
   );
 }

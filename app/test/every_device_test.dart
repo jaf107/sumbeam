@@ -443,6 +443,24 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, starting without an account and adding one', (tester) async {
+        await openSetup(tester, size: whole);
+        await _fits(tester, 'Welcome');
+        await _tapAndLook(tester, 'Start without an account');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(
+          tester,
+          size: whole,
+          server: MadeUpServer(speed: Duration.zero)..isGuest = true,
+        );
+        await _tapAndLook(tester, RegExp(r'^Settings( and your account)?($|, )'));
+        await _tapAndLook(tester, RegExp('^Add an account to sync'));
+        await _fits(tester, 'Add an account');
+        await _tapAndLook(tester, 'Continue with email');
+        await _typeWithKeyboard(tester, 'new@example.com');
+        await _closeKeyboard(tester);
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, the lock with Face ID', (tester) async {
         await openApp(tester, size: whole, lock: await lockedWithFace());
         for (final link in ['Use Face ID', 'Forgot it? Sign out']) {

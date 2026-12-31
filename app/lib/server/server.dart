@@ -17,6 +17,15 @@ abstract interface class Server {
   /// Whether this phone is signed in already.
   bool get isSignedIn;
 
+  /// Whether the person started without an account, so everything stays on this device (P3).
+  bool get isGuest;
+
+  /// Only the iPhone, Mac and Android apps offer it. The web always needs an account.
+  bool get mayStartAsGuest;
+
+  /// Starts without an account. Signing in later keeps everything on this device.
+  Future<void> startAsGuest();
+
   /// From now on, saves every change in [store] and shows there what is new. [onSignInEnded] is called when this phone
   /// was signed out from elsewhere.
   void follow(MoneyStore store, {required void Function(String because) onSignInEnded});
@@ -112,7 +121,8 @@ abstract interface class Server {
   /// Signs out another phone, such as a lost one.
   Future<void> signOutPhone(String id);
 
-  /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that.
+  /// Saves what still waits, and then signs out. With [evenIfUnsaved] it doesn't wait for that. A guest's data is
+  /// deleted, because nothing else keeps it.
   Future<void> signOut({bool evenIfUnsaved = false});
 
   /// Emails a 6-digit code to the account's own address, and gives that address. Deleting the account needs it.

@@ -20,11 +20,14 @@ void main() {
   /// What Google answers when it is asked to end a key. Null is no internet.
   http.Response? google;
 
+  /// Who our server says is signed in.
+  var user = <String, Object?>{'id': '00000000-0000-4000-8000-000000000001'};
+
   /// The rows of the `rates` table on our server.
   var rates = <Map<String, Object?>>[];
 
-  DeviceCalls device() {
-    final kept = KeptWhileOpen();
+  DeviceCalls device({KeptOnPhone? keeps, bool signedIn = true}) {
+    final kept = keeps ?? KeptWhileOpen();
     final calls = DeviceCalls(
       address: 'https://example.supabase.co',
       publicKey: 'public',
@@ -46,7 +49,8 @@ void main() {
                 .skip(int.parse(query['offset']!))
                 .take(int.parse(query['limit']!))
                 .toList(),
-          '/auth/v1/user' => {'id': '00000000-0000-4000-8000-000000000001'},
+          '/auth/v1/user' => user,
+          '/auth/v1/signup' => {'access_token': 'anon', 'refresh_token': 'anon-long', 'expires_in': 3600},
           '/functions/v1/gmail/finish' => {'email': 'someone@example.com', 'refreshToken': 'long-google-key'},
           '/functions/v1/gmail/start' => {'url': 'https://accounts.google.com/o'},
           '/functions/v1/gmail/download' => {
@@ -69,13 +73,14 @@ void main() {
         return http.Response(jsonEncode(body ?? {'error': 'not_found'}), body == null ? 404 : 200);
       }),
     );
-    calls.startSignIn({'access_token': 'short', 'refresh_token': 'long', 'expires_in': 3600});
+    if (signedIn) calls.startSignIn({'access_token': 'short', 'refresh_token': 'long', 'expires_in': 3600});
     return calls;
   }
 
   setUp(() {
     asked = [];
     rates = [];
+    user = {'id': '00000000-0000-4000-8000-000000000001'};
     copy = CopyWhileOpen();
     google = http.Response("", 200);
   });
@@ -114,6 +119,32 @@ void main() {
     expect(asked.where((a) => a == 'GET /rest/v1/rates'), hasLength(2)); // not again today
     expect(await device().get('/rest/v1/rates?select=day'), hasLength(1001));
   });
+
+  test(
+    'a guest keeps everything here, signs in anonymously only for Gmail, and keeps it all with an account',
+    () async {
+      final kept = KeptWhileOpen()..write(ServerCalls.guestName, 'guest-label');
+      var calls = device(keeps: kept, signedIn: false);
+      final message = (await calls.post('/functions/v1/sms/paste', {'text': _sms}) as Map)['message'];
+      expect(asked, ['GET /rest/v1/rates']); // nothing about the guest, and no sign-in
+      user = {'id': '00000000-0000-4000-8000-0000000000ee', 'is_anonymous': true};
+      await calls.post('/functions/v1/gmail/start', {});
+      expect(asked.sublist(1, 3), ['POST /auth/v1/signup', 'POST /functions/v1/gmail/start']);
+      expect(await device(keeps: kept, signedIn: false).get('/rest/v1/messages?select=id'), [
+        {'id': message},
+      ]);
+      // The guest adds an account. The message stays, with the id any device of the account makes for it.
+      user = {'id': '00000000-0000-4000-8000-000000000001'};
+      calls = device(keeps: kept);
+      final moved = await calls.get('/rest/v1/messages?select=id,user_id') as List;
+      expect(moved, hasLength(1));
+      expect(moved.single, isNot(containsValue(message)));
+      expect(kept.read(ServerCalls.guestName), isNull);
+      expect(await device(keeps: kept).get('/rest/v1/messages?select=id'), [
+        {'id': (moved.single as Map)['id']},
+      ]);
+    },
+  );
 
   test('a save made of Change objects, as the app sends it, is saved like the server would', () async {
     const row = {'id': '00000000-0000-4000-8000-0000000000a2', 'name': 'Cash', 'type': 'cash'};

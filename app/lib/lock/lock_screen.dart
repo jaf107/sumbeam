@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../look/icons.dart';
+import '../money/money_store.dart';
+import '../money/taka.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../setup/setup_page.dart';
@@ -85,12 +87,22 @@ class _LockScreenState extends State<LockScreen> {
     if (_soFar.isFull) return;
     setState(() => _soFar = _soFar.plus(digit));
     if (!_soFar.isFull) return;
-    final triesLeft = await widget.lock.open(_soFar.typed);
+    final isGuest = ServerScope.of(context).isGuest;
+    final triesLeft = await widget.lock.open(_soFar.typed, waitsInstead: isGuest);
     if (triesLeft == null) return;
-    if (triesLeft <= 0) return widget.onTooMany();
+    if (triesLeft <= 0 && !isGuest) return widget.onTooMany();
     if (!mounted) return;
     final tries = triesLeft == 1 ? 'One try' : '$triesLeft tries';
-    setState(() => _soFar = PasscodeSoFar(problem: 'That isn’t it. $tries left before you sign in again.'));
+    final minutes = (widget.lock.wait.inSeconds / 60).ceil();
+    setState(
+      () => _soFar = PasscodeSoFar(
+        problem: switch (isGuest) {
+          true when minutes > 0 => 'That isn’t it. Try again in ${minutes == 1 ? 'a minute' : '$minutes minutes'}.',
+          true => 'That isn’t it.',
+          false => 'That isn’t it. $tries left before you sign in again.',
+        },
+      ),
+    );
   }
 
   void _onErase() {
@@ -101,7 +113,7 @@ class _LockScreenState extends State<LockScreen> {
   Future<void> _signOut() async {
     setState(() => _isLeaving = true);
     try {
-      await ServerScope.of(context).signOut();
+      await ServerScope.of(context).signOut(evenIfUnsaved: ServerScope.of(context).isGuest);
       if (mounted) ServerScope.leave(context);
     } on ServerProblem catch (problem) {
       if (mounted) setState(() => _signOutProblem = problem.message);
@@ -112,15 +124,25 @@ class _LockScreenState extends State<LockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGuest = ServerScope.of(context).isGuest;
     if (_isAsking) {
+      final count = MoneyScope.read(context).now.entries.length;
       return SetupPage(
         icon: AppIcon.lock,
-        title: 'Sign out of this ${RoomScope.deviceName(context)}?',
-        text: 'Your entries stay safe. Sign in again to see them.',
+        title: isGuest
+            ? 'Delete everything on this ${RoomScope.deviceName(context)}?'
+            : 'Sign out of this ${RoomScope.deviceName(context)}?',
+        text: isGuest
+            ? 'Your ${digits(count * 100)} ${count == 1 ? 'entry' : 'entries'}, accounts and Gmail connection. Nobody can bring them back.'
+            : 'Your entries stay safe. Sign in again to see them.',
         problem: _signOutProblem,
         mayFail: true,
         buttons: [
-          BigButton('Sign out', onTap: _isLeaving ? null : _signOut),
+          BigButton(
+            isGuest ? 'Delete everything' : 'Sign out',
+            isDestructive: isGuest,
+            onTap: _isLeaving ? null : _signOut,
+          ),
           BigButton(
             'Keep trying',
             isMain: false,
@@ -148,7 +170,10 @@ class _LockScreenState extends State<LockScreen> {
       buttons: [
         NumberPad(onDigit: _onDigit, onErase: _onErase),
         if (widget.lock.faceUnlock case final name?) LinkButton('Use $name', icon: AppIcon.face, onTap: _askFace),
-        LinkButton('Forgot it? Sign out', onTap: () => setState(() => _isAsking = true)),
+        LinkButton(
+          ServerScope.of(context).isGuest ? 'Forgot it? Delete everything' : 'Forgot it? Sign out',
+          onTap: () => setState(() => _isAsking = true),
+        ),
       ],
       children: [PasscodeMarks(_soFar.typed.length)],
     ),

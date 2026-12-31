@@ -617,6 +617,7 @@ void main() {
       'the name': find.text('Sumbeam'),
       'Google': button('Continue with Google'),
       'email': button('Continue with email'),
+      'without an account': button('Start without an account'),
     });
   });
 

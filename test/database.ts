@@ -28,10 +28,11 @@ async function build(): Promise<File | Blob> {
   await pg.exec(`
     create role anon; create role authenticated; create role service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-    create schema auth; create table auth.users (id uuid primary key);
+    create schema auth; create table auth.users (id uuid primary key, is_anonymous boolean not null default false);
     create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, user_agent text,
       created_at timestamptz default now(), refreshed_at timestamp, not_after timestamptz);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     grant usage on schema auth to anon, authenticated, service_role;
     create schema vault; create table vault.secrets (id uuid primary key default gen_random_uuid(), name text, secret text);
     create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;

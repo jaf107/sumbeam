@@ -24,6 +24,7 @@ class SignInChoicePage extends StatefulWidget {
     super.key,
     this.isFirstPage = false,
     this.onHomeScreen,
+    this.onGuest,
     this.reason,
     required this.onBack,
     required this.onEmail,
@@ -34,6 +35,9 @@ class SignInChoicePage extends StatefulWidget {
 
   /// Shows how to add Sumbeam to the Home Screen. Only in a phone's browser.
   final VoidCallback? onHomeScreen;
+
+  /// Starts without an account (P3). Only on the first page of the apps.
+  final VoidCallback? onGuest;
 
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
@@ -124,6 +128,7 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
         ),
         if (widget.onHomeScreen case final onHomeScreen?)
           LinkButton('Add it to your Home Screen first', onTap: onHomeScreen),
+        if (widget.onGuest case final onGuest?) LinkButton('Start without an account', onTap: onGuest),
       ],
       children: [
         if (isFirst) ...[

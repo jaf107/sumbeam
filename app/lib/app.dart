@@ -96,7 +96,8 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late AddRequest? _addRequest = widget.addRequest;
 
   /// Signed in on this phone before, so the money only has to be loaded.
-  late bool _isOpening = widget.data == null && widget.server.isSignedIn && !widget.server.isBackFromSignIn;
+  late bool _isOpening =
+      widget.data == null && (widget.server.isSignedIn || widget.server.isGuest) && !widget.server.isBackFromSignIn;
   late var _start = (step: widget.server.isBackFromSignIn ? _setup.signInPage : SetupStep.welcome, isBack: false);
   String? _signedOutBecause;
   DateTime? _leftAt;
@@ -360,7 +361,11 @@ class _TabsState extends State<_Tabs> {
           child: switch (tab) {
             AppTab.home || AppTab.months => screen,
             AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
-            AppTab.settings => SplitPage(list: screen, first: (_) => const AccountSettingsPage()),
+            AppTab.settings => SplitPage(
+              list: screen,
+              // A guest has no account to show.
+              first: (_) => ServerScope.of(context).isGuest ? null : const AccountSettingsPage(),
+            ),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },

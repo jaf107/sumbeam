@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import '../kept/move_step.dart';
 import '../money/account.dart';
@@ -40,6 +40,15 @@ class MadeUpServer implements Server {
   bool get isSignedIn => false;
 
   @override
+  bool isGuest = false;
+
+  @override
+  bool get mayStartAsGuest => !kIsWeb;
+
+  @override
+  Future<void> startAsGuest() async => isGuest = true;
+
+  @override
   void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) => _store = store;
 
   @override
@@ -51,11 +60,17 @@ class MadeUpServer implements Server {
   @override
   Future<SignedIn> checkCode(String email, String code, {bool forThisAccount = false}) async {
     if (code != '123456') throw const ServerProblem('That code isn’t right. Use the one in the newest email.');
+    isGuest = false;
     return email.startsWith('back') ? const SignedIn(isNew: false, hasGmail: true) : const SignedIn(isNew: true);
   }
 
   @override
-  Future<SignedIn?> signInWith(SignIn way) async => const SignedIn(isNew: true);
+  Future<SignedIn?> signInWith(SignIn way) async {
+    // A guest who adds an account keeps their entries, so the account isn't new to them.
+    final wasGuest = isGuest;
+    isGuest = false;
+    return SignedIn(isNew: !wasGuest);
+  }
 
   @override
   bool get isBackFromSignIn => false;
@@ -197,7 +212,7 @@ class MadeUpServer implements Server {
   Future<void> signOutPhone(String id) async => _phones.removeWhere((phone) => phone.id == id);
 
   @override
-  Future<void> signOut({bool evenIfUnsaved = false}) async {}
+  Future<void> signOut({bool evenIfUnsaved = false}) async => isGuest = false;
 
   @override
   Future<void> keepWayBack(LockedKey locked) async {}
