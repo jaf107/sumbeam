@@ -7,7 +7,15 @@ enum WordSize { huge, title, sheet, heading, body, small }
 
 /// Text in the theme's font, with digits of equal width so amounts line up.
 class Words extends StatelessWidget {
-  const Words(this.text, {super.key, this.size = WordSize.body, this.heavy = false, this.color, this.align});
+  const Words(
+    this.text, {
+    super.key,
+    this.size = WordSize.body,
+    this.heavy = false,
+    this.color,
+    this.align,
+    this.lines = 1,
+  });
 
   final String text;
   final WordSize size;
@@ -17,14 +25,17 @@ class Words extends StatelessWidget {
   final Color? color;
   final TextAlign? align;
 
+  /// How many lines it may take before it is cut off.
+  final int lines;
+
   @override
   Widget build(BuildContext context) {
     final style = wordsStyle(context, size, heavy: heavy, color: color);
     return Text.rich(
       _span(text, style),
-      maxLines: 1,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
-      softWrap: false,
+      softWrap: lines > 1,
       textAlign: align,
       strutStyle: evenLines(style),
     );

@@ -76,7 +76,7 @@ void main() {
     await openSetup(tester);
     await _signUp(tester);
     await tap(tester, 'Connect Gmail');
-    expect(words('৳118,150'), findsWidgets, reason: 'what the emails say is in BRAC Bank and Trust Bank');
+    expect(words('৳1,18,150'), findsWidgets, reason: 'what the emails say is in BRAC Bank and Trust Bank');
 
     await tap(tester, 'Finish setting up, 3 left');
     await tap(tester, RegExp('^Check 2 accounts'));
@@ -107,7 +107,7 @@ void main() {
     expect(words('You’re all set'), findsOneWidget);
     expect(button('bKash SMS, Working'), findsOneWidget);
     await tap(tester, 'Home');
-    expect(words('৳122,800'), findsWidgets, reason: 'and 1,500 in cash and 3,150 in bKash');
+    expect(words('৳1,22,800'), findsWidgets, reason: 'and 1,500 in cash and 3,150 in bKash');
     expect(button(RegExp('^Finish setting up')), findsNothing);
   });
 
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'Home');
     expect(words('You have'), findsOneWidget);
-    expect(words('৳118,650'), findsWidgets, reason: 'what was typed meanwhile stays');
+    expect(words('৳1,18,650'), findsWidgets, reason: 'what was typed meanwhile stays');
   });
 
   testWidgets('an account that is switched off stays off under another name', (tester) async {

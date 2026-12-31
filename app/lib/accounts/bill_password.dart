@@ -95,9 +95,15 @@ class _PasswordBoxState extends State<_PasswordBox> {
             color: look.quietInk,
           ),
         ),
-        BigButton(widget.isSaved ? 'Change' : 'Open the bill', onTap: _open),
-        if (widget.isSaved) BigButton('Forget', isMain: false, isDestructive: true, onTap: _forget),
-        BigButton('Cancel', isMain: false, onTap: () => Navigator.pop(widget.sheet)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            BigButton(widget.isSaved ? 'Change' : 'Open the bill', onTap: _open),
+            if (widget.isSaved) BigButton('Forget', isMain: false, isDestructive: true, onTap: _forget),
+            BigButton('Cancel', isMain: false, onTap: () => Navigator.pop(widget.sheet)),
+          ],
+        ),
       ],
     );
   }

@@ -1,4 +1,4 @@
-import type { Db } from './db.ts';
+import { hasMoved, type Db } from './db.ts';
 import { rebuild } from './ledger.ts';
 import { readerVersion, readSms } from './reader.ts';
 import { toHex, type Seal } from './seal.ts';
@@ -35,6 +35,8 @@ async function route(req: Request, env: SmsEnv): Promise<Response> {
 
   const userId = await env.user(req);
   if (!userId) return json({ error: 'sign_in' }, 401);
+  // A person whose data moved gets SMS through Gmail on the device (P22). Only "stop" still works.
+  if (path !== 'POST /stop' && await hasMoved(env.db, userId)) return json({ error: 'moved' }, 410);
   if (path === 'POST /key') return json({ key: await newKey(env.db, userId) });
   if (path === 'POST /stop') {
     // Switching SMS off has to work even if the Shortcut stays on the phone.
