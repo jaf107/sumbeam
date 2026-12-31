@@ -430,4 +430,28 @@ void main() {
     // Once the card is open, there is nothing to ask.
     expect(read('open').questions.where((q) => q.id == 'q'), isEmpty);
   });
+
+  test('two close shop names: one question with both names, and neither answer holds money (C31)', () {
+    final money = _ask('same_shop', {
+      'keep': 'SAMPLE CAFE',
+      'names': [
+        {'name': 'SAMPLE CAFE GULSHAN', 'payments': 6, 'last': '2026-12-02T08:00:00Z'},
+        {'name': 'SAMPLE CAFE 12', 'payments': 1, 'last': '2026-11-14T08:00:00Z'},
+      ],
+    }, two);
+    final question = money.questions.single;
+    expect(
+      (question.title, question.short, question.when),
+      ('Are these one shop?', 'One shop?', 'Sample Cafe Gulshan and 1 more'),
+    );
+    expect(
+      [for (final s in question.related) '${s.name}: ${s.detail}'],
+      ['Sample Cafe Gulshan: 6 payments · last 2 Dec', 'Sample Cafe 12: 1 payment · 14 Nov'],
+    );
+    expect(
+      [for (final a in question.answers) (a.name, a.done, a.joinsShops)],
+      [('Same shop', 'Now Sample Cafe', true), ('Different shops', 'Kept apart', true)],
+    );
+    expect(_answer(money, 0).entries, hasLength(2));
+  });
 }

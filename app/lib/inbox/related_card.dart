@@ -30,19 +30,20 @@ class RelatedCard extends StatelessWidget {
     final look = Look.of(context);
     return ListCard(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            spacing: 6,
-            children: [
-              LineIcon(AppIcon.link, size: 17, color: look.quietInk),
-              Expanded(
-                child: Words(question.relatedName, size: WordSize.small, heavy: true, color: look.quietInk),
-              ),
-              Badge(question.why, Fill(look.tint, look.ink)),
-            ],
+        if (question.relatedName.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              spacing: 6,
+              children: [
+                LineIcon(AppIcon.link, size: 17, color: look.quietInk),
+                Expanded(
+                  child: Words(question.relatedName, size: WordSize.small, heavy: true, color: look.quietInk),
+                ),
+                Badge(question.why, Fill(look.tint, look.ink)),
+              ],
+            ),
           ),
-        ),
         ...seenRows(context, question.related),
         if (question.parts.isNotEmpty) ...[_bar(look), for (final part in question.parts) _part(context, part)],
         ?message,
