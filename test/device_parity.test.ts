@@ -34,6 +34,8 @@ const first = [
   saved(bankToBank('2026-12-10T10:00:00.000Z', '2,000', '18,000'), '2026-12-10T10:00:05.000Z'),
   saved(unknownCard, '2026-12-08T11:00:05.000Z'),
   saved(cardPurchase('2026-12-10T12:00:00.000Z', 'WEB SHOP', '10', '10/12/26, 06:00:00 PM', '93,800', 'USD'), '2026-12-10T12:00:05.000Z'),
+  saved(cardPurchase('2026-12-10T13:00:00.000Z', 'SAMPLE CAFE GULSHAN', '200', '10/12/26, 07:00:00 PM', '93,600'), '2026-12-10T13:00:05.000Z'),
+  saved(cardPurchase('2026-12-10T14:00:00.000Z', 'SAMPLE CAFE BANANI', '100', '10/12/26, 08:00:00 PM', '93,500'), '2026-12-10T14:00:05.000Z'),
 ];
 const bill = {
   id: 'bill-1', sender: 'noreply@bank-a.example', receivedAt: '2026-12-11T11:00:00.000Z',
@@ -55,7 +57,7 @@ const steps = [
     typed: [],
     corrections: [{ message: first[3]!.id, changed: ['note'], note: 'Rent' }],
     deletions: [{ message: first[5]!.id }],
-    answers: [{ key: 'new_account:9999', answer: 'not_mine' }],
+    answers: [{ key: 'new_account:9999', answer: 'not_mine' }, { key: 'same_shop:SAMPLE CAFE BANANI|SAMPLE CAFE GULSHAN', answer: { chose: 'Same shop' } }],
   },
 ];
 

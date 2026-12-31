@@ -43,6 +43,7 @@ Step 5 can run any number of times with the same result. That is why a better re
 | What a rebuild saves | `reader/lib/src/ledger.dart`, `reader/lib/src/typed.dart` | `reader/test/ledger_test.dart`, `reader/test/typed_test.dart`, `test/gmail.test.ts`, `test/typed.test.ts` |
 | Reading and writing the rebuilt rows | `server/ledger.ts`, `server/typed.ts` | `test/gmail.test.ts`, `test/typed.test.ts` |
 | Names of shops, people and banks | `reader/lib/src/names.dart`, `reader/lib/src/account_names.dart`, `server/names.ts` | `reader/test/names_test.dart`, `reader/test/account_names_test.dart`, `test/gmail.test.ts` |
+| Shop names that are only close: "Are these one shop?" (C31) | `reader/lib/src/same_shop.dart`, `_sameShop` in `app/lib/loading/read_questions.dart`, `sameShopAnswers` in `server/ledger.ts` | `reader/test/same_shop_test.dart`, `app/test/loading_questions_test.dart`, `test/device_parity.test.ts` |
 | SMS | `server/sms.ts` | `test/sms.test.ts` |
 | Tables and who may read them | a new file in `supabase/migrations/`, then `UPDATE=1 node --test test/device_columns.test.ts` so the device knows the new columns | `test/privacy.test.ts`, `test/device_columns.test.ts` |
 | Reminders the phone makes: what is planned, planning again after a change, and the first-time sheet | `app/lib/notify/` | `app/test/reminders_test.dart` |

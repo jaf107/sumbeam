@@ -28,11 +28,12 @@ export async function rebuild(db: Db, seal: Seal, userId: string): Promise<{ ent
        where m.user_id = $1`, [userId])).map((r) => ({ id: r.id, channel: r.channel, sender: r.sender, receivedAt: iso(r.received_at)!, result: r.result }));
     const answeredAccounts = (await tx.query<{ key: string }>(
       "select key from public.questions where user_id = $1 and type = 'new_account' and answer is not null", [userId])).map((q) => q.key);
+    const shopAnswers = await sameShopAnswers(tx, userId);
     const shops = Object.fromEntries((await tx.query<{ name: string; category_id: string }>(
       'select name, category_id from public.shops where user_id = $1 and category_id is not null', [userId])).map((s) => [s.name.toUpperCase(), s.category_id]));
     // ponytail: every day's rate, about 10,000 rows a year; read only the days near foreign purchases if a rebuild gets slow.
     const rates = await tx.query<{ day: string; currency: string; taka: number }>('select day::text as day, currency, taka::float8 as taka from public.rates');
-    const { entries, balances, questions, bills } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId), shops, rates });
+    const { entries, balances, questions, bills } = ledger({ messages, accounts, banks, answeredAccounts, answeredParts: await answeredParts(tx, userId), shops, shopAnswers, rates });
     const kept = new Set(entries.map((e) => e.key));
 
     // An earlier copy of a message can arrive late and become the entry's first message. Keep the same row.
@@ -158,6 +159,25 @@ async function keepPersonsWork(tx: Db, userId: string, staying: string[]) {
     // A part of a split that goes with the entry that went now goes with the one that stays, never with itself.
     await tx.query(`update public.entry_categories set linked_entry_id = nullif($2::uuid, entry_id) where user_id = $3 and linked_entry_id = $1`, [from, to, userId]);
   }
+}
+
+/**
+ * The person's answers to "Are these one shop?" (C31): the name kept, or null for "Different shops". The kept name
+ * takes the category one of the names had, unless it has one.
+ */
+async function sameShopAnswers(tx: Db, userId: string): Promise<Record<string, string | null>> {
+  await tx.query(
+    `insert into public.shops (user_id, name, category_id)
+     select distinct on (upper(q.detail->>'keep')) $1, upper(q.detail->>'keep'), s.category_id
+     from public.questions q cross join jsonb_array_elements(q.detail->'names') n
+       join public.shops s on s.user_id = $1 and s.name = upper(n->>'name') and s.category_id is not null
+     where q.user_id = $1 and q.type = 'same_shop' and q.answer->>'chose' = 'Same shop'
+     order by upper(q.detail->>'keep'), s.name
+     on conflict (user_id, name) do update set category_id = excluded.category_id where shops.category_id is null`, [userId]);
+  const rows = await tx.query<{ key: string; keep: string | null }>(
+    `select key, case when answer->>'chose' = 'Same shop' then detail->>'keep' end as keep from public.questions
+     where user_id = $1 and type = 'same_shop' and answer is not null`, [userId]);
+  return Object.fromEntries(rows.map((r) => [r.key, r.keep]));
 }
 
 /** People who sent their part and were asked about already. One more of them may send theirs later. */

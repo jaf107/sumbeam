@@ -18,6 +18,8 @@ import 'package:sumbeam/look/words.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
 import 'package:sumbeam/loading/limit_gap_question.dart';
+import 'package:sumbeam/loading/read_money.dart';
+import 'package:sumbeam/loading/rows.dart' show Tables;
 import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/card_limit.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -468,6 +470,32 @@ Future<Uint8List> inventedPhoto(Size size) async {
 }
 
 /// The BRAC card's bank says ৳5,000 less is left than the app counts, in two alerts days apart (CC24).
+/// December with "Are these one shop?" first in the Inbox (C31).
+final withSameShop = december.copyWith(
+  questions: [
+    ...readMoney(
+      Tables({
+        'questions': [
+          {
+            'id': 'same-shop',
+            'key': 'same_shop:SAMPLE CAFE BANANI|SAMPLE CAFE GULSHAN',
+            'type': 'same_shop',
+            'detail': {
+              'keep': 'SAMPLE CAFE',
+              'names': [
+                {'name': 'SAMPLE CAFE GULSHAN', 'payments': 6, 'last': '2026-12-02T08:00:00Z'},
+                {'name': 'SAMPLE CAFE BANANI', 'payments': 2, 'last': '2026-11-28T08:00:00Z'},
+              ],
+            },
+          },
+        ],
+      }),
+      today: day(2026, 12, 29),
+    ).questions,
+    ...december.questions,
+  ],
+);
+
 final withLimitGap = () {
   final card = december.accountCalled('BRAC card')!;
   final limit = CardLimit(

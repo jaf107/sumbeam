@@ -31,6 +31,8 @@ export interface LedgerInput {
   answeredParts: string[];
   /** The person's category of each shop, by its name in capitals. */
   shops?: Record<string, string>;
+  /** Answered same-shop questions by key: the name kept, or null for "Different shops" (C31). */
+  shopAnswers?: Record<string, string | null>;
   /** The day's rates, as the `rates` table keeps them (C34). */
   rates?: { day: string; currency: string; taka: number }[];
 }

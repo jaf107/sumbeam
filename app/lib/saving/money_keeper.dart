@@ -237,7 +237,10 @@ class MoneyKeeper {
     if (changes.isEmpty && extra.isEmpty) return;
     if (extra.isNotEmpty || !_noteNewEntries(changes, after)) _hasOther = true;
     _send(changes, extra: extra);
-    if (_isOpen && (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after))) unawaited(catchUp());
+    if (_isOpen &&
+        (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after) || _hasJoinedShops(before, after))) {
+      unawaited(catchUp());
+    }
   }
 
   /// Compares with what the server has, because nothing since then was sent.
@@ -268,7 +271,8 @@ class MoneyKeeper {
   static List<String> _extraWork(MyMoney before, MyMoney after) => [
     if (_hasTurnedOff(SourceKind.gmail, before, after)) 'gmail/disconnect',
     if (_hasTurnedOff(SourceKind.sms, before, after)) 'sms/stop',
-    if (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after)) 'gmail/rebuild',
+    if (_hasAddedOrRemoved(before, after) || _hasRegrouped(before, after) || _hasJoinedShops(before, after))
+      'gmail/rebuild',
   ];
 
   static bool _hasTurnedOff(SourceKind kind, MyMoney before, MyMoney after) =>
@@ -280,6 +284,12 @@ class MoneyKeeper {
     final old = {for (final account in before.accounts) account.mark};
     final now = {for (final account in after.accounts) account.mark};
     return old.length != now.length || !old.containsAll(now);
+  }
+
+  /// An answer about two shop names was given or taken back, so their payments get one name or two again (C31).
+  static bool _hasJoinedShops(MyMoney before, MyMoney after) {
+    final old = {for (final q in before.questions) q.id: q.given};
+    return after.questions.any((q) => q.answers.any((a) => a.joinsShops) && !identical(old[q.id], q.given));
   }
 
   /// Whether messages now belong to another account, or their amounts mean something else.
