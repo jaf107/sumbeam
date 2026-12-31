@@ -142,6 +142,8 @@ const columns = <String, Map<String, String?>>{
     'category_id': null,
     'amount_minor': null,
     'chosen_by': '"person"',
+    'is_rest': 'true',
+    'linked_entry_id': null,
   },
   'entry_messages': {'user_id': null, 'entry_id': null, 'message_id': null, 'tails': '[]'},
   'expected': {

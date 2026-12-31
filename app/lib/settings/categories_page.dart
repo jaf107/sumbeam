@@ -24,7 +24,9 @@ class CategoriesPage extends StatelessWidget {
     final spent = <String, int>{};
     for (final entry in money.counted) {
       if (entry.kind != EntryKind.spent || entry.day.isBefore(money.today.firstOfMonth)) continue;
-      spent[entry.category] = (spent[entry.category] ?? 0) + entry.amount;
+      for (final (category, share) in entry.shares) {
+        spent[category] = (spent[category] ?? 0) + share;
+      }
     }
     return DetailPage(
       title: 'Categories',

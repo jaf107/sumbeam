@@ -20,7 +20,7 @@ interface Row {
 export async function joinTyped(tx: Db, userId: string): Promise<void> {
   const typed = await tx.query<Row & { party: string | null; note: string | null; label: string | null; category: string | null }>(
     `select e.id, e.kind, e.from_account, e.to_account, coalesce(e.taka_minor, e.amount_minor) as taka, e.happened_at as at, e.created_at as known_at,
-       e.party, e.note, e.label, (select c.name from public.entry_categories ec join public.categories c on c.id = ec.category_id where ec.entry_id = e.id limit 1) as category
+       e.party, e.note, e.label, (select c.name from public.entry_categories ec join public.categories c on c.id = ec.category_id where ec.entry_id = e.id order by ec.is_rest desc limit 1) as category
      from public.shown_entries e where e.user_id = $1 and e.source = 'manual' and e.deleted_at is null and not e.already_counted and e.currency = 'BDT'
      order by e.created_at, e.id`, [userId]);
   if (!typed.length) return;
@@ -43,6 +43,7 @@ export async function joinTyped(tx: Db, userId: string): Promise<void> {
       await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1 and not exists (select 1 from public.${table} where entry_id = $2)`, [pair.typed, pair.read]);
     }
     for (const table of ['investment_moves', 'expected_times']) await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1`, [pair.typed, pair.read]);
+    await tx.query(`update public.entry_categories set linked_entry_id = nullif($2::uuid, entry_id) where user_id = $3 and linked_entry_id = $1`, [pair.typed, pair.read, userId]);
     await tx.query('delete from public.entries where id = $1 and user_id = $2', [pair.typed, userId]);
   }
 }

@@ -22,6 +22,7 @@ import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/money_store.dart';
 import 'package:sumbeam/shared/notice_bar.dart';
 import 'package:sumbeam/made_up/questions.dart';
+import 'package:sumbeam/money/changes.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
 import 'package:sumbeam/money/taka.dart';
@@ -427,6 +428,26 @@ void main() {
     await _staysPut(tester, 'I lent it', () => _press(tester, 'I lent it'), choices);
     expect(words('Not counted as spending. Shows under “Owed to you”.'), findsOneWidget);
     await _staysPut(tester, 'Spending', () => _press(tester, 'Spending'), choices);
+  });
+
+  _onEveryWindow('splitting an entry, and making it one again, moves no row on its page (T13)', (
+    tester,
+    size,
+    text,
+  ) async {
+    await openApp(tester, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    await tap(tester, RegExp('^Shwapno, Food, ৳1,860'));
+    final rows = {'Amount': _area(RegExp('^Amount')), 'Date': _area(RegExp('^Date')), 'Split': _area(RegExp('^Split'))};
+    void split(List<Part> parts) {
+      final store = MoneyScope.read(tester.element(find.byType(Navigator).last));
+      final entry = store.now.entries.firstWhere((e) => e.name == 'Shwapno' && e.amount == taka(1860));
+      store.change(store.now.withChanged(entry, entry.copyWith(parts: parts)));
+    }
+
+    await _staysPut(tester, 'a split', () async => split([Part('Household', taka(500))]), rows);
+    expect(_area(RegExp('^Split, 2 parts')), findsOneWidget);
+    await _staysPut(tester, 'making it one again', () async => split(const []), rows);
   });
 
   _onEveryWindow('answering whether a friend paid back leaves the next question where it is', (

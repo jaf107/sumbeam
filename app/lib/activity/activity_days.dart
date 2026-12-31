@@ -33,7 +33,7 @@ class ActivityChoice {
     final amount = digits(entry.amount);
     final texts = [
       entry.name,
-      entry.category,
+      entry.categories,
       entry.account,
       ?entry.toAccount,
       ...entry.labels,

@@ -156,6 +156,8 @@ async function keepPersonsWork(tx: Db, userId: string, staying: string[]) {
       await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1 and not exists (select 1 from public.${table} where entry_id = $2)`, [from, to]);
     }
     for (const table of ['investment_moves', 'expected_times']) await tx.query(`update public.${table} set entry_id = $2 where entry_id = $1`, [from, to]);
+    // A part of a split that goes with the entry that went now goes with the one that stays, never with itself.
+    await tx.query(`update public.entry_categories set linked_entry_id = nullif($2::uuid, entry_id) where user_id = $3 and linked_entry_id = $1`, [from, to, userId]);
   }
 }
 

@@ -17,6 +17,8 @@ class AskAmount extends StatefulWidget {
     this.start,
     this.mayBeZero = false,
     this.most,
+    this.least,
+    this.saveName = 'Save',
     this.onUnsure,
     required this.onSave,
   });
@@ -33,6 +35,12 @@ class AskAmount extends StatefulWidget {
 
   /// More than this can't be saved. [help] then says why.
   final int? most;
+
+  /// Less than this can't be saved either.
+  final int? least;
+
+  /// "Next" when another question follows.
+  final String saveName;
 
   /// Shows "I'm not sure". Called after this page has closed.
   final VoidCallback? onUnsure;
@@ -66,13 +74,17 @@ class _AskAmountState extends State<AskAmount> {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final amount = _amount;
-    final canSave = amount != null && (amount > 0 || widget.mayBeZero) && amount <= (widget.most ?? amount);
+    final canSave =
+        amount != null &&
+        (amount > 0 || widget.mayBeZero) &&
+        amount <= (widget.most ?? amount) &&
+        amount >= (widget.least ?? amount);
     return NumberKeyboard(
       start: widget.start == null ? null : widget.start! * _size,
       onChanged: (typed) => setState(() => _amount = typed == null ? null : typed ~/ _size),
       onDone: canSave ? _save : null,
       builder: (keys) => TypingPage(
-        saveName: 'Save',
+        saveName: widget.saveName,
         onSave: canSave ? _save : null,
         bottom: keys,
         below: widget.onUnsure == null ? null : LinkButton('I’m not sure', onTap: _unsure),

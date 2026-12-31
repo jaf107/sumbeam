@@ -48,7 +48,7 @@ void joinTyped(DeviceTables tables) {
           e,
           e['created_at']! as String,
           category:
-              categoryOf[tables['entry_categories'].where((c) => c['entry_id'] == e['id']).firstOrNull?['category_id']]
+              categoryOf[_restOf(tables['entry_categories'].where((c) => c['entry_id'] == e['id']))?['category_id']]
                   as String?,
         ),
     ],
@@ -86,7 +86,14 @@ void moveEntryWork(DeviceTables tables, Object? from, Object? to, {bool withCorr
       row['entry_id'] = to;
     }
   }
+  // A part of a split that went with the entry that goes now goes with the one that stays, never with itself.
+  for (final row in tables['entry_categories'].where((row) => row['linked_entry_id'] == from)) {
+    row['linked_entry_id'] = row['entry_id'] == to ? null : to;
+  }
 }
+
+/// The part that holds the entry's own category (T13). Rows from before splitting have one part only.
+Row? _restOf(Iterable<Row> parts) => parts.where((p) => p['is_rest'] != false).firstOrNull ?? parts.firstOrNull;
 
 int _byCreated(Row a, Row b) {
   final time = DateTime.parse(a['created_at']! as String).compareTo(DateTime.parse(b['created_at']! as String));

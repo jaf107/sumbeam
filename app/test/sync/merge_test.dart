@@ -255,6 +255,34 @@ void main() {
     expect(_view(laptop), _view(phone));
   });
 
+  test('a split stays after a sync and a rebuild, and parts added on two devices offline are both kept (T13)', () {
+    final (phone, laptop) = (_Device('phone'), _Device('laptop'));
+    phone
+      ..readSms('sms-1', _sms)
+      ..addWallet();
+    final id = phone.shown.single['id']! as String;
+    phone
+      ..save('delete', 'entry_categories', {'entry_id': id})
+      ..save('add', 'entry_categories', {'entry_id': id, 'category': 'Donation', 'amount_minor': 3000, 'is_rest': true})
+      ..save('add', 'entry_categories', {'entry_id': id, 'category': 'Gifts', 'amount_minor': 1000, 'is_rest': false});
+    _settle(phone, laptop);
+    laptop.readSms('sms-1', _sms);
+    // Offline, each device adds another part.
+    phone.save('add', 'entry_categories', {'entry_id': id, 'category': 'Fun', 'amount_minor': 500, 'is_rest': false});
+    laptop.save('add', 'entry_categories', {'entry_id': id, 'category': 'Food', 'amount_minor': 700, 'is_rest': false});
+    _settle(phone, laptop);
+    for (final device in [phone, laptop]) {
+      rebuildOnDevice(device.tables);
+      final parts = device.tables['entry_categories'].where((r) => r['entry_id'] == id);
+      final names = {for (final r in device.tables['categories']) r['id']: r['name']};
+      expect(
+        {for (final r in parts) '${names[r['category_id']]} ${r['is_rest']}'},
+        {'Donation true', 'Gifts false', 'Fun false', 'Food false'},
+      );
+    }
+    expect(_view(laptop), _view(phone));
+  });
+
   test('a correction that arrives before its message waits, and counts once the message is read', () {
     final (phone, laptop) = (_Device('phone'), _Device('laptop'));
     phone

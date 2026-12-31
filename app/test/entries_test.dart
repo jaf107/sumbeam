@@ -110,6 +110,7 @@ void main() {
     await tap(tester, RegExp('^M S Enterprise'));
     await scrollTo(tester, words('One entry from 2 messages'));
     expect(words('One entry from 2 messages'), findsOneWidget);
+    await scrollTo(tester, button(RegExp('^Category')));
     await tap(tester, RegExp('^Category'));
     await _press(tester, 'Household');
     expect(find.text('New M S Enterprise entries will be Household'), findsOneWidget);
@@ -145,7 +146,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'For the party');
     await _press(tester, 'Save');
     expect(find.text('For the party'), findsOneWidget);
-    await tap(tester, 'Not the same, split them');
+    await tap(tester, 'Not the same, make two entries');
     expect(words('Where this came from'), findsOneWidget);
     await tap(tester, RegExp('^Delete this entry'));
     expect(find.text('Shwapno deleted'), findsOneWidget);
