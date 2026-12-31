@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "app.sumbeam"
-    compileSdk = flutter.compileSdkVersion
+    // androidx.core 1.19, which the plugins use, needs 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
