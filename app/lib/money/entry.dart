@@ -28,8 +28,9 @@ enum Interest {
 /// Money lent to someone or borrowed from someone. It is never spending or income, and neither is its return (T6).
 ///
 /// Money out marked [lent] is a loan the person gave, and money in marked [lent] is that loan coming back. Money in
-/// marked [borrowed] is a loan the person took, and money out marked [borrowed] is paying it back.
-enum Loan { lent, borrowed }
+/// marked [borrowed] is a loan the person took, and money out marked [borrowed] is paying it back. Money out marked
+/// [work] is a cost the office pays back (T12), and money in marked [work] is the office paying it.
+enum Loan { lent, borrowed, work }
 
 /// A fee, which is spending but no purchase.
 enum Fee {
@@ -200,7 +201,7 @@ class Entry {
 
   /// The loan itself, not its return: money out that was lent, or money in that was borrowed.
   bool get isLoan => switch (loan) {
-    Loan.lent => kind == EntryKind.spent,
+    Loan.lent || Loan.work => kind == EntryKind.spent,
     Loan.borrowed => kind == EntryKind.income,
     null => false,
   };
@@ -211,6 +212,8 @@ class Entry {
     (Loan.lent, _) => 'Lent, not spending',
     (Loan.borrowed, EntryKind.income) => 'Borrowed, not income',
     (Loan.borrowed, _) => 'You paid it back',
+    (Loan.work, EntryKind.income) => 'Paid back by office',
+    (Loan.work, _) => 'Work',
     (null, _) => null,
   };
 

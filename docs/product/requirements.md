@@ -447,7 +447,7 @@ Every entry gets a category, and the person can correct anything. The app learns
 | --- | --- | --- |
 | T5 | Label money in as salary, side income, gift, insurance claim, scholarship or other. | Decided |
 | T6 | Let the person mark an entry as lent or borrowed, so neither it nor its return counts as spending or income. A payback in parts takes off what is still owed. When money comes from the same person and fits what is owed, the Inbox asks whether it is a payback. Home or Months shows "Owed to you" and "You owe". | Built |
-| T12 | Let the person mark a cost as work, to be paid back by the office. Until the office pays, show it as money owed, not as spending. Join the office's payment to it as in C12. | Decided |
+| T12 | Let the person mark a cost as work, to be paid back by the office. Until the office pays, show it as money owed, not as spending. Join the office's payment to it as in C12. Ask about money in that is no more than what the office owes; one payment pays the oldest costs first. What the office won't pay becomes spending on the cost's day. | Built |
 | T13 | Let the person split an entry into parts, each with its own amount and category, and link a part to another entry. The parts add up to the entry: the entry's own category holds the rest, and each part counts in its own category. Only spending that is not a loan can be split. A rebuild, a sync or a merge keeps the parts and links, and the parts are never trimmed without asking. | Built |
 
 Tracking who owes whom comes in version 3.

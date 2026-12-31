@@ -347,6 +347,46 @@ void main() {
         await _fits(tester, 'what is owed');
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, work costs', (tester) async {
+        await openApp(tester, size: whole, data: withWorkCost);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).first, 'Sample Hotel');
+        await tester.pumpAndSettle();
+        await tap(tester, RegExp('^Sample Hotel, Work'));
+        await _fits(tester, 'a work cost');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withWorkCost);
+        await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
+        await tester.pumpAndSettle();
+        final office = button(RegExp('^Office paying back'));
+        final list = find.ancestor(of: find.byType(TodoCard).first, matching: find.byType(Scrollable)).first;
+        for (var i = 0; i < 30 && office.evaluate().isEmpty; i++) {
+          await tester.drag(list, const Offset(0, -150), warnIfMissed: false);
+          await tester.pumpAndSettle();
+        }
+        await Scrollable.ensureVisible(tester.element(office.last), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(office.last);
+        await tester.pumpAndSettle();
+        await _fits(tester, 'whether the office paid back');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withWorkCost);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        final lookBack = button('Look back at other months').hitTestable();
+        await tester.tap(lookBack.evaluate().isEmpty ? button('Months').hitTestable().last : lookBack.last);
+        await tester.pumpAndSettle();
+        final owes = button(RegExp('^Office owes'));
+        final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+        for (var i = 0; i < 30 && owes.evaluate().isEmpty; i++) {
+          await tester.drag(page, const Offset(0, -150), warnIfMissed: false);
+          await tester.pumpAndSettle();
+        }
+        expect(owes, findsOneWidget);
+        await _fits(tester, 'what the office owes');
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, adding a credit card', (tester) async {
         await openApp(tester, size: whole);
         await tester.tap(button('Accounts').hitTestable().last);

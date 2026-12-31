@@ -63,7 +63,7 @@ class _MonthsPageState extends State<MonthsPage> {
           if (hasKeptApart) steady(_keptApart),
         ],
       ),
-      if (money.owedToYou > 0 || money.youOwe > 0) _loans(money),
+      if (money.owedToYou > 0 || money.youOwe > 0 || money.officeOwes > 0) _loans(money),
     ];
     // Their length differs from month to month, so nothing stands below them.
     final lists = steady(_lists);
@@ -219,13 +219,14 @@ class _MonthsPageState extends State<MonthsPage> {
     );
   }
 
-  /// What is owed today, whichever month is chosen. Loans are never income or spending, so they stand apart.
+  /// What is owed today, whichever month is chosen. Loans and work costs are never income or spending, so they stand
+  /// apart.
   Widget _loans(MyMoney money) {
     final look = Look.of(context);
     void see(String search) => TabScope.of(context).goTo(AppTab.activity, activity: ActivityChoice(search: search));
     return ListCard(
       children: [
-        const CardHeading('Lent and borrowed'),
+        const CardHeading('Owed'),
         ListRow(
           icon: AppIcon.people,
           name: 'Owed to you',
@@ -235,6 +236,15 @@ class _MonthsPageState extends State<MonthsPage> {
           hasLine: false,
           onTap: () => see('Lent'),
         ),
+        if (money.officeOwes > 0)
+          ListRow(
+            icon: AppIcon.work,
+            name: 'Office owes',
+            detail: 'Work, not spending',
+            amount: showTaka(money.officeOwes),
+            amountColor: look.incomeText,
+            onTap: () => see('Work'),
+          ),
         ListRow(
           icon: AppIcon.person,
           name: 'You owe',
