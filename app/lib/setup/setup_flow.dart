@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../inbox/guest_card.dart';
+import '../lock/lock.dart';
 import '../look/icons.dart';
 import '../look/service_logo.dart';
 import '../money/account.dart';
@@ -131,7 +133,8 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     SetupStep.signedIn => null,
     SetupStep.typeCode => SetupStep.typeEmail,
     SetupStep.newHere || SetupStep.everythingIsBack => SetupStep.signedIn,
-    SetupStep.gmail => SetupStep.newHere,
+    // A guest's setup starts here.
+    SetupStep.gmail => _server.isGuest ? null : SetupStep.newHere,
     SetupStep.emailStart ||
     SetupStep.gmailRefused ||
     SetupStep.otherMailbox ||
@@ -152,6 +155,17 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     if (who.justConnected case final way?) store.say('${way.name} is now connected to this account');
     widget.onDone();
   }
+
+  /// Straight into the setup, with nothing sent to our server. Gmail is the first step, as for someone new.
+  void _startAsGuest() => ask(() async {
+    await _server.startAsGuest();
+    final money = await _server.loadMoney();
+    if (!mounted) return;
+    markGuestStart(LockScope.of(context).kept, money.today);
+    MoneyScope.read(context).show(money);
+    _go(SetupStep.gmail);
+    _before.clear();
+  });
 
   void _firstStep(SetupStep step) {
     _afterSignIn = step;
@@ -236,6 +250,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onHomeScreen: _step == SetupStep.welcome && widget.device == DeviceKind.iphoneBrowser
             ? () => _go(SetupStep.addToHomeScreen)
             : null,
+        // Only in the apps. A phone's browser is the web app.
+        onGuest: _step == SetupStep.welcome && _server.mayStartAsGuest && widget.device != DeviceKind.iphoneBrowser
+            ? _startAsGuest
+            : null,
         reason: widget.reason,
         onBack: _onBack,
         onEmail: () => _go(SetupStep.typeEmail),
@@ -318,14 +336,14 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onLater: _afterEverythingIsBack,
       ),
       SetupStep.gmail when _gmailWorks => SetupPage(
-        onBack: _back,
+        onBack: _onBack,
         icon: AppIcon.check,
         title: 'Gmail is connected',
         text: widget.isReading ? 'Sumbeam is reading your bank emails meanwhile.' : 'New bank emails become entries.',
         buttons: [BigButton('Continue', onTap: widget.onDone)],
       ),
       SetupStep.gmail => SetupPage(
-        onBack: _back,
+        onBack: _onBack,
         problem: problem,
         title: 'Connect your email',
         text: 'Your banks already email you about most payments. Sumbeam turns those emails into entries.',

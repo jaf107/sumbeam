@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import '../kept/phone_copy_kind.dart';
 import '../loading/read_why.dart';
@@ -11,6 +12,7 @@ import '../lock/kept_on_phone.dart';
 import '../money/account.dart';
 import '../money/changes.dart';
 import '../money/money_store.dart';
+import '../money/make_id.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
 import '../recovery/locked_key.dart';
@@ -73,6 +75,15 @@ class RealServer implements Server {
 
   @override
   bool get isSignedIn => _calls.isSignedIn;
+
+  @override
+  bool get isGuest => _calls.guest != null;
+
+  @override
+  bool get mayStartAsGuest => _calls is DeviceCalls && !kIsWeb;
+
+  @override
+  Future<void> startAsGuest() async => _calls.kept.write(ServerCalls.guestName, makeId());
 
   @override
   void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) =>
@@ -158,6 +169,7 @@ class RealServer implements Server {
     if (!evenIfUnsaved) await _keeper.saveAll();
     // First this phone, so nothing stays on it even without internet.
     await _keeper.forget();
+    _calls.kept.remove(ServerCalls.guestName);
     await _email.signOut();
   }
 
@@ -185,7 +197,8 @@ class RealServer implements Server {
   }
 
   @override
-  Future<bool> needsAdding() async => _calls.kept.read(_keyIsTheirs) == null && await _lockedOnServer() != null;
+  Future<bool> needsAdding() async =>
+      !isGuest && _calls.kept.read(_keyIsTheirs) == null && await _lockedOnServer() != null;
 
   @override
   Future<LockedKey?> lockedWayBack() => _lockedOnServer();

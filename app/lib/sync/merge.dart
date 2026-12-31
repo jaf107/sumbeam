@@ -13,9 +13,10 @@ import '../local/device_tables.dart';
 ///
 /// Merging gives the same tables on every device, whatever the order in which the changes arrive.
 
-/// Tables that stay on each device: its sign-ins, the server's keys for Gmail and the Shortcut, and the card statements'
-/// PDFs, which each device fetches from Gmail itself (CC18).
-const _staysHere = {'devices', 'gmail_states', 'gmail_connections', 'sms_keys', 'card_statements'};
+/// Tables that stay on each device: its sign-ins, the server's keys for Gmail and the Shortcut, the card statements'
+/// PDFs, which each device fetches from Gmail itself (CC18), and the day's rates, which each device reads from our
+/// server (C34).
+const _staysHere = {'devices', 'gmail_states', 'gmail_connections', 'sms_keys', 'card_statements', 'rates'};
 
 /// Each device makes these again from the messages by itself, with the same ids, so they never travel. What the person
 /// changed on them is in `corrections` and the other tables, which do.

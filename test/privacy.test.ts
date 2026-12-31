@@ -45,12 +45,15 @@ const rows = (who: string): Record<string, string> => ({
 });
 
 const serverOnly = ['device_gmail_keys', 'gmail_connections', 'gmail_states', 'sms_keys'];
+/** Public numbers with nothing about any person, which everyone reads, also with no sign-in. Only the server writes them. */
+const shared = ['rates'];
 
 /** Runs one statement as the app would for this person, and undoes it. */
-async function as(who: string | null, sql: string): Promise<{ rows: any[]; changed: number } | 'refused'> {
+async function as(who: string | null, sql: string, isGuest = false): Promise<{ rows: any[]; changed: number } | 'refused'> {
   await pg.exec('begin');
   try {
-    await pg.exec(`set local role ${who ? 'authenticated' : 'anon'}; set local request.jwt.claim.sub = '${who ?? ''}'`);
+    await pg.exec(`set local role ${who ? 'authenticated' : 'anon'}; set local request.jwt.claim.sub = '${who ?? ''}';
+      set local request.jwt.claims = '${JSON.stringify({ sub: who, is_anonymous: isGuest })}'`);
     const result = await pg.query(sql);
     return { rows: result.rows as any[], changed: result.affectedRows ?? 0 };
   } catch (error) {
@@ -65,7 +68,9 @@ async function as(who: string | null, sql: string): Promise<{ rows: any[]; chang
 before(async () => {
   ({ pg } = await database());
   for (const who of [ANN, BEN]) for (const [table, row] of Object.entries(rows(who))) await pg.exec(`insert into public.${table} ${row}`);
-  tables = (await pg.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).rows.map((r) => r.name);
+  tables = (await pg.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).rows.map((r) => r.name)
+    .filter((name) => !shared.includes(name));
+  await pg.exec("insert into public.rates values ('2026-12-30', 'USD', 125, 'test')");
 });
 
 test('every table has a sample row here and is locked', async () => {
@@ -97,6 +102,27 @@ test('nobody can change, delete or take over another person’s rows', async () 
 
 test('nobody can add a row in another person’s name', async () => {
   for (const table of tables) assert.equal(await as(BEN, `insert into public.${table} ${rows(ANN)[table]}`), 'refused', table);
+});
+
+test('the day’s rates are read by everyone, and changed by nobody', async () => {
+  for (const who of [BEN, null]) assert.deepEqual(await as(who, 'select currency from public.rates'), { rows: [{ currency: 'USD' }], changed: 0 });
+  for (const who of [BEN, null]) {
+    assert.equal(await as(who, "insert into public.rates values ('2026-12-31', 'USD', 1, 'me')"), 'refused');
+    assert.equal(await as(who, 'update public.rates set taka = 1'), 'refused');
+    assert.equal(await as(who, 'delete from public.rates'), 'refused');
+    assert.equal(await as(who, 'truncate public.rates'), 'refused');
+  }
+});
+
+test('a guest’s anonymous sign-in reaches no table, not even rows in its own name', async () => {
+  for (const table of [...tables, 'shown_entries']) {
+    const seen = await as(BEN, `select 1 from public.${table}`, true);
+    assert.ok(seen === 'refused' || seen.rows.length === 0, table);
+  }
+  for (const table of tables) assert.equal(await as(BEN, `insert into public.${table} ${rows(BEN)[table]}`, true), 'refused', table);
+  const open = await pg.query(`select tablename from pg_tables t where schemaname = 'public' and not exists (
+    select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t.tablename and p.policyname = 'no_guests')`);
+  assert.deepEqual(open.rows, [], 'a new table needs the no_guests policy');
 });
 
 test('nobody can point their own row at another person’s record', async () => {

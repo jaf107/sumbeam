@@ -38,7 +38,7 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | --- | --- | --- |
 | P1 | Keep everything on the person's device by default, locked. Ask nothing about it in the setup. | Decided |
 | P2 | Offer "Sync across devices" in Settings, off at first. Lock everything on the device before it leaves, so our server can't read it. | Decided, version 2 |
-| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. | Required |
+| P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. On the apps (not the web), "Start without an account" on the first page; a guest connects Gmail through an anonymous sign-in that reaches nothing else, gets one Inbox reminder after 30 entries or 14 days, and can add an account or delete everything. | Built, 31 December |
 | P4 | Keep the entries and the Gmail key locked on the device. | Required |
 | P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
 | P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided, version 2 |
@@ -56,7 +56,7 @@ When the app opens after a delay, it has to catch up on email first:
 | P13 | Show the catch-up as it happens, for example “Reading 4 new bank emails”, and add each entry as it is found. | Decided |
 | P14 | Mark the totals as still updating until it finishes, but let the person use the app meanwhile. | Decided |
 | P15 | If the check can’t finish, say so, show when it last worked and offer to try again. | Decided |
-| P16 | Add a device by having it show a QR code, which a device already in scans with its camera. Both show the same 6 digits, made from the whole link, and the device already in asks first: "Does it show 482 913?", "Add it only if it does. It will see all your money." Anyone can send such a link, so nothing goes without that check, and the device already in takes a link only in the 10 minutes after "Add a device" was opened on it. In the iPhone and Mac apps, "Add a device" opens the in-app scan; each opening starts a new 10 minutes, and at 10 minutes the scan closes with "The scan stopped after 10 minutes". | Decided, version 2 |
+| P16 | Add a device by having it show a QR code, which a device already in scans with its camera. Both show the same 6 digits, made from the whole link, and the device already in asks first: "Does it show 482 913?", "Add it only if it does. It will see all your money." Anyone can send such a link, so nothing goes without that check, and the device already in takes a link only in the 10 minutes after "Add a device" was opened on it. In the iPhone and Mac apps, "Add a device" opens the in-app scan; each opening starts a new 10 minutes, and at 10 minutes the scan closes with "The scan stopped after 10 minutes". On the web, "Add a device" shows three steps that point to the app, and "No app?" points to the new device's way back in. | Decided, version 2 |
 | P17 | When every device is lost, open the synced data with a passkey (Face ID or fingerprint), kept by Apple or Google. | Decided, version 2 |
 | P18 | In the setup of sync, let the person pick a passkey (P17), a passcode or a recovery key to write on paper, as WhatsApp's locked backup does. Say plainly that if every way is lost, nobody can bring the data back, Sumbeam included. | Decided, version 2 |
 | P19 | Until the iPhone app exists, take the iPhone Shortcut's SMS on our server, lock each one at once with a key only the person's devices hold, and keep no readable copy. Say so in the privacy text. | Replaced by P22 |
@@ -126,7 +126,7 @@ Version 1 sends no message to an AI company. The person fills in what the app co
 | S20 | Let the person download all their entries. | Decided |
 | S21 | When Gmail is disconnected, stop reading and delete the key at once. Keep the entries. | Decided |
 | S22 | Offer account deletion inside the app. Remove everything from the live system at once, and from backups within 30 days. Wipe the copy on each device too. | Required |
-| S27 | Ask for a fresh code from the account's email before deleting the account, so a stolen sign-in alone can't delete it. | Built, 29 December |
+| S27 | Ask for a fresh code from the account's email before deleting the account, so a stolen sign-in alone can't delete it. A guest has no email: they delete everything on the device with no code. | Built, 29 December |
 | S23 | If data leaks and could cause harm, tell the authority and the people affected. | Required |
 
 ### Before other people can use it
@@ -511,3 +511,4 @@ Home answers “what do I have, and where did it go?” at a glance. The prototy
 | N24 | Make reminders on the phone or Mac, never on our server: bills 1 day before, money that is late, the Inbox once a day, and a bank that goes quiet (off unless turned on). Ask with Sumbeam's own sheet first, and ask the system only after "Allow". On the web, keep the switches and say that reminders work in the phone and Mac apps. | Decided |
 | N25 | On a wide screen, show Settings at the bottom of the side menu with the sign-in email. Let a computer make the menu narrow, and keep that choice on the device. Put Sign out at the bottom of Settings, and show actions that end or remove something in red. | Decided |
 | N26 | On a computer, in the wide layout, let a question beside the Inbox be answered with keys: 1 to 9 for the answer in that place (each tile shows its digit), ↓ and ↑ for the next and earlier question, L for Later, ⌘Z on a Mac or Ctrl+Z elsewhere to undo the last answer, and ? or a "?" button for a small window that lists the keys. | Decided |
+| N27 | On a phone, hide the bottom bar on Settings, the Inbox, Months and every page opened from them, since they are not tabs; fade it with the page and keep its place, so nothing moves. On an iPhone, let every page opened above another go back with a swipe from anywhere on it, except a page that would lose typing or must not be left by mistake. | Decided |

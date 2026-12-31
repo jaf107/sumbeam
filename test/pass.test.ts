@@ -11,8 +11,12 @@ import { FakeGoogle } from './fake_google.ts';
 
 let db: Db, fake: FakeGoogle, env: Env;
 
+/** A guest's anonymous sign-in, as Supabase makes it. */
+const GUEST = '00000000-0000-4000-8000-00000000cafe';
+
 async function call(who: string | undefined, path: string, body?: object) {
-  const req = new Request(`https://x.example/gmail${path}`, { method: 'POST', headers: who ? { 'x-user': who } : {}, ...(body && { body: JSON.stringify(body) }) });
+  const header = who === GUEST ? 'x-guest' : 'x-user';
+  const req = new Request(`https://x.example/gmail${path}`, { method: 'POST', headers: who ? { [header]: who } : {}, ...(body && { body: JSON.stringify(body) }) });
   const res = await handle(req, env);
   return { status: res.status, body: await res.json() as any };
 }
@@ -32,6 +36,7 @@ beforeEach(async () => {
   fake = new FakeGoogle();
   env = {
     db, seal: await seal(Buffer.alloc(32, 7).toString('base64')), appUrl: 'sumbeam://gmail', user: async (req) => req.headers.get('x-user') ?? undefined,
+    guest: async (req) => req.headers.get('x-guest') ?? undefined,
     google: google({ clientId: 'id', clientSecret: 'secret', redirectUri: 'https://x.example/gmail/callback', fetch: fake.fetch }),
   };
 });
@@ -80,4 +85,23 @@ test('passes are limited to 20 an hour, and the count starts again after an hour
   assert.deepEqual(await call(ANN, '/pass', { refreshToken: 'refresh-1' }), { status: 429, body: { error: 'try_again' } });
   await db.query("update public.device_gmail_keys set counted_from = now() - interval '61 minutes'");
   assert.equal((await call(ANN, '/pass', { refreshToken: 'refresh-1' })).status, 200);
+});
+
+test('a guest may connect Gmail for the device and swap the key, and nothing else', async () => {
+  await db.query('insert into auth.users (id, is_anonymous) values ($1, true)', [GUEST]);
+  assert.equal((await connect(GUEST)).status, 200);
+  assert.equal((await call(GUEST, '/pass', { refreshToken: 'refresh-1' })).status, 200);
+  await nothingKept();
+  for (const path of ['/sync', '/rebuild', '/download', '/disconnect', '/read-again']) assert.equal((await call(GUEST, path)).status, 401, path);
+  // Our server never keeps a guest's token to read their email.
+  const state = new URL((await call(GUEST, '/start')).body.url).searchParams.get('state');
+  assert.equal((await call(GUEST, '/finish', { code: 'good-code', state })).status, 401);
+});
+
+test('a guest who adds an account brings their Gmail token, which then works only for that account', async () => {
+  await db.query('insert into auth.users (id, is_anonymous) values ($1, true)', [GUEST]);
+  await connect(GUEST);
+  assert.equal((await call(ANN, '/pass', { refreshToken: 'refresh-1' })).status, 200);
+  assert.deepEqual(await call(GUEST, '/pass', { refreshToken: 'refresh-1' }), { status: 409, body: { error: 'reconnect' } });
+  assert.deepEqual(await call(BEN, '/pass', { refreshToken: 'refresh-1' }), { status: 409, body: { error: 'reconnect' } });
 });

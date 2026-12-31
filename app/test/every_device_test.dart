@@ -190,13 +190,15 @@ void main() {
           await openApp(tester, size: size);
           if (size != whole) tester.view.padding = FakeViewPadding.zero;
           await tester.pumpAndSettle();
-          for (final tab in ['Activity', 'Accounts', RegExp('^Inbox'), 'Home']) {
+          for (final tab in ['Activity', 'Accounts', 'Home']) {
             final place = find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith(tab));
             await tester.tap(place.hitTestable().last);
             await tester.pumpAndSettle();
-            await _fits(tester, '$tab');
+            await _fits(tester, tab);
           }
-          await tap(tester, RegExp('^Inbox'));
+          await _tapAndLook(tester, RegExp('^Settings'));
+          await backToTabs(tester);
+          await _tapAndLook(tester, RegExp('^Inbox'));
           await _tapAndLook(tester, RegExp('^Where did it go'));
           await _tapAndLook(tester, 'Before and after');
           await tester.pumpWidget(const SizedBox());
@@ -441,6 +443,24 @@ void main() {
         await _closeKeyboard(tester);
       });
 
+      testWidgets('$name${isSideways ? ', sideways' : ''}, starting without an account and adding one', (tester) async {
+        await openSetup(tester, size: whole);
+        await _fits(tester, 'Welcome');
+        await _tapAndLook(tester, 'Start without an account');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(
+          tester,
+          size: whole,
+          server: MadeUpServer(speed: Duration.zero)..isGuest = true,
+        );
+        await _tapAndLook(tester, RegExp(r'^Settings( and your account)?($|, )'));
+        await _tapAndLook(tester, RegExp('^Add an account to sync'));
+        await _fits(tester, 'Add an account');
+        await _tapAndLook(tester, 'Continue with email');
+        await _typeWithKeyboard(tester, 'new@example.com');
+        await _closeKeyboard(tester);
+      });
+
       testWidgets('$name${isSideways ? ', sideways' : ''}, the lock with Face ID', (tester) async {
         await openApp(tester, size: whole, lock: await lockedWithFace());
         for (final link in ['Use Face ID', 'Forgot it? Sign out']) {
@@ -484,6 +504,7 @@ void main() {
         await openApp(tester, size: whole);
         await openAddDevice(tester);
         await _fits(tester, 'Add a device');
+        expect(find.textContaining('open “Add a device” and scan', findRichText: true), findsOneWidget);
         final request = readAddLink(Uri.parse((await NewDevice.start()).link(Uri.base, 'phone')).fragment)!;
         final here = tester.element(find.byType(Navigator).last);
         markAddingDevice(LockScope.of(here).kept);

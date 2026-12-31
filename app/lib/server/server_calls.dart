@@ -16,6 +16,9 @@ class ServerCalls {
 
   static const _longKeyName = 'sign-in';
 
+  /// A guest's own label for their data, made on this device (P3). Gone once they add an account.
+  static const guestName = 'guest';
+
   /// Such as https://something.supabase.co
   final String address;
 
@@ -31,6 +34,9 @@ class ServerCalls {
   Future<void>? _renewing;
 
   bool get isSignedIn => _kept.read(_longKeyName) != null;
+
+  /// Set for someone who started without an account. They may still have an anonymous sign-in, made only for Gmail.
+  String? get guest => _kept.read(guestName);
 
   /// The small things this phone keeps, such as the data key.
   KeptOnPhone get kept => _kept;

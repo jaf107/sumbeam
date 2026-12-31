@@ -44,6 +44,7 @@ import '../money/trips.dart';
 import 'about.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
+import 'guest_card.dart';
 import 'question_page.dart';
 import 'quiet_page.dart';
 import 'todo_card.dart';
@@ -114,6 +115,7 @@ class _InboxScreenState extends State<InboxScreen> {
       for (final one in money.worthToCheck) _Card(const About(), _worthCard(context, one)),
       if (money.tripToAsk case final trip?) _Card(const About(), _tripCard(context, trip)),
       if (money.cashToCount case final cash?) _Card(About(accounts: {cash.name}), _cashCard(context, cash)),
+      if (guestCard(context, money, onAnswered: () => setState(() {})) case final card?) _Card(const About(), card),
     ];
     final found = [...cards.where((card) => card.about.fits(_filter, money.today))];
     final count = money.waitingInInbox;

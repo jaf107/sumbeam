@@ -41,6 +41,7 @@ import 'shared/open_page.dart';
 import 'shared/page_frame.dart';
 import 'shared/room.dart';
 import 'shared/side_menu.dart';
+import 'shared/swipe_back.dart';
 import 'shared/split_page.dart';
 
 /// The whole app: holds the money, picks light or dark, then shows the setup or the tabs.
@@ -95,7 +96,8 @@ class _SumbeamAppState extends State<SumbeamApp> {
   late AddRequest? _addRequest = widget.addRequest;
 
   /// Signed in on this phone before, so the money only has to be loaded.
-  late bool _isOpening = widget.data == null && widget.server.isSignedIn && !widget.server.isBackFromSignIn;
+  late bool _isOpening =
+      widget.data == null && (widget.server.isSignedIn || widget.server.isGuest) && !widget.server.isBackFromSignIn;
   late var _start = (step: widget.server.isBackFromSignIn ? _setup.signInPage : SetupStep.welcome, isBack: false);
   String? _signedOutBecause;
   DateTime? _leftAt;
@@ -204,6 +206,11 @@ class _SumbeamAppState extends State<SumbeamApp> {
     title: 'Sumbeam',
     debugShowCheckedModeBanner: false,
     navigatorKey: _pages,
+    theme: ThemeData(
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {...const PageTransitionsTheme().builders, TargetPlatform.iOS: const SwipeBackAnywhere()},
+      ),
+    ),
     // The builder sits above every page, so all of them get the same look and the same money.
     builder: (context, page) {
       final phoneIsDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
@@ -294,6 +301,7 @@ class _Tabs extends StatefulWidget {
 
 class _TabsState extends State<_Tabs> {
   final _pages = GlobalKey<NavigatorState>();
+  final _notATab = NotATabWatch();
   AppTab _tab = AppTab.home;
   Room _room = Room.phone;
 
@@ -340,7 +348,7 @@ class _TabsState extends State<_Tabs> {
     setState(() => _tab = shown);
     // The new tab replaces every page that is open.
     _pages.currentState!.pushAndRemoveUntil(_pageFor(shown, activity), (_) => false);
-    if (!isInMenu) openPage(_pages.currentContext!, _screenFor(tab, activity));
+    if (!isInMenu) openPage(_pages.currentContext!, _screenFor(tab, activity), settings: notATab);
   }
 
   /// Tabs switch at once. Only pages opened from them slide in.
@@ -353,7 +361,11 @@ class _TabsState extends State<_Tabs> {
           child: switch (tab) {
             AppTab.home || AppTab.months => screen,
             AppTab.inbox => SplitPage(list: screen, first: InboxScreen.firstOf),
-            AppTab.settings => SplitPage(list: screen, first: (_) => const AccountSettingsPage()),
+            AppTab.settings => SplitPage(
+              list: screen,
+              // A guest has no account to show.
+              first: (_) => ServerScope.of(context).isGuest ? null : const AccountSettingsPage(),
+            ),
             AppTab.activity => SplitPage(list: screen, first: (money) => ActivityScreen.firstOf(money, activity)),
             AppTab.accounts => SplitPage(list: screen, first: AccountsScreen.firstOf),
           },
@@ -374,13 +386,23 @@ class _TabsState extends State<_Tabs> {
   void _add() => openFullPage(context, const AddEntry());
 
   @override
+  void dispose() {
+    _notATab.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) =>
       TabScope(goTo: _goTo, child: Room.of(context).isWide ? _wide(context) : _phone(context));
 
   // Android's back button closes the page above the tab before it leaves the app.
   Widget get _navigator => NavigatorPopHandler(
     onPopWithResult: (_) => _pages.currentState!.maybePop(),
-    child: Navigator(key: _pages, onGenerateRoute: (_) => _pageFor(AppTab.home, const ActivityChoice())),
+    child: Navigator(
+      key: _pages,
+      observers: [_notATab],
+      onGenerateRoute: (_) => _pageFor(AppTab.home, const ActivityChoice()),
+    ),
   );
 
   Widget _wide(BuildContext context) => Stack(
@@ -420,7 +442,7 @@ class _TabsState extends State<_Tabs> {
                 spacing: 12,
                 children: [
                   const NoticeBar(),
-                  BottomBar(current: _tab, onTab: _goTo, onAdd: _add),
+                  _notATab.fade(BottomBar(current: _tab, onTab: _goTo, onAdd: _add)),
                 ],
               ),
             ),

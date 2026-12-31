@@ -246,6 +246,7 @@ const columns = <String, Map<String, String?>>{
     'answered_at': null,
     'created_at': 'now',
   },
+  'rates': {'day': null, 'currency': null, 'taka': null, 'source': null},
   'readings': {'message_id': null, 'user_id': null, 'result': null, 'reader_version': null, 'pieces': null},
   'settings': {
     'user_id': 'person',
@@ -357,6 +358,9 @@ const onlyOnce = <String, List<List<String>>>{
   'questions': [
     ['id'],
     ['user_id', 'key'],
+  ],
+  'rates': [
+    ['day', 'currency'],
   ],
   'readings': [
     ['message_id'],

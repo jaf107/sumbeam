@@ -55,7 +55,7 @@ Future<void> _add(BuildContext context, AddRequest request) async {
   }
 }
 
-/// "Add a device": how the person adds one, in three steps.
+/// "Add a device" on the web: three steps that point to the app, which scans the QR code (P16).
 class AddDevicePage extends StatelessWidget {
   const AddDevicePage({super.key, required this.onBack});
 
@@ -68,10 +68,13 @@ class AddDevicePage extends StatelessWidget {
     children: [
       for (final (number, step) in [
         (1, 'Sign in on the new device'),
-        (2, 'Scan its QR code with this phone’s camera'),
+        // A phone's camera would open the link in a browser tab that can't see the home-screen web app, so the app
+        // scans it instead.
+        (2, 'In the Sumbeam phone or Mac app, open “Add a device” and scan its QR code'),
         (3, 'Say yes if the codes match'),
       ])
         _Step(number, step),
+      Paragraph('No app? Choose “No other device?” on the new device', color: Look.of(context).quietInk),
     ],
   );
 }
@@ -95,7 +98,7 @@ class _Step extends StatelessWidget {
           decoration: BoxDecoration(color: look.tint, shape: BoxShape.circle),
           child: Words('$number', heavy: true),
         ),
-        Expanded(child: Words(words)),
+        Expanded(child: Paragraph(words)),
       ],
     );
   }

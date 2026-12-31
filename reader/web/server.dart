@@ -62,7 +62,7 @@ String _sms(String wholeText, String receivedAt) {
 List<Map<String, Object?>> _rows(Object? json) => (json! as List<Object?>).cast();
 Set<String> _texts(Object? json) => {...?(json as List<Object?>?)?.cast<String>()};
 
-/// Everything the ledger needs, in one JSON text: `messages`, `accounts`, `banks`, `answeredAccounts`, `answeredParts`, `shops`.
+/// Everything the ledger needs, in one JSON text: `messages`, `accounts`, `banks`, `answeredAccounts`, `answeredParts`, `shops`, `rates`.
 String _ledger(String input) {
   final json = jsonDecode(input) as Map<String, Object?>;
   return jsonEncode(
@@ -73,6 +73,7 @@ String _ledger(String input) {
       answeredAccounts: _texts(json['answeredAccounts']),
       answeredParts: _texts(json['answeredParts']),
       shops: (json['shops'] as Map<String, Object?>? ?? {}).cast(),
+      rates: dayRates(_rows(json['rates'] ?? const [])),
     ),
   );
 }

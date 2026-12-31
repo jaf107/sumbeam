@@ -3,12 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../inbox/inbox_screen.dart';
 import '../look/icons.dart';
 import '../money/money_store.dart';
+import '../server/server_scope.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/room.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
 import 'account_page.dart';
+import 'add_account_page.dart';
 import 'appearance_page.dart';
 import 'email_and_sms_page.dart';
 import 'notices_page.dart';
@@ -26,19 +28,31 @@ class SettingsScreen extends StatelessWidget {
     final money = MoneyScope.of(context).now;
     final settings = money.settings;
     final waiting = money.waitingInInbox;
+    // A guest has no account: the row offers one, and leaving means deleting.
+    final isGuest = ServerScope.of(context).isGuest;
     return DetailPage(
       title: 'Settings',
       children: [
         ListCard(
           children: [
-            _row(
-              context,
-              AppIcon.person,
-              'Account',
-              settings.signIns[SignIn.email] ?? 'Sign-in and phones',
-              const AccountSettingsPage(),
-              hasLine: false,
-            ),
+            if (isGuest)
+              ListRow(
+                icon: AppIcon.person,
+                name: 'Add an account to sync',
+                detail: 'If this ${RoomScope.deviceName(context)} is lost, so are your entries',
+                hasLine: false,
+                hasArrow: true,
+                onTap: () => openAddAccount(context),
+              )
+            else
+              _row(
+                context,
+                AppIcon.person,
+                'Account',
+                settings.signIns[SignIn.email] ?? 'Sign-in and phones',
+                const AccountSettingsPage(),
+                hasLine: false,
+              ),
             // On a wide screen the menu has it.
             if (!Room.of(context).isWide)
               _row(
@@ -71,11 +85,11 @@ class SettingsScreen extends StatelessWidget {
         ListCard(
           children: [
             ListRow(
-              icon: AppIcon.back,
-              name: 'Sign out',
+              icon: isGuest ? AppIcon.trash : AppIcon.back,
+              name: isGuest ? 'Delete everything' : 'Sign out',
               hasLine: false,
               isDestructive: true,
-              onTap: () => askToSignOut(context),
+              onTap: () => isGuest ? askToDeleteEverything(context) : askToSignOut(context),
             ),
           ],
         ),

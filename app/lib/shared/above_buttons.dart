@@ -38,8 +38,9 @@ class AboveButtons extends StatelessWidget {
       ],
     );
     if (isWindow) return both;
-    // The keys and the button under them are 292 high. Other buttons grow with the size of the text.
-    final least = hasNumberKeys ? 400.0 : 260 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6).toDouble();
+    // The keys and the button under them are 292 high. Other buttons grow with the size of the text. Two buttons and a
+    // link, as on the first page, leave a little room for the words.
+    final least = hasNumberKeys ? 400.0 : 300 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6).toDouble();
     return LayoutBuilder(
       builder: (_, place) => SingleChildScrollView(
         child: SizedBox(height: max(place.maxHeight, least), child: both),
