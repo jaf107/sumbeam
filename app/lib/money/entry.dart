@@ -58,6 +58,25 @@ class Foreign {
   }
 }
 
+/// One part of a split entry, other than the part with the entry's own category (T13).
+class Part {
+  const Part(this.category, this.amount, {this.goesWith});
+
+  final String category;
+
+  /// In poisha, above zero.
+  final int amount;
+
+  /// The id of another entry this part belongs with. It changes no totals.
+  final String? goesWith;
+
+  Part copyWith({String? category, int? amount, Object? goesWith = _same}) => Part(
+    category ?? this.category,
+    amount ?? this.amount,
+    goesWith: identical(goesWith, _same) ? this.goesWith : goesWith as String?,
+  );
+}
+
 /// One real payment, however many messages told us about it.
 class Entry {
   const Entry({
@@ -80,6 +99,8 @@ class Entry {
     this.foreign,
     this.isRough = false,
     this.loan,
+    this.parts = const [],
+    this.wholeOfSplit,
   }) : wholeAmount = amount;
 
   final String id;
@@ -128,6 +149,54 @@ class Entry {
 
   /// Null for almost every entry.
   final Loan? loan;
+
+  /// The other parts when the person split it (T13). [category] holds what they leave of [amount].
+  final List<Part> parts;
+
+  bool get isSplit => parts.isNotEmpty;
+
+  /// Set only on one part of a split shown alone, in a list of one category: the whole entry's amount.
+  final int? wholeOfSplit;
+
+  /// What [category] keeps of [amount]. Zero or less means the other parts are too much, so the Inbox asks.
+  int get rest => amount - parts.fold(0, (sum, p) => sum + p.amount);
+
+  bool get partsTooMuch => isSplit && rest <= 0;
+
+  /// What counts in each category. Until the Inbox question about parts that are too much is answered, all of it
+  /// counts in [category].
+  List<(String, int)> get shares => !isSplit || partsTooMuch
+      ? [(category, amount)]
+      : [(category, rest), for (final p in parts) (p.category, p.amount)];
+
+  /// What counts in [name], or zero.
+  int shareIn(String name) => shares.where((s) => s.$1 == name).fold(0, (sum, s) => sum + s.$2);
+
+  /// One entry for each part, each with its own category and amount, for totals and lists by category.
+  List<Entry> get byShare => !isSplit || partsTooMuch
+      ? [this]
+      : [
+          for (final (name, share) in shares)
+            Entry(
+              id: id,
+              kind: kind,
+              day: day,
+              name: this.name,
+              category: name,
+              amount: share,
+              account: account,
+              note: note,
+              source: source,
+              messages: messages,
+              labels: labels,
+              foreign: foreign,
+              isRough: isRough,
+              wholeOfSplit: amount,
+            ),
+        ];
+
+  /// "Family" or "Family, Travel".
+  String get categories => [category, for (final p in parts) p.category].join(', ');
 
   /// The loan itself, not its return: money out that was lent, or money in that was borrowed.
   bool get isLoan => switch (loan) {
@@ -211,6 +280,7 @@ class Entry {
     Interest? interest,
     List<String>? labels,
     Object? loan = _same,
+    List<Part>? parts,
   }) => Entry(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -232,10 +302,14 @@ class Entry {
     // An amount the person typed is exact.
     isRough: isRough && (amount == null || amount == wholeAmount),
     loan: identical(loan, _same) ? this.loan : loan as Loan?,
+    // Only spending that is not a loan can be split, so becoming anything else makes it one again.
+    parts: (kind ?? this.kind) != EntryKind.spent || !identical(loan, _same) && loan != null
+        ? const []
+        : (parts ?? this.parts).where((p) => p.category != (category ?? this.category)).toList(),
   );
 }
 
-/// Says that [Entry.copyWith] keeps the loan as it is, because null takes it off.
+/// Says that a `copyWith` keeps a value as it is, because null takes it off.
 const _same = Object();
 
 /// Newest day first. Within a day, the entry added last comes first.

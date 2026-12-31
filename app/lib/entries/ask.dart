@@ -19,6 +19,7 @@ void askCategory(
   String? text,
   String? chosen,
   Tone tone = Tone.nothing,
+  Set<String> except = const {},
   required ValueChanged<String> onChoose,
 }) {
   final money = MoneyScope.read(context).now;
@@ -28,7 +29,7 @@ void askCategory(
     text: text,
     tone: tone,
     choices: [
-      for (final category in money.categories)
+      for (final category in money.categories.where((c) => !except.contains(c)))
         SheetChoice(
           name: category,
           icon: money.iconOf(category),

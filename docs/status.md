@@ -27,6 +27,8 @@ Last checked on 31 December 2026. Work in progress is in the [open pull requests
 
 ## Decided, not finished
 
+- Splitting an entry (T13, `app/lib/entries/parts_page.dart`, `app/lib/money/split.dart`). Built on 1 January 2027 from the approved drawing, tested only with invented data. Each part is a row of `entry_categories`; `is_rest` marks the entry's own category and `linked_entry_id` the entry a part goes with. Before it works for real, the moderator runs `supabase/migrations/20270101120000_split_entries.sql` on live. Different from the drawing: closing the category picker after "Next" goes back to the entry or split page, not to the amount. Not done yet: a part with Work (T12) or a label of its own; a link to spending more than 30 days away; Home's "smaller ones" tile counts a split entry under its first category; the Inbox question only appears after the next load, so a split that becomes too much while the app is open shows the needs-you dot on the entry first.
+
 - The day's exchange rate (C34). Built on 31 December 2026 with invented data: the `rates` table, the daily job (`server/rates.ts`, `supabase/functions/rates`), the reader's order (`rateAt` in `reader/lib/src/match.dart`) and the device's daily read (`app/lib/local/device_calls.dart`). Live since 31 December 2026: both migrations ran, the `rates` function is online, and the first run saved the 28 currencies for 30 December (`docs/live-system.md`). Rates from before the job's first day are not fetched.
 
 - Groundwork for other countries (D7, decided 30 December 2026). The home currency, the 2 decimals, the time zone and the lists of banks are still fixed to Bangladesh in many places; `docs/product/next-plans.md` lists them. New code must not add more.

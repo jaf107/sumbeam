@@ -18,6 +18,9 @@ extension EntryText on Entry {
     'fee': fee?.name,
     'labels': labels,
     'loan': loan?.name,
+    'parts': [
+      for (final p in parts) {'category': p.category, 'amount': p.amount, 'goesWith': p.goesWith},
+    ],
   };
 
   static Entry fromKept(Map<String, Object?> kept) => Entry(
@@ -36,5 +39,9 @@ extension EntryText on Entry {
     fee: Fee.values.asNameMap()[kept['fee']],
     labels: [...?(kept['labels'] as List?)?.cast<String>()],
     loan: Loan.values.asNameMap()[kept['loan']],
+    parts: [
+      for (final p in [...?(kept['parts'] as List?)?.cast<Map<String, Object?>>()])
+        Part(p['category']! as String, p['amount']! as int, goesWith: p['goesWith'] as String?),
+    ],
   );
 }

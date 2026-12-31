@@ -4,6 +4,7 @@ import '../accounts/card_limit_page.dart';
 import '../accounts/correct_amount.dart';
 import '../coming_up/arrived.dart';
 import '../entries/ask.dart';
+import '../entries/parts_page.dart';
 import '../look/look.dart';
 import '../look/words.dart';
 import '../money/changes.dart';
@@ -104,6 +105,9 @@ void giveAnswer(BuildContext context, Question question, Answer answer, {VoidCal
     case Needs.limit:
       save(answer);
       openFullPage(context, CardLimitPage(answer.account!.name));
+    case Needs.parts:
+      save(answer);
+      openPage(context, PartsPage(answer.change!.entryId));
     default:
       _complete(context, answer, (fill) => save(fill(answer), fill));
   }

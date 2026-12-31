@@ -7,8 +7,16 @@ class ReadEntries {
     for (final row in _tables['categories']) {
       _categories[row.text('id')] = row.text('name');
     }
+    // The rest part holds the entry's own category; the others are the parts of a split (T13).
     for (final row in _tables['entry_categories']) {
-      _categoryOf[row.text('entry_id')] ??= _categories[row['category_id']];
+      final (id, name) = (row.text('entry_id'), _categories[row['category_id']]);
+      if (name == null) continue;
+      if (row['is_rest'] != false) {
+        _categoryOf[id] ??= name;
+      } else {
+        final link = row.textOrNull('linked_entry_id');
+        _partsOf.putIfAbsent(id, () => []).add(Part(name, row.amount('amount_minor')!, goesWith: link));
+      }
     }
     for (final row in _tables['shops']) {
       if (_categories[row['category_id']] case final category?) _shops[row.text('name')] = category;
@@ -36,6 +44,7 @@ class ReadEntries {
   };
   final _categories = <String, String>{};
   final _categoryOf = <String, String?>{};
+  final _partsOf = <String, List<Part>>{};
   final _shops = <String, String>{};
   final _channels = <String, Set<String>>{};
   final _messages = <String, List<String>>{};
@@ -99,6 +108,7 @@ class ReadEntries {
         _ => null,
       },
       loan: Loan.values.asNameMap()[label],
+      parts: kind == EntryKind.spent && label != 'lent' && label != 'borrowed' ? _partsOf[id] ?? const [] : const [],
     );
   }
 

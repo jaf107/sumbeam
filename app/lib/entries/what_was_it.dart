@@ -36,7 +36,11 @@ class WhatWasIt extends StatelessWidget {
     final isBill = isMoved && (money.accountCalled(entry.toAccount ?? '')?.isCard ?? false);
     void save(Entry changed, String notice) {
       final store = MoneyScope.read(context);
-      store.change(store.now.withChanged(entry, changed), notice: notice);
+      // Only spending can be split, so the parts go (T13).
+      store.change(
+        store.now.withChanged(entry, changed),
+        notice: entry.isSplit && !changed.isSplit ? 'Split removed' : notice,
+      );
     }
 
     // A move becomes spending again with a category to pick later, as before.

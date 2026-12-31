@@ -8,6 +8,7 @@ import '../money/entry.dart';
 import '../money/loans.dart';
 import '../money/question.dart';
 import '../money/setup_left.dart';
+import '../money/split.dart';
 import '../money/taka.dart';
 import 'ask_about_gap.dart';
 import 'limit_gap_question.dart';
@@ -79,6 +80,7 @@ class ReadQuestions {
     return [
       ...asked,
       ...paybacks,
+      ...partsQuestions(_entries),
       ..._unknownShops({...wasHeld, ...heldBy(paybacks)}),
       ..._limitGaps,
     ];

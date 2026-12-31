@@ -66,7 +66,7 @@ class DayCard extends StatelessWidget {
     final what =
         money.kindNote(entry) ??
         switch (entry.kind) {
-          EntryKind.spent => entry.category,
+          EntryKind.spent => entry.categories,
           EntryKind.income => 'Income',
           EntryKind.moved => 'Moved, not spent',
         };

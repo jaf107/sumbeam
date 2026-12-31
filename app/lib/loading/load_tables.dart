@@ -7,7 +7,7 @@ const _tables = {
   'account_amounts': 'select=*&order=account_id',
   'shown_entries': 'select=*&deleted_at=is.null&order=created_at,id',
   'entry_messages': 'select=entry_id,message_id,tails,messages(channel,received_at)&order=entry_id,message_id',
-  'entry_categories': 'select=entry_id,category_id,amount_minor&order=entry_id,category_id',
+  'entry_categories': 'select=entry_id,category_id,amount_minor,is_rest,linked_entry_id&order=entry_id,category_id',
   'categories': 'select=id,name,hidden&order=position,name',
   'shops': 'select=name,category_id&order=name',
   'investments': 'select=*&untracked_at=is.null&order=created_at,id',
