@@ -50,7 +50,6 @@ void main() {
                 .take(int.parse(query['limit']!))
                 .toList(),
           '/auth/v1/user' => user,
-          '/auth/v1/signup' => {'access_token': 'anon', 'refresh_token': 'anon-long', 'expires_in': 3600},
           '/functions/v1/gmail/finish' => {'email': 'someone@example.com', 'refreshToken': 'long-google-key'},
           '/functions/v1/gmail/start' => {'url': 'https://accounts.google.com/o'},
           '/functions/v1/gmail/download' => {
@@ -120,31 +119,25 @@ void main() {
     expect(await device().get('/rest/v1/rates?select=day'), hasLength(1001));
   });
 
-  test(
-    'a guest keeps everything here, signs in anonymously only for Gmail, and keeps it all with an account',
-    () async {
-      final kept = KeptWhileOpen()..write(ServerCalls.guestName, 'guest-label');
-      var calls = device(keeps: kept, signedIn: false);
-      final message = (await calls.post('/functions/v1/sms/paste', {'text': _sms}) as Map)['message'];
-      expect(asked, ['GET /rest/v1/rates']); // nothing about the guest, and no sign-in
-      user = {'id': '00000000-0000-4000-8000-0000000000ee', 'is_anonymous': true};
-      await calls.post('/functions/v1/gmail/start', {});
-      expect(asked.sublist(1, 3), ['POST /auth/v1/signup', 'POST /functions/v1/gmail/start']);
-      expect(await device(keeps: kept, signedIn: false).get('/rest/v1/messages?select=id'), [
-        {'id': message},
-      ]);
-      // The guest adds an account. The message stays, with the id any device of the account makes for it.
-      user = {'id': '00000000-0000-4000-8000-000000000001'};
-      calls = device(keeps: kept);
-      final moved = await calls.get('/rest/v1/messages?select=id,user_id') as List;
-      expect(moved, hasLength(1));
-      expect(moved.single, isNot(containsValue(message)));
-      expect(kept.read(ServerCalls.guestName), isNull);
-      expect(await device(keeps: kept).get('/rest/v1/messages?select=id'), [
-        {'id': (moved.single as Map)['id']},
-      ]);
-    },
-  );
+  test('a guest keeps everything here with no sign-in, and keeps it all with an account', () async {
+    final kept = KeptWhileOpen()..write(ServerCalls.guestName, 'guest-label');
+    var calls = device(keeps: kept, signedIn: false);
+    final message = (await calls.post('/functions/v1/sms/paste', {'text': _sms}) as Map)['message'];
+    expect(asked, ['GET /rest/v1/rates']); // nothing about the guest, and no sign-in
+    expect(await device(keeps: kept, signedIn: false).get('/rest/v1/messages?select=id'), [
+      {'id': message},
+    ]);
+    // The guest adds an account. The message stays, with the id any device of the account makes for it.
+    user = {'id': '00000000-0000-4000-8000-000000000001'};
+    calls = device(keeps: kept);
+    final moved = await calls.get('/rest/v1/messages?select=id,user_id') as List;
+    expect(moved, hasLength(1));
+    expect(moved.single, isNot(containsValue(message)));
+    expect(kept.read(ServerCalls.guestName), isNull);
+    expect(await device(keeps: kept).get('/rest/v1/messages?select=id'), [
+      {'id': (moved.single as Map)['id']},
+    ]);
+  });
 
   test('a save made of Change objects, as the app sends it, is saved like the server would', () async {
     const row = {'id': '00000000-0000-4000-8000-0000000000a2', 'name': 'Cash', 'type': 'cash'};

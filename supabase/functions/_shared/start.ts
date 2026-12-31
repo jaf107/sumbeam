@@ -29,16 +29,10 @@ async function who(req: Request): Promise<{ id: string; is_anonymous?: boolean }
   throw new Error('Supabase could not say who this is.');
 }
 
-/** The id of someone with an account. A guest's anonymous sign-in is refused, as if signed out. */
+/** The id of someone with an account. An anonymous sign-in is refused, as if signed out. */
 export const user = async (req: Request) => {
   const found = await who(req);
   return found && !found.is_anonymous ? found.id : undefined;
-};
-
-/** The id of a guest's anonymous sign-in, which may only swap a Google key (`server/routes.ts`). */
-export const guest = async (req: Request) => {
-  const found = await who(req);
-  return found?.is_anonymous ? found.id : undefined;
 };
 
 /** Addresses of our own web app, with a comma between them. No other site may ask from a browser. */

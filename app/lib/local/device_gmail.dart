@@ -9,21 +9,28 @@ import '../server/server_calls.dart';
 import 'device_calls.dart';
 import 'device_tables.dart';
 import 'gmail_reader.dart';
+import 'google_keys.dart';
 import 'rebuild_on_device.dart';
 import 'statements.dart';
 
 const _dhaka = Duration(hours: 6);
 const _keepText = Duration(days: 90); // as in the clean-up
 
-/// Gmail on this device, answering what `server/routes.ts` answers. The device keeps Google's long key, and the server
-/// only swaps it for a short one (`/pass`), so the server never sees an email.
+/// Gmail on this device, answering what `server/routes.ts` answers. The device keeps Google's long key. The apps get and
+/// renew it straight from Google ([GoogleKeys]); the web asks the server to swap it (`/pass`). No server sees an email.
 class DeviceGmail {
-  DeviceGmail(this._tables, this._state, this._calls, this._http);
+  DeviceGmail(this._tables, this._state, this._calls, this._http, this._google);
 
   final DeviceTables _tables;
   final Row _state;
   final DeviceCalls _calls;
   final http.Client _http;
+
+  /// Null on the web, which asks our server.
+  final GoogleKeys? _google;
+
+  /// Marks a key the apps got from Google themselves. A key without it came through our server's Google client.
+  static const _appKey = 'ios';
 
   /// Null when Gmail isn't connected.
   Row? get _gmail => _state['gmail'] as Row?;
@@ -31,9 +38,14 @@ class DeviceGmail {
   Future<Object?> answer(String path, Row asked) async {
     switch (path) {
       case 'POST /start':
-        // Google's page is opened by the server's address. The start is needed again when the person comes back.
+        // The start is needed again when the person comes back.
         _state['asked'] = {'choice': asked['choice'], 'day': asked['day']};
-        return _calls.askServer('/functions/v1/gmail/start', asked);
+        final google = _google;
+        if (google == null) return _calls.askServer('/functions/v1/gmail/start', asked);
+        final started = await google.start();
+        // Kept in the locked copy until Google's answer comes back.
+        (_state['asked']! as Row).addAll({'verifier': started.verifier, 'state': started.state});
+        return {'url': '${started.url}'};
       case 'POST /finish':
         return _finish(asked);
       case 'GET /status':
@@ -83,7 +95,10 @@ class DeviceGmail {
         return {'pdf': statement['pdf'], 'password': await passwordFor(_tables, _calls.kept, statement)};
       case 'POST /disconnect':
         // Kept as "to revoke" until Google says the key is ended, so it never stays usable without anyone knowing.
-        if (_gmail?['refreshToken'] case final String token) _state[toRevoke] = token;
+        // In the apps, a key from our server's Google client is never ended: that could end the server's reading too.
+        if (_gmail?['refreshToken'] case final String token when _google == null || _gmail?['client'] == _appKey) {
+          _state[toRevoke] = token;
+        }
         _state.remove('gmail');
         await revokeWaiting(_state, _http);
         return {'ok': true};
@@ -94,7 +109,8 @@ class DeviceGmail {
   Row _connected() => _gmail ?? (throw const ServerSaidNo(404, 'not_connected'));
 
   Future<Object?> _finish(Row asked) async {
-    final got = await _calls.askServer('/functions/v1/gmail/finish', {...asked, 'keep': 'device'});
+    final got =
+        await _fromGoogle(asked) ?? await _calls.askServer('/functions/v1/gmail/finish', {...asked, 'keep': 'device'});
     if (got case {'email': final String email, 'refreshToken': final String token}) {
       final was = _gmail;
       final start = _readStart(_state.remove('asked') as Row? ?? const {}) ?? _readStart({'choice': 'quarter'})!;
@@ -107,10 +123,27 @@ class DeviceGmail {
         'syncedTo': same ? was!['syncedTo'] : null,
         'coveredFrom': same ? was!['coveredFrom'] : null,
         'unfinished': true,
+        if (_google != null) 'client': _appKey,
       };
       return {'ok': true};
     }
     throw ServerProblem.noInternet;
+  }
+
+  /// In the apps: swaps Google's answer for the key right at Google. Null on the web.
+  Future<Row?> _fromGoogle(Row asked) async {
+    final google = _google;
+    if (google == null) return null;
+    final started = _state['asked'] as Row?;
+    final verifier = started?['verifier'];
+    // Only the answer to the page this device opened, so a link from someone else can't connect their Gmail here.
+    if (verifier is! String || asked['state'] != started!['state'] || asked['code'] is! String) {
+      throw const ServerSaidNo(400, 'expired');
+    }
+    final got = await google.finish(asked['code']! as String, verifier);
+    _access = got.access;
+    _accessEnds = got.ends.subtract(const Duration(minutes: 1));
+    return {'email': got.email, 'refreshToken': got.refreshToken};
   }
 
   String? _access;
@@ -118,6 +151,14 @@ class DeviceGmail {
 
   Future<String> _accessToken() async {
     if (_access case final access? when DateTime.now().isBefore(_accessEnds)) return access;
+    if (_google case final google?) {
+      final g = _connected();
+      // A key from our server's Google client can't be renewed by the apps' client.
+      if (g['client'] != _appKey) throw GmailReconnect();
+      final got = await google.renew(g['refreshToken']! as String);
+      _accessEnds = got.ends.subtract(const Duration(minutes: 1));
+      return _access = got.access;
+    }
     try {
       final got = await _calls.askServer('/functions/v1/gmail/pass', {'refreshToken': _connected()['refreshToken']});
       if (got case {'access': final String access, 'expiresAt': final String ends}) {
