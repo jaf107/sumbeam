@@ -1,4 +1,4 @@
-import type { Db } from './db.ts';
+import { hasMoved, type Db } from './db.ts';
 import { download } from './download.ts';
 import { GoogleProblem, ReconnectNeeded, SCOPE, type Google } from './google.ts';
 import { rebuild } from './ledger.ts';
@@ -22,6 +22,9 @@ export interface Env {
  * start -> Google -> callback -> app -> finish.
  * The app finishes the connection while signed in, so a link sent by someone else can't attach your Gmail to their account.
  */
+/** All a person whose data moved to their devices may do: the web app reads Gmail itself, and borrows only our key swap. */
+const MOVED_PATHS = new Set(['POST /start', 'POST /finish', 'POST /pass', 'GET /status', 'POST /disconnect']);
+
 export const handle = (req: Request, env: Env): Promise<Response> => guarded(() => route(req, env));
 
 async function route(req: Request, env: Env): Promise<Response> {
@@ -33,6 +36,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   // Guests never come here: the iPhone and Mac apps get and renew Gmail keys straight from Google.
   const userId = await env.user(req);
   if (!userId) return json({ error: 'sign_in' }, 401);
+  const moved = await hasMoved(env.db, userId);
+  if (moved && !MOVED_PATHS.has(path)) return json({ error: 'moved' }, 410);
 
   switch (path) {
     case 'POST /start': {
@@ -71,7 +76,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json({ start: await startStatus(env.db, userId) });
     }
     case 'POST /finish':
-      return await finish(req, env, userId);
+      return await finish(req, env, userId, moved);
     case 'POST /pass': { // the web keeps the refresh token, and only borrows our client secret to swap it
       const { refreshToken } = await req.json().catch(() => ({})) as { refreshToken?: unknown };
       if (typeof refreshToken !== 'string' || !refreshToken) return json({ error: 'bad_request' }, 400);
@@ -121,9 +126,12 @@ function callback(url: URL, appUrl: string): Response {
   return new Response(null, { status: 302, headers: { location: target.href } });
 }
 
-async function finish(req: Request, env: Env, userId: string): Promise<Response> {
+/** [moved]: the person's data is on their devices, so the token may only go back to the device. */
+async function finish(req: Request, env: Env, userId: string, moved: boolean): Promise<Response> {
   const { code, state, keep } = await req.json().catch(() => ({})) as { code?: unknown; state?: unknown; keep?: unknown };
   if (typeof code !== 'string' || typeof state !== 'string') return json({ error: 'bad_request' }, 400);
+  // Our server never reads a moved person's email: their token goes back to the device.
+  if (moved && keep !== 'device') return json({ error: 'moved' }, 410);
   const [valid] = await env.db.query<{ start_choice: string | null; read_from: Date | string | null }>('delete from public.gmail_states where state = $1 and user_id = $2 and expires_at > now() returning start_choice, read_from', [state, userId]);
   if (!valid) return json({ error: 'expired' }, 400);
 
