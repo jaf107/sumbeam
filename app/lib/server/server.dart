@@ -23,6 +23,9 @@ abstract interface class Server {
   /// Only the iPhone, Mac and Android apps offer it. The web always needs an account.
   bool get mayStartAsGuest;
 
+  /// False in the Android app, which has no Google client for Gmail yet. Then no page offers to connect Gmail.
+  bool get mayConnectGmail;
+
   /// Starts without an account. Signing in later keeps everything on this device.
   Future<void> startAsGuest();
 

@@ -24,25 +24,28 @@ class EmailAndSmsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final money = MoneyScope.of(context).now;
+    final gmail = money.sourceOf(SourceKind.gmail);
     return DetailPage(
       title: 'Email and SMS',
       children: [
-        ListCard(
-          children: [
-            _source(context, money.sourceOf(SourceKind.gmail)),
-            if (money.sourceOf(SourceKind.gmail).isWorking) ...[
-              const CheckNowRow(),
-              const EmailStartRow(),
-              ListRow(
-                icon: AppIcon.search,
-                name: 'Read a period again',
-                detail: 'For emails Sumbeam missed',
-                hasArrow: true,
-                onTap: () => _readAgain(context),
-              ),
+        // The Android app can't connect Gmail yet, but it shows a Gmail connected elsewhere.
+        if (ServerScope.of(context).mayConnectGmail || gmail.state != SourceState.turnedOff)
+          ListCard(
+            children: [
+              _source(context, gmail),
+              if (gmail.isWorking) ...[
+                const CheckNowRow(),
+                const EmailStartRow(),
+                ListRow(
+                  icon: AppIcon.search,
+                  name: 'Read a period again',
+                  detail: 'For emails Sumbeam missed',
+                  hasArrow: true,
+                  onTap: () => _readAgain(context),
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
         ListCard(
           children: [
             _source(context, money.sourceOf(SourceKind.sms)),

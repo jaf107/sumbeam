@@ -146,6 +146,22 @@ void main() {
     expect(button(RegExp('^Check 1 account,')), findsOneWidget, reason: 'only cash is left');
   });
 
+  testWidgets('the Android app sets up without Gmail, since it can\'t connect it yet', (tester) async {
+    await openSetup(
+      tester,
+      device: DeviceKind.android,
+      server: MadeUpServer(speed: Duration.zero)..mayConnectGmail = false,
+    );
+    await _useEmail(tester, 'new@example.com');
+    expect(find.text('Connect your Gmail'), findsNothing);
+    expect(find.text('Add your accounts'), findsOneWidget);
+    await tap(tester, 'Set up Sumbeam');
+    expect(find.text('Add your accounts'), findsOneWidget);
+    expect(button(RegExp('Gmail')), findsNothing);
+    await tap(tester, 'Back');
+    expect(find.text('You’re new here'), findsOneWidget);
+  });
+
   testWidgets('without email, the person adds accounts by hand and Home still works', (tester) async {
     await openSetup(tester);
     await _signUp(tester);

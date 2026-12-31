@@ -14,6 +14,7 @@ import '../server/email_start.dart';
 import '../server/server.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
+import '../setup/this_device.dart';
 import '../why/why_message.dart';
 import 'december.dart';
 
@@ -44,6 +45,10 @@ class MadeUpServer implements Server {
 
   @override
   bool get mayStartAsGuest => !kIsWeb;
+
+  /// Tests set it to false for the Android app.
+  @override
+  bool mayConnectGmail = mayConnectGmailHere;
 
   @override
   Future<void> startAsGuest() async => isGuest = true;

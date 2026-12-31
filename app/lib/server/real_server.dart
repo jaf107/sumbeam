@@ -23,6 +23,7 @@ import '../saving/change.dart';
 import '../saving/money_keeper.dart';
 import '../settings/settings.dart';
 import '../settings/signed_in_phone.dart';
+import '../setup/this_device.dart';
 import '../why/why_message.dart';
 import 'email_sign_in.dart';
 import 'email_start.dart';
@@ -81,6 +82,9 @@ class RealServer implements Server {
 
   @override
   bool get mayStartAsGuest => _calls is DeviceCalls && !kIsWeb;
+
+  @override
+  bool get mayConnectGmail => mayConnectGmailHere;
 
   @override
   Future<void> startAsGuest() async => _calls.kept.write(ServerCalls.guestName, makeId());

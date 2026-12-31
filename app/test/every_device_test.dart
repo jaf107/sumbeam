@@ -104,7 +104,14 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
 }
 
 Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) async {
-  await openSetup(tester, size: size, device: device);
+  // The Android app can't connect Gmail yet, so its setup goes to the accounts instead.
+  final hasGmail = device != DeviceKind.android;
+  await openSetup(
+    tester,
+    size: size,
+    device: device,
+    server: MadeUpServer(speed: Duration.zero)..mayConnectGmail = hasGmail,
+  );
   if (device == DeviceKind.iphoneBrowser) tester.view.padding = FakeViewPadding.zero;
   await tester.pumpAndSettle();
   await _fits(tester, 'Welcome');
@@ -120,8 +127,9 @@ Future<void> _wholeSetup(WidgetTester tester, Size size, DeviceKind device) asyn
   await _closeKeyboard(tester);
   await _fits(tester, 'You’re new here');
   await _tapAndLook(tester, 'Set up Sumbeam');
-  await _fits(tester, 'Connect Gmail');
-  await _tapAndLook(tester, 'Connect Gmail');
+  final next = hasGmail ? 'Connect Gmail' : 'Continue';
+  await _fits(tester, next);
+  await _tapAndLook(tester, next);
   expect(button(RegExp('^Finish setting up')), findsWidgets, reason: 'Home has to be there');
 }
 
@@ -183,6 +191,10 @@ void main() {
 
         final inBrowser = Size(whole.width, whole.height - (isSideways ? _bars / 2 : _bars));
         await _wholeSetup(tester, inBrowser, DeviceKind.iphoneBrowser);
+        await _everyTab(tester);
+        await tester.pumpWidget(const SizedBox());
+
+        await _wholeSetup(tester, whole, DeviceKind.android);
         await _everyTab(tester);
       });
 

@@ -100,6 +100,9 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
   Server get _server => ServerScope.of(context);
   bool get _isIphone => widget.device.isIphone;
 
+  /// The Android app can't connect Gmail yet, so its setup starts with the accounts.
+  SetupStep get _firstSetupStep => _server.mayConnectGmail ? SetupStep.gmail : SetupStep.whichAccounts;
+
   static String? _addressIn(MyMoney money) =>
       money.settings.signIns[SignIn.email] ?? money.settings.signIns.values.firstOrNull;
 
@@ -135,6 +138,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     SetupStep.newHere || SetupStep.everythingIsBack => SetupStep.signedIn,
     // A guest's setup starts here.
     SetupStep.gmail => _server.isGuest ? null : SetupStep.newHere,
+    SetupStep.whichAccounts when !_server.mayConnectGmail => _server.isGuest ? null : SetupStep.newHere,
     SetupStep.emailStart ||
     SetupStep.gmailRefused ||
     SetupStep.otherMailbox ||
@@ -163,7 +167,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     if (!mounted) return;
     markGuestStart(LockScope.of(context).kept, money.today);
     MoneyScope.read(context).show(money);
-    _go(SetupStep.gmail);
+    _go(_firstSetupStep);
     _before.clear();
   });
 
@@ -313,15 +317,22 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
             ? 'There’s no Sumbeam account for this sign-in yet. Setting one up takes about a minute.'
             : 'There’s no Sumbeam account for $_email yet. Setting one up takes about a minute.',
         buttons: [
-          BigButton('Set up Sumbeam', onTap: () => _go(SetupStep.gmail)),
+          BigButton('Set up Sumbeam', onTap: () => _go(_firstSetupStep)),
           BigButton('Look around first', isMain: false, onTap: widget.onDone),
           LinkButton('Use another account', onTap: _useOther),
         ],
-        children: const [
+        children: [
           ListCard(
             children: [
-              FactRow('Connect your Gmail', 'Your bank emails become entries by themselves', logo: ServiceLogo.gmail),
-              FactRow('The rest can wait', 'Home keeps a short list of what’s left', icon: AppIcon.list),
+              if (_server.mayConnectGmail)
+                const FactRow(
+                  'Connect your Gmail',
+                  'Your bank emails become entries by themselves',
+                  logo: ServiceLogo.gmail,
+                )
+              else
+                const FactRow('Add your accounts', 'Then your bank SMS become entries', icon: AppIcon.bank),
+              const FactRow('The rest can wait', 'Home keeps a short list of what’s left', icon: AppIcon.list),
             ],
           ),
         ],
@@ -330,9 +341,10 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onBack: _back,
         accounts: money.accounts.length,
         gmailWorks: _gmailWorks,
+        mayConnectGmail: _server.mayConnectGmail,
         needsSms: _needsSms,
         problem: problem,
-        onContinue: _gmailWorks ? _afterEverythingIsBack : _connectGmail,
+        onContinue: _gmailWorks || !_server.mayConnectGmail ? _afterEverythingIsBack : _connectGmail,
         onLater: _afterEverythingIsBack,
       ),
       SetupStep.gmail when _gmailWorks => SetupPage(

@@ -12,3 +12,6 @@ DeviceKind get thisDevice {
   }
   return browser.contains('Android') ? DeviceKind.android : DeviceKind.computer;
 }
+
+/// Our server connects Gmail for the web app on every device.
+bool get mayConnectGmailHere => true;

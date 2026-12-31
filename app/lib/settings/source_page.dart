@@ -55,7 +55,8 @@ class SourcePage extends StatelessWidget implements AboutOne {
           'It only sends SMS, so your iPhone emails each one to your Gmail. It takes about 2 minutes, once.',
       },
       children: [
-        if (!source.isWorking)
+        // The Android app can't connect Gmail yet.
+        if (!source.isWorking && (!isGmail || ServerScope.of(context).mayConnectGmail))
           BigButton(switch ((isGmail, source.state == SourceState.stopped)) {
             (true, true) => 'Reconnect',
             (true, false) => 'Connect Gmail',
