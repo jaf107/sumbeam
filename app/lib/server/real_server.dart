@@ -192,6 +192,7 @@ class RealServer implements Server {
       'user_id': me,
       'locked': locked.toJson(),
       'key_check': await keyCheck(dataKeyIn(_calls.kept)),
+      'delete_check': await deleteCheck(dataKeyIn(_calls.kept)),
     });
     _calls.kept.write(_keyIsTheirs, 'yes');
   }

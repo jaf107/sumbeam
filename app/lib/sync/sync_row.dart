@@ -50,7 +50,9 @@ class _SyncRowState extends State<SyncRow> {
   Future<void> _change({required bool on}) async {
     final (store, server) = (MoneyScope.read(context), ServerScope.of(context));
     setState(() => _isOn = on);
+    final kept = LockScope.of(context).kept;
     try {
+      if (on) await sendWayBack(kept, server, starting: true);
       await server.syncAcrossDevices(on: on);
       store.say(on ? 'Your devices sync from now on' : 'This device no longer syncs');
     } on SyncNeedsKey {

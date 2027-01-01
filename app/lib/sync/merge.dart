@@ -54,6 +54,51 @@ class SyncState {
   String? get readFrom => json['readFrom'] as String?;
   set readFrom(String? at) => json['readFrom'] = at;
 
+  /// True once the person's locked key was seen on our server. When it is gone later, sync was turned off everywhere.
+  bool get sawKey => json['sawKey'] == true;
+  set sawKey(bool saw) => json['sawKey'] = saw;
+
+  /// The time of the newest change of another device that is merged here, as our server wrote it.
+  String? get newest => json['newest'] as String?;
+  set newest(String? at) => json['newest'] = at;
+
+  /// Our server's copy was deleted, so the next sync sends everything again.
+  bool get sendsAll => json['sendsAll'] == true;
+  set sendsAll(bool all) => json['sendsAll'] = all;
+
+  /// Turns sync off after the locked copy was deleted. What is known stays, with the time of each edit, so that sync
+  /// turned on again never puts an old value over a newer one.
+  void stop() => this
+    ..isOn = false
+    ..sawKey = false
+    ..sendsAll = true
+    ..waiting = []
+    ..readFrom = null
+    ..newest = null;
+
+  /// Everything known, as changes with their own times. Merging them on a device that has them changes nothing.
+  List<Row> get everything => [
+    for (final MapEntry(key: table, value: rows) in _known.entries)
+      for (final MapEntry(:key, value: row) in (rows! as Row).entries) ..._changesOf(table, key, row! as Row),
+  ];
+
+  static Iterable<Row> _changesOf(String table, String key, Row row) {
+    final (cells, stamps) = (row['c']! as Row, row['s']! as Row);
+    return {...stamps.values}.map(
+      (at) => {
+        't': table,
+        'k': key,
+        'at': at,
+        if (stamps['+'] == at) 'add': true,
+        if (stamps['-'] == at) 'gone': true,
+        'set': {
+          for (final column in cells.keys)
+            if (stamps[column] == at) column: cells[column],
+        },
+      },
+    );
+  }
+
   /// A new time for a change made here: later than any change seen so far, even when this device's clock is behind.
   String _tick(DateTime now, String device) {
     final last = json['clock'] as int? ?? 0;

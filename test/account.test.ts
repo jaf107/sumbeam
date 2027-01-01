@@ -59,3 +59,28 @@ test('deleting needs an email code from the last 5 minutes, not only a sign-in',
   assert.equal((await call('delete', ANN, {}, id(11), [{ method: 'password', timestamp: now - 9999 }, { method: 'otp', timestamp: now - 10 }])).status, 200);
   assert.deepEqual(await people(), before.filter((person) => person !== ANN));
 });
+
+test('the locked copy goes only with the proof from the data key, and only once the device has all of it', async () => {
+  const proof = 'invented proof', [mine, other] = [id(21), id(22)];
+  for (const who of [ANN, BEN]) {
+    await db.query("insert into public.locked_keys (user_id, locked, key_check) values ($1, '{}', 'check')", [who]);
+    await db.query("insert into public.locked_changes (user_id, device_id, box, key_check, made_at) values ($1, $2, 'x', 'check', '2027-01-01T08:00:00.000002Z')", [who, other]);
+    await db.query("insert into public.device_handoffs (id, user_id, box) values (gen_random_uuid(), $1, 'x')", [who]);
+  }
+  const ask = async (given: unknown, seen: unknown = null) => {
+    const { status, body } = await call('stop-sync', ANN, { proof: given, device: mine, seen });
+    return [status, body.deleted ?? body.error];
+  };
+  assert.equal((await call('stop-sync', undefined, { proof })).status, 401);
+  assert.deepEqual(await ask(proof), [403, 'wrong_key'], 'no check kept yet');
+  await db.query("update public.locked_keys set delete_check = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [proof]);
+  assert.deepEqual(await ask('a guess'), [403, 'wrong_key']);
+  assert.deepEqual(await ask(7), [400, 'bad_request']);
+  assert.deepEqual(await ask(proof, 'soon'), [400, 'bad_request']);
+  assert.deepEqual(await ask(proof), [200, false], 'never saw the other device');
+  assert.deepEqual(await ask(proof, '2027-01-01T08:00:00.000001+00:00'), [200, false]);
+  assert.deepEqual(await ask(proof, '2027-01-01T08:00:00.000002+00:00'), [200, true]);
+  for (const table of ['locked_changes', 'locked_keys', 'device_handoffs']) {
+    assert.deepEqual(await db.query(`select user_id from public.${table}`), [{ user_id: BEN }], table);
+  }
+});

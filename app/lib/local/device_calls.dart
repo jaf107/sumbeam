@@ -249,6 +249,32 @@ class DeviceCalls extends ServerCalls {
     if (on) await syncNow();
   }
 
+  /// Turns sync off on every device and deletes the locked copy from our server (P11). First this device takes in what
+  /// the others sent. When it can't, nothing is deleted and sync stays on.
+  Future<void> stopSyncEverywhere() async {
+    final kept = await _open();
+    final key = dataKeyIn(this.kept);
+    // Another device may send a change in between. Then that one is taken in too.
+    for (var tries = 0; tries < 5; tries++) {
+      await syncNow();
+      if (!kept.sync.isOn) return; // another device just did it
+      final answer = await super.post('/functions/v1/account/stop-sync', {
+        'proof': await deleteProof(key),
+        'device': kept.sync.device(makeId),
+        'seen': kept.sync.newest,
+      });
+      if ((answer! as Row)['deleted'] == true) return _stopSync(kept);
+    }
+    throw const ServerSaidNo(503, 'still_changing');
+  }
+
+  Future<void> _stopSync(_Kept kept) async {
+    kept.sync.stop();
+    // Sent again when sync is turned on again.
+    this.kept.remove(wayBackSentName);
+    await _keep(kept);
+  }
+
   Future<bool>? _syncing;
   var _syncAgain = false;
 
@@ -289,6 +315,12 @@ class DeviceCalls extends ServerCalls {
       _ => null,
     };
     if (theirs != null && theirs != check) throw const SyncNeedsKey();
+    if (theirs == null && sync.sawKey) {
+      // Another device turned sync off everywhere. Everything here stays.
+      await _stopSync(kept);
+      return false;
+    }
+    sync.sawKey = theirs != null;
     final changes = <Row>[];
     var seen = 0;
     String? newest;
@@ -315,9 +347,14 @@ class DeviceCalls extends ServerCalls {
     if (arrived) rebuildOnDevice(kept.tables);
     // A minute back, because a change that was being saved while this read may have an earlier time.
     if (newest != null) {
+      sync.newest = newest;
       sync.readFrom = DateTime.parse(newest).subtract(const Duration(minutes: 1)).toUtc().toIso8601String();
     }
     sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
+    if (sync.sendsAll) {
+      sync.waiting = sync.everything;
+      sync.sendsAll = false;
+    }
     await _keep(kept);
     while (sync.waiting.isNotEmpty) {
       final some = sync.waiting.take(200).toList();

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import '../lock/lock.dart';
 import '../money/money_store.dart';
+import '../recovery/way_back_row.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
 import '../settings/settings.dart';
@@ -17,7 +19,7 @@ void openAddAccount(BuildContext context) => openFullPage(context, AddAccountPag
 
 /// Back in Settings: syncing is the reason to add an account. Someone whose account syncs already adds this device.
 Future<void> Function() _added(BuildContext context) => () async {
-  final (store, server) = (MoneyScope.read(context), ServerScope.of(context));
+  final (store, server, kept) = (MoneyScope.read(context), ServerScope.of(context), LockScope.of(context).kept);
   store.say('Account added');
   if (!context.mounted) return;
   if (await server.needsAdding().catchError((_) => false)) {
@@ -29,6 +31,7 @@ Future<void> Function() _added(BuildContext context) => () async {
     context,
     onSync: () async {
       try {
+        await sendWayBack(kept, server, starting: true);
         await server.syncAcrossDevices(on: true);
         store.say('Your devices sync from now on');
       } on ServerProblem catch (problem) {
