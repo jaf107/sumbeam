@@ -244,12 +244,12 @@ final withShopsToPick = december.copyWith(
   ],
 );
 
-Entry _abroad(String id, DateTime day, String name, int sar) => Entry(
+Entry _abroad(String id, DateTime day, String name, int sar, [String category = 'Not sorted']) => Entry(
   id: id,
   kind: EntryKind.spent,
   day: day,
   name: name,
-  category: 'Not sorted',
+  category: category,
   amount: taka(sar * 32),
   account: 'BRAC card',
   source: EntrySource.email,
@@ -260,13 +260,49 @@ Entry _abroad(String id, DateTime day, String name, int sar) => Entry(
 final withTrip = december.copyWith(
   entries: [
     ...december.entries,
-    _abroad('trip 1', day(2026, 10, 17), 'SAMPLE HOTEL', 1200),
-    _abroad('trip 2', day(2026, 10, 21), 'SAMPLE MARKET', 90),
-    _abroad('trip 3', day(2026, 10, 30), 'SAMPLE TAXI', 45),
+    _abroad('trip 1', day(2026, 10, 17), 'SAMPLE HOTEL', 1200, 'Travel'),
+    _abroad('trip 2', day(2026, 10, 21), 'SAMPLE MARKET', 90, 'Shopping'),
+    _abroad('trip 3', day(2026, 10, 30), 'SAMPLE TAXI', 45, 'Transport'),
     _abroad('trip 4', day(2026, 11, 1), 'SAMPLE CAFE', 30),
     _abroad('music 1', day(2026, 10, 25), 'SAMPLE MUSIC', 20),
     _abroad('music 2', day(2026, 11, 25), 'SAMPLE MUSIC', 20),
   ],
+);
+
+/// December with fees to 3 universities in dollars, all for learning, so no trip, and one already labelled.
+final withFees = december.copyWith(
+  settings: december.settings.copyWith(ownLabels: ['Sample applications']),
+  entries: [
+    ...december.entries,
+    _fee('fee 1', day(2026, 12, 2), 'SAMPLE UNIV', 75),
+    _fee('fee 2', day(2026, 12, 4), 'SAMPLE GRAD APP', 120),
+    _fee('fee 3', day(2026, 12, 9), 'SAMPLE ADMISSIONS', 90),
+    _fee('fee 4', day(2026, 9, 14), 'SAMPLE COLLEGE', 60, labels: ['Sample applications']),
+    Entry(
+      id: 'fee back',
+      kind: EntryKind.income,
+      day: day(2026, 9, 20),
+      name: 'SAMPLE COLLEGE',
+      category: 'Income',
+      amount: taka(1000),
+      account: 'BRAC card',
+      source: EntrySource.email,
+      labels: const ['Sample applications'],
+    ),
+  ],
+);
+
+Entry _fee(String id, DateTime day, String name, int usd, {List<String> labels = const []}) => Entry(
+  id: id,
+  kind: EntryKind.spent,
+  day: day,
+  name: name,
+  category: 'Learning',
+  amount: taka(usd * 123),
+  account: 'BRAC card',
+  source: EntrySource.email,
+  foreign: Foreign('USD', usd * 100),
+  labels: labels,
 );
 
 /// December with a bank that emailed every 2 days until 16 Dec, and has been quiet for 9 days since.

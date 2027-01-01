@@ -21,7 +21,14 @@ class Trip {
 
   /// "17 Oct to 1 Nov".
   String get dates => '${from.shortName} to ${to.shortName}';
+
+  /// Spent in 2 or more kinds of shop that a trip has, such as Food and Transport. Payments online, such as fees to
+  /// several universities, are mostly of one kind. An unsorted payment is of no kind.
+  bool get looksLikeTrip => {for (final e in payments) e.category}.where(_tripKinds.contains).length >= 2;
 }
+
+/// The categories a trip spends in. Learning, Bills and the rest don't count.
+const _tripKinds = {'Food', 'Transport', 'Travel', 'Shopping', 'Household', 'Fun'};
 
 /// Longer between two payments, and they belong to two trips.
 const _tripGap = Duration(days: 14);

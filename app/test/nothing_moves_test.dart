@@ -580,10 +580,20 @@ void main() {
   _onEveryWindow('ticking a trip’s payment moves nothing', (tester, size, text) async {
     await openApp(tester, data: withTrip, size: size, textScale: text);
     await tap(tester, 'Activity');
-    await tap(tester, 'Label a trip');
+    await tap(tester, 'Label payments');
     await _bring(tester, _area(RegExp('^Sample Market')));
     final list = {'the payment': _area(RegExp('^Sample Market')), 'the next one': _area(RegExp('^Sample Taxi'))};
     await _staysPut(tester, 'a tick', () => _press(tester, RegExp('^Sample Market')), list);
+  });
+
+  _onEveryWindow('opening a payment on a label\'s page moves nothing', (tester, size, text) async {
+    await openApp(tester, data: withFees, size: size, textScale: text);
+    await tap(tester, 'Activity');
+    await tester.enterText(find.byType(EditableText).first, 'sample app');
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Sample applications'));
+    final list = {'the first payment': _area(RegExp('^Sample College')).first};
+    await _staysPut(tester, 'a tap', () => _press(tester, RegExp('^Sample College')), list);
   });
 
   _onEveryWindow('answering a quiet bank moves nothing above it', (tester, size, text) async {
