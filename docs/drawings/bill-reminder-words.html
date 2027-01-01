@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam bill reminder words drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box}
+.w390{width:390px}.w320{width:320px}.mid{font-size:20px}.mid .dt{font-size:17.5px}.mid .ic{width:43px;height:43px}.big{font-size:30px}.big .dt{font-size:26px}.big .ic{width:64px;height:64px}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.lr{display:flex;align-items:center;gap:12px;min-height:57px;border-top:1px solid var(--line)}
+.card>.lr:first-child{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1;min-width:0}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.sw{width:48px;height:28px;border-radius:9px;background:var(--main);flex:none}
+.back{font-weight:700;margin:4px 0 16px}
+.t{font:700 26px system-ui;margin:8px 0 6px}.s{color:var(--quiet);margin:0 0 8px}
+.new{outline:2px dashed #5e4f86;outline-offset:3px;border-radius:8px}
+.mine{color:#5e4f86;font-style:italic}
+</style></head><body>
+<h1>Bill reminder words in Settings, Reminders (CC6, E13, N24)</h1>
+<p class="note">Invented data. Card bills now get two reminders, 5 days and 1 day before; other bills get one, 1 day before. The old row said "Bills, 1 day before". Only the dashed row changes. It keeps one line for its name and one for its detail, as the other rows do, on a 320-wide phone and with text at 1.35 times. <span class="mine">The words are the session's own, after designer and PO rounds; not yet seen by Mahin.</span></p>
+<div class="row">
+ <div><div class="cap">A · Reminders, 390 wide</div><div class="phone w390">
+  <div class="back">‹ Settings</div>
+  <div class="t">Reminders</div>
+  <p class="s">Made on this phone. Our server never sees them.</p>
+  <div class="card">
+   <div class="lr new"><div class="ic">🧾</div><div class="tx"><div class="nm">Bills, 1 day before</div><div class="dt">Card bills 5 days too</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">⬇</div><div class="tx"><div class="nm">Money that is late</div><div class="dt">Salary, payouts</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">?</div><div class="tx"><div class="nm">Inbox once a day</div><div class="dt">How many questions wait</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">🕘</div><div class="tx"><div class="nm">At</div><div class="dt">9:00 pm</div></div><span>›</span></div>
+   <div class="lr"><div class="ic">🏦</div><div class="tx"><div class="nm">A bank goes quiet</div><div class="dt">When its messages stop</div></div><div class="sw"></div></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">B · The row, 320 wide</div><div class="phone w320">
+  <div class="card">
+   <div class="lr new"><div class="ic">🧾</div><div class="tx"><div class="nm">Bills, 1 day before</div><div class="dt">Card bills 5 days too</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">⬇</div><div class="tx"><div class="nm">Money that is late</div><div class="dt">Salary, payouts</div></div><div class="sw"></div></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">C · Text at 1.35 times, 390 wide</div><div class="phone w390 mid">
+  <div class="card">
+   <div class="lr new"><div class="ic">🧾</div><div class="tx"><div class="nm">Bills, 1 day before</div><div class="dt">Card bills 5 days too</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">⬇</div><div class="tx"><div class="nm">Money that is late</div><div class="dt">Salary, payouts</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">?</div><div class="tx"><div class="nm">Inbox once a day</div><div class="dt">How many questions wait</div></div><div class="sw"></div></div>
+  </div>
+ </div></div>
+
+ <div><div class="cap">D · Text at 2 times, 390 wide</div><div class="phone w390 big">
+  <div class="card">
+   <div class="lr new"><div class="ic">🧾</div><div class="tx"><div class="nm">Bills, 1 day before</div><div class="dt">Card bills 5 days too</div></div><div class="sw"></div></div>
+   <div class="lr"><div class="ic">?</div><div class="tx"><div class="nm">Inbox once a day</div><div class="dt">How many questions wait</div></div><div class="sw"></div></div>
+  </div>
+  <p class="s" style="font-size:13px">At 2 times the detail takes 2 lines, as "How many questions wait" already does.</p>
+ </div></div>
+</div>
+</body></html>
