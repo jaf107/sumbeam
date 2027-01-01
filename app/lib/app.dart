@@ -9,6 +9,7 @@ import 'entries/add_entry.dart';
 import 'home/home_screen.dart';
 import 'inbox/inbox_screen.dart';
 import 'accounts/card_photos.dart';
+import 'backup/last_backup.dart';
 import 'lock/kept_on_phone.dart';
 import 'lock/lock.dart';
 import 'lock/lock_screen.dart';
@@ -186,6 +187,7 @@ class _SumbeamAppState extends State<SumbeamApp> {
       _signedOutBecause = because;
     });
     _lock.forget();
+    forgetBackups(_kept);
     _setup
       ..forget()
       ..readingDone();

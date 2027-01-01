@@ -226,6 +226,24 @@ class MadeUpServer implements Server {
   Future<void> syncAcrossDevices({required bool on}) async => _isSyncing = on;
 
   @override
+  Future<void> stopSyncEverywhere() async => _isSyncing = false;
+
+  @override
+  Future<Map<String, Object?>> backUp() async => const {'made up': true};
+
+  /// Like a new phone until a backup is opened.
+  var _isEmpty = true;
+
+  @override
+  Future<bool> keepsNothing() async => _isEmpty;
+
+  @override
+  Future<void> bringBack(Map<String, Object?> backup) async {
+    isGuest = true;
+    _isEmpty = false;
+  }
+
+  @override
   Future<bool> needsAdding() async => false;
 
   @override

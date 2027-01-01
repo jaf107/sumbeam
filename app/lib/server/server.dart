@@ -143,6 +143,19 @@ abstract interface class Server {
   /// read it.
   Future<void> syncAcrossDevices({required bool on});
 
+  /// Turns sync off on every device and deletes the locked copy from our server (P11). Everything stays on each device.
+  /// A [ServerProblem] means nothing was deleted and sync is still on.
+  Future<void> stopSyncEverywhere();
+
+  /// Everything a backup file holds (P12), still open. `backup/backup_file.dart` locks it.
+  Future<Map<String, Object?>> backUp();
+
+  /// Whether this device is still empty, so a backup file writes over nothing.
+  Future<bool> keepsNothing();
+
+  /// Fills this empty device with what [backUp] gave. Someone who isn't signed in becomes a guest.
+  Future<void> bringBack(Map<String, Object?> backup);
+
   /// Whether another device has to add this one first, because the person syncs already with their own data key.
   Future<bool> needsAdding();
 

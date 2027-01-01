@@ -86,8 +86,21 @@ class RealServer implements Server {
   Future<void> startAsGuest() async => _calls.kept.write(ServerCalls.guestName, makeId());
 
   @override
-  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) =>
-      _keeper.follow(store, onSignInEnded: onSignInEnded);
+  void follow(MoneyStore store, {required void Function(String because) onSignInEnded}) {
+    if (_calls case final DeviceCalls device) {
+      device.onSyncStopped = () {
+        _syncStopped = true;
+        store.say(syncStoppedElsewhere);
+      };
+    }
+    _store = store;
+    _keeper.follow(store, onSignInEnded: onSignInEnded);
+  }
+
+  late MoneyStore _store;
+  var _syncStopped = false;
+
+  static const syncStoppedElsewhere = 'Sync was turned off on another device. Everything here stays.';
 
   // Signing in
 
@@ -281,6 +294,35 @@ class RealServer implements Server {
   Future<void> syncAcrossDevices({required bool on}) => (_calls as DeviceCalls).syncAcrossDevices(on: on);
 
   @override
+  Future<void> stopSyncEverywhere() async {
+    await _keeper.saveAll();
+    await (_calls as DeviceCalls).stopSyncEverywhere();
+  }
+
+  @override
+  Future<Map<String, Object?>> backUp() async {
+    await _keeper.saveAll();
+    return (_calls as DeviceCalls).backUp();
+  }
+
+  /// A new phone has nobody yet, and so nothing.
+  @override
+  Future<bool> keepsNothing() async => (!isSignedIn && !isGuest) || await (_calls as DeviceCalls).keepsNothing();
+
+  @override
+  Future<void> bringBack(Map<String, Object?> backup) async {
+    final wasNobody = !isSignedIn && !isGuest;
+    if (wasNobody) await startAsGuest();
+    try {
+      await (_calls as DeviceCalls).bringBack(backup);
+    } catch (_) {
+      // Then the first page is still the right one the next time Sumbeam opens.
+      if (wasNobody) await signOut(evenIfUnsaved: true);
+      rethrow;
+    }
+  }
+
+  @override
   Future<String> sendDeleteCode() async {
     if (await _calls.get('/auth/v1/user') case {'email': final String email} when email.isNotEmpty) {
       await _email.sendCode(email);
@@ -334,7 +376,11 @@ class RealServer implements Server {
     if (_calls case final DeviceCalls device) {
       await device.syncNow().catchError((_) => false, test: (e) => e is ServerProblem);
     }
-    return _keeper.catchUp(isFirst: isFirst);
+    final isDone = await _keeper.catchUp(isFirst: isFirst);
+    // Showing what is new takes the words away, so they are said again.
+    if (_syncStopped) _store.say(syncStoppedElsewhere);
+    _syncStopped = false;
+    return isDone;
   }
 
   // Gmail

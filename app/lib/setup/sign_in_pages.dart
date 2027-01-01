@@ -25,6 +25,7 @@ class SignInChoicePage extends StatefulWidget {
     this.isFirstPage = false,
     this.onHomeScreen,
     this.onGuest,
+    this.onBackup,
     this.reason,
     required this.onBack,
     required this.onEmail,
@@ -38,6 +39,9 @@ class SignInChoicePage extends StatefulWidget {
 
   /// Starts without an account (P3). Only on the first page of the apps.
   final VoidCallback? onGuest;
+
+  /// Brings everything back from a backup file, next to [onGuest].
+  final VoidCallback? onBackup;
 
   /// Why the person has to sign in again, if they were signed out.
   final String? reason;
@@ -94,7 +98,9 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
     return SetupPage(
       onBack: widget.onBack,
       icon: isFirst ? null : AppIcon.lock,
-      picture: isFirst ? const WelcomePicture() : null,
+      picture: isFirst
+          ? WelcomePicture(barsHeight: widget.onBackup == null || AboveButtons.isWide(context) ? 90 : 36)
+          : null,
       title: isFirst
           ? 'Sumbeam'
           : widget.reason == null
@@ -129,6 +135,7 @@ class _SignInChoicePageState extends State<SignInChoicePage> with Busy {
         if (widget.onHomeScreen case final onHomeScreen?)
           LinkButton('Add it to your Home Screen first', onTap: onHomeScreen),
         if (widget.onGuest case final onGuest?) LinkButton('Start without an account', onTap: onGuest),
+        if (widget.onBackup case final onBackup?) LinkButton('Open a backup file', onTap: onBackup),
       ],
       children: [
         if (isFirst) ...[

@@ -7,10 +7,13 @@ import '../money/money_store.dart';
 import '../money/taka.dart';
 import '../recovery/way_back_row.dart';
 import '../server/server.dart';
+import '../backup/save_backup.dart';
 import '../local/device_calls.dart';
 import '../server/server_scope.dart';
+import '../shared/big_button.dart';
 import '../shared/choice_sheet.dart';
 import '../shared/open_page.dart';
+import '../shared/room.dart';
 import '../shared/small_parts.dart';
 import '../settings/add_account_page.dart';
 import '../shared/switch_row.dart';
@@ -29,12 +32,17 @@ class SyncRow extends StatefulWidget {
 class _SyncRowState extends State<SyncRow> {
   var _isOn = false;
 
+  var _isChanging = false;
+
+  /// Looks when the page opens, and again when something is said, because another device may have turned sync off.
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    MoneyScope.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final isOn = await ServerScope.of(context).isSyncing();
-      if (mounted) setState(() => _isOn = isOn);
+      if (mounted && !_isChanging && isOn != _isOn) setState(() => _isOn = isOn);
     });
   }
 
@@ -49,7 +57,10 @@ class _SyncRowState extends State<SyncRow> {
 
   Future<void> _change({required bool on}) async {
     final (store, server) = (MoneyScope.read(context), ServerScope.of(context));
-    setState(() => _isOn = on);
+    setState(() {
+      _isOn = on;
+      _isChanging = true;
+    });
     final kept = LockScope.of(context).kept;
     try {
       if (on) await sendWayBack(kept, server, starting: true);
@@ -66,6 +77,83 @@ class _SyncRowState extends State<SyncRow> {
         await server.syncAcrossDevices(on: !on).catchError((_) {});
       }
       store.say(problem.message);
+    } finally {
+      _isChanging = false;
+    }
+  }
+
+  /// On every device, or only on this one (P11). Either way, everything stays here.
+  void _askToStop() {
+    final device = RoomScope.deviceName(context);
+    showSheet(
+      context,
+      title: 'Turn off sync?',
+      text: 'This $device keeps everything.',
+      content: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          ListCard(
+            children: [
+              ListRow(
+                icon: AppIcon.trash,
+                name: 'Stop on all devices',
+                detail: 'Our server’s locked copy is deleted',
+                isDestructive: true,
+                hasLine: false,
+                hasArrow: true,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _askToDelete();
+                },
+              ),
+              ListRow(
+                icon: AppIcon.phone,
+                name: 'Stop on this $device only',
+                detail: 'Your other devices keep syncing',
+                hasArrow: true,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _change(on: false);
+                },
+              ),
+            ],
+          ),
+          BigButton('Keep syncing', isMain: false, onTap: () => Navigator.pop(sheet)),
+        ],
+      ),
+    );
+  }
+
+  void _askToDelete() {
+    if (!mounted) return;
+    showQuestion(
+      context,
+      title: 'Delete the locked copy?',
+      text: 'It can’t be brought back. If you then lose your devices, only a backup file has your money.',
+      destructive: 'Delete it',
+      answers: [
+        ('Delete it', _stopEverywhere),
+        ('Save a backup file first', () => openSaveBackup(context)),
+        ('Cancel', () {}),
+      ],
+    );
+  }
+
+  /// The switch stays on until our server has deleted its copy.
+  Future<void> _stopEverywhere() async {
+    final (store, server) = (MoneyScope.read(context), ServerScope.of(context));
+    store.say('Deleting the locked copy…');
+    try {
+      await server.stopSyncEverywhere();
+      if (mounted) setState(() => _isOn = false);
+      store.say('Sync is off. The locked copy is deleted.');
+    } on ServerProblem catch (problem) {
+      store.say(
+        problem.canTryLater
+            ? 'Sync is still on. Connect to the internet and try again.'
+            : 'Sync is still on. Try again in a moment.',
+      );
     }
   }
 
@@ -91,7 +179,7 @@ class _SyncRowState extends State<SyncRow> {
               ? openAddAccount(context)
               : on
               ? _turnOn()
-              : _change(on: false),
+              : _askToStop(),
         ),
         // Always there, so turning sync on moves nothing. The apps scan the QR code themselves; the web shows steps that
         // point to the app. A link that a phone's camera opens still works where the camera opens the web app (Android).

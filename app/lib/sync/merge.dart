@@ -16,7 +16,7 @@ import '../local/device_tables.dart';
 /// Tables that stay on each device: its sign-ins, the server's keys for Gmail and the Shortcut, the card statements'
 /// PDFs, which each device fetches from Gmail itself (CC18), and the day's rates, which each device reads from our
 /// server (C34).
-const _staysHere = {'devices', 'gmail_states', 'gmail_connections', 'sms_keys', 'card_statements', 'rates'};
+const staysHere = {'devices', 'gmail_states', 'gmail_connections', 'sms_keys', 'card_statements', 'rates'};
 
 /// Each device makes these again from the messages by itself, with the same ids, so they never travel. What the person
 /// changed on them is in `corrections` and the other tables, which do.
@@ -24,7 +24,7 @@ bool travels(String table, Row row) => switch (table) {
   'entries' || 'balances' => row['source'] != 'message',
   'entry_messages' => false,
   'questions' => row['answer'] != null,
-  _ => !_staysHere.contains(table),
+  _ => !staysHere.contains(table),
 };
 
 /// What this device remembers about sync, kept in its locked copy.
@@ -65,6 +65,18 @@ class SyncState {
   /// Our server's copy was deleted, so the next sync sends everything again.
   bool get sendsAll => json['sendsAll'] == true;
   set sendsAll(bool all) => json['sendsAll'] = all;
+
+  /// What a backup file holds of this: each edit and its time, so an old file never wins over a newer edit.
+  Row get forBackup => {'known': _known, 'clock': ?json['clock']};
+
+  /// Takes in what [forBackup] gave, on a device that just opened the file. All of it goes out the next time it syncs.
+  void startFromBackup(Row kept) {
+    json.addAll(kept);
+    this
+      ..sendsAll = true
+      ..readFrom = null
+      ..newest = null;
+  }
 
   /// Turns sync off after the locked copy was deleted. What is known stays, with the time of each edit, so that sync
   /// turned on again never puts an old value over a newer one.
@@ -150,7 +162,7 @@ bool _isThere(Row known) {
 List<Row> findChanges(DeviceTables tables, SyncState state, String device) {
   final at = state._tick(tables.now(), device);
   final found = <Row>[];
-  for (final table in columns.keys.where((t) => !_staysHere.contains(t))) {
+  for (final table in columns.keys.where((t) => !staysHere.contains(t))) {
     final known = state._table(table);
     final here = {
       for (final row in tables[table])

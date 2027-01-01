@@ -9,6 +9,9 @@ enum SetupStep {
   typeEmail,
   typeCode,
 
+  /// For a backup file picked on the first page, in the apps.
+  openBackup,
+
   /// For someone who goes back after signing in.
   signedIn,
   everythingIsBack,

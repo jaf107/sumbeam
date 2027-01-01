@@ -72,6 +72,13 @@ void main() {
     );
   });
 
+  testWidgets('with every link on the first page, the promise about their money is still in sight', (tester) async {
+    await openSetup(tester);
+    final promise = tester.getRect(find.textContaining('It can never move your money'));
+    expect(promise.bottom, lessThanOrEqualTo(tester.getTopLeft(button('Continue with Apple')).dy));
+    expect(button('Open a backup file').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('the usual way: sign in, Gmail, and the rest is on a list', (tester) async {
     await openSetup(tester);
     await _signUp(tester);
