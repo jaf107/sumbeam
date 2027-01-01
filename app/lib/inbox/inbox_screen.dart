@@ -39,7 +39,7 @@ import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
 import '../shared/split_page.dart';
-import '../activity/label_trip_page.dart';
+import '../activity/label_payments_page.dart';
 import '../money/trips.dart';
 import 'about.dart';
 import 'filter_bar.dart';
@@ -431,13 +431,14 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-  /// Payments in one foreign currency close together. "Label them" opens the trip's page, filled in.
+  /// Payments in one foreign currency close together. "Label them" opens them, filled in. Only one that looks like a
+  /// trip is asked about as a trip.
   Widget _tripCard(BuildContext context, Trip trip) {
     final store = MoneyScope.read(context);
-    final page = LabelTripPage(trip: trip);
+    final page = LabelPaymentsPage(trip: trip);
     return TodoCard(
-      icon: AppIcon.plane,
-      title: 'Were you on a trip?',
+      icon: trip.looksLikeTrip ? AppIcon.plane : AppIcon.tag,
+      title: trip.looksLikeTrip ? 'Were you on a trip?' : 'Do these go together?',
       detail: '${trip.payments.length} payments in ${currencyName(trip.currency)}, ${trip.dates}',
       amount: showTaka(trip.amount),
       isOpen: Beside.isOpen(context, page),

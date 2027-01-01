@@ -21,10 +21,12 @@ import '../shared/search_field.dart';
 import '../shared/segments.dart';
 import '../shared/small_button.dart';
 import '../shared/small_parts.dart';
+import '../shared/split_page.dart';
 import '../money/trips.dart';
 import 'activity_days.dart';
 import 'day_card.dart';
-import 'label_trip_page.dart';
+import 'label_page.dart';
+import 'label_payments_page.dart';
 
 /// Every entry, one card per day, with a search and a filter.
 class ActivityScreen extends StatefulWidget {
@@ -266,9 +268,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 ),
                 if (money.foreignCurrencies.isNotEmpty && _picked == null)
                   SquareButton(
-                    icon: AppIcon.plane,
-                    label: 'Label a trip',
-                    onTap: () => openPage(context, const LabelTripPage()),
+                    icon: AppIcon.tag,
+                    label: 'Label payments',
+                    onTap: () => openPage(context, const LabelPaymentsPage()),
                   ),
                 SmallButton(
                   _picked == null ? 'Select' : 'Done',
@@ -278,6 +280,26 @@ class _ActivityScreenState extends State<ActivityScreen> {
               ],
             ),
           ),
+        // A label the search names, such as a trip, opens its own page.
+        for (final label in money.usedLabels)
+          if (choice.isSearching && label.toLowerCase().contains(_search.text.trim().toLowerCase()))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ListCard(
+                children: [
+                  ListRow(
+                    icon: money.settings.ownIcons[label] ?? AppIcon.tag,
+                    name: label,
+                    detail: 'Label',
+                    amount: showTaka(money.labelTotal(label)),
+                    hasArrow: true,
+                    hasLine: false,
+                    isOpen: Beside.isOpen(context, LabelPage(label)),
+                    onTap: () => openPage(context, LabelPage(label)),
+                  ),
+                ],
+              ),
+            ),
       ],
     );
   }

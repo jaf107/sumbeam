@@ -1,0 +1,135 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sumbeam trip or group drawing</title>
+<style>
+:root{--page:#fbfcfa;--ink:#10241f;--quiet:#53645e;--line:#dde6e1;--tint:#e8f1ed;--card:#fff;--main:#0d4236;--spend:#9c1f29;--needs:#e0a526;--moved:#2f5fa8;--movedbg:#e3ebf7}
+body{margin:0;background:#eef1ef;font:15px/1.4 Manrope,system-ui,sans-serif;color:var(--ink)}
+h1{font:700 20px system-ui;margin:24px 24px 4px}
+h2{font:700 16px system-ui;margin:20px 24px 8px}
+p.note{margin:0 24px 12px;color:var(--quiet);font-size:13px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:0 24px 24px;align-items:flex-start}
+.phone{width:360px;min-height:640px;background:var(--page);border-radius:28px;border:1px solid var(--line);padding:16px;box-sizing:border-box;position:relative;overflow:hidden}
+.short{min-height:auto}
+.cap{font-size:12px;color:var(--quiet);margin:0 0 6px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;max-width:360px}
+.back{font-size:22px;height:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:12px 0}
+.head{font-weight:700;padding:10px 0 2px;display:flex;justify-content:space-between;align-items:center}
+.lr{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.lr.first,.head+.lr{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:15px;flex:none}
+.tx{flex:1}.nm{font-weight:700}.dt{font-size:13px;color:var(--quiet)}
+.amt{font-weight:700}.out{color:var(--spend)}
+.arrow{color:var(--quiet);font-size:18px}
+.big{font:700 44px/1.15 system-ui;letter-spacing:-1.5px}
+.h{font:700 28px/1.2 system-ui;letter-spacing:-.8px}
+.sub{color:var(--quiet);margin-top:2px}
+.btn{display:block;text-align:center;border-radius:12px;padding:12px;font-weight:700}
+.main{background:var(--main);color:#fff}
+.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-weight:700;font-size:13px;background:var(--card)}
+.tick{width:24px;height:24px;border-radius:12px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;box-sizing:border-box}
+.tick.on{background:var(--main);border-color:var(--main)}
+.pick{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;min-height:30px}
+.pick small{display:block;color:var(--quiet);font-size:12px}
+.pick b{font-weight:700}
+.picks{display:flex;gap:8px}.picks .pick{flex:1}
+.todo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.todo .top{display:flex;gap:12px;align-items:flex-start}
+.todo .ic{background:var(--tint)}
+.open{display:flex;justify-content:space-between;color:var(--quiet);font-size:14px;font-weight:700;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;min-height:24px}
+.tb{display:flex;gap:8px;margin-top:10px}
+.tb a{flex:1;text-align:center;border-radius:12px;padding:10px;font-weight:700;font-size:14px;background:var(--tint)}
+.tb a.blue{background:var(--movedbg);color:var(--moved)}
+.search{border:1.5px solid var(--main);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--card);margin:10px 0}
+.new{outline:2px dashed var(--moved);outline-offset:3px;border-radius:14px}
+.faint{opacity:.38}
+.seg{display:flex;background:var(--tint);border-radius:12px;padding:3px;margin:8px 0}
+.seg div{flex:1;text-align:center;padding:8px 4px;border-radius:10px;font-weight:700;font-size:14px}
+.seg .on{background:var(--page);box-shadow:0 1px 3px #0002}
+.count{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--quiet)}
+.count span{flex:1}
+.sq{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;background:var(--card);color:var(--ink)}
+.sbtn{border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--card);color:var(--ink)}
+.in{color:var(--main)}
+.strip{display:flex;flex-direction:column;gap:8px}
+.sugg{color:var(--moved);font-weight:700}
+.phone p.dt{font-style:italic;border-left:3px solid #b9a6e6;padding-left:8px;color:#5e4f86}
+</style></head><body>
+<h1>Trip or group (C30, new rule)</h1>
+<p class="note">Invented shops and amounts. $1 = ৳123. Dashed parts are new. <i style="color:#5e4f86">Purple italic lines</i> are drawing notes, not screen text. <span class="sugg">Blue</span> marks Claude's suggestions.</p>
+
+<h2>The Inbox card</h2>
+<div class="row">
+ <div><div class="cap">A · 2 or more kinds of shop: a trip</div><div class="phone short">
+  <div class="todo">
+   <div class="top"><div class="ic">✈</div><div class="tx"><div class="nm">Were you on a trip?</div><div class="dt">9 payments in Saudi riyal, 3 to 10 Mar</div></div><div class="amt">৳41,820</div></div>
+   <div class="open"><span>See the payments</span><span>›</span></div>
+   <div class="tb"><a class="blue">🏷 Label them</a><a>✕ No</a></div>
+  </div>
+  <p class="dt">Kinds: Food, Transport, Travel, Shopping, Household, Fun. 2 or more kinds among the payments = a trip. Other kinds, such as Learning, do not count.</p>
+ </div></div>
+
+ <div><div class="cap">B · One kind, or none sorted</div><div class="phone short">
+  <div class="todo new">
+   <div class="top"><div class="ic">🏷</div><div class="tx"><div class="nm">Do these go together?</div><div class="dt">5 payments in US dollar, 2 to 9 Dec</div></div><div class="amt">৳67,035</div></div>
+   <div class="open"><span>See the payments</span><span>›</span></div>
+   <div class="tb"><a class="blue">🏷 Label them</a><a>✕ No</a></div>
+  </div>
+  <p class="dt">Unsorted payments are no kind. Once 2 kinds are sorted, the card becomes A, and a "No" still holds.</p>
+ </div></div>
+</div>
+
+<h2>Label them</h2>
+<div class="row">
+ <div><div class="cap">C · Opened from card B</div><div class="phone">
+  <div class="back">✕</div><div class="h">Label payments</div>
+  <div class="pick" style="margin-top:14px"><div><small>Paid in</small><b>US dollar</b></div><span class="arrow">›</span></div>
+  <div class="picks"><div class="pick"><div><small>From</small><b>2 Dec</b></div></div><div class="pick"><div><small>To</small><b>9 Dec</b></div></div></div>
+  <div class="pick"><div><small>Label</small><b>Choose</b></div><span class="arrow">›</span></div>
+  <div class="card"><div class="head">5 payments</div>
+   <div class="lr"><div class="tick on">✓</div><div class="tx"><div class="nm">Northfield Univ</div><div class="dt">2 Dec, $75</div></div><div class="amt">৳9,225</div></div>
+   <div class="lr"><div class="tick on">✓</div><div class="tx"><div class="nm">Lakeside Grad App</div><div class="dt">4 Dec, $120</div></div><div class="amt">৳14,760</div></div>
+   <div class="lr"><div class="tick on">✓</div><div class="tx"><div class="nm">Coastal Admissions</div><div class="dt">5 Dec, $90</div></div><div class="amt">৳11,070</div></div>
+   <div class="lr"><div class="tick on">✓</div><div class="tx"><div class="nm">Hilltop Grad Fee</div><div class="dt">5 Dec, $155</div></div><div class="amt">৳19,065</div></div>
+   <div class="lr"><div class="tick on">✓</div><div class="tx"><div class="nm">Riverside Univ</div><div class="dt">9 Dec, $105</div></div><div class="amt">৳12,915</div></div>
+  </div>
+  <a class="btn main faint">Label 5 payments</a>
+  <p class="dt">Today's page, renamed "Label payments" (title, empty text and the Activity button). Card A, card B and Activity open it. From Activity it fills in the latest group with no labelled payment and no "No"; with none, the latest currency and today, as now.</p>
+ </div></div>
+</div>
+
+<h2>The label page (new)</h2>
+<div class="row">
+ <div><div class="cap">D · Way in: search a label in Activity</div><div class="phone short">
+  <div class="h">Activity</div>
+  <div class="search">PhD</div>
+  <div class="seg"><div class="on">All</div><div>Spent</div><div>Income</div><div>Moved</div></div>
+  <div class="count"><span>6 entries, ৳67,035 spent</span><div class="sq">🏷</div><div class="sbtn">✓ Select</div></div>
+  <div class="card new"><div class="lr first"><div class="ic">🎓</div><div class="tx"><div class="nm">PhD applications</div><div class="dt">Label</div></div><div class="amt out">৳57,810</div><div class="arrow">›</div></div></div>
+  <div class="card"><div class="head"><span>9 Dec</span><span class="badge">৳12,915</span></div><div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Riverside Univ</div><div class="dt">$105, PhD applications</div></div><div class="amt out">৳12,915</div></div></div>
+  <p class="dt sugg">Claude's suggestion: a matching label is one row above the first day. Its amount takes off the ৳9,225 refund. The square button gets the tag icon. The Labels row on an entry's page opens this page too.</p>
+ </div></div>
+
+ <div><div class="cap">E · PhD applications</div><div class="phone">
+  <div class="back">‹ <span style="font-size:15px;font-weight:700">Back</span></div>
+  <div class="sub">🎓 PhD applications</div>
+  <div class="big out">৳57,810</div>
+  <div class="sub">2 Dec 2026 to 9 Jan 2027</div>
+  <div class="card"><div class="head">6 payments</div>
+   <div class="lr"><div class="ic">↩</div><div class="tx"><div class="nm">Northfield Univ</div><div class="dt">9 Jan 2027, $75 back</div></div><div class="amt in">+৳9,225</div></div>
+   <div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Riverside Univ</div><div class="dt">9 Dec, $105</div></div><div class="amt out">৳12,915</div></div>
+   <div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Hilltop Grad Fee</div><div class="dt">5 Dec, $155</div></div><div class="amt out">৳19,065</div></div>
+   <div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Coastal Admissions</div><div class="dt">5 Dec, $90</div></div><div class="amt out">৳11,070</div></div>
+   <div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Lakeside Grad App</div><div class="dt">4 Dec, $120</div></div><div class="amt out">৳14,760</div></div>
+   <div class="lr"><div class="ic">📚</div><div class="tx"><div class="nm">Northfield Univ</div><div class="dt">2 Dec, $75</div></div><div class="amt out">৳9,225</div></div>
+  </div>
+  <p class="dt">The latest first. A refund lowers the total. To take a payment out, open it and change Labels. No rename here, on purpose.</p>
+ </div></div>
+
+ <div><div class="cap">E2 · Other rows and states</div><div class="phone short">
+  <div class="card"><div class="lr first"><div class="ic">🍽</div><div class="tx"><div class="nm">Airport café</div><div class="dt">2 Dec, $8</div></div><div class="amt out">~৳984</div></div>
+   <div class="lr"><div class="ic">🚕</div><div class="tx"><div class="nm">Ride to airport</div><div class="dt">1 Dec</div></div><div class="amt out">৳1,200</div></div></div>
+  <div class="dt" style="margin:14px 4px 0">Empty label:</div>
+  <div class="card"><div class="head">No payments with this label</div></div>
+  <p class="dt">A rough amount has ~. A taka payment has no foreign amount. The empty card shows after the last payment loses this label.</p>
+ </div></div>
+</div>
+</body></html>

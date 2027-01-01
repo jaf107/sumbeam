@@ -19,19 +19,20 @@ import '../shared/pick_sheet.dart';
 import '../shared/small_parts.dart';
 import '../shared/tick_box.dart';
 
-/// Puts one label on the payments of a trip: one foreign currency between two days. A payment that comes every month
-/// starts unticked, since a subscription in dollars is no trip.
-class LabelTripPage extends StatefulWidget {
-  const LabelTripPage({super.key, this.trip});
+/// Puts one label on payments in one foreign currency between two days, such as a trip. A payment that comes every
+/// month starts unticked, since a subscription in dollars is no trip.
+class LabelPaymentsPage extends StatefulWidget {
+  const LabelPaymentsPage({super.key, this.trip});
 
-  /// What to start with, such as the trip the Inbox asked about. The latest trip when left out.
+  /// What to start with, such as the payments the Inbox asked about. When left out, the ones the Inbox would ask about,
+  /// so payments that already have a label, such as fees, aren't filled in again.
   final Trip? trip;
 
   @override
-  State<LabelTripPage> createState() => _LabelTripPageState();
+  State<LabelPaymentsPage> createState() => _LabelPaymentsPageState();
 }
 
-class _LabelTripPageState extends State<LabelTripPage> {
+class _LabelPaymentsPageState extends State<LabelPaymentsPage> {
   String? _currency;
   late DateTime _from;
   late DateTime _to;
@@ -44,7 +45,7 @@ class _LabelTripPageState extends State<LabelTripPage> {
   void initState() {
     super.initState();
     final money = MoneyScope.read(context).now;
-    final trip = widget.trip ?? money.trips.firstOrNull;
+    final trip = widget.trip ?? money.tripToAsk;
     _currency = trip?.currency ?? money.foreignCurrencies.firstOrNull;
     _from = trip?.from ?? money.today;
     _to = trip?.to ?? money.today;
@@ -65,14 +66,14 @@ class _LabelTripPageState extends State<LabelTripPage> {
     final money = MoneyScope.of(context).now;
     final currency = _currency;
     if (currency == null) {
-      return const DetailPage(title: 'Label a trip', subtitle: 'No payment was in another currency yet.');
+      return const DetailPage(title: 'Label payments', subtitle: 'No payment was in another currency yet.');
     }
     final payments = money.spentIn(currency, _from, _to);
     bool isTicked(Entry entry) => money.isMonthly(entry) == _flipped.contains(entry.id);
     final ticked = [...payments.where(isTicked)];
     final label = _label;
     return DetailPage(
-      title: 'Label a trip',
+      title: 'Label payments',
       children: [
         PickBox(
           label: 'Paid in',
