@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/money/days.dart';
+import 'package:sumbeam/activity/label_page.dart';
+import 'package:sumbeam/money/taka.dart';
 import 'package:sumbeam/money/trips.dart';
 
 import 'support.dart';
@@ -9,12 +11,13 @@ import 'support.dart';
 Future<void> _openTrip(WidgetTester tester) async {
   await openApp(tester, data: withTrip);
   await tap(tester, 'Activity');
-  await tap(tester, 'Label a trip');
+  await tap(tester, 'Label payments');
 }
 
 void main() {
   setUpAll(loadFonts);
   WidgetController.hitTestWarningShouldBeFatal = true;
+  groups();
 
   test('payments in one currency close together are a trip, and a monthly one is not part of it', () {
     final trip = withTrip.trips.firstWhere((t) => t.currency == 'SAR');
@@ -67,5 +70,45 @@ void main() {
     await tap(tester, 'Add');
     await tap(tester, 'Label 4 payments');
     expect(words('Were you on a trip?'), findsNothing);
+  });
+}
+
+void groups() {
+  test('payments of one kind, such as fees, are no trip, and a refund lowers a label\'s total', () {
+    expect(withTrip.tripToAsk!.looksLikeTrip, isTrue, reason: 'Travel, Shopping and Transport');
+    final fees = withFees.tripToAsk!;
+    expect(fees.key, 'USD:2026-12-02');
+    expect(fees.looksLikeTrip, isFalse, reason: 'all Learning');
+    expect(withFees.labelTotal('Sample applications'), taka(60 * 123) - taka(1000));
+  });
+
+  testWidgets('the Inbox asks whether fees go together, not about a trip', (tester) async {
+    await openApp(tester, data: withFees);
+    await tap(tester, RegExp('^Inbox'));
+    await tester.scrollUntilVisible(words('Do these go together?'), 200, scrollable: find.byType(Scrollable).first);
+    expect(words('Were you on a trip?'), findsNothing);
+  });
+
+  testWidgets('once labelled, "Label payments" no longer fills in the fees', (tester) async {
+    await openApp(tester, data: withFees);
+    await tap(tester, 'Activity');
+    await tap(tester, 'Label payments');
+    expect(button('Label 3 payments'), findsOneWidget);
+    await tap(tester, RegExp('^Label, Choose'));
+    await tap(tester, 'Sample applications');
+    await tap(tester, 'Label 3 payments');
+    await tap(tester, 'Label payments');
+    expect(words('No payments in these days'), findsOneWidget);
+  });
+
+  testWidgets('a label that the search names opens its page, with the refund taken off', (tester) async {
+    await openApp(tester, data: withFees);
+    await tap(tester, 'Activity');
+    await tester.enterText(find.byType(EditableText).first, 'sample app');
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Sample applications'));
+    expect(words(showTaka(taka(60 * 123) - taka(1000))), findsOneWidget);
+    expect(words('2 payments'), findsOneWidget);
+    expect(words('14 to 20 Sep'), findsOneWidget);
   });
 }

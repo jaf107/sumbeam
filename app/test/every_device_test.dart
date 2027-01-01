@@ -272,7 +272,14 @@ void main() {
         await openApp(tester, size: whole, data: withTrip);
         await tester.tap(button('Activity').hitTestable().last);
         await tester.pumpAndSettle();
-        await _tapAndLook(tester, 'Label a trip');
+        await _tapAndLook(tester, 'Label payments');
+        await tester.pumpWidget(const SizedBox());
+        await openApp(tester, size: whole, data: withFees);
+        await tester.tap(button('Activity').hitTestable().last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).first, 'sample app');
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^Sample applications'));
         await tester.pumpWidget(const SizedBox());
         await openApp(tester, size: whole, data: withTrip);
         await tester.tap(find.byWidgetPredicate((w) => w is TapArea && w.label.startsWith('Inbox')).hitTestable().last);
