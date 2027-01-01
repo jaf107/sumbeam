@@ -11,7 +11,7 @@ import 'settings.dart';
 
 /// The four switches, each with what it turns on. Bills are card bills and other bills together.
 const reminderSwitches = [
-  (AppIcon.bill, 'Bills, 1 day before', 'Rent, card bills', {NoticeAbout.cardBill, NoticeAbout.otherBill}),
+  (AppIcon.bill, 'Bills, 1 day before', 'Card bills 5 days too', {NoticeAbout.cardBill, NoticeAbout.otherBill}),
   (AppIcon.arrived, 'Money that is late', 'Salary, payouts', {NoticeAbout.expectedMoney}),
   (AppIcon.help, 'Inbox once a day', 'How many questions wait', {NoticeAbout.questions}),
   (AppIcon.bank, 'A bank goes quiet', 'When its messages stop', {NoticeAbout.bankQuiet}),
@@ -20,7 +20,7 @@ const reminderSwitches = [
 /// How many of the four switches are on.
 int remindersOn(Settings settings) => reminderSwitches.where((s) => s.$4.any(settings.notices.contains)).length;
 
-/// Which reminders this phone makes (notify/). Drawn and approved on 29 December 2026.
+/// Which reminders this phone makes (notify/). Drawn and approved on 29 December 2026; bills row words on 1 January 2027.
 class NoticesPage extends StatelessWidget {
   const NoticesPage({super.key});
 
