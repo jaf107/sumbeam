@@ -65,6 +65,15 @@ class ReadQuestions {
       if (row.list('changed').contains('label') && row['label'] == 'other') row.text('id'),
   };
 
+  /// Money in the person gave a kind, such as Salary or Gift, on its page. The kind is saved as the entry's name.
+  late final _withKind = () {
+    final kinds = {...incomeKinds.keys, ...readSettings(_tables).ownIncomeKinds};
+    return {
+      for (final row in _tables['shown_entries'])
+        if (row.list('changed').contains('party') && kinds.contains(row['party'])) row.text('id'),
+    };
+  }();
+
   /// Ids of the entries that are a shop giving money back.
   final _refunds = <String>{};
 
@@ -76,7 +85,11 @@ class ReadQuestions {
         for (final entry in question.holds) entry.id,
     };
     final wasHeld = heldBy(asked);
-    final paybacks = paybackQuestions([..._entries.where((e) => !wasHeld.contains(e.id))], decided: _newMoney);
+    final paybacks = paybackQuestions(
+      [..._entries.where((e) => !wasHeld.contains(e.id))],
+      decided: _newMoney,
+      notOffice: _withKind,
+    );
     return [
       ...asked,
       ...paybacks,

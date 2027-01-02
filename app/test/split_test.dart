@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/entries/parts_page.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -11,6 +13,7 @@ import 'package:sumbeam/months/month_numbers.dart';
 import 'package:sumbeam/saving/changes_between.dart';
 import 'package:sumbeam/saving/entry_text.dart';
 import 'package:sumbeam/saving/saved.dart';
+import 'package:sumbeam/shared/open_page.dart';
 
 import 'support.dart';
 
@@ -81,7 +84,7 @@ void main() {
 
   test('a part goes with nearby spending, both pages know it, and a part may take all but ৳0.01', () {
     final money = _money([_split, _passport, _entry('far', 100, name: 'Far away').copyWith(day: day(2026, 11, 1))]);
-    expect(money.linkChoices(_split).map((e) => e.id), ['passport']);
+    expect(money.linkChoices(_split).map((e) => e.id), ['passport', 'far'], reason: 'nearest first, however old');
     expect(money.goingWith(_passport).single.$1.id, 'split');
     expect(money.mostFor(_split), taka(9000) - 1, reason: 'more parts');
     expect(money.mostFor(_split, part: _split.parts.single), taka(12000) - 1, reason: 'changing Travel');
@@ -149,5 +152,26 @@ void main() {
     await tap(tester, 'Back');
     expect(button(RegExp('^Category, Food, Household')), findsOneWidget);
     expect(button(RegExp('^Split, 2 parts')), findsOneWidget);
+  });
+
+  testWidgets('a part is linked to an old entry by searching for it, and unlinked again', (tester) async {
+    final near = [for (var i = 1; i <= 24; i++) _entry('near$i', 100 + i, name: 'Near shop $i', date: i)];
+    final old = _entry('old', 4321, name: 'Old visa office', category: 'Travel').copyWith(day: day(2026, 3, 2));
+    final split = _split.copyWith(parts: [Part('Travel', taka(3000))]);
+    await openApp(tester, data: _money([split, ...near, old]));
+    openPage(tester.element(find.byType(Navigator).last), const PartsPage('split'));
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Travel.*৳3,000'));
+    await tap(tester, RegExp('^Goes with'));
+    expect(words('The nearest 20 of 25'), findsOneWidget);
+    expect(button(RegExp('^Old visa office')), findsNothing);
+    await tester.enterText(find.byType(EditableText).last, 'visa');
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Old visa office'));
+    expect(button(RegExp('^Travel, Goes with Old visa office, 2 Mar')), findsOneWidget);
+    await tap(tester, RegExp('^Travel, Goes with'));
+    await tap(tester, RegExp('^Goes with, '));
+    await tap(tester, RegExp('^Unlink, Old visa office'));
+    expect(button(RegExp('^Travel.*Old visa')), findsNothing);
   });
 }
