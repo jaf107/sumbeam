@@ -40,7 +40,11 @@ class LabelPage extends StatelessWidget implements AboutOne {
           children: [
             CardHeading('${entries.length} ${entries.length == 1 ? 'payment' : 'payments'}'),
             for (final (i, entry) in entries.indexed)
-              EntryRow(entry, detail: [entry.day.shortName, ?entry.foreign?.text].join(', '), hasLine: i > 0),
+              EntryRow(
+                entry,
+                detail: [entry.day.shortName, ?entry.foreign?.text, ?entry.loanNote].join(', '),
+                hasLine: i > 0,
+              ),
           ],
         ),
       ],
@@ -60,15 +64,18 @@ extension Labels on MyMoney {
   /// The entries with [label], the latest first.
   List<Entry> withLabel(String label) => latestFirst(entries.where((e) => e.labels.contains(label)));
 
-  /// Spent with [label], less what came back, such as a refund with the same label.
-  int labelTotal(String label) => withLabel(label).fold(
-    0,
-    (sum, e) => switch (e.kind) {
-      EntryKind.spent => sum + e.amount,
-      EntryKind.income => sum - e.amount,
-      EntryKind.moved => sum,
-    },
-  );
+  /// Spent with [label], less what came back, such as a refund with the same label. Loans and work costs the office
+  /// pays back don't count, nor does their return, as in every other total (T6, T12).
+  int labelTotal(String label) => withLabel(label)
+      .where((e) => e.loan == null)
+      .fold(
+        0,
+        (sum, e) => switch (e.kind) {
+          EntryKind.spent => sum + e.amount,
+          EntryKind.income => sum - e.amount,
+          EntryKind.moved => sum,
+        },
+      );
 
   /// Every label on an entry, in the order first met.
   Set<String> get usedLabels => {for (final e in entries) ...e.labels};

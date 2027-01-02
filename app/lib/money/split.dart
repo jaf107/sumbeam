@@ -14,16 +14,11 @@ extension Splits on MyMoney {
       entry.parts.where((p) => p.category != part?.category).fold<int>(0, (sum, p) => sum + p.amount) -
       1;
 
-  /// Other spending within 30 days either side, nearest first, that a part may go with.
+  /// All other spending that a part may go with, nearest to [entry]'s day first.
   List<Entry> linkChoices(Entry entry) {
-    final near = entries.where(
-      (e) => e.id != entry.id && e.kind == EntryKind.spent && e.day.difference(entry.day).inDays.abs() <= 30,
-    );
-    return (near.toList()..sort(
-          (a, b) => a.day.difference(entry.day).inDays.abs().compareTo(b.day.difference(entry.day).inDays.abs()),
-        ))
-        .take(8)
-        .toList();
+    int daysAway(Entry other) => other.day.difference(entry.day).inDays.abs();
+    return [...entries.where((e) => e.id != entry.id && e.kind == EntryKind.spent)]
+      ..sort((a, b) => daysAway(a).compareTo(daysAway(b)));
   }
 
   /// The parts of other entries that go with [entry], and the entry each is part of.
