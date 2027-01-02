@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:sumbeam/entries/link_page.dart';
 import 'package:sumbeam/home/category_tiles.dart';
 import 'package:sumbeam/home/day_bars.dart';
 import 'package:sumbeam/home/home_cards.dart';
@@ -12,42 +14,43 @@ import 'package:sumbeam/inbox/todo_card.dart';
 import 'package:sumbeam/kept/move_step.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart' show Tables;
-import 'package:sumbeam/look/icons.dart';
-import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/face_unlock.dart';
+import 'package:sumbeam/lock/kept_on_phone.dart';
 import 'package:sumbeam/lock/lock.dart';
+import 'package:sumbeam/look/icons.dart';
 import 'package:sumbeam/made_up/december.dart';
 import 'package:sumbeam/made_up/made_up_server.dart';
-import 'package:sumbeam/money/account.dart';
-import 'package:sumbeam/money/money_store.dart';
-import 'package:sumbeam/shared/notice_bar.dart';
 import 'package:sumbeam/made_up/questions.dart';
+import 'package:sumbeam/money/account.dart';
 import 'package:sumbeam/money/changes.dart';
 import 'package:sumbeam/money/days.dart';
 import 'package:sumbeam/money/entry.dart';
+import 'package:sumbeam/money/money_store.dart';
+import 'package:sumbeam/money/split.dart';
 import 'package:sumbeam/money/taka.dart';
 import 'package:sumbeam/months/kept_bars.dart';
-import 'package:sumbeam/shared/big_button.dart';
-import 'package:sumbeam/shared/link_button.dart';
-import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/server/server.dart';
+import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/detail_page.dart';
-import 'package:sumbeam/shared/switch_row.dart';
-import 'package:sumbeam/sync/sync_row.dart';
-import 'package:sumbeam/sync/new_device_page.dart';
-import 'package:sumbeam/sync/scan_page.dart';
+import 'package:sumbeam/shared/link_button.dart';
+import 'package:sumbeam/shared/notice_bar.dart';
 import 'package:sumbeam/shared/number_keys.dart';
+import 'package:sumbeam/shared/open_page.dart';
 import 'package:sumbeam/shared/progress_bar.dart';
 import 'package:sumbeam/shared/same_height.dart';
-import 'package:sumbeam/setup/device_kind.dart';
+import 'package:sumbeam/shared/search_field.dart';
 import 'package:sumbeam/shared/segments.dart';
 import 'package:sumbeam/shared/side_menu.dart';
 import 'package:sumbeam/shared/small_parts.dart';
+import 'package:sumbeam/shared/switch_row.dart';
 import 'package:sumbeam/shared/taka_box.dart';
 import 'package:sumbeam/shared/tap_area.dart';
 import 'package:sumbeam/shared/text_box.dart';
-
 import 'package:sumbeam/shared/tick_box.dart';
+import 'package:sumbeam/sync/new_device_page.dart';
+import 'package:sumbeam/sync/scan_page.dart';
+import 'package:sumbeam/sync/sync_row.dart';
 
 import 'support.dart';
 
@@ -507,6 +510,28 @@ void main() {
     await _staysPut(tester, 'a split', () async => split([Part('Household', taka(500))]), rows);
     expect(_area(RegExp('^Split, 2 parts')), findsOneWidget);
     await _staysPut(tester, 'making it one again', () async => split(const []), rows);
+  });
+
+  _onEveryWindow('searching for the entry a part goes with moves nothing above the list (T13)', (
+    tester,
+    size,
+    text,
+  ) async {
+    await openApp(tester, size: size, textScale: text);
+    final money = MoneyScope.read(tester.element(find.byType(Navigator).last)).now;
+    final entry = money.entries.firstWhere((e) => e.name == 'Shwapno' && e.amount == taka(1860));
+    openFullPage(
+      tester.element(find.byType(Navigator).last),
+      LinkPage(entry, linked: money.linkChoices(entry).first.id, onLink: (_) {}),
+    );
+    await tester.pumpAndSettle();
+    final above = {'the search': find.byType(SearchField).last, 'Unlink': _area(RegExp('^Unlink'))};
+    for (final typed in ['a', 'no such shop', '']) {
+      await _staysPut(tester, '"$typed"', () async {
+        await tester.enterText(find.byType(EditableText).last, typed);
+        await tester.pumpAndSettle();
+      }, above);
+    }
   });
 
   _onEveryWindow('answering whether a friend paid back leaves the next question where it is', (

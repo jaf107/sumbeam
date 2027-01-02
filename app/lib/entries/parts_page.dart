@@ -13,8 +13,8 @@ import '../shared/choice_sheet.dart';
 import '../shared/detail_page.dart';
 import '../shared/open_page.dart';
 import '../shared/small_parts.dart';
-import '../shared/tick_box.dart';
 import 'ask.dart';
+import 'link_page.dart';
 
 /// The parts of one split entry (T13). The entry's own category comes first and holds the rest, so the parts always
 /// add up. Each change saves at once, with Undo in the notice.
@@ -175,40 +175,20 @@ class PartsPage extends StatelessWidget {
     );
   }
 
-  void _askLink(BuildContext context, Entry entry, Part part) {
-    final choices = MoneyScope.read(context).now.linkChoices(entry);
-    void link(String? to, String notice) => _replace(context, entry, part, part.copyWith(goesWith: to), notice);
-    showSheet(
-      context,
-      title: 'Which entry does it go with?',
-      text: choices.isEmpty ? 'No spending within 30 days.' : 'Totals don’t change.',
-      content: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, other) in choices.indexed)
-            ListRow(
-              picture: TickBox(other.id == part.goesWith),
-              name: '${other.shownName}, ${showTaka(other.amount)}, ${other.day.shortName}',
-              hasLine: i > 0,
-              onTap: () {
-                Navigator.pop(sheet);
-                link(other.id, 'Goes with ${other.shownName}');
-              },
-            ),
-          if (part.goesWith != null)
-            ListRow(
-              icon: AppIcon.close,
-              name: 'Unlink',
-              isDestructive: true,
-              onTap: () {
-                Navigator.pop(sheet);
-                link(null, 'Unlinked');
-              },
-            ),
-        ],
+  void _askLink(BuildContext context, Entry entry, Part part) => openFullPage(
+    context,
+    LinkPage(
+      entry,
+      linked: part.goesWith,
+      onLink: (other) => _replace(
+        context,
+        entry,
+        part,
+        part.copyWith(goesWith: other?.id),
+        other == null ? 'Unlinked' : 'Goes with ${other.shownName}',
       ),
-    );
-  }
+    ),
+  );
 
   static void _replace(BuildContext context, Entry entry, Part old, Part part, String notice) {
     final now = MoneyScope.read(context).now.entries.firstWhere((e) => e.id == entry.id);

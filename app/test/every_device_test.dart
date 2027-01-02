@@ -575,6 +575,8 @@ void main() {
         await tester.pumpAndSettle();
         await _tapAndLook(tester, RegExp(r'^Household.*৳500'));
         await _fits(tester, 'Household, ৳500');
+        await _tapAndLook(tester, RegExp('^Goes with'));
+        await _fits(tester, 'Which entry does it go with?');
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, reminders', (tester) async {

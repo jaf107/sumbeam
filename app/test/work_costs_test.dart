@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' hide Row;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/activity/label_page.dart';
 import 'package:sumbeam/loading/read_money.dart';
 import 'package:sumbeam/loading/rows.dart';
 import 'package:sumbeam/money/changes.dart';
@@ -114,6 +115,49 @@ void main() {
     expect((office.title, office.short), ('Is the office paying back?', 'Office paying back?'));
     expect([for (final seen in office.related) seen.name], ['Sample Hotel', 'Sample Hotel']);
     expect(asked.last.title, 'Is Sample Friend paying back?');
+  });
+
+  test('income the person gave a kind, such as Salary, isn’t asked about, and keeps counting', () {
+    final cost = _row('hotel', 'spend', 3000, label: 'work');
+    Row income(String party, List<String> changed) => {
+      ..._row('in', 'money_in', 2000, date: 15),
+      'party': party,
+      'changed': changed,
+    };
+    final asked = readMoney(_tables([cost, income('SAMPLE OFFICE', [])]), today: day(2026, 12, 25));
+    expect(asked.questions.single.title, 'Is the office paying back?');
+    for (final kind in ['Salary', 'Gift']) {
+      final money = readMoney(
+        _tables([
+          cost,
+          income(kind, ['party']),
+        ]),
+        today: day(2026, 12, 25),
+      );
+      expect(money.questions, isEmpty, reason: kind);
+      expect([for (final e in money.counted) e.id], ['in'], reason: kind);
+    }
+    final renamed = readMoney(
+      _tables([
+        cost,
+        income('Sample Firm', ['party']),
+      ]),
+      today: day(2026, 12, 25),
+    );
+    expect(renamed.questions, hasLength(1), reason: 'a name alone says nothing about what it was');
+  });
+
+  test('a label’s total leaves out work costs, loans and what came back of them', () {
+    final money = _money([
+      _cost('hotel', 3450),
+      _entry('back', EntryKind.income, 1000, date: 12, loan: Loan.work),
+      _entry('lent', EntryKind.spent, 700, loan: Loan.lent),
+      _entry('lunch', EntryKind.spent, 400, name: 'Sample Cafe'),
+      _entry('refund', EntryKind.income, 50),
+    ]);
+    final labelled = money.withLabelFor(money.entries, 'Sample trip');
+    expect(labelled.withLabel('Sample trip'), hasLength(5));
+    expect(labelled.labelTotal('Sample trip'), taka(350));
   });
 
   test('“Yes, paid back” takes one payment off several costs, and Undo puts all of them back', () {

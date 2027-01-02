@@ -90,8 +90,13 @@ bool isPaybackQuestion(String id) => id.startsWith('payback:');
 /// Asks about money from someone the person lent to, or to someone they borrowed from, when it fits what is owed. Money
 /// in that is no more than what the office owes may be the office paying back. A loan's question comes first.
 ///
-/// [decided] are entries the person already said something about, so they are never asked about again.
-List<Question> paybackQuestions(List<Entry> entries, {Set<String> decided = const {}}) {
+/// [decided] are entries the person already said something about, so they are never asked about again. [notOffice] are
+/// money in the person gave a kind, such as Salary or Gift, so the office isn't asked about.
+List<Question> paybackQuestions(
+  List<Entry> entries, {
+  Set<String> decided = const {},
+  Set<String> notOffice = const {},
+}) {
   final loans = latestFirst(entries.where((e) => e.owed > 0)).reversed;
   final asked = <Question>[];
   for (final other in latestFirst(entries).reversed) {
@@ -103,7 +108,14 @@ List<Question> paybackQuestions(List<Entry> entries, {Set<String> decided = cons
             )
             .firstOrNull ??
         loans
-            .where((l) => l.loan == Loan.work && _mayPayBack(l, other) && other.amount <= _officeOwesOn(entries, other))
+            .where(
+              (l) =>
+                  l.loan == Loan.work &&
+                  !notOffice.contains(other.id) &&
+                  other.interest == null &&
+                  _mayPayBack(l, other) &&
+                  other.amount <= _officeOwesOn(entries, other),
+            )
             .firstOrNull;
     if (loan == null) continue;
     asked.add(loan.loan == Loan.work ? _askOffice(entries, loan, other) : _ask(loan, other));
