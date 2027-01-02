@@ -2,23 +2,26 @@ import '../look/icons.dart';
 import '../money/expected.dart';
 import '../money/investment.dart';
 import '../money/monthly_bill.dart';
+import 'read_entries.dart';
 import 'rows.dart';
 
 /// Turns the tables about what is still to come into bills, expected money and investments.
 class ReadPlans {
-  const ReadPlans(this._tables, this._accounts);
+  ReadPlans(this._tables, this._accounts);
 
   final Tables _tables;
 
   /// Names by id.
   final Map<String, String> _accounts;
 
+  late final _billName = billNames(_tables);
+
   List<MonthlyBill> get bills => [
     for (final row in _tables['expected'])
       if (row['direction'] == 'out')
         if ((row.amount('amount_minor'), row.amount('day_of_month')) case (final amount?, final date?))
           MonthlyBill(
-            name: row.text('name'),
+            name: _billName(row.text('name')),
             amount: amount,
             date: date,
             icon: row.text('name').toLowerCase().contains('rent') ? AppIcon.home : AppIcon.bill,

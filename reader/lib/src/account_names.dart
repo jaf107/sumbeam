@@ -1,6 +1,8 @@
 /// Names for accounts, from who writes about them.
 library;
 
+import 'names.dart';
+
 /// Bank names by the part of the address after the @, because one bank writes from several addresses.
 typedef BankNames = Map<String, String>;
 
@@ -32,7 +34,7 @@ BankNames bankNames(Iterable<({String sender, String name})> named) {
     ..sort((a, b) => a.name.length - b.name.length != 0 ? a.name.length - b.name.length : _byLetters(a.name, b.name));
   final names = <String, String>{};
   for (final (:sender, :name) in sorted) {
-    names.putIfAbsent(domainOf(sender), () => name);
+    names.putIfAbsent(domainOf(sender), () => withoutShouting(name));
   }
   return names;
 }
@@ -56,13 +58,19 @@ List<({String id, String name})> betterAccountNames(
     if (account.firstName != null) continue;
     for (final MapEntry(key: domain, value: bank) in banks.entries) {
       final made = nameFor('@$domain');
+      // Or the bank's own name in capitals, as it was used before they were taken out. Digits show it came from messages.
+      final was = [
+        made,
+        if (account.tails.isNotEmpty) bank.toUpperCase(),
+      ].where((was) => was != bank && account.name.startsWith(was)).firstOrNull;
+      if (was == null) continue;
       // The app adds "card", and the last digits or a number when two would be called the same.
-      if (bank == made || !account.name.startsWith(made)) continue;
-      final rest = account.name.substring(made.length);
+      final rest = account.name.substring(was.length);
       if (!_madeEnding.hasMatch(rest)) continue;
       var name = bank + rest;
-      if (taken.contains(name.toLowerCase()) && account.tails.isNotEmpty) name += ' ${account.tails.first}';
-      if (taken.contains(name.toLowerCase())) break;
+      bool isTaken() => name.toLowerCase() != account.name.toLowerCase() && taken.contains(name.toLowerCase());
+      if (isTaken() && account.tails.isNotEmpty) name += ' ${account.tails.first}';
+      if (isTaken()) break;
       taken.add(name.toLowerCase());
       better.add((id: account.id, name: name));
       break;

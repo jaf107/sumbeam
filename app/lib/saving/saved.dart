@@ -1,3 +1,4 @@
+import '../loading/read_entries.dart';
 import '../loading/rows.dart';
 import '../money/account.dart';
 import '../money/entry.dart';
@@ -24,9 +25,13 @@ class Saved {
     for (final row in tables['investments']) {
       saved._investments[row.text('name')] = row.text('id');
     }
+    final billName = billNames(tables);
     for (final row in tables['expected']) {
-      final plans = row['direction'] == 'out' ? saved._bills : saved._expected;
-      plans[row['type'] == 'salary' ? 'Salary' : row.text('name')] = row.text('id');
+      if (row['direction'] == 'out') {
+        saved._bills[billName(row.text('name'))] = row.text('id');
+      } else {
+        saved._expected[row['type'] == 'salary' ? 'Salary' : row.text('name')] = row.text('id');
+      }
     }
     for (final entry in shown.entries) {
       saved.entries[entry.id] = entry;

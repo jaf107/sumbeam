@@ -39,9 +39,10 @@ class StatementQuestions {
   /// A line the card's entries don't have.
   Question _line(String id, String card, StatementLine line) {
     final minor = line.amount.minor;
+    final name = showName(line.words);
     final (title, kind, category, tone, effect) = switch (line.kind) {
       LineKind.purchase => ('Add this payment?', EntryKind.spent, 'Not sorted', Tone.spending, Effect.moreSpending),
-      // A fee keeps the bank's own name for it, such as "LATE PAYMENT FEE" (CC7).
+      // A fee keeps the bank's own name for it, such as "Late Payment Fee" (CC7).
       LineKind.fee => ('Add this fee?', EntryKind.spent, 'Bills', Tone.spending, Effect.moreSpending),
       LineKind.refund => ('Add this refund?', EntryKind.income, 'Refund', Tone.income, Effect.lessSpending),
       LineKind.cardPayment => ('Add this card payment?', EntryKind.moved, 'Transfer', Tone.moved, Effect.none),
@@ -50,7 +51,7 @@ class StatementQuestions {
       id: 'answer-$id',
       kind: kind,
       day: line.on,
-      name: line.kind == LineKind.cardPayment ? '$card bill' : line.words,
+      name: line.kind == LineKind.cardPayment ? '$card bill' : name,
       category: category,
       amount: minor,
       account: from ?? card,
@@ -65,7 +66,7 @@ class StatementQuestions {
     return Question(
       id: id,
       title: title,
-      short: line.words,
+      short: name,
       icon: AppIcon.bill,
       tone: tone,
       amount: switch (kind) {
@@ -74,7 +75,7 @@ class StatementQuestions {
         EntryKind.moved => showTaka(minor),
       },
       when: line.on.shortName,
-      facts: [(AppIcon.calendar, line.on.shortName), (AppIcon.bill, '${line.words} · $_onlyThere')],
+      facts: [(AppIcon.calendar, line.on.shortName), (AppIcon.bill, '$name · $_onlyThere')],
       account: card,
       waiting: null,
       answers: [

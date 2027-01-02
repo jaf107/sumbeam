@@ -91,3 +91,17 @@ String bankName(String written) {
   final bank = _anyCase(r'^\S.*?\bbank\b').firstMatch(name)?[0];
   return bank != null && !bank.toLowerCase().startsWith('bank') ? bank : name;
 }
+
+/// Words that are never an abbreviation in a bank's name.
+const _plainWords = {'BANK', 'CARD', 'CITY', 'THE', 'OF', 'AND', 'FOR'};
+
+/// "SAMPLES BANK" becomes "Samples Bank". Short words such as "ABC" stay, because banks go by their letters, and so does
+/// a name that mixes cases.
+String withoutShouting(String name) {
+  if (name.contains(RegExp('[a-z]'))) return name;
+  return name.replaceAllMapped(RegExp("[A-Z][A-Z']*"), (match) {
+    final word = match[0]!;
+    final isShort = word.length <= 4 && !_plainWords.contains(word);
+    return isShort ? word : word[0] + word.substring(1).toLowerCase();
+  });
+}

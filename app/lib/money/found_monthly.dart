@@ -10,7 +10,9 @@ extension FoundMonthly on MyMoney {
       if (group.length == 3 && _isMonthly(group) && !_isKnown(group.first.name)) FoundBill(group),
   ];
 
-  bool _isKnown(String name) => bills.any((b) => b.name == name) || settings.notMonthly.contains(name);
+  /// In any case, because an answer saved earlier may have the name in the message's capitals.
+  bool _isKnown(String name) =>
+      [...bills.map((b) => b.name), ...settings.notMonthly].any((n) => n.toUpperCase() == name.toUpperCase());
 
   /// The largest income that came in two months in a row. Null when there is none.
   List<Entry>? get foundSalary {
