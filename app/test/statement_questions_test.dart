@@ -35,7 +35,8 @@ void main() {
     expect([for (final a in q.answers) a.name], ['Add it', 'Already added']);
     expect(q.answers.first.adds.single.kind, EntryKind.spent);
     final fee = questions.build('q2', 'statement_line', line('fee', 57500))!;
-    expect((fee.title, fee.answers.first.adds.single.name), ('Add this fee?', 'SAMPLE WORDS'));
+    expect((fee.title, fee.answers.first.adds.single.name), ('Add this fee?', 'Sample Words'));
+    expect((fee.short, fee.facts.last.$2), ('Sample Words', 'Sample Words · only on the statement'));
   });
 
   test('a missing card payment pairs with the bank’s move out of the same amount, and is never spending', () {

@@ -12,4 +12,11 @@ void main() {
     expect(showName('Rupa traders'), 'Rupa traders');
     expect(showName('iFarm Shop'), 'iFarm Shop');
   });
+
+  test('capitals inside a mixed name are calmed, but one short abbreviation stays', () {
+    expect(showName('BLUE BIRD CAFE Uttara'), 'Blue Bird Cafe Uttara');
+    expect(showName('Samples SUPERSHOP'), 'Samples Supershop');
+    expect(showName('KFC Uttara'), 'KFC Uttara');
+    expect(showName('ABC Store'), 'ABC Store');
+  });
 }

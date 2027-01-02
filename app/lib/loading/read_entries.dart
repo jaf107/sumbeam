@@ -42,6 +42,7 @@ class ReadEntries {
     for (final row in _tables['accounts'])
       if (row['type'] == 'card') row['id'],
   };
+  late final _ownKinds = {for (final row in _tables['settings']) ...row.list('own_income_kinds')};
   final _categories = <String, String>{};
   final _categoryOf = <String, String?>{};
   final _partsOf = <String, List<Part>>{};
@@ -52,7 +53,7 @@ class ReadEntries {
 
   /// The category of each shop the person has sorted, under the shop's name as the entries write it.
   Map<String, String> get learned => {
-    for (final row in _tables['shown_entries']) row.text('party'): ?_shops[row.text('party').toUpperCase()],
+    for (final row in _tables['shown_entries']) _nameOf(row): ?_shops[row.text('party').toUpperCase()],
   };
 
   List<Entry> get all => [for (final row in _tables['shown_entries']) ?_entry(row)];
@@ -79,7 +80,7 @@ class ReadEntries {
       id: id,
       kind: kind,
       day: row.dayOf('happened_at')!,
-      name: party.isEmpty ? _nameless(row, toAccount, isBill: _cards.contains(row['to_account'])) : party,
+      name: party.isEmpty ? _nameless(row, toAccount, isBill: _cards.contains(row['to_account'])) : _nameOf(row),
       category: switch (kind) {
         EntryKind.income => 'Income',
         EntryKind.moved => 'Transfer',
@@ -110,6 +111,13 @@ class ReadEntries {
       loan: Loan.values.asNameMap()[label],
       parts: kind == EntryKind.spent && label != 'lent' && label != 'borrowed' ? _partsOf[id] ?? const [] : const [],
     );
+  }
+
+  /// Cleaned here, where every entry comes in, so that no screen can show a message's capitals by mistake.
+  /// A kind of income the person made goes by exactly the name they gave it.
+  String _nameOf(Row row) {
+    final party = row.text('party');
+    return isTyped(row) || _ownKinds.contains(party) ? party : showName(party);
   }
 
   static EntryKind _kindOf(String kind) => switch (kind) {
@@ -143,7 +151,7 @@ class ReadEntries {
 
   EntrySource _sourceOf(Row row) {
     if (row.yes('already_counted')) return EntrySource.noMessage;
-    if (row['source'] == 'manual') return EntrySource.typed;
+    if (isTyped(row)) return EntrySource.typed;
     final channels = _channels[row['id']] ?? const {};
     return switch ((channels.contains('email'), channels.contains('sms'))) {
       (true, true) => EntrySource.emailAndSms,
@@ -152,4 +160,17 @@ class ReadEntries {
       _ => EntrySource.noMessage,
     };
   }
+}
+
+/// Whether the person typed this entry, so its name stays exactly as they wrote it.
+bool isTyped(Row row) => row['source'] == 'manual' && !row.yes('already_counted');
+
+/// The name a bill shows. One that Sumbeam found was saved as its payments' messages write it, maybe in capitals.
+/// Any other name was typed, and stays.
+String Function(String) billNames(Tables tables) {
+  final fromMessages = {
+    for (final row in tables['shown_entries'])
+      if (!isTyped(row)) row.text('party'),
+  };
+  return (name) => fromMessages.contains(name) ? showName(name) : name;
 }

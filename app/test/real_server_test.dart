@@ -354,7 +354,7 @@ void main() {
       body: '{"text": "$sms", "sender": "SamplePay"}',
     );
     expect((await waiting)!.name, 'SamplePay');
-    expect(store.now.entries.single.name, 'SAMPLE SHOP');
+    expect(store.now.entries.single.name, 'Sample Shop');
     expect(await server.hadOldShortcut(), isTrue);
   });
 

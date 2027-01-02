@@ -358,7 +358,10 @@ class ReadQuestions {
       tone: Tone.income,
       amount: showChange(share.amount),
       when: share.day.shortName,
-      facts: [_time(share), (isRefund ? AppIcon.shopping : AppIcon.person, _isNamed(share) ? share.name : 'Someone')],
+      facts: [
+        _time(share),
+        (isRefund ? AppIcon.shopping : AppIcon.person, _isNamed(share) ? share.shownName : 'Someone'),
+      ],
       account: share.account,
       isLikely: isRefund && only != null,
       waiting: share.amount,

@@ -33,4 +33,24 @@ void main() {
     // "Sample Bank card" is taken, so the last digits tell them apart.
     expect([for (final b in better) (b.id, b.name)], [('a', 'Sample Bank card 3333')]);
   });
+
+  test('a bank that shouts its name gets usual capitals, and its letters stay', () {
+    String called(String name) => bankNames([(sender: 'alerts@samplebank.example', name: name)]).values.single;
+    expect(called('SAMPLES CITY BANK'), 'Samples City Bank');
+    expect(called('ABC BANK'), 'ABC Bank');
+    expect(called('ABC'), 'ABC');
+    expect(called('samPay'), 'samPay');
+  });
+
+  test('an account already named in capitals gets usual ones, unless the person named it', () {
+    final better = betterAccountNames(
+      [
+        (id: 'a', name: 'SAMPLE BANK card 3333', firstName: null, tails: ['3333']),
+        (id: 'b', name: 'SAMPLE BANK', firstName: 'Samplebank', tails: ['1111']),
+        (id: 'c', name: 'SAMPLE BANK', firstName: null, tails: []),
+      ],
+      {'samplebank.example': 'Sample Bank'},
+    );
+    expect([for (final b in better) (b.id, b.name)], [('a', 'Sample Bank card 3333')]);
+  });
 }

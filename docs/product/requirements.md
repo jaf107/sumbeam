@@ -185,7 +185,7 @@ A first version of the reader and matcher was tested on real messages. On 36 ema
 | C35 | When the bank's taka for a foreign purchase arrives, show how much it was over the day's rate, in taka and as a percentage. | Decided, version 2 |
 | C31 | Treat shop names that are the same without the city, the area and the store number as one shop. Ask once when two names are only close: branches whose last word is a place or a number, or one word one letter apart (5 letters or more, never a digit). Never across a business word or names with different categories. "Same shop" gives the names one name and its category; "Different shops" also stops the automatic join. | Decided |
 | C28 | Ask about any receipt that says it was paid in cash. After a yes it is spending from Cash. A receipt paid any other way is left to the bank’s message, so it never counts twice. | Decided |
-| C27 | After the person confirms one, mark later moves between the same two accounts by itself, with Undo. | Suggested |
+| C27 | Show names from messages in Title Case, everywhere they appear, without changing the name the server keeps for the entry. Calm a name that is partly in capitals too. Keep a name that mixes cases otherwise, a name the person typed, and short all-capital words without a vowel. | Built |
 
 ### Checking
 

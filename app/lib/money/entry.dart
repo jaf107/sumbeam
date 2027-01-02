@@ -345,12 +345,27 @@ AppIcon iconForCategory(String category) => switch (category) {
 
 /// "BLUE BIRD CAFE" and "blue bird cafe" show as "Blue Bird Cafe". The saved name stays as it was.
 ///
-/// A name that already mixes cases is kept, and so is a short all-capital word without a vowel, such as "KFC".
+/// A name that already mixes cases is kept, unless part of it is shouted: "BLUE BIRD CAFE Uttara". A short all-capital
+/// word without a vowel, such as "KFC", always stays.
 String showName(String name) {
-  if (name.contains(RegExp('[a-z]')) && name.contains(RegExp('[A-Z]'))) return name;
-  return name.replaceAllMapped(RegExp("[A-Za-z][A-Za-z']*"), (match) {
+  final isMixed = name.contains(RegExp('[a-z]')) && name.contains(RegExp('[A-Z]'));
+  if (isMixed && !_isPartlyShouted(name)) return name;
+  return name.replaceAllMapped(_word, (match) {
     final word = match[0]!;
-    final isShort = RegExp(r'^[A-Z]{2,4}$').hasMatch(word) && !word.contains(RegExp('[AEIOUY]'));
+    if (isMixed && !_isCapitals(word)) return word;
+    final isShort = RegExp(r'^[A-Z]{2,4}$').hasMatch(word) && !word.contains(_vowel);
     return isShort ? word : word[0].toUpperCase() + word.substring(1).toLowerCase();
   });
+}
+
+final _word = RegExp("[A-Za-z][A-Za-z']*");
+final _vowel = RegExp('[AEIOUY]');
+
+bool _isCapitals(String word) => word.length > 1 && word == word.toUpperCase();
+
+/// One short word in capitals is an abbreviation, as in "ABC Store". A long one, or a few together, is shouting.
+bool _isPartlyShouted(String name) {
+  final capitals = [for (final match in _word.allMatches(name)) match[0]!].where(_isCapitals).toList();
+  final needed = capitals.length > 1 ? 4 : 5;
+  return capitals.any((word) => word.length >= needed && word.contains(_vowel));
 }
