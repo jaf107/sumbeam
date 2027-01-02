@@ -27,6 +27,7 @@ import '../money/quiet.dart';
 import '../money/setup_left.dart';
 import '../money/source.dart';
 import '../money/taka.dart';
+import '../server/server_scope.dart';
 import '../settings/source_page.dart';
 import '../setup/finish_setup_page.dart';
 import '../shared/big_button.dart';
@@ -42,6 +43,7 @@ import '../shared/split_page.dart';
 import '../activity/label_payments_page.dart';
 import '../money/trips.dart';
 import 'about.dart';
+import 'backup_card.dart';
 import 'filter_bar.dart';
 import 'give_answer.dart';
 import 'guest_card.dart';
@@ -76,6 +78,9 @@ class _InboxScreenState extends State<InboxScreen> {
   late final Set<String> _old;
   ChosenFilter _filter = ChosenFilter.all;
 
+  /// Until it is known, nothing asks for a backup.
+  var _isSyncing = true;
+
   /// The ids of the ticked questions while several are chosen, and null otherwise.
   Set<String>? _chosen;
 
@@ -84,6 +89,9 @@ class _InboxScreenState extends State<InboxScreen> {
     super.initState();
     final questions = MoneyScope.read(context).now.questions;
     _old = {...questions.where((q) => q.isAnswered).map((q) => q.id)};
+    ServerScope.of(context).isSyncing().then((isSyncing) {
+      if (mounted && !isSyncing) setState(() => _isSyncing = false);
+    }, onError: (_) {});
   }
 
   @override
@@ -115,6 +123,8 @@ class _InboxScreenState extends State<InboxScreen> {
       for (final one in money.worthToCheck) _Card(const About(), _worthCard(context, one)),
       if (money.tripToAsk case final trip?) _Card(const About(), _tripCard(context, trip)),
       if (money.cashToCount case final cash?) _Card(About(accounts: {cash.name}), _cashCard(context, cash)),
+      if (backupCard(context, money, isSyncing: _isSyncing, onAnswered: () => setState(() {})) case final card?)
+        _Card(const About(), card),
       if (guestCard(context, money, onAnswered: () => setState(() {})) case final card?) _Card(const About(), card),
     ];
     final found = [...cards.where((card) => card.about.fits(_filter, money.today))];

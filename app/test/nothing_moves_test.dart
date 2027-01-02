@@ -30,6 +30,10 @@ import 'package:sumbeam/months/kept_bars.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/link_button.dart';
 import 'package:sumbeam/shared/open_page.dart';
+import 'package:sumbeam/server/server.dart';
+import 'package:sumbeam/shared/detail_page.dart';
+import 'package:sumbeam/shared/switch_row.dart';
+import 'package:sumbeam/sync/sync_row.dart';
 import 'package:sumbeam/sync/new_device_page.dart';
 import 'package:sumbeam/sync/scan_page.dart';
 import 'package:sumbeam/shared/number_keys.dart';
@@ -298,6 +302,45 @@ void main() {
     });
     expect(find.text('Locking with this passcode…'), findsOneWidget);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  });
+
+  _onEveryWindow('a backup file’s passwords move nothing', (tester, size, text) async {
+    await openApp(tester, size: size, textScale: text);
+    await openSaveBackupPage(tester);
+    final places = {
+      'the title': find.text('Choose a password'),
+      'the boxes': find.byType(TextBox),
+      'the warning': find.text('Nobody can reset it'),
+      'the button': find.byType(BigButton),
+    };
+    await _staysPut(tester, 'too short', () => _press(tester, 'Save the file'), places);
+    expect(find.text('Use at least 8 letters or digits'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await useBackupFile(tester);
+    await openSetup(tester, size: size, textScale: text);
+    await tap(tester, 'Open a backup file');
+    final opening = {
+      'the title': find.text('Type its password'),
+      'the box': find.byType(TextBox),
+      'the button': find.byType(BigButton),
+    };
+    await tester.enterText(find.byType(EditableText), 'wrong');
+    await _staysPut(tester, 'a wrong password', () => typeBackupPassword(tester, 'wrong'), opening);
+    expect(find.text('That password doesn’t open this file'), findsOneWidget);
+  });
+
+  _onEveryWindow('sync that stays on moves nothing', (tester, size, text) async {
+    final server = _NoInternet();
+    await server.syncAcrossDevices(on: true);
+    await openApp(tester, size: size, textScale: text, server: server);
+    openPage(tester.element(find.byType(Navigator).last), const DetailPage(title: 'Test', children: [SyncRow()]));
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Sync across devices'));
+    await tap(tester, RegExp('^Stop on all devices'));
+    await _staysPut(tester, 'Delete it', () => _press(tester, 'Delete it'), {
+      'the switch': find.byType(SwitchRow),
+      'Add a device': find.byType(ListRow),
+    });
   });
 
   _onEveryWindow('a wrong recovery key on a new device moves nothing', (tester, size, text) async {
@@ -940,4 +983,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(rowFill(), isNotNull);
   });
+}
+
+/// Syncs, and can't reach our server to delete the locked copy.
+class _NoInternet extends MadeUpServer {
+  _NoInternet() : super(speed: Duration.zero);
+
+  @override
+  Future<void> stopSyncEverywhere() async => throw ServerProblem.noInternet;
 }

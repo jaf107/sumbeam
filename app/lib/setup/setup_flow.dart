@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../backup/open_backup_page.dart';
+import '../backup/pick_backup.dart';
 import '../inbox/guest_card.dart';
 import '../lock/lock.dart';
 import '../look/icons.dart';
@@ -9,6 +11,7 @@ import '../money/changes.dart';
 import '../money/money_store.dart';
 import '../money/my_money.dart';
 import '../money/source.dart';
+import '../recovery/locked_key.dart';
 import '../server/email_start.dart';
 import '../server/server.dart';
 import '../server/server_scope.dart';
@@ -135,6 +138,7 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     // Signing in again goes through "Use another account".
     SetupStep.signedIn => null,
     SetupStep.typeCode => SetupStep.typeEmail,
+    SetupStep.openBackup => SetupStep.welcome,
     SetupStep.newHere || SetupStep.everythingIsBack => SetupStep.signedIn,
     // A guest's setup starts here.
     SetupStep.gmail => _server.isGuest ? null : SetupStep.newHere,
@@ -170,6 +174,22 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
     _go(_firstSetupStep);
     _before.clear();
   });
+
+  /// The file the person picked on the first page, still locked.
+  LockedKey? _backup;
+
+  Future<void> _pickBackup() async {
+    final backup = await pickBackup(MoneyScope.read(context));
+    if (backup == null || !mounted) return;
+    _backup = backup;
+    _go(SetupStep.openBackup);
+  }
+
+  /// Everything is on this device now. When Sumbeam is closed here, it goes on with the first step that is left.
+  void _broughtBack() {
+    markGuestStart(LockScope.of(context).kept, MoneyScope.read(context).now.today);
+    widget.onStep(_firstSetupStep, isBack: false);
+  }
 
   void _firstStep(SetupStep step) {
     _afterSignIn = step;
@@ -258,6 +278,9 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         onGuest: _step == SetupStep.welcome && _server.mayStartAsGuest && widget.device != DeviceKind.iphoneBrowser
             ? _startAsGuest
             : null,
+        onBackup: _step == SetupStep.welcome && _server.mayStartAsGuest && widget.device != DeviceKind.iphoneBrowser
+            ? _pickBackup
+            : null,
         reason: widget.reason,
         onBack: _onBack,
         onEmail: () => _go(SetupStep.typeEmail),
@@ -296,6 +319,12 @@ class _SetupFlowState extends State<SetupFlow> with Busy {
         },
       ),
       SetupStep.typeCode => TypeCodePage(email: _email, onBack: _back, onSignedIn: _signedIn),
+      SetupStep.openBackup => OpenBackupPage(
+        locked: _backup!,
+        onBack: _back,
+        onBroughtBack: _broughtBack,
+        onDone: widget.onDone,
+      ),
       SetupStep.signedIn => SetupPage(
         onBack: _onBack,
         icon: AppIcon.check,

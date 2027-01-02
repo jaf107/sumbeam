@@ -72,6 +72,104 @@ void main() {
     expect(await supabase.sql('select 1 from public.device_handoffs'), isEmpty, reason: 'taken and deleted');
   });
 
+  test('sync turned off everywhere deletes the locked copy, and every device keeps all it has', () async {
+    final phone = await firstDevice();
+    final laptop = device();
+    await laptop.server.useDataKey((await openKey((await laptop.server.lockedWayBack())!, readPaperKey(_paper)!))!);
+    Future<void> add(DeviceCalls calls, String name) => calls.post('/rest/v1/rpc/save_changes', {
+      'changes': [
+        {
+          'do': 'add',
+          'table': 'categories',
+          'row': {'name': name},
+        },
+      ],
+    });
+    Future<Set<Object?>> names(DeviceCalls calls) async => {
+      for (final row in await categories(calls)) (row! as Map)['name'],
+    };
+    // Sent by the laptop, and not read by the phone yet.
+    await add(laptop.calls, 'Rent');
+    await laptop.calls.syncNow();
+
+    await phone.calls.stopSyncEverywhere();
+    expect(await names(phone.calls), {'Gifts', 'Rent'});
+    for (final table in ['locked_changes', 'locked_keys', 'device_handoffs']) {
+      expect(await supabase.sql('select 1 from public.$table'), isEmpty, reason: table);
+    }
+    expect(await phone.server.isSyncing(), isFalse);
+
+    // The laptop finds out the next time, sends nothing, and keeps everything.
+    await laptop.calls.syncNow();
+    expect(await laptop.server.isSyncing(), isFalse);
+    await add(laptop.calls, 'Books');
+    await laptop.calls.syncNow();
+    expect(await supabase.sql('select 1 from public.locked_changes'), isEmpty);
+    expect(await names(laptop.calls), {'Gifts', 'Rent', 'Books'});
+
+    // Turned on again, both have everything, also what was made meanwhile.
+    final key = dataKeyIn(phone.calls.kept);
+    await phone.server.keepWayBack(await lockKey(key, WayBack.paper, readPaperKey(_paper)!));
+    await phone.server.syncAcrossDevices(on: true);
+    await laptop.server.syncAcrossDevices(on: true);
+    await phone.calls.syncNow();
+    expect(await names(phone.calls), {'Gifts', 'Rent', 'Books'});
+    final tablet = device();
+    await tablet.server.useDataKey(key);
+    expect(await names(tablet.calls), {'Gifts', 'Rent', 'Books'});
+  });
+
+  test('an edit made before sync was off everywhere isn’t lost to an older value when it is on again', () async {
+    final phone = await firstDevice();
+    final laptop = device();
+    await laptop.server.useDataKey((await openKey((await laptop.server.lockedWayBack())!, readPaperKey(_paper)!))!);
+    Future<void> call(DeviceCalls calls, String what, Map<String, Object?> row) =>
+        calls.post('/rest/v1/rpc/save_changes', {
+          'changes': [
+            {'do': what, 'table': what == 'add' ? 'entries' : 'corrections', 'row': row},
+          ],
+        });
+    const lunch = '00000000-0000-4000-8000-0000000000e1';
+    Map<String, Object?> note(String text) => {
+      'entry_id': lunch,
+      'note': text,
+      'changed': ['note'],
+    };
+    await call(phone.calls, 'add', {
+      'id': lunch,
+      'kind': 'spend',
+      'amount_minor': 30000,
+      'happened_at': '2026-12-11T12:00:00Z',
+      'source': 'manual',
+      'party': 'Lunch',
+    });
+    await call(phone.calls, 'put', note('Old'));
+    await phone.calls.syncNow();
+    await laptop.calls.syncNow();
+    await phone.calls.stopSyncEverywhere();
+    // The laptop hasn't heard of it, and can't send this.
+    await call(laptop.calls, 'put', note('New'));
+    await laptop.calls.syncNow();
+    await phone.server.keepWayBack(await lockKey(dataKeyIn(phone.calls.kept), WayBack.paper, readPaperKey(_paper)!));
+    await phone.server.syncAcrossDevices(on: true);
+    await laptop.server.syncAcrossDevices(on: true);
+    await phone.calls.syncNow();
+    for (final calls in [phone.calls, laptop.calls]) {
+      expect(await calls.get('/rest/v1/shown_entries?select=party,note'), [
+        {'party': 'Lunch', 'note': 'New'},
+      ]);
+    }
+  });
+
+  test('without a check on our server, nothing is deleted and sync stays on', () async {
+    final phone = await firstDevice();
+    await supabase.sql('alter table public.locked_keys disable trigger keep_data_key');
+    await supabase.sql('update public.locked_keys set delete_check = null');
+    await expectLater(phone.calls.stopSyncEverywhere(), throwsA(isA<ServerSaidNo>()));
+    expect(await phone.server.isSyncing(), isTrue);
+    expect(await supabase.sql('select 1 from public.locked_changes'), isNotEmpty);
+  });
+
   test('with no other device, the recovery key opens the data on the new device', () async {
     await firstDevice();
     final laptop = device();

@@ -116,6 +116,9 @@ List<int> newDataKey() => SecretKeyData.random(length: 32).bytes;
 /// Where [dataKeyIn] keeps the data key.
 const dataKeyName = 'data-key';
 
+/// Kept once our server has the locked data key.
+const wayBackSentName = 'way-back-sent';
+
 /// What only a device that had a data key keeps: the phone database's key (`kept/phone_copy_phone.dart`), the mark
 /// that the key is the person's (`server/real_server.dart`), and the web's locked data key (`lock/key_kept_locked.dart`).
 const _hadDataKey = ['database-key', 'data-key-in', 'data-key-locked'];

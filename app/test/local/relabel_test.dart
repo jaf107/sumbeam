@@ -9,7 +9,9 @@ void main() {
   DeviceTables tablesOf(String person) {
     final tables = DeviceTables(person: person, clock: () => DateTime.utc(2026, 12, 31));
     final message = tables.add('messages', {'channel': 'email', 'sender': 'bank', 'external_id': 'gmail-1'})!;
-    final entry = tables.add('entries', {'kind': 'spend', 'amount_minor': 32000, 'key': 'shop-1'})!;
+    // As the reader makes them: the key names the message.
+    final entry = tables.add('entries', {'kind': 'spend', 'amount_minor': 32000, 'key': message['id']})!;
+    tables.add('questions', {'key': 'unclear:${message['id']}', 'type': 'unclear'});
     tables.add('entry_messages', {'entry_id': entry['id'], 'message_id': message['id']});
     tables.add('accounts', {'id': 'typed-account', 'name': 'Cash', 'type': 'cash'});
     return tables;
@@ -19,7 +21,7 @@ void main() {
     final moved = DeviceTables.fromJson(relabel(tablesOf(guest).toJson(), from: guest, to: account));
     final elsewhere = tablesOf(account);
     expect(moved.person, account);
-    for (final table in ['messages', 'entries', 'entry_messages']) {
+    for (final table in ['messages', 'entries', 'entry_messages', 'questions']) {
       expect(moved[table], elsewhere[table], reason: table);
     }
     // An id that isn't made from the label stays.

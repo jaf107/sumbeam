@@ -11,7 +11,10 @@ import '../shared/account_icon.dart';
 /// It plays the three examples once and stays on the last, so tests can wait for it to end. Every part keeps its
 /// place the whole time, so nothing moves the buttons below.
 class WelcomePicture extends StatefulWidget {
-  const WelcomePicture({super.key});
+  const WelcomePicture({super.key, this.barsHeight = 90});
+
+  /// Lower on a phone with more links below, so that the words under the picture still fit.
+  final double barsHeight;
 
   @override
   State<WelcomePicture> createState() => _WelcomePictureState();
@@ -143,7 +146,7 @@ class _WelcomePictureState extends State<WelcomePicture> with SingleTickerProvid
         line(showTaka(spent * 100), WordSize.title, heavy: true),
         const SizedBox(height: 8),
         SizedBox(
-          height: 90,
+          height: widget.barsHeight,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 6,

@@ -16,7 +16,6 @@ import 'passkey.dart';
 import 'way_back_page.dart';
 
 const _wayBackName = 'way-back';
-const _sentName = 'way-back-sent';
 
 /// The locked data key. A copy goes to our server.
 LockedKey? wayBackIn(KeptOnPhone kept) => switch (kept.read(_wayBackName)) {
@@ -27,15 +26,17 @@ LockedKey? wayBackIn(KeptOnPhone kept) => switch (kept.read(_wayBackName)) {
 /// Keeps [locked], which came from our server, as this device's own way back in.
 void keepWayBackHere(KeptOnPhone kept, LockedKey locked) => kept
   ..write(_wayBackName, jsonEncode(locked.toJson()))
-  ..write(_sentName, 'yes');
+  ..write(wayBackSentName, 'yes');
 
-/// Sends the locked data key to our server, once. Without internet it stays here and goes the next time.
-Future<void> sendWayBack(KeptOnPhone kept, Server server) async {
+/// Sends the locked data key to our server, once. Without internet it stays here and goes the next time. Our server has
+/// one only while the person syncs, so it goes when sync is [starting] or on.
+Future<void> sendWayBack(KeptOnPhone kept, Server server, {bool starting = false}) async {
   final locked = wayBackIn(kept);
-  if (locked == null || kept.read(_sentName) != null) return;
+  if (locked == null || kept.read(wayBackSentName) != null) return;
   try {
+    if (!starting && !await server.isSyncing()) return;
     await server.keepWayBack(locked);
-    kept.write(_sentName, 'yes');
+    kept.write(wayBackSentName, 'yes');
   } on ServerProblem {
     // Tried again when the row is shown next.
   }
@@ -56,7 +57,7 @@ Future<void> openWayBack(BuildContext context, {required VoidCallback onLocked})
         onLocked: (locked) async {
           kept
             ..write(_wayBackName, jsonEncode(locked.toJson()))
-            ..remove(_sentName);
+            ..remove(wayBackSentName);
           unawaited(sendWayBack(kept, server));
           if (page.mounted) Navigator.of(page).pop();
           onLocked();

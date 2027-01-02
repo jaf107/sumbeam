@@ -13,7 +13,9 @@ import 'package:sumbeam/settings/notices_page.dart';
 import 'package:sumbeam/setup/device_kind.dart';
 import 'package:sumbeam/kept/move_here.dart' show MoveHereRow;
 import 'package:sumbeam/shared/open_page.dart';
+import 'package:sumbeam/shared/detail_page.dart';
 import 'package:sumbeam/shared/small_parts.dart';
+import 'package:sumbeam/sync/sync_row.dart';
 import 'package:sumbeam/shared/big_button.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/shared/tap_area.dart';
@@ -621,6 +623,37 @@ void main() {
           await tester.pumpAndSettle();
           await _fits(tester, 'Moving your money here, ${shown.runtimeType}');
         }
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, turning sync off', (tester) async {
+        final server = MadeUpServer(speed: Duration.zero);
+        await server.syncAcrossDevices(on: true);
+        await openApp(tester, size: whole, server: server);
+        openPage(tester.element(find.byType(Navigator).last), const DetailPage(title: 'Test', children: [SyncRow()]));
+        await tester.pumpAndSettle();
+        await _tapAndLook(tester, RegExp('^Sync across devices'));
+        await _tapAndLook(tester, RegExp('^Stop on all devices'));
+        await _tapAndLook(tester, 'Delete it');
+      });
+
+      testWidgets('$name${isSideways ? ', sideways' : ''}, saving and opening a backup file', (tester) async {
+        await useBackupFile(tester);
+        await openApp(tester, size: whole);
+        await openBackupPage(tester);
+        await _fits(tester, 'Backup file');
+        await openSaveBackupPage(tester);
+        await _fits(tester, 'Choose a password');
+        await _typeWithKeyboard(tester, backupPassword);
+        await _closeKeyboard(tester);
+        await tester.pumpWidget(const SizedBox());
+        await openSetup(tester, size: whole);
+        await _tapAndLook(tester, 'Open a backup file');
+        await _typeWithKeyboard(tester, 'wrong');
+        await _closeKeyboard(tester);
+        await typeBackupPassword(tester, backupPassword);
+        await _fits(tester, 'Backup of 25 December');
+        await _tapAndLook(tester, 'Bring it back');
+        expect(find.text('Everything is back'), findsOneWidget);
       });
 
       testWidgets('$name${isSideways ? ', sideways' : ''}, scanning a new device’s QR code', (tester) async {

@@ -152,6 +152,8 @@ test('a device can lock the data key again, but never replace it with another or
   assert.notEqual(await as(ANN, `update public.locked_keys set locked = '{"way":"paper"}'`), 'refused');
   assert.equal(await as(ANN, "update public.locked_keys set key_check = 'another'"), 'refused');
   assert.equal(await as(ANN, 'update public.locked_keys set key_check = null'), 'refused');
+  await pg.exec(`update public.locked_keys set delete_check = 'mine' where user_id = '${ANN}'`);
+  assert.equal(await as(ANN, "update public.locked_keys set delete_check = 'another'"), 'refused');
   for (const table of ['locked_keys', 'locked_changes']) assert.equal(await as(ANN, `delete from public.${table}`), 'refused', table);
   await assert.rejects(as(ANN, "insert into public.locked_changes (device_id, box) values (gen_random_uuid(), 'x')"), /check constraint/);
 });

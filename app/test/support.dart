@@ -3,6 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sumbeam/backup/backup_file.dart';
+import 'package:sumbeam/backup/backup_page.dart';
+import 'package:sumbeam/backup/pick_backup.dart';
+import 'package:sumbeam/backup/pick_file.dart';
+import 'package:sumbeam/backup/save_backup.dart';
 import 'package:sumbeam/shared/bottom_bar.dart';
 import 'package:sumbeam/lock/face_unlock.dart';
 import 'package:sumbeam/kept/move_here_page.dart';
@@ -399,6 +404,43 @@ Future<void> openWayBack(WidgetTester tester, {Future<void> Function(LockedKey l
     memory: 8,
   );
   openFullPage(tester.element(find.byType(Navigator).first), page);
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Choose a password" for a new backup file, over the app.
+Future<void> openSaveBackupPage(WidgetTester tester) async {
+  openFullPage(
+    tester.element(find.byType(Navigator).first),
+    Builder(builder: (page) => SaveBackupPage(onClose: () => Navigator.of(page).pop(), memory: 8)),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens "Backup file", as Privacy and security does in a build with `ON_DEVICE`.
+Future<void> openBackupPage(WidgetTester tester) async {
+  openPage(tester.element(find.byType(Navigator).last), const BackupPage());
+  await tester.pumpAndSettle();
+}
+
+const backupPassword = 'river tea 42';
+
+/// Makes the file picker give a file with this [text], or none.
+void useFile(String? text) {
+  pickFile = () async => text;
+  addTearDown(() => pickFile = pickWithDevice);
+}
+
+/// Makes the file picker give a backup of December, locked with [backupPassword].
+Future<void> useBackupFile(WidgetTester tester) async {
+  final backup = Backup.of(december, const {});
+  useFile(await tester.runAsync(() => lockBackup(backup, backupPassword, memory: 8)));
+}
+
+/// Types it on the page that asks for the file's password, and opens the file.
+Future<void> typeBackupPassword(WidgetTester tester, String password) async {
+  await tester.enterText(find.byType(EditableText), password);
+  await tap(tester, 'Open the file');
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
   await tester.pumpAndSettle();
 }
 

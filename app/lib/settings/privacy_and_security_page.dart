@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../backup/backup_page.dart';
 import '../kept/move_here.dart';
 import '../lock/choose_passcode.dart';
 import '../local/on_device.dart';
@@ -73,6 +74,7 @@ class PrivacyAndSecurityPage extends StatelessWidget {
               hasArrow: true,
               onTap: () => downloadEntries(context),
             ),
+            if (onDevice) const BackupRow(),
             // A guest has no account to keep a way back in, or to move money from.
             if (onDevice && !ServerScope.of(context).isGuest) ...const [WayBackRow(), MoveHereRow()],
           ],

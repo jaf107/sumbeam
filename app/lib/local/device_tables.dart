@@ -41,15 +41,20 @@ class DeviceTables {
   Row? find(String table, Row same) =>
       this[table].where((row) => same.entries.every((e) => _same(row[e.key], e.value))).firstOrNull;
 
-  /// Adds a row, with what the database fills in by itself. Like "on conflict do nothing", it gives null and adds
-  /// nothing when a value that may appear only once is there already.
-  Row? add(String table, Row given) {
+  /// A row with all of the table's columns. What [given] leaves out is filled in as the database does.
+  Row filled(String table, Row given) {
     final known = columns[table];
     if (known == null) throw ArgumentError('No table $table');
-    final row = <String, Object?>{
+    return {
       for (final MapEntry(key: column, value: fill) in known.entries)
         column: given.containsKey(column) ? given[column] : _fill(fill),
     };
+  }
+
+  /// Adds a row, with what the database fills in by itself. Like "on conflict do nothing", it gives null and adds
+  /// nothing when a value that may appear only once is there already.
+  Row? add(String table, Row given) {
+    final row = filled(table, given);
     if (!given.containsKey('id') && row.containsKey('id')) row['id'] = idFromKey(table, row) ?? row['id'];
     if (clash(table, row) != null) return null;
     this[table].add(row);

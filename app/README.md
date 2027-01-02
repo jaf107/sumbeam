@@ -37,6 +37,7 @@ While `flutter run` is open, save a file and press `r`. The change shows in abou
 | `lib/saving/` | Finds what a tap changed and saves it. Start with `money_keeper.dart`, which also handles no internet |
 | `lib/kept/` | The encrypted copy on this phone |
 | `lib/recovery/` | "A way back in": the person's data key, locked with a passkey, a passcode or a recovery key on paper. Shown in Privacy and security only with `ON_DEVICE` |
+| `lib/backup/` | The backup file: `backup_file.dart` locks and opens it with a password, and the pages save one or bring everything back. Shown only with `ON_DEVICE` |
 | `lib/sync/` | "Sync across devices": `merge.dart` finds what changed and merges the other devices' changes, `locked_change.dart` locks each change, `hand_over.dart` and the two pages add a new device. Shown only with `ON_DEVICE` |
 | `lib/local/` | The same tables as our database, kept on the device, and the same rebuild. `device_calls.dart` answers the app's calls from them when the app is built with `--dart-define=ON_DEVICE=true`; it is off otherwise. `columns.dart` is made from the migrations by `test/device_columns.test.ts` |
 | `lib/settings/` | Settings and the pages behind it. `settings_screen.dart` lists the groups, and each group has its own page. `settings.dart` holds what the person chose |

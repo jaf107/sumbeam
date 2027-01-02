@@ -12,6 +12,7 @@ import '../server/server.dart';
 import '../server/server_calls.dart';
 import '../sync/locked_change.dart';
 import '../sync/merge.dart';
+import 'backup_on_device.dart';
 import 'clean_up_on_device.dart';
 import 'device_gmail.dart';
 import 'device_rest.dart';
@@ -69,7 +70,11 @@ class DeviceCalls extends ServerCalls {
     final json = await _readCopy();
     if (json != null && account != null && guest != null && (json['tables'] as Row)['person'] == guest) {
       // The guest just added an account. Their data stays, with the account's id.
-      json['tables'] = relabel(json['tables']! as Row, from: guest, to: account);
+      // A guest who opened a backup file has known edits too.
+      final sync = json['sync'] as Row?;
+      final tables = relabel({...json['tables']! as Row, 'known': sync?['known']}, from: guest, to: account);
+      if (tables.remove('known') case final known?) sync!['known'] = known;
+      json['tables'] = tables;
     }
     final kept = json != null && (json['tables'] as Row)['person'] == person
         ? _Kept(DeviceTables.fromJson(json['tables']! as Row, clock: _clock), json)
@@ -238,7 +243,49 @@ class DeviceCalls extends ServerCalls {
     return false;
   }
 
+  // The backup file
+
+  /// Everything a backup file holds.
+  Future<Row> backUp() async {
+    final kept = await _open();
+    return backupOf(kept.tables, kept.sync);
+  }
+
+  /// Whether a backup file can be opened here without writing over anything.
+  Future<bool> keepsNothing() async => isUntouched((await _open()).tables);
+
+  /// Fills this device with what [backUp] gave. Nothing here is written over, and when the locked copy doesn't hold
+  /// everything afterwards, nothing is kept.
+  Future<void> bringBack(Row backup) async {
+    final kept = await _open();
+    if (!isUntouched(kept.tables)) throw StateError('This device keeps data already.');
+    final (:rows, :sync) = fromBackup(backup, kept.tables.person, kept.sync.device(makeId));
+    final before = {
+      for (final table in rows.keys) table: [...kept.tables[table]],
+    };
+    Future<void> fill(Map<String, List<Row>> rows) async {
+      for (final MapEntry(key: table, value: list) in rows.entries) {
+        kept.tables[table]
+          ..clear()
+          ..addAll(list);
+      }
+      await _keep(kept);
+    }
+
+    await fill(rows);
+    final back = ((await _readCopy())?['tables'] as Row?)?['rows'] as Row?;
+    if (rows.entries.any((e) => ((back?[e.key] as List?) ?? const []).length != e.value.length)) {
+      await fill(before);
+      throw StateError('The locked copy did not hold everything.');
+    }
+    kept.sync.startFromBackup(sync);
+    await _keep(kept);
+  }
+
   // Sync across devices
+
+  /// Called when another device turned sync off everywhere.
+  void Function()? onSyncStopped;
 
   Future<bool> isSyncing() async => (await _open()).sync.isOn;
 
@@ -247,6 +294,32 @@ class DeviceCalls extends ServerCalls {
     kept.sync.isOn = on;
     await _keep(kept);
     if (on) await syncNow();
+  }
+
+  /// Turns sync off on every device and deletes the locked copy from our server (P11). First this device takes in what
+  /// the others sent. When it can't, nothing is deleted and sync stays on.
+  Future<void> stopSyncEverywhere() async {
+    final kept = await _open();
+    final key = dataKeyIn(this.kept);
+    // Another device may send a change in between. Then that one is taken in too.
+    for (var tries = 0; tries < 5; tries++) {
+      await syncNow();
+      if (!kept.sync.isOn) return; // another device just did it
+      final answer = await super.post('/functions/v1/account/stop-sync', {
+        'proof': await deleteProof(key),
+        'device': kept.sync.device(makeId),
+        'seen': kept.sync.newest,
+      });
+      if ((answer! as Row)['deleted'] == true) return _stopSync(kept);
+    }
+    throw const ServerSaidNo(503, 'still_changing');
+  }
+
+  Future<void> _stopSync(_Kept kept) async {
+    kept.sync.stop();
+    // Sent again when sync is turned on again.
+    this.kept.remove(wayBackSentName);
+    await _keep(kept);
   }
 
   Future<bool>? _syncing;
@@ -289,6 +362,13 @@ class DeviceCalls extends ServerCalls {
       _ => null,
     };
     if (theirs != null && theirs != check) throw const SyncNeedsKey();
+    if (theirs == null && sync.sawKey) {
+      // Another device turned sync off everywhere. Everything here stays.
+      await _stopSync(kept);
+      onSyncStopped?.call();
+      return false;
+    }
+    sync.sawKey = theirs != null;
     final changes = <Row>[];
     var seen = 0;
     String? newest;
@@ -315,9 +395,14 @@ class DeviceCalls extends ServerCalls {
     if (arrived) rebuildOnDevice(kept.tables);
     // A minute back, because a change that was being saved while this read may have an earlier time.
     if (newest != null) {
+      sync.newest = newest;
       sync.readFrom = DateTime.parse(newest).subtract(const Duration(minutes: 1)).toUtc().toIso8601String();
     }
     sync.waiting = [...sync.waiting, ...findChanges(kept.tables, sync, device)];
+    if (sync.sendsAll) {
+      sync.waiting = sync.everything;
+      sync.sendsAll = false;
+    }
     await _keep(kept);
     while (sync.waiting.isNotEmpty) {
       final some = sync.waiting.take(200).toList();

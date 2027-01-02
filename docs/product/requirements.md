@@ -41,13 +41,13 @@ iPhone decides when a closed app may run, and [Apple promises no schedule](https
 | P3 | Without sync, need no sign-in and send nothing about the person or their money to our server. On the apps (not the web), "Start without an account" on the first page; a guest connects Gmail straight to Google, with no sign-in, gets one Inbox reminder after 30 entries or 14 days, and can add an account or delete everything. | Built, 31 December |
 | P4 | Keep the entries and the Gmail key locked on the device. | Required |
 | P5 | Check email whenever the app opens and whenever the phone allows it. Show when it last checked. | Required |
-| P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. | Decided, version 2 |
+| P6 | Offer a locked backup file, so a lost phone without sync doesn't mean lost history. It opens only on a device without entries, so nothing is written over. | Built, 1 January |
 | P7 | Let the person turn sync on or off at any time. | Decided, version 2 |
 | P8 | Use the same message reader on every device, so the same messages give the same entries. | Decided |
 | P9 | Say why a feature needs sync when someone without it reaches it. | Decided, version 2 |
 | P10 | When sync is turned on, upload the existing history only after the person agrees. | Decided, version 2 |
-| P11 | When sync is turned off, delete the server copy only after this device has everything. | Decided, version 2 |
-| P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and remind them if the last backup is over 30 days old. | Decided, version 2 |
+| P11 | When sync is turned off, ask whether on all devices or only this one. On all devices, delete the server copy only after this device has everything. Every device keeps what it has. | Built, 1 January |
+| P12 | Lock the backup with a password the person chooses. Say plainly that nobody can reset it, and ask for a new one in the Inbox 30 days after the last, only while sync is off. | Built, 1 January |
 
 When the app opens after a delay, it has to catch up on email first:
 
